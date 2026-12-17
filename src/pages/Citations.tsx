@@ -43,7 +43,8 @@ export function CitationsPage() {
       }
     }
     return out;
-  }, [sections, v, onlyRead]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sections, v, onlyRead, v.getVersion()]);
 
   const selected = chosen.size ? items.filter((i) => chosen.has(i.rec.id)) : items;
   const text = buildReferenceList(selected.map((i) => i.ref), style);

@@ -16,6 +16,7 @@ import { AnalysisPage } from './pages/Analysis';
 import { CitationsPage } from './pages/Citations';
 import { WritingPage } from './pages/Writing';
 import { QbdPage } from './pages/Qbd';
+import { SupervisorPage } from './pages/Supervisor';
 import { applyPrefs } from './core/prefs';
 
 export function App() {
@@ -77,6 +78,8 @@ function Page() {
       return <WritingPage />;
     case 'qbd':
       return <QbdPage />;
+    case 'supervisor':
+      return <SupervisorPage />;
     case 'history':
       return <HistoryPage />;
     case 'settings':

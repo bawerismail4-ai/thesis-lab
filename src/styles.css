@@ -321,3 +321,25 @@ button.small, .btn.small { font-size: 0.85rem; padding: 0.3rem 0.55rem; }
 .verdict-pass { color: var(--ok); font-weight: 700; }
 .verdict-fail { color: var(--danger); font-weight: 700; }
 .verdict-unknown { color: var(--muted); }
+
+/* Picture editing */
+canvas.img-edit { width: 100%; max-height: 50vh; object-fit: contain; border: 1px solid var(--border); border-radius: 8px; touch-action: none; background: var(--surface-2); }
+.swatch { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--border); padding: 0; }
+.swatch.on { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Supervisor conversation */
+.chat { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+.chat-day { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 0.6rem 0 0.2rem; }
+.bubble { border-radius: var(--radius); padding: 0.55rem 0.7rem; max-width: 85%; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); }
+.bubble.mine { margin-left: auto; background: var(--primary-soft); border-color: transparent; }
+.bubble.theirs { margin-right: auto; }
+.bubble-text { margin: 0.25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble-actions { opacity: 0.75; flex-wrap: wrap; }
+.bubble-actions button, .bubble-actions .btn { padding: 0.1rem 0.35rem; }
+.composer { position: sticky; bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+.composer textarea { min-height: 3.5rem; }
+.voice-note { display: flex; flex-direction: column; gap: 0.15rem; margin: 0.35rem 0; }
+.voice-note audio { width: 100%; max-width: 20rem; height: 2.2rem; }
+.attach-photo { display: flex; flex-direction: column; gap: 0.2rem; }
+button.danger { color: var(--danger); border-color: var(--danger); }
+.bubble .photos img { max-height: 10rem; width: auto; }

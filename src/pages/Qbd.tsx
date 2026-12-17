@@ -60,7 +60,8 @@ export function QbdPage() {
       }
     }
     return out;
-  }, [sections, v]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sections, v, v.getVersion()]);
 
   if (!sections.length || !sets.length) {
     return (

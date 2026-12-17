@@ -36,7 +36,8 @@ export function WritingPage() {
     }
     records.sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9));
     return { chapters, records };
-  }, [found, v]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [found, v, v.getVersion()]);
 
   const items = listItems(chapters, kind);
   const text = listText(items);

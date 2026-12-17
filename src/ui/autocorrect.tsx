@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { autocorrect, corrections, unknownWords, replaceAt } from '../calc/spelling';
 import { loadDictionary, myFixes, myWords } from './spell';
 import { usePrefs, vault } from './store';
@@ -51,13 +51,21 @@ export function CorrectingText({
   onEnter?: () => void;
 }) {
   const correct = useCorrector();
-  const [note, setNote] = useState<{ words: { from: string; to: string }[]; before: string } | null>(null);
+  const [note, setNote] = useState<{ words: { from: string; to: string }[]; before: string; after: string } | null>(null);
+  const seen = useRef(value);
+
+  // The note belongs to the text it corrected: clear it when the box is
+  // emptied or filled from somewhere else (for example after sending).
+  useEffect(() => {
+    if (note && value !== note.after) setNote(null);
+    seen.current = value;
+  }, [value, note]);
 
   const blur = () => {
     const { text, changed } = correct(value ?? '');
     if (text !== value) {
       onChange(text);
-      setNote({ words: changed, before: value });
+      setNote({ words: changed, before: value, after: text });
     }
   };
   const common = {

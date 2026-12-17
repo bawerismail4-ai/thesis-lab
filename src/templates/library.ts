@@ -363,7 +363,29 @@ export const QBD_SECTION: SectionSchema = {
   ],
 };
 
+/** Supervisor conversation (notes, files, pictures and voice notes). */
+export const SUPERVISOR_SECTION: SectionSchema = {
+  id: 'supervisor',
+  name: 'Supervisor',
+  icon: '💬',
+  description: 'A conversation log with your supervisor: notes, files, pictures and voice notes, kept on your device.',
+  titleField: 'text',
+  dateField: 'date',
+  order: 95,
+  fields: [
+    { id: 'who', label: 'From', type: 'select', options: ['Me', 'Supervisor'] },
+    { id: 'text', label: 'Message', type: 'longtext' },
+    { id: 'date', label: 'Date', type: 'date' },
+    { id: 'time', label: 'Time', type: 'text', help: 'e.g. 14:05' },
+    { id: 'photos', label: 'Pictures', type: 'photos' },
+    { id: 'files', label: 'Files', type: 'files' },
+    { id: 'voice', label: 'Voice notes', type: 'files' },
+    { id: 'topic', label: 'Topic', type: 'tags' },
+    { id: 'needsReply', label: 'Needs a reply', type: 'checkbox' },
+  ],
+};
+
 /** Everything that can be added from the library, including the starting sections. */
 export function templateLibrary(): SectionSchema[] {
-  return [...DEFAULT_SECTIONS, PROCEDURE_SECTION, QBD_SECTION, DESIGN_SECTION, ...EVALUATION_SECTIONS];
+  return [...DEFAULT_SECTIONS, PROCEDURE_SECTION, QBD_SECTION, SUPERVISOR_SECTION, DESIGN_SECTION, ...EVALUATION_SECTIONS];
 }

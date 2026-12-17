@@ -123,6 +123,47 @@ interactions, or full quadratic) to each response:
 
 That last one is a prediction from your own data, not a measurement: prepare the batch and check it.
 
+## 💬 Supervisor conversation
+
+Menu → **Supervisor** (add it once from **Add / edit sections → + Add a ready-made section → 💬 Supervisor**).
+
+It looks like a chat: tap **🙋 Me** or **👩‍🏫 Supervisor**, write the message, and add a **📷 picture**, a **📎 file** or a
+**🎤 voice note** recorded on the spot. Pictures can be rotated and drawn on before you send them (the original is
+kept). Any message can be edited, deleted (with undo), or turned into a task with **☑️ Make a task**.
+
+**Please read this part:** the app has no server, so messages do **not** travel to your supervisor. This is your own
+private record of the conversation, on your device. To share it, open the section (📄 button) and export a PDF, then
+send that by email or WhatsApp. Write what your supervisor replies into the thread so the whole discussion stays in
+one place, with the pictures and voice notes.
+
+## 🧾 Experimental steps (detailed procedures)
+
+Menu → **Experimental steps** (add it from the ready-made list).
+
+This section is empty on purpose: it is where the procedures you take from the literature go. Each procedure has its
+objective, materials, equipment, critical parameters, acceptance criteria, safety and troubleshooting — and a
+**step-by-step procedure** box where each step has:
+
+- what to do, and the settings that matter (temperature, speed, time),
+- a **critical step** tick for the steps that change the result,
+- a **decision gate**: what must be true before going on, and what to do if it is not.
+
+You can paste a list of steps (one per line) and the app numbers them. While you work in the lab, tick the steps off
+from the entry itself; the progress bar shows how far you are.
+
+## 🎯 Quality by Design
+
+Menu → **Quality by Design** for the targets, **Quality check** for the result.
+
+1. Make an entry (for example “Target product profile”) and fill in the **Quality targets** table: the attribute
+   (gelation temperature), the limit (28 to 34 °C), which section and field holds your result, and the reference the
+   limit comes from.
+2. Enter your results as usual in the evaluation sections.
+3. Menu → **🎯 Quality check** compares the two: ✓ pass or ✗ fail for every target and for every batch, with critical
+   failures flagged. Tap a row to see each batch and its value.
+
+The app never decides what a good formulation is — it only applies the limits you typed in.
+
 ## 📚 Citation list (Vancouver, APA, Harvard)
 
 Menu → **Citations** (or the **📚 Citations** button in the Library).
@@ -169,6 +210,17 @@ Menu → **Calculators**. Nothing is saved; type and read the answer.
 - **Drug content:** concentration from a calibration curve (y = m·x + c) and content as a percentage
   of the label amount.
 - **Flux and permeability:** steady-state flux (J) and permeability coefficient (Kp).
+
+## ✍️ Automatic correction and spell check
+
+Everything you type in a text box is tidied when you leave it: common English and pharmaceutics mistypings
+(“viscocity”, “poloxomer”, “recieved”), double spaces, missing capitals at the start of a sentence. Links, file names,
+batch codes, numbers, units and abbreviations such as “e.g.” are never touched, and a green line under the box shows
+what changed with an **Undo** button.
+
+For a full check, press **🔤 Check spelling** while editing an entry. It uses an English dictionary stored inside the
+app (so it works offline) and suggests corrections; **Keep “…”** adds a word to your own list. Switch the automatic
+correction off, or add your own corrections (“sumatriptane → sumatriptan”), in **Settings → ✍️ Writing help**.
 
 ## 🛠 Change sections and fields yourself (no code)
 
@@ -231,7 +283,9 @@ It cannot be recovered. On the lock screen tap **Forgot the passcode? → Erase 
 
 ## For the technically curious
 
-Built with React, TypeScript, Vite, Dexie (IndexedDB) and a Workbox service worker. Encryption uses
+Built with React, TypeScript, Vite, Dexie (IndexedDB) and a Workbox service worker. The serif font is Tinos
+(Apache 2.0) and the spell checker is nspell with dictionary-en (MIT AND BSD); both are bundled, so nothing is
+fetched at run time. Encryption uses
 the browser’s Web Crypto API: PBKDF2-SHA-256 (600 000 rounds) derives an AES-GCM-256 key. Every stored
 row, photo and history entry is encrypted separately, and a Content-Security-Policy blocks all network
 connections to other sites.
@@ -272,3 +326,6 @@ scripts/        icon generator and browser click-through test
       Hixson-Crowell) with R² and the release exponent, response-surface fitting and optimum finding
 - [x] Step 5: citation lists (Vancouver, APA, Harvard, RIS export), expiry alerts for materials, and
       numbered figure/table lists for the thesis chapters
+- [x] Step 6: thesis serif font, automatic correction and offline spell check, supervisor conversation with
+      pictures, files and voice notes, detailed experimental steps with decision gates, and Quality by Design
+      with pass / fail testing of your results

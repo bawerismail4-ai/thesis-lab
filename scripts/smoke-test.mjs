@@ -17,7 +17,8 @@ const check = (cond, msg) => {
   console.log('  ✓', msg);
 };
 
-const browser = await chromium.launch();
+// Fake microphone so the voice-note check can run unattended.
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2 };
 delete phone.defaultBrowserType;
 
@@ -29,7 +30,7 @@ async function newPage(ctx) {
 }
 
 // A tiny photo made on the fly.
-const ctx = await browser.newContext({ ...phone, acceptDownloads: true, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 TestPhoneSize' });
+const ctx = await browser.newContext({ ...phone, acceptDownloads: true, permissions: ['microphone'], userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 TestPhoneSize' });
 const page = await newPage(ctx);
 
 step = 'first start';
@@ -400,6 +401,51 @@ const spelling = await page.locator('.modal').innerText();
 check(/gell/.test(spelling) && /\bgel\b/.test(spelling), 'dictionary check suggests “gel” for “gell”');
 await shot(page, '20-spelling');
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
+
+step = 'supervisor conversation';
+await page.goto(URL0 + '#/sections');
+await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
+await page.locator('.field-row', { hasText: 'Supervisor' }).getByRole('button', { name: 'Add' }).click();
+await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
+await page.goto(URL0 + '#/supervisor');
+await page.getByPlaceholder(/Write your note/).fill('Can I use sheep nasal mucosa for the permeation study?');
+const chatPhoto = page.waitForEvent('filechooser');
+await page.getByRole('button', { name: /📷 Picture/ }).click();
+await (await chatPhoto).setFiles({ name: 'setup.png', mimeType: 'image/png', buffer: Buffer.from(photoPng, 'base64') });
+await page.locator('.attach .photos img').first().waitFor();
+await page.getByRole('button', { name: /Edit picture/ }).first().click();
+await page.getByRole('heading', { name: 'Edit picture' }).waitFor();
+await page.waitForTimeout(400);
+await page.getByRole('button', { name: '↻ Rotate' }).click();
+const canvasBox = await page.locator('canvas.img-edit').boundingBox();
+await page.mouse.move(canvasBox.x + 25, canvasBox.y + 25);
+await page.mouse.down();
+await page.mouse.move(canvasBox.x + 110, canvasBox.y + 80, { steps: 8 });
+await page.mouse.up();
+await page.getByRole('button', { name: /Save as a new picture/ }).click();
+await page.waitForTimeout(800);
+check(!(await page.getByRole('heading', { name: 'Edit picture' }).isVisible().catch(() => false)), 'picture rotated, drawn on and saved as a copy');
+await page.getByRole('button', { name: /Voice note/ }).click();
+await page.waitForTimeout(1500);
+await page.getByRole('button', { name: /Stop/ }).click();
+await page.waitForTimeout(800);
+check(await page.locator('.attach audio').first().isVisible(), 'voice note recorded on the device');
+await page.getByRole('button', { name: /Add to the conversation/ }).click();
+await page.waitForTimeout(600);
+check(/sheep nasal mucosa/.test(await page.locator('.bubble').first().innerText()), 'message added to the thread');
+check((await page.locator('.bubble audio').count()) === 1, 'voice note plays back from the thread');
+await page.getByRole('button', { name: /Supervisor/ }).first().click();
+await page.getByPlaceholder(/what your supervisor said/).fill('yes, but keep the mucosa in buffer and use it within 2 h');
+await page.getByRole('button', { name: /Add to the conversation/ }).click();
+await page.waitForTimeout(600);
+const reply = await page.locator('.bubble').nth(1).innerText();
+check(/needs a reply/.test(reply) && /Yes, but keep/.test(reply), 'their reply is flagged and corrected as it is typed');
+await page.locator('.bubble').nth(1).getByRole('button', { name: /Make a task/ }).click();
+await page.waitForTimeout(600);
+await page.goto(URL0 + '#/s/meetings');
+check(/keep the mucosa in buffer/i.test(await page.locator('main').innerText()), 'a task was made from the message');
+await page.goto(URL0 + '#/supervisor');
+await shot(page, '21-supervisor');
 
 step = 'search';
 await page.goto(URL0 + '#/search');
