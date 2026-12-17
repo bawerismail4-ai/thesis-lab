@@ -29,7 +29,7 @@ describe('passcode and encryption', () => {
     const v = freshVault();
     await v.setup('pass1234', IT);
     await v.create('notebook', { title: 'SECRET-SUMATRIPTAN-NOTE' });
-    const rows = await (v as unknown as { db: { records: { toArray(): Promise<unknown[]> } } }).db.records.toArray();
+    const rows = await v.db.records.toArray();
     const all = rows.map((r) => new TextDecoder().decode(r.ct)).join('');
     expect(all).not.toContain('SECRET');
     expect(all).not.toContain('notebook');
@@ -162,7 +162,7 @@ describe('the supervisor link', () => {
     expect(v.allUserRecords()).toHaveLength(0); // never shows up as thesis data
 
     // nothing readable on the device
-    const rows = await (v as unknown as { db: { records: { toArray(): Promise<unknown[]> } } }).db.records.toArray();
+    const rows = await v.db.records.toArray();
     expect(JSON.stringify(rows)).not.toContain('abcdefghijklmnopqrstuvwxyz');
 
     const { bytes } = await createBackup(v);
