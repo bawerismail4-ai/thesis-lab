@@ -1,4 +1,5 @@
-import { meanSdText } from '../calc/stats';
+import { fmt, meanSdText } from '../calc/stats';
+import { seriesLast, seriesStats, type SeriesValue } from '../calc/series';
 import type { FieldDef, FieldValue, FileRef, Rec, SectionSchema } from './types';
 import type { Vault } from './vault';
 
@@ -14,7 +15,16 @@ export function recordDate(rec: Rec, schema?: SectionSchema): string | undefined
 }
 
 export function isEmpty(v: FieldValue): boolean {
-  return v == null || v === '' || (Array.isArray(v) && v.length === 0);
+  if (v == null || v === '') return true;
+  if (Array.isArray(v)) {
+    if (v.length === 0) return true;
+    // a profile counts as empty until at least one measurement is typed
+    const first = v[0] as unknown;
+    if (first && typeof first === 'object' && 'v' in (first as object)) {
+      return seriesStats(v as SeriesValue).length === 0;
+    }
+  }
+  return false;
 }
 
 export function formatDate(iso: string): string {
@@ -31,6 +41,13 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
     case 'replicates': {
       const nums = v as number[];
       return `${nums.join('; ')}  →  ${meanSdText(nums, field.unit)}`;
+    }
+    case 'series': {
+      const s = seriesStats(v as SeriesValue);
+      if (!s.length) return '';
+      const x = field.xUnit ? ` ${field.xUnit}` : '';
+      const y = field.unit ? ` ${field.unit}` : '';
+      return s.map((p) => `${fmt(p.t, 3)}${x}: ${fmt(p.mean)}${y}`).join('; ');
     }
     case 'date':
       return formatDate(String(v));
@@ -59,6 +76,10 @@ export function searchText(rec: Rec, schema: SectionSchema | undefined, vault: V
 
 /** The numeric value of a field for charts (replicates → mean). */
 export function numericValue(field: FieldDef, v: FieldValue): number | null {
+  if (field.type === 'series') {
+    const last = seriesLast(v as SeriesValue);
+    return last ? last.mean : null;
+  }
   if (field.type === 'number' && typeof v === 'number') return v;
   if (field.type === 'replicates' && Array.isArray(v) && v.length) {
     const nums = (v as number[]).filter(Number.isFinite);

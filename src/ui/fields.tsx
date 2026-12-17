@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { meanSdText, summarize, fmt } from '../calc/stats';
 import { recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
 import type { FieldDef, FieldValue, FileRef } from '../core/types';
+import type { SeriesValue } from '../calc/series';
+import { SeriesDisplay, SeriesInput } from './SeriesField';
 import { formatBytes, pickFile, shrinkImage } from './files';
 import { href } from './router';
 import { toast, useVault, vault } from './store';
@@ -90,6 +92,14 @@ export function FieldInput({ field, value, onChange }: InputProps) {
           <TagsBox id={id} value={(value as string[]) ?? []} onChange={onChange} />
           <span className="help">{field.help ?? 'Separate tags with commas'}</span>
         </label>
+      );
+    case 'series':
+      return (
+        <div className="field">
+          {label}
+          <SeriesInput field={field} value={value as SeriesValue} onChange={(v) => onChange(v as FieldValue)} />
+          {help}
+        </div>
       );
     case 'replicates':
       return (
@@ -382,6 +392,8 @@ export function FieldDisplay({ field, value }: { field: FieldDef; value: FieldVa
           ))}
         </span>
       );
+    case 'series':
+      return <SeriesDisplay field={field} value={value as SeriesValue} />;
     case 'replicates': {
       const nums = value as number[];
       return (

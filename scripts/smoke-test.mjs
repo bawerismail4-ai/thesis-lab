@@ -109,6 +109,48 @@ await page.getByText(/Undone/).waitFor();
 await page.goto(URL0 + '#/s/preformulation/new');
 check(!(await page.getByLabel('Analyst').isVisible()), 'undo removed the template change');
 
+step = 'add ready-made evaluation sections';
+await page.goto(URL0 + '#/sections');
+await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
+await page.getByRole('heading', { name: 'Evaluation' }).waitFor();
+await page.getByRole('button', { name: /Add all/ }).first().click();
+await page.getByText(/sections added/).waitFor();
+await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
+await page.goto(URL0 + '#/s/eval-release');
+await page.getByRole('heading', { name: /In vitro release/ }).waitFor();
+check(true, 'evaluation sections added to an app that already had data');
+
+step = 'release profile with mean and SD';
+await page.goto(URL0 + '#/s/eval-release/new');
+await page.getByLabel('Sample', { exact: true }).fill('F3 – release run 1');
+const times = ['0', '1', '2', '4'];
+const vals = [['0', '0', '0'], ['22.4', '21.8', '23.1'], ['38.9', '40.2', '39.4'], ['61.3', '60.1', '62.5']];
+for (let i = 0; i < times.length; i++) {
+  await page.getByLabel(`Time (h) row ${i + 1}`).fill(times[i]);
+  for (let j = 0; j < 3; j++) await page.getByLabel(`Row ${i + 1} value ${j + 1}`).fill(vals[i][j]);
+}
+check(await page.getByText('22.43 ± 0.651').isVisible(), 'row mean ± SD computed (22.43 ± 0.651)');
+check(await page.locator('.series-chart').first().isVisible(), 'release chart drawn while typing');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'F3 – release run 1' }).waitFor();
+check(await page.locator('.series-chart').first().isVisible(), 'saved entry shows the profile chart');
+await shot(page, '09-release');
+
+step = 'calculators';
+await page.goto(URL0 + '#/calculators');
+await page.getByLabel('C1 – stock concentration').fill('10');
+await page.getByLabel('V1 – volume of stock').fill('5');
+await page.getByLabel('C2 – final concentration').fill('2');
+await page.getByText('Final volume (V2) =').waitFor();
+check(await page.getByText('25', { exact: true }).first().isVisible(), 'dilution answer 25');
+await page.getByLabel('Strength wanted (%)').fill('18');
+await page.getByLabel('Batch size (g or mL)').first().fill('50');
+check(await page.getByText(/9 g/).first().isVisible(), '18 % of 50 g = 9 g');
+await page.getByLabel('Buffer').selectOption('snf');
+await page.getByLabel('Volume to prepare (mL)').fill('500');
+check(await page.getByText('4.385 g').isVisible(), 'simulated nasal fluid scaled to 500 mL');
+await shot(page, '10-calculators');
+
 step = 'search';
 await page.goto(URL0 + '#/search');
 await page.getByPlaceholder(/Search everything/).fill('tube inversion');
@@ -136,7 +178,7 @@ await page.getByRole('button', { name: /Save \/ share PDF/ }).click();
 const pdf = await dl2;
 await pdf.saveAs(`${OUT}/report.pdf`);
 check(true, `PDF saved: ${pdf.suggestedFilename()}`);
-await page.goto(URL0 + '#/export?section=preformulation');
+await page.goto(URL0 + '#/export?section=eval-release');
 await page.getByText('One section').click();
 await page.getByRole('button', { name: '1. Create PDF' }).click();
 await page.getByText('PDF ready').waitFor({ timeout: 30000 });

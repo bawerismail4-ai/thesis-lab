@@ -53,6 +53,34 @@ Each device keeps its **own** copy of the data. To bring data from one device to
   back. On any entry, **Versions** brings back an older version.
 - **🔒** (top right) locks the app immediately.
 
+## 🧪 Evaluation tests
+
+Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
+**Add all** (or add only the tests you need). You get ten panels: Appearance, pH, Gelation
+temperature, Gelation time, Viscosity, Mucoadhesion, Drug content, In vitro release, Ex vivo
+permeation and Stability.
+
+Each one already has the right fields, links to the batch it belongs to, and works out
+**mean ± SD** for you. Release and permeation use a **measurement table**: one row per time point,
+one column per repeat. Mean ± SD and a chart with error bars appear as you type, and they go into the
+PDF reports too.
+
+Adding these never touches what you already have, and you can change every field afterwards.
+
+## 🧮 Calculators
+
+Menu → **Calculators**. Nothing is saved; type and read the answer.
+
+- **Dilution** (C1 × V1 = C2 × V2): fill any three boxes to get the fourth, plus how much stock and
+  diluent to measure out.
+- **Percentage strength:** grams needed for a % w/w or % w/v batch, the percentage a weighed mass
+  represents, conversions between % w/v, mg/mL and µg/mL, and grams for a molar solution.
+- **Buffers and media:** simulated nasal fluid pH 6.4, PBS pH 7.4, phosphate buffer pH 6.4, acetate
+  buffer pH 4.6 and 0.1 N HCl, scaled to the volume you want.
+- **Drug content:** concentration from a calibration curve (y = m·x + c) and content as a percentage
+  of the label amount.
+- **Flux and permeability:** steady-state flux (J) and permeability coefficient (Kp).
+
 ## 🛠 Change sections and fields yourself (no code)
 
 Menu → **Add / edit sections** (or the **✏️ Fields** button inside a section):
@@ -131,8 +159,8 @@ Pushing to `main` runs the tests, builds the app and publishes it to the `gh-pag
 
 ```
 src/core/       encryption, storage (vault), backup, records, preferences
-src/templates/  default sections and fields (all editable in the app)
-src/calc/       statistics (mean, SD, RSD…) and later kinetics, designs, calculators
+src/templates/  starting sections and the ready-made template library (all editable in the app)
+src/calc/       statistics (mean, SD, RSD…), measurement profiles, lab calculators
 src/ui/         layout, theme, shared components, field editors
 src/pages/      dashboard, sections, search, backup, export, settings
 src/export/     PDF report builder
@@ -144,8 +172,9 @@ scripts/        icon generator and browser click-through test
 
 - [x] Step 1: foundation (passcode, encryption, storage, theme, dashboard, sections with editable fields,
       version history and undo, search, backup/restore, PDF export)
-- [ ] Evaluation panels (appearance, pH, gelation temperature and time, viscosity, mucoadhesion, drug content,
-      in vitro release, ex vivo permeation, stability) and calculators (dilutions, % w/w, buffers)
-- [ ] Formulation batches with composition tables, then Experimental design (Box-Behnken, central composite)
+- [x] Step 2: evaluation panels (appearance, pH, gelation temperature and time, viscosity, mucoadhesion,
+      drug content, in vitro release, ex vivo permeation, stability), measurement tables with charts, and
+      calculators (dilutions, % w/w, buffers, drug content, flux)
+- [ ] Experimental design: factor/level tables and generated runs (Box-Behnken, central composite)
 - [ ] Analysis (release kinetics: zero order, first order, Higuchi, Korsmeyer-Peppas; response-surface optimization)
 - [ ] Library citation export, materials expiry alerts, thesis-writing figure/table lists

@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { summarize, fmt } from '../calc/stats';
+import { seriesStats, maxReplicates, type SeriesValue } from '../calc/series';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
 import type { FieldDef, FileRef, Rec, SectionSchema } from '../core/types';
 import type { Vault } from '../core/vault';
@@ -142,6 +143,80 @@ class Report {
     this.y += 2;
   }
 
+  /** Line chart of a profile (e.g. % released against time), with SD bars. */
+  lineChart(title: string, field: FieldDef, stats: ReturnType<typeof seriesStats>) {
+    if (stats.length < 2) return;
+    const d = this.doc;
+    const h = 70;
+    this.ensure(h + 14);
+    this.text(title, 10, { bold: true, gap: 1 });
+    const x0 = M + 16;
+    const y0 = this.y + 2;
+    const w = this.W - 2 * M - 18;
+    const ph = h - 16;
+    const xs = stats.map((p) => p.t);
+    const highs = stats.map((p) => p.mean + (Number.isFinite(p.sd) ? p.sd : 0));
+    const lows = stats.map((p) => p.mean - (Number.isFinite(p.sd) ? p.sd : 0));
+    const xMin = Math.min(...xs);
+    const xMax = Math.max(...xs);
+    const yMin = Math.min(0, ...lows);
+    const yMax = Math.max(...highs) || 1;
+    const sx = (x: number) => x0 + ((x - xMin) / (xMax - xMin || 1)) * w;
+    const sy = (y: number) => y0 + ph - ((y - yMin) / (yMax - yMin || 1)) * ph;
+    d.setDrawColor(200, 210, 225);
+    d.setLineWidth(0.2);
+    d.setFontSize(7);
+    d.setTextColor(...MUTED);
+    for (let i = 0; i <= 4; i++) {
+      const val = yMin + ((yMax - yMin) * i) / 4;
+      d.line(x0, sy(val), x0 + w, sy(val));
+      d.text(fmt(val, 3), x0 - 1.5, sy(val) + 1, { align: 'right' });
+    }
+    for (const p of stats) d.text(fmt(p.t, 3), sx(p.t), y0 + ph + 4, { align: 'center' });
+    d.setDrawColor(...BLUE);
+    d.setLineWidth(0.6);
+    for (let i = 1; i < stats.length; i++) {
+      d.line(sx(stats[i - 1].t), sy(stats[i - 1].mean), sx(stats[i].t), sy(stats[i].mean));
+    }
+    d.setFillColor(...BLUE);
+    for (const p of stats) {
+      d.circle(sx(p.t), sy(p.mean), 0.8, 'F');
+      if (Number.isFinite(p.sd) && p.sd > 0) {
+        d.setDrawColor(...TEXT);
+        d.setLineWidth(0.25);
+        d.line(sx(p.t), sy(p.mean - p.sd), sx(p.t), sy(p.mean + p.sd));
+        d.line(sx(p.t) - 1.2, sy(p.mean + p.sd), sx(p.t) + 1.2, sy(p.mean + p.sd));
+        d.line(sx(p.t) - 1.2, sy(p.mean - p.sd), sx(p.t) + 1.2, sy(p.mean - p.sd));
+        d.setDrawColor(...BLUE);
+      }
+    }
+    d.setFontSize(7.5);
+    d.setTextColor(...MUTED);
+    d.text(pdfText(`${field.xLabel ?? 'Time'}${field.xUnit ? ` (${field.xUnit})` : ''}`), x0 + w / 2, y0 + ph + 8, { align: 'center' });
+    this.y = y0 + h;
+  }
+
+  /** The measurement table of a profile field. */
+  seriesTable(field: FieldDef, value: SeriesValue) {
+    const stats = seriesStats(value);
+    if (!stats.length) return;
+    const cols = maxReplicates(value);
+    const head = [
+      `${field.xLabel ?? 'Time'}${field.xUnit ? ` (${field.xUnit})` : ''}`,
+      ...Array.from({ length: cols }, (_, i) => `#${i + 1}`),
+      `Mean ± SD${field.unit ? ` (${field.unit})` : ''}`,
+    ];
+    const body = stats.map((p) => {
+      const row = value.find((q) => q.t === p.t);
+      return [
+        fmt(p.t, 3),
+        ...Array.from({ length: cols }, (_, i) => (row?.v[i] == null ? '' : fmt(row.v[i] as number))),
+        p.n > 1 ? `${fmt(p.mean)} ± ${fmt(p.sd, 3)}` : fmt(p.mean),
+      ];
+    });
+    this.table(head, body);
+  }
+
   /** Bar chart of one numeric field across items (mean with SD error bars). */
   barChart(title: string, unit: string | undefined, bars: { label: string; mean: number; sd: number }[]) {
     if (!bars.length) return;
@@ -194,10 +269,17 @@ class Report {
     this.heading(recordTitle(rec, schema), level);
     const rows: string[][] = [];
     const photoRefs: FileRef[] = [];
+    const profiles: { f: FieldDef; v: SeriesValue; points: number }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
       if (isEmpty(v)) continue;
+      if (f.type === 'series') {
+        const stats = seriesStats(v as SeriesValue);
+        if (!stats.length) continue;
+        profiles.push({ f, v: v as SeriesValue, points: stats.length });
+        continue;
+      }
       if (f.type === 'photos') {
         photoRefs.push(...(v as FileRef[]));
         rows.push([f.label, `${(v as FileRef[]).length} photo(s)${this.opts.photos ? ' – shown below' : ''}`]);
@@ -206,7 +288,12 @@ class Report {
       rows.push([f.label + (f.type === 'number' && f.unit ? ` (${f.unit})` : ''), valueText(f, v, this.vault)]);
     }
     if (rows.length) this.table([], rows, { kv: true });
-    else this.text('(no details entered)', 9, { color: MUTED });
+    else if (!profiles.length) this.text('(no details entered)', 9, { color: MUTED });
+    for (const { f, v, points } of profiles) {
+      this.text(`${f.label}${f.unit ? ` (${f.unit})` : ''} – ${points} time point(s)`, 10, { bold: true, gap: 1 });
+      this.seriesTable(f, v);
+      if (this.opts.charts) this.lineChart(`${f.label} – ${recordTitle(rec, schema)}`, f, seriesStats(v));
+    }
     if (this.opts.photos && photoRefs.length) await this.photos(photoRefs);
   }
 

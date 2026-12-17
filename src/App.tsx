@@ -11,6 +11,7 @@ import { BackupPage } from './pages/Backup';
 import { ExportPage } from './pages/Export';
 import { SettingsPage } from './pages/Settings';
 import { HistoryPage, SearchPage } from './pages/Misc';
+import { CalculatorsPage } from './pages/Calculators';
 import { applyPrefs } from './core/prefs';
 
 export function App() {
@@ -62,6 +63,8 @@ function Page() {
       return <BackupPage />;
     case 'export':
       return <ExportPage />;
+    case 'calculators':
+      return <CalculatorsPage />;
     case 'history':
       return <HistoryPage />;
     case 'settings':

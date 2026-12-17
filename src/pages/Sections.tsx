@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { newId } from '../core/id';
+import { templateLibrary } from '../templates/library';
 import type { FieldDef, FieldType, SectionSchema } from '../core/types';
 import { Empty, Modal } from '../ui/components';
 import { go, href, useRoute } from '../ui/router';
@@ -10,6 +11,7 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'longtext', label: 'Long text', hint: 'Notes, procedures, paragraphs' },
   { type: 'number', label: 'Number', hint: 'One value, with optional unit' },
   { type: 'replicates', label: 'Replicate measurements', hint: 'Several values → automatic mean ± SD' },
+  { type: 'series', label: 'Measurement table (profile)', hint: 'Time vs value, e.g. drug release: mean ± SD and a chart' },
   { type: 'date', label: 'Date', hint: 'Pick a day' },
   { type: 'select', label: 'Choice list', hint: 'Pick one option from a list' },
   { type: 'tags', label: 'Tags', hint: 'Keywords separated by commas' },
@@ -28,6 +30,7 @@ export function SectionsPage() {
 
 function SectionsList() {
   const v = useVault();
+  const [showLibrary, setShowLibrary] = useState(false);
   const schemas = v.schemas();
   const move = async (i: number, d: -1 | 1) => {
     const list = [...schemas];
@@ -97,10 +100,84 @@ function SectionsList() {
           ))}
         </ul>
       </div>
-      <button className="primary" onClick={add}>
-        + Add a new section
-      </button>
+      <div className="row">
+        <button className="primary" onClick={() => setShowLibrary(true)}>
+          + Add a ready-made section
+        </button>
+        <button onClick={add}>+ Add an empty section</button>
+      </div>
+      {showLibrary && <LibraryDialog onClose={() => setShowLibrary(false)} />}
     </div>
+  );
+}
+
+/** Ready-made templates (evaluation tests and the other starting sections). */
+function LibraryDialog({ onClose }: { onClose: () => void }) {
+  const v = useVault();
+  const have = new Set(v.schemas().map((s) => s.id));
+  const available = templateLibrary().filter((t) => !have.has(t.id));
+  const groups = [...new Set(available.map((t) => t.group ?? 'Other sections'))];
+  const addOne = async (id: string) => {
+    const t = templateLibrary().find((x) => x.id === id);
+    if (!t) return;
+    await v.saveSchema(structuredClone(t), `Section “${t.name}” added`);
+    toast(`“${t.name}” added`, { undo: true });
+  };
+  const addGroup = async (group: string) => {
+    const list = available.filter((t) => (t.group ?? 'Other sections') === group);
+    await v.apply(
+      list.map((t) => {
+        const now = Date.now();
+        return { put: { id: `schema:${t.id}`, col: '_schema', createdAt: now, updatedAt: now, data: structuredClone(t) as never } };
+      }),
+      `${list.length} sections added`,
+    );
+    toast(`${list.length} sections added`, { undo: true });
+  };
+  return (
+    <Modal onClose={onClose}>
+      <h2>Ready-made sections</h2>
+      <p className="small muted">
+        Each one comes with sensible fields that you can rename, add to or remove afterwards. Nothing you already have is
+        changed.
+      </p>
+      {available.length === 0 ? (
+        <p className="muted">You already have every ready-made section.</p>
+      ) : (
+        groups.map((g) => {
+          const list = available.filter((t) => (t.group ?? 'Other sections') === g);
+          return (
+            <div key={g} style={{ marginBottom: '1rem' }}>
+              <div className="spread">
+                <h3 style={{ margin: '0.5rem 0' }}>{g}</h3>
+                {list.length > 1 && (
+                  <button className="small" onClick={() => addGroup(g)}>
+                    Add all {list.length}
+                  </button>
+                )}
+              </div>
+              {list.map((t) => (
+                <div key={t.id} className="field-row">
+                  <div className="grow">
+                    <strong>
+                      {t.icon} {t.name}
+                    </strong>
+                    <br />
+                    <span className="small muted">{t.description}</span>
+                  </div>
+                  <button className="icon-btn" onClick={() => addOne(t.id)}>
+                    Add
+                  </button>
+                </div>
+              ))}
+            </div>
+          );
+        })
+      )}
+      <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
+        <button onClick={onClose}>Close</button>
+      </div>
+    </Modal>
   );
 }
 
@@ -159,6 +236,11 @@ function SchemaEditor({ id }: { id: string }) {
             <input value={s.name} onChange={(e) => set({ name: e.target.value })} />
           </label>
         </div>
+        <label className="field">
+          <span className="lbl">Menu heading (optional)</span>
+          <input value={s.group ?? ''} onChange={(e) => set({ group: e.target.value || undefined })} placeholder="e.g. Evaluation" />
+          <span className="help">Sections with the same heading are grouped together in the menu.</span>
+        </label>
         <label className="field">
           <span className="lbl">Description</span>
           <input value={s.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
@@ -283,9 +365,14 @@ function FieldDialog({
     const out: FieldDef = { ...f, label: f.label.trim() };
     if (f.type === 'select') out.options = opts.split('\n').map((o) => o.trim()).filter(Boolean);
     else delete out.options;
-    if (f.type !== 'number' && f.type !== 'replicates') {
+    if (f.type !== 'number' && f.type !== 'replicates' && f.type !== 'series') {
       delete out.unit;
       delete out.dashboard;
+    }
+    if (f.type !== 'series') {
+      delete out.xLabel;
+      delete out.xUnit;
+      delete out.replicates;
     }
     if (f.type !== 'link') delete out.linkTo;
     else if (!out.linkTo) out.linkTo = sections[0]?.id;
@@ -314,11 +401,24 @@ function FieldDialog({
           </span>
         )}
       </label>
-      {(f.type === 'number' || f.type === 'replicates') && (
+      {f.type === 'series' && (
+        <div className="grid two">
+          <label className="field">
+            <span className="lbl">First column is</span>
+            <input value={f.xLabel ?? ''} onChange={(e) => set({ xLabel: e.target.value || undefined })} placeholder="Time" />
+          </label>
+          <label className="field">
+            <span className="lbl">Its unit</span>
+            <input value={f.xUnit ?? ''} onChange={(e) => set({ xUnit: e.target.value || undefined })} placeholder="h" />
+          </label>
+        </div>
+      )}
+      {(f.type === 'number' || f.type === 'replicates' || f.type === 'series') && (
         <>
           <label className="field">
             <span className="lbl">Unit</span>
             <input value={f.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} placeholder="e.g. °C, cP, %, s" />
+            {f.type === 'series' && <span className="help">The unit of the measured value (the columns).</span>}
           </label>
           <label className="check">
             <input type="checkbox" checked={!!f.dashboard} onChange={(e) => set({ dashboard: e.target.checked })} />

@@ -3,11 +3,14 @@
 // by editable templates (SectionSchema), so fields can be added, renamed and
 // removed without code.
 
+import type { SeriesValue } from '../calc/series';
+
 export type FieldType =
   | 'text'
   | 'longtext'
   | 'number'
   | 'replicates'
+  | 'series'
   | 'date'
   | 'select'
   | 'tags'
@@ -22,7 +25,10 @@ export interface FieldDef {
   label: string;
   type: FieldType;
   options?: string[]; // for select
-  unit?: string; // for number / replicates
+  unit?: string; // for number / replicates / series (the measured value)
+  xLabel?: string; // for series: what each row is (e.g. "Time")
+  xUnit?: string; // for series: unit of the row value (e.g. "h")
+  replicates?: number; // for series: how many measurement columns to start with
   linkTo?: string; // for link: section id
   help?: string;
   dashboard?: boolean; // show as a key result on the dashboard
@@ -32,6 +38,7 @@ export interface SectionSchema {
   id: string; // also the collection id of its records
   name: string;
   icon: string;
+  group?: string; // heading it appears under in the menu
   description?: string;
   fields: FieldDef[];
   titleField: string;
@@ -47,7 +54,16 @@ export interface FileRef {
   size: number;
 }
 
-export type FieldValue = string | number | boolean | number[] | string[] | FileRef[] | null | undefined;
+export type FieldValue =
+  | string
+  | number
+  | boolean
+  | number[]
+  | string[]
+  | FileRef[]
+  | SeriesValue
+  | null
+  | undefined;
 
 export interface Rec {
   id: string;

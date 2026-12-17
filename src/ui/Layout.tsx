@@ -22,11 +22,29 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 
   const schemas = v.schemas();
+  // Sections with the same "menu heading" are shown together.
+  const groups: [string, typeof schemas][] = [];
+  for (const s of schemas) {
+    const g = s.group?.trim() || 'Sections';
+    const found = groups.find(([name]) => name === g);
+    if (found) found[1].push(s);
+    else groups.push([g, [s]]);
+  }
   const pageTitle = (() => {
     const [a, b] = route.path;
     if (!a) return 'Dashboard';
     if (a === 's') return v.schema(b)?.name ?? 'Section';
-    return { search: 'Search', backup: 'Backup', export: 'Export PDF', settings: 'Settings', history: 'Changes & undo', sections: 'Sections & fields' }[a] ?? '';
+    return (
+      {
+        search: 'Search',
+        backup: 'Backup',
+        export: 'Export PDF',
+        settings: 'Settings',
+        history: 'Changes & undo',
+        sections: 'Sections & fields',
+        calculators: 'Calculators',
+      }[a] ?? ''
+    );
   })();
 
   return (
@@ -38,10 +56,15 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         {link('#/', '🏠', 'Dashboard')}
         {link('#/search', '🔍', 'Search')}
-        <div className="group">Sections</div>
-        {schemas.map((s) => link(href('s', s.id), s.icon || '📁', s.name))}
+        {groups.map(([group, list]) => (
+          <div key={group}>
+            <div className="group">{group}</div>
+            {list.map((s) => link(href('s', s.id), s.icon || '📁', s.name))}
+          </div>
+        ))}
         {link('#/sections', '➕', 'Add / edit sections')}
         <div className="group">Tools</div>
+        {link('#/calculators', '🧮', 'Calculators')}
         {link('#/export', '📄', 'Export PDF')}
         {link('#/backup', backup.overdue ? '⚠️' : '💾', 'Backup')}
         {link('#/history', '↩️', 'Changes & undo')}
