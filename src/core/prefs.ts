@@ -3,15 +3,19 @@
 
 export interface Prefs {
   theme: 'light' | 'dark' | 'system';
+  /** 'serif' is the bundled Times-like font; 'sans' is the plain system font. */
+  font: 'serif' | 'sans';
   fontScale: number; // 0.875 … 1.375
   autoLockMinutes: number;
   backupReminderDays: number;
+  /** Correct spelling and spacing automatically while you type. */
+  autocorrect: boolean;
   /** Warn this many days before a material expires. */
   expiryWarnDays: number;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30 };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true };
 
 export function loadPrefs(): Prefs {
   try {
@@ -31,6 +35,7 @@ export function applyPrefs(p: Prefs) {
   const dark =
     p.theme === 'dark' || (p.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   root.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.font = p.font ?? 'serif';
   root.style.fontSize = `${p.fontScale * 100}%`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121a26' : '#ffffff');
 }

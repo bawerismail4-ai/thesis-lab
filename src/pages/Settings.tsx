@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatBytes } from '../ui/files';
-import { toast, usePrefs, useVault } from '../ui/store';
+import { toast, usePrefs, useVault, vault } from '../ui/store';
+import { addMyFix, myFixes, myWords, removeMyFix } from '../ui/spell';
 import { BackupStatusText } from './Backup';
 
 export function SettingsPage() {
@@ -20,6 +21,14 @@ export function SettingsPage() {
             <option value="light">Light (Clean Lab)</option>
             <option value="dark">Dark</option>
           </select>
+        </label>
+        <label className="field">
+          <span className="lbl">Font</span>
+          <select value={prefs.font} onChange={(e) => setPrefs({ font: e.target.value as typeof prefs.font })}>
+            <option value="serif">Serif (Times-like) – thesis style</option>
+            <option value="sans">Plain device font</option>
+          </select>
+          <span className="help">The serif font is built into the app, so it also works with no internet.</span>
         </label>
         <label className="field">
           <span className="lbl">Text size: {Math.round(prefs.fontScale * 100)} %</span>
@@ -69,6 +78,8 @@ export function SettingsPage() {
           Open backup
         </a>
       </div>
+
+      <WritingHelp />
 
       <div className="card">
         <h2>⏳ Expiry warning</h2>
@@ -255,6 +266,87 @@ function ThesisDetails() {
       >
         {dirty ? 'Save' : 'Saved'}
       </button>
+    </div>
+  );
+}
+
+
+/** Automatic correction and your own word list. */
+function WritingHelp() {
+  const { prefs, setPrefs } = usePrefs();
+  const [fixes, setFixes] = useState<Record<string, string>>({});
+  const [words, setWords] = useState<string[]>([]);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const reload = () => {
+    myFixes(vault).then(setFixes).catch(() => undefined);
+    myWords(vault).then(setWords).catch(() => undefined);
+  };
+  useEffect(reload, []);
+
+  const add = async () => {
+    if (!from.trim() || !to.trim()) return;
+    await addMyFix(vault, from.trim(), to.trim());
+    setFrom('');
+    setTo('');
+    reload();
+    toast('Correction added.');
+  };
+
+  return (
+    <div className="card">
+      <h2>✍️ Writing help</h2>
+      <label className="check">
+        <input type="checkbox" checked={prefs.autocorrect} onChange={(e) => setPrefs({ autocorrect: e.target.checked })} />
+        <span>Correct my spelling automatically when I leave a box</span>
+      </label>
+      <p className="small muted">
+        Common mistypings (including lab words such as “viscocity” or “poloxomer”), double spaces and missing
+        capitals are fixed. Links, file names, batch codes and numbers are never touched, and every correction can be
+        undone right under the box. For a full check, use <strong>🔤 Check spelling</strong> while editing an entry –
+        it uses an English dictionary stored inside the app.
+      </p>
+      {Object.keys(fixes).length > 0 && (
+        <>
+          <h3>My corrections</h3>
+          <ul className="list">
+            {Object.entries(fixes).map(([bad, good]) => (
+              <li key={bad}>
+                <div className="item spread">
+                  <span>
+                    {bad} → <strong>{good}</strong>
+                  </span>
+                  <button
+                    className="ghost small"
+                    onClick={async () => {
+                      await removeMyFix(vault, bad);
+                      reload();
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="row" style={{ alignItems: 'flex-end' }}>
+        <label className="field grow">
+          <span className="lbl">When I type</span>
+          <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="sumatriptane" />
+        </label>
+        <label className="field grow">
+          <span className="lbl">write</span>
+          <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="sumatriptan" />
+        </label>
+        <button onClick={add}>Add</button>
+      </div>
+      {words.length > 0 && (
+        <p className="small muted">
+          Words you told the checker to accept: {words.join(', ')}.
+        </p>
+      )}
     </div>
   );
 }

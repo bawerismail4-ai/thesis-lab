@@ -8,7 +8,7 @@ import type { Plugin } from 'vite';
 // the device. (Only added to the built app; the dev server needs more.)
 const CSP =
   "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; " +
-  "script-src 'self'; connect-src 'self'; worker-src 'self'; font-src 'self' data:; " +
+  "script-src 'self'; connect-src 'self'; worker-src 'self'; font-src 'self' data:; media-src 'self' blob:; " +
   "object-src 'none'; base-uri 'self'; form-action 'none'";
 
 function csp(): Plugin {
@@ -37,7 +37,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icons/*.png', 'icons/*.svg'],
+      includeAssets: ['icons/*.png', 'icons/*.svg', 'dict/*'],
       manifest: {
         name: 'Thesis Lab',
         short_name: 'Thesis Lab',
@@ -55,7 +55,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest,woff2,dic,aff}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',
       },

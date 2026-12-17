@@ -60,7 +60,7 @@ class Report {
     private vault: Vault,
     private opts: PdfOptions,
   ) {
-    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFont('times', 'normal');
     this.doc.setTextColor(...TEXT);
   }
 
@@ -74,7 +74,7 @@ class Report {
 
   text(s: string, size = 10, opts: { bold?: boolean; color?: [number, number, number]; gap?: number } = {}) {
     const d = this.doc;
-    d.setFont('helvetica', opts.bold ? 'bold' : 'normal');
+    d.setFont('times', opts.bold ? 'bold' : 'normal');
     d.setFontSize(size);
     d.setTextColor(...(opts.color ?? TEXT));
     const lines = d.splitTextToSize(pdfText(s), this.W - 2 * M) as string[];
@@ -109,7 +109,7 @@ class Report {
       head: head.length ? [head.map(pdfText)] : undefined,
       body: body.map((r) => r.map(pdfText)),
       margin: { left: M, right: M, bottom: M + 6 },
-      styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, textColor: TEXT, lineColor: [219, 229, 242], lineWidth: 0.2, overflow: 'linebreak' },
+      styles: { font: 'times', fontSize: 9, cellPadding: 1.8, textColor: TEXT, lineColor: [219, 229, 242], lineWidth: 0.2, overflow: 'linebreak' },
       headStyles: { fillColor: BLUE, textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: opts.kv ? undefined : { fillColor: [246, 249, 253] },
       columnStyles: opts.kv ? { 0: { cellWidth: 48, fontStyle: 'bold', fillColor: SOFT } } : undefined,

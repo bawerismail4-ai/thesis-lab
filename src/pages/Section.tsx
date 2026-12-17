@@ -6,6 +6,7 @@ import { FieldDisplay, FieldInput } from '../ui/fields';
 import { referenceSections, writingSections } from '../core/detect';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
+import { SpellCheckButton } from './SpellCheck';
 
 function statusField(s: SectionSchema) {
   return s.fields.find((f) => f.type === 'select' && f.label.toLowerCase().includes('status'));
@@ -322,6 +323,7 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
         <button className="primary" type="submit" disabled={saving} style={{ minWidth: '8rem' }}>
           {saving ? 'Saving…' : 'Save'}
         </button>
+        <SpellCheckButton schema={schema} data={data} setData={setData} />
         <a className="btn" href={rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id)}>
           Cancel
         </a>

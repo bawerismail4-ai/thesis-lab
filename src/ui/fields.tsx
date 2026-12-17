@@ -11,6 +11,7 @@ import type { DesignValue } from '../calc/doe';
 import { formatBytes, pickFile, shrinkImage } from './files';
 import { href } from './router';
 import { toast, useVault, vault } from './store';
+import { CorrectingText } from './autocorrect';
 
 export function parseNum(s: string): number | null {
   const t = s.trim().replace(',', '.');
@@ -40,7 +41,7 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       return (
         <label className="field" htmlFor={id}>
           {label}
-          <textarea id={id} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
+          <CorrectingText id={id} multiline value={(value as string) ?? ''} onChange={(t) => onChange(t)} />
           {help}
         </label>
       );
@@ -157,7 +158,7 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       return (
         <label className="field" htmlFor={id}>
           {label}
-          <input id={id} type="text" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
+          <CorrectingText id={id} value={(value as string) ?? ''} onChange={(t) => onChange(t)} />
           {help}
         </label>
       );
