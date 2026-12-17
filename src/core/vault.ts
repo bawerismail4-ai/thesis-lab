@@ -13,6 +13,7 @@ import { ThesisDB, readVaultMeta, type HistoryRow, type SealedRow, type VaultMet
 import { newId } from './id';
 import {
   COL_SCHEMA,
+  COL_SECRET,
   COL_SETTINGS,
   SETTINGS_ID,
   type AppSettings,
@@ -431,6 +432,30 @@ export class Vault {
     this.emit();
   }
 
+  // ---------- secrets kept inside the vault (encrypted, no undo history) ----------
+  /** A small secret such as the supervisor link. Locked like everything else. */
+  getSecret<T>(key: string): T | undefined {
+    return this.records.get(secretRecId(key))?.data.value as T | undefined;
+  }
+
+  async setSecret(key: string, value: unknown): Promise<void> {
+    const id = secretRecId(key);
+    const old = this.records.get(id);
+    if (value === undefined) {
+      if (old) await this.serial(() => this.writeOps([{ del: id }], 'Secret removed', false));
+      return;
+    }
+    const now = Date.now();
+    const rec: Rec = {
+      id,
+      col: COL_SECRET,
+      createdAt: old?.createdAt ?? now,
+      updatedAt: now,
+      data: { value } as unknown as Rec['data'],
+    };
+    await this.serial(() => this.writeOps([{ put: rec }], 'Secret saved', false));
+  }
+
   // ---------- plain meta (not secret) ----------
   async getMeta<T>(key: string): Promise<T | undefined> {
     return (await this.db.meta.get(key))?.value as T | undefined;
@@ -439,6 +464,10 @@ export class Vault {
     await this.db.meta.put({ key, value });
     this.emit();
   }
+}
+
+export function secretRecId(key: string) {
+  return `secret:${key}`;
 }
 
 export function schemaRecId(sectionId: string) {

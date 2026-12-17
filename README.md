@@ -10,8 +10,11 @@ app, and works with **no internet connection**.
 
 ## 🔒 Where my data is, and how it is protected
 
-- **Everything stays on the device.** There is no cloud, no server, no account, no analytics and no AI.
-  The app is not allowed to contact any other website (the browser itself blocks it).
+- **Everything stays on the device.** There is no cloud, no account, no analytics and no AI. The app is not allowed
+  to contact any other website (the browser itself blocks it).
+- **One exception, and only if I switch it on:** the live chat with my supervisor (see below). Those messages are
+  locked on the device first and passed on by relay servers that cannot read them. My thesis data — batches, results,
+  notebook, designs — never travels, whether the chat is on or off.
 - **A passcode locks the app** every time it opens, and again after a few minutes without use.
 - **Everything saved is encrypted** with the passcode (AES-GCM, 256-bit). Without the passcode the
   stored data is unreadable.
@@ -131,10 +134,35 @@ It looks like a chat: tap **🙋 Me** or **👩‍🏫 Supervisor**, write the m
 **🎤 voice note** recorded on the spot. Pictures can be rotated and drawn on before you send them (the original is
 kept). Any message can be edited, deleted (with undo), or turned into a task with **☑️ Make a task**.
 
-**Please read this part:** the app has no server, so messages do **not** travel to your supervisor. This is your own
-private record of the conversation, on your device. To share it, open the section (📄 button) and export a PDF, then
-send that by email or WhatsApp. Write what your supervisor replies into the thread so the whole discussion stays in
-one place, with the pictures and voice notes.
+### Writing to each other for real (live chat)
+
+The two of you can be connected, so a message written on your phone appears on your supervisor's screen within
+seconds — and the other way round.
+
+1. On your device: **Supervisor → 🔗 Create a link for my supervisor**.
+2. **📋 Copy the link** and send it to them once (WhatsApp, email, anything).
+3. They open the link on their phone or laptop, set their own passcode, and press **Connect**.
+4. From then on the top of the page says **🟢 live** and you simply write.
+
+Your own messages show **⏳ waiting** until they are on their way, then **✓ sent**. Write with no internet and
+everything goes out by itself when you are back online.
+
+**What is private, and what is not**
+
+- Every message, picture, file and voice note is **locked on your device before it leaves**, with a key that only
+  comes out of your link. The servers in the middle hold scrambled bytes: they cannot read the text, open the
+  pictures, or tell who the two of you are.
+- **Only this conversation travels.** Batches, results, notebook, designs, everything else never leaves your device.
+- **The link is the key.** Anyone who gets hold of it can read the conversation. Send it like a password, and press
+  **Stop** if it goes astray — you can make a fresh link any time (older messages already on each device stay).
+- Files up to about **0.9 MB** each are sent. Bigger ones stay on your device and are left out, and the app says so.
+- A message is handed to free public relay servers, which hold it until the other person's app picks it up. They are
+  reliable but they are not yours: if your supervisor does not open the app for weeks, send the important things again
+  (**↻ Send again**) or export a PDF.
+- Switch the whole thing off with **Stop**, and the app is back to being completely offline.
+
+**Prefer to stay fully offline?** Then simply do not create a link. Write what your supervisor says into the thread
+yourself and share the conversation with the **📄 PDF** on the section page — exactly as before.
 
 ## 🧾 Experimental steps (detailed procedures)
 
@@ -300,6 +328,18 @@ node scripts/smoke-test.mjs   # click-through test in a headless browser (needs 
 
 Pushing to `main` runs the tests, builds the app and publishes it to the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/deploy.yml`).
 
+### How the live chat works
+
+Both apps work the same secret out of the pairing link (HKDF-SHA-256): a signing key, a message key (AES-GCM-256)
+and a random-looking "room" name. A message becomes one JSON payload (text, time, topic and any attachments),
+is encrypted, cut into parts of at most 28 KB and published as signed events (kind 4242, tagged with the room name)
+to four public Nostr relays at once; the other device subscribes to that room, puts the parts back together,
+unlocks them and files them into its own vault. Relays never see the key, the room name is not derivable from
+anything public, and the Content-Security-Policy of the built app allows connections to those four relays and to
+nothing else. Tests: `npm test` covers the key derivation, signing, sealing, cutting and re-assembly;
+`npm run test:chat` drives two real browsers through a real conversation and checks that no readable text goes
+out over the wire.
+
 ### Project structure
 
 ```
@@ -308,9 +348,10 @@ src/templates/  starting sections and the ready-made template library (all edita
 src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
 src/ui/         layout, theme, shared components, field editors
 src/pages/      dashboard, sections, search, backup, export, settings
+src/net/        the live supervisor chat: pairing link, relay client, locked message sync
 src/export/     PDF report builder
 tests/          automated tests
-scripts/        icon generator and browser click-through test
+scripts/        icon generator, browser click-through test, two-device live-chat test
 ```
 
 ### Roadmap
@@ -329,3 +370,5 @@ scripts/        icon generator and browser click-through test
 - [x] Step 6: thesis serif font, automatic correction and offline spell check, supervisor conversation with
       pictures, files and voice notes, detailed experimental steps with decision gates, and Quality by Design
       with pass / fail testing of your results
+- [x] Step 7: live chat with the supervisor over public relays — every message locked on the device first, the
+      conversation syncing between the two devices, and nothing else ever leaving yours

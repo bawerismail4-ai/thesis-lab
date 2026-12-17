@@ -18,6 +18,7 @@ import { WritingPage } from './pages/Writing';
 import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
 import { applyPrefs } from './core/prefs';
+import { live } from './net/live';
 
 export function App() {
   const prefsState = usePrefsState();
@@ -44,6 +45,17 @@ function Shell() {
   useEffect(() => {
     // Ask the browser not to clean up our storage (helps on Android/desktop).
     if (v.unlocked) navigator.storage?.persist?.().catch(() => undefined);
+  }, [v.unlocked]);
+  useEffect(() => {
+    // The live chat with the supervisor runs while the app is unlocked, so
+    // messages arrive on any page. Locking stops it.
+    if (!v.unlocked) {
+      live.pause();
+      return;
+    }
+    const chat = v.schemas().find((s) => s.id === 'supervisor') ?? v.schemas().find((s) => s.fields.some((f) => f.type === 'select' && (f.options ?? []).includes('Supervisor')));
+    if (chat) void live.load(vault, chat.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.unlocked]);
   if (!v.unlocked) return <LockScreen />;
   return (

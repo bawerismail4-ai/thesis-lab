@@ -7,8 +7,10 @@ import { Files, Photos, useFileUrl } from '../ui/fields';
 import { formatBytes, pickFile, shrinkImage } from '../ui/files';
 import { ImageEditor } from '../ui/ImageEditor';
 import { canRecord, clockTime, VoiceRecorder, voiceFileName } from '../ui/recorder';
-import { href } from '../ui/router';
+import { href, useRoute } from '../ui/router';
 import { toast, useVault, vault } from '../ui/store';
+import { live, useLive } from '../net/live';
+import { LinkPanel } from './SupervisorLink';
 
 const SPEAKERS = ['Me', 'Supervisor'] as const;
 type Speaker = (typeof SPEAKERS)[number];
@@ -25,6 +27,9 @@ const timeNow = () => new Date().toTimeString().slice(0, 5);
 
 export function SupervisorPage() {
   const v = useVault();
+  const { link, status } = useLive();
+  const route = useRoute();
+  const joinCode = route.query.get('join') ?? undefined;
   const schema = chatSchema(v.schemas());
   const [who, setWho] = useState<Speaker>('Me');
   const [text, setText] = useState('');
@@ -48,6 +53,11 @@ export function SupervisorPage() {
     bottom.current?.scrollIntoView({ block: 'end' });
   }, [messages.length]);
 
+  useEffect(() => {
+    // Make sure the live chat knows which section the messages live in.
+    if (schema) void live.load(vault, schema.id);
+  }, [schema]);
+
   if (!schema) {
     return (
       <Empty>
@@ -67,7 +77,7 @@ export function SupervisorPage() {
     if (!canSend || sending) return;
     setSending(true);
     try {
-      await v.create(
+      const rec = await v.create(
         schema.id,
         {
           who,
@@ -81,6 +91,7 @@ export function SupervisorPage() {
         },
         `Message from ${who}`,
       );
+      if (who === 'Me' && link) void live.send(rec);
       setText('');
       setPhotos([]);
       setFiles([]);
@@ -95,12 +106,15 @@ export function SupervisorPage() {
   let lastDay = '';
   return (
     <div className="chat-page">
-      <div className="banner info small">
-        <div>
-          This conversation is kept <strong>on your device only</strong> – nothing is sent anywhere. Write what your
-          supervisor says here too, and use <strong>PDF</strong> on the section page to send the whole thread.
+      <LinkPanel joinFromLink={joinCode} />
+      {!link && (
+        <div className="banner info small">
+          <div>
+            While the live chat is off, write what your supervisor says here yourself, and use <strong>PDF</strong> on
+            the section page to send the whole thread.
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="chat">
         {messages.length === 0 && <p className="muted small">No messages yet. Write the first one below.</p>}
@@ -111,7 +125,7 @@ export function SupervisorPage() {
           return (
             <div key={m.id}>
               {newDay && day && <div className="chat-day">{formatDate(day)}</div>}
-              <Bubble rec={m} schema={schema} onEdit={() => setEditing(m)} />
+              <Bubble rec={m} schema={schema} onEdit={() => setEditing(m)} live={!!link} />
             </div>
           );
         })}
@@ -126,7 +140,13 @@ export function SupervisorPage() {
             </button>
           ))}
           <span className="small muted grow" style={{ textAlign: 'right' }}>
-            saved as {who === 'Me' ? 'your' : 'their'} message
+            {link
+              ? who === 'Me'
+                ? status.state === 'online'
+                  ? 'goes to your supervisor'
+                  : 'sent when you are back online'
+                : 'written down by you, not sent'
+              : `saved as ${who === 'Me' ? 'your' : 'their'} message`}
           </span>
         </div>
         <CorrectingText
@@ -146,7 +166,7 @@ export function SupervisorPage() {
         />
         <div className="row">
           <button className="primary grow" onClick={send} disabled={!canSend || sending}>
-            {sending ? 'Saving…' : '➤ Add to the conversation'}
+            {sending ? 'Saving…' : link && who === 'Me' ? '➤ Send' : '➤ Add to the conversation'}
           </button>
           <a className="btn" href={href('s', schema.id)} title="All messages as a normal section">
             📄
@@ -159,7 +179,17 @@ export function SupervisorPage() {
   );
 }
 
-function Bubble({ rec, schema, onEdit }: { rec: Rec; schema: SectionSchema; onEdit: () => void }) {
+function Bubble({
+  rec,
+  schema,
+  onEdit,
+  live: liveOn,
+}: {
+  rec: Rec;
+  schema: SectionSchema;
+  onEdit: () => void;
+  live: boolean;
+}) {
   const v = useVault();
   const mine = rec.data.who !== 'Supervisor';
   const photos = (rec.data.photos as FileRef[]) ?? [];
@@ -183,6 +213,7 @@ function Bubble({ rec, schema, onEdit }: { rec: Rec; schema: SectionSchema; onEd
 
   const remove = async () => {
     if (!window.confirm('Delete this message? (You can undo it.)')) return;
+    if (liveOn && mine) await live.withdraw(rec);
     await v.remove(rec.id, 'Message deleted');
     toast('Deleted', { undo: true });
   };
@@ -192,6 +223,7 @@ function Bubble({ rec, schema, onEdit }: { rec: Rec; schema: SectionSchema; onEd
       <div className="small muted spread">
         <span>
           {mine ? 'Me' : 'Supervisor'} · {String(rec.data.time ?? '')}
+          {liveOn && mine && <span className="sent"> {rec.data._sent ? '✓ sent' : '⏳ waiting'}</span>}
         </span>
         {rec.data.needsReply ? <span className="chip warn">needs a reply</span> : null}
       </div>

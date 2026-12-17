@@ -1,0 +1,394 @@
+// Live conversation with your supervisor.
+//
+// How it works, in plain words: every message is locked on this device with the
+// key that comes out of the pairing link, cut into small parts, and handed to
+// public relay servers. Your supervisor's app collects the parts and unlocks
+// them with the same key. The servers only ever hold sealed bytes: they cannot
+// read the text, see the pictures, or tell who the two people are.
+//
+// Only this one conversation travels. Every other section — batches, results,
+// notebook — never leaves the device.
+
+import type { Vault } from '../core/vault';
+import type { FileRef, Rec } from '../core/types';
+import { newId } from '../core/id';
+import type { ChatKeys, ChatLink } from './link';
+import { deriveKeys } from './link';
+import { DEFAULT_RELAYS, KIND, MAX_PART, RelayPool, signEvent, type PoolStatus, type RelayEvent } from './nostr';
+
+/** The biggest single attachment that can be sent (bytes, before locking). */
+export const MAX_ATTACHMENT = 900_000;
+/** The biggest message in total. */
+export const MAX_MESSAGE = 1_400_000;
+/** Most parts one message may be cut into. */
+export const MAX_PARTS = 72;
+/** Pause between parts, so relays do not see it as flooding. */
+export const PART_GAP_MS = 700;
+
+export interface ChatAttachment {
+  field: string; // which field it belongs to (pictures, files, voice notes)
+  name: string;
+  mime: string;
+  data: string; // base64
+}
+
+export interface ChatPayload {
+  v: 1;
+  mid: string;
+  device: string;
+  at: number;
+  date?: string;
+  time?: string;
+  text: string;
+  topic?: string[];
+  needsReply?: boolean;
+  deleted?: boolean;
+  files: ChatAttachment[];
+}
+
+// ---------- base64 that copes with big files ----------
+
+export function toBase64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+
+export function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+  const bin = atob(text);
+  const out = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// ---------- locking and cutting into parts ----------
+
+/** Locks one message and cuts it into parts small enough for a relay. */
+export async function seal(payload: ChatPayload, keys: ChatKeys): Promise<string[]> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = new TextEncoder().encode(JSON.stringify(payload));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keys.contentKey, plain));
+  const body = new Uint8Array(iv.length + sealed.length);
+  body.set(iv);
+  body.set(sealed, iv.length);
+  const text = toBase64(body);
+  const parts: string[] = [];
+  for (let i = 0; i < text.length; i += MAX_PART) parts.push(text.slice(i, i + MAX_PART));
+  return parts;
+}
+
+/** Puts the parts back together and unlocks them. */
+export async function open(parts: string[], keys: ChatKeys): Promise<ChatPayload | null> {
+  try {
+    const body = fromBase64(parts.join(''));
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: body.subarray(0, 12) },
+      keys.contentKey,
+      body.subarray(12),
+    );
+    const payload = JSON.parse(new TextDecoder().decode(plain)) as ChatPayload;
+    return payload && payload.v === 1 && typeof payload.mid === 'string' ? payload : null;
+  } catch {
+    return null; // not ours, or damaged
+  }
+}
+
+export function partEvents(keys: ChatKeys, mid: string, parts: string[], at = Date.now()): RelayEvent[] {
+  return parts.map((part, i) =>
+    signEvent(
+      keys.seed,
+      [
+        ['d', keys.room],
+        ['m', mid],
+        ['k', String(i)],
+        ['n', String(parts.length)],
+      ],
+      part,
+      at + i, // keeps the order stable
+    ),
+  );
+}
+
+const tagOf = (ev: RelayEvent, name: string) => ev.tags.find((t) => t[0] === name)?.[1] ?? '';
+
+/** Collects the parts of messages until each one is complete. */
+export class PartBox {
+  private boxes = new Map<string, { total: number; parts: Map<number, string>; at: number }>();
+
+  /** Returns the parts in order once a message is whole, otherwise null. */
+  add(ev: RelayEvent): { mid: string; parts: string[]; at: number } | null {
+    const mid = tagOf(ev, 'm');
+    const total = Number(tagOf(ev, 'n'));
+    const index = Number(tagOf(ev, 'k'));
+    if (!mid || !Number.isInteger(total) || total < 1 || total > MAX_PARTS) return null;
+    if (!Number.isInteger(index) || index < 0 || index >= total) return null;
+    let box = this.boxes.get(mid);
+    if (!box) {
+      box = { total, parts: new Map(), at: ev.created_at * 1000 };
+      this.boxes.set(mid, box);
+    }
+    box.parts.set(index, ev.content);
+    if (box.parts.size < box.total) return null;
+    this.boxes.delete(mid);
+    return { mid, parts: [...box.parts.entries()].sort((a, b) => a[0] - b[0]).map(([, p]) => p), at: box.at };
+  }
+
+  /** Forgets half-arrived messages older than an hour. */
+  tidy(now = Date.now()) {
+    for (const [mid, box] of this.boxes) if (now - box.at > 3_600_000) this.boxes.delete(mid);
+  }
+
+  get waiting(): number {
+    return this.boxes.size;
+  }
+}
+
+// ---------- turning records into messages and back ----------
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const refs = (v: unknown): FileRef[] => (Array.isArray(v) ? (v as FileRef[]).filter((r) => r && typeof r === 'object' && 'fileId' in r) : []);
+
+/** Which record fields carry files, so they travel too. */
+export const FILE_FIELDS = ['photos', 'files', 'voice'];
+
+export interface SendProblem {
+  tooBig: string[]; // names of files that are too large
+}
+
+export async function payloadFor(v: Vault, rec: Rec, device: string): Promise<{ payload: ChatPayload; problem: SendProblem }> {
+  const tooBig: string[] = [];
+  const files: ChatAttachment[] = [];
+  let total = 0;
+  for (const field of FILE_FIELDS) {
+    for (const ref of refs(rec.data[field])) {
+      const bytes = await v.getFileBytes(ref.fileId);
+      if (!bytes) continue;
+      if (bytes.byteLength > MAX_ATTACHMENT || total + bytes.byteLength > MAX_MESSAGE) {
+        tooBig.push(ref.name);
+        continue;
+      }
+      total += bytes.byteLength;
+      files.push({ field, name: ref.name, mime: ref.mime, data: toBase64(new Uint8Array(bytes)) });
+    }
+  }
+  const payload: ChatPayload = {
+    v: 1,
+    mid: str(rec.data._mid) || rec.id,
+    device,
+    at: rec.updatedAt,
+    date: str(rec.data.date),
+    time: str(rec.data.time),
+    text: str(rec.data.text),
+    topic: Array.isArray(rec.data.topic) ? (rec.data.topic as string[]) : [],
+    needsReply: rec.data.needsReply === true,
+    files,
+  };
+  return { payload, problem: { tooBig } };
+}
+
+/** How many relay parts a message will need (so the app can warn first). */
+export async function partCount(payload: ChatPayload, keys: ChatKeys): Promise<number> {
+  return (await seal(payload, keys)).length;
+}
+
+// ---------- the engine ----------
+
+export interface ChatStatus {
+  state: PoolStatus;
+  detail: string;
+  sending: number;
+  waiting: number;
+}
+
+export interface ChatSyncOptions {
+  relays?: string[];
+  onStatus?: (s: ChatStatus) => void;
+  onMessage?: () => void;
+  onNote?: (text: string) => void;
+}
+
+const LAST_SEEN = 'chatLastSeen';
+
+export class ChatSync {
+  private pool: RelayPool | null = null;
+  private box = new PartBox();
+  private keys: ChatKeys | null = null;
+  private sending = 0;
+  private state: PoolStatus = 'offline';
+  private detail = '';
+  private stopped = true;
+  private queue: Promise<void> = Promise.resolve();
+
+  /** Waits for everything received so far to be filed away (used by tests). */
+  async settled(): Promise<void> {
+    await this.queue;
+  }
+
+  constructor(
+    private v: Vault,
+    private link: ChatLink,
+    private col: string,
+    /** Which device this is, so my own messages coming back are ignored. */
+    private device: string,
+    private opts: ChatSyncOptions = {},
+  ) {}
+
+  private report() {
+    this.opts.onStatus?.({ state: this.state, detail: this.detail, sending: this.sending, waiting: this.box.waiting });
+  }
+
+  /** Works out the keys without opening any connection. */
+  async prepare(): Promise<ChatKeys> {
+    this.keys ??= await deriveKeys(this.link.code);
+    return this.keys;
+  }
+
+  async start() {
+    this.stopped = false;
+    const keys = await this.prepare();
+    const since = ((await this.v.getMeta<number>(LAST_SEEN)) ?? Date.now() - 7 * 86_400_000) / 1000;
+    this.pool = new RelayPool(
+      this.opts.relays ?? DEFAULT_RELAYS,
+      { kinds: [KIND], '#d': [keys.room], since: Math.floor(since) - 86_400 },
+      (ev) => this.receive(ev),
+      (state, detail) => {
+        const wasOffline = this.state !== 'online';
+        this.state = state;
+        this.detail = detail;
+        this.report();
+        if (state === 'online' && wasOffline) void this.sendPending();
+      },
+    );
+    this.pool.start();
+    this.report();
+  }
+
+  stop() {
+    this.stopped = true;
+    this.pool?.close();
+    this.pool = null;
+    this.state = 'offline';
+    this.report();
+  }
+
+  get online(): boolean {
+    return this.state === 'online';
+  }
+
+  /** Locks one record and hands it to the relays. */
+  async send(rec: Rec): Promise<{ relays: number; problem: SendProblem }> {
+    if (!this.keys || !this.pool) return { relays: 0, problem: { tooBig: [] } };
+    const { payload, problem } = await payloadFor(this.v, rec, this.device);
+    const parts = await seal(payload, this.keys);
+    if (parts.length > MAX_PARTS) {
+      return { relays: 0, problem: { tooBig: [...problem.tooBig, 'the whole message'] } };
+    }
+    this.sending += 1;
+    this.report();
+    let best = 0;
+    try {
+      const events = partEvents(this.keys, payload.mid, parts);
+      for (const [i, ev] of events.entries()) {
+        const n = await this.pool.publish(ev);
+        best = i === 0 ? n : Math.min(best, n);
+        if (i < events.length - 1) await new Promise((r) => setTimeout(r, PART_GAP_MS));
+      }
+    } finally {
+      this.sending -= 1;
+      this.report();
+    }
+    if (best > 0) {
+      await this.v.update(
+        { ...rec, data: { ...rec.data, _mid: payload.mid, _sent: Date.now() } },
+        { ...rec.data, _mid: payload.mid, _sent: Date.now() },
+        'sent to supervisor',
+      );
+    }
+    if (problem.tooBig.length) this.opts.onNote?.(`Too large to send: ${problem.tooBig.join(', ')}`);
+    return { relays: best, problem };
+  }
+
+  /** Tells the other device that a message was taken back. */
+  async withdraw(rec: Rec): Promise<void> {
+    if (!this.keys || !this.pool) return;
+    const mid = str(rec.data._mid);
+    if (!mid || !rec.data._sent) return; // never left this device
+    const payload: ChatPayload = {
+      v: 1,
+      mid,
+      device: this.device,
+      at: Date.now(),
+      text: '',
+      deleted: true,
+      files: [],
+    };
+    const parts = await seal(payload, this.keys);
+    for (const ev of partEvents(this.keys, mid, parts)) await this.pool.publish(ev);
+  }
+
+  /** Sends anything written while the app was offline. */
+  async sendPending() {
+    if (this.stopped || !this.online) return;
+    const mine = this.v
+      .list(this.col)
+      .filter((r) => str(r.data.who) === 'Me' && !r.data._sent)
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .slice(0, 20);
+    for (const rec of mine) {
+      if (this.stopped) return;
+      await this.send(rec);
+    }
+  }
+
+  /** Takes in one part from a relay. Public so tests can feed it directly. */
+  receive(ev: RelayEvent) {
+    const whole = this.box.add(ev);
+    this.box.tidy();
+    this.report();
+    if (!whole) return;
+    // One at a time, so two messages never fight over the same record.
+    this.queue = this.queue.then(() => this.merge(whole.parts, whole.at)).catch(() => undefined);
+  }
+
+  private async merge(parts: string[], at: number) {
+    if (!this.keys) return;
+    const payload = await open(parts, this.keys);
+    if (!payload) return;
+    await this.v.setMeta(LAST_SEEN, Math.max(at, (await this.v.getMeta<number>(LAST_SEEN)) ?? 0));
+    if (payload.device === this.device) return; // my own words, already here
+    const existing = this.v.list(this.col).find((r) => str(r.data._mid) === payload.mid);
+    if (existing && payload.deleted) {
+      await this.v.remove(existing.id, 'message withdrawn');
+      this.opts.onMessage?.();
+      return;
+    }
+    if (payload.deleted) return;
+    if (existing && existing.data._at && Number(existing.data._at) >= payload.at) return; // older copy
+    const byField: Record<string, FileRef[]> = {};
+    for (const file of payload.files) {
+      const ref = await this.v.putFile(fromBase64(file.data), file.name, file.mime);
+      (byField[file.field] ??= []).push(ref);
+    }
+    const data: Rec['data'] = {
+      who: 'Supervisor',
+      text: payload.text,
+      date: payload.date ?? '',
+      time: payload.time ?? '',
+      topic: payload.topic ?? [],
+      needsReply: payload.needsReply === true,
+      photos: byField.photos ?? [],
+      files: byField.files ?? [],
+      voice: byField.voice ?? [],
+      _mid: payload.mid,
+      _at: payload.at,
+    };
+    if (existing) await this.v.update(existing, { ...existing.data, ...data }, 'message updated');
+    else await this.v.create(this.col, data, 'message received');
+    this.opts.onMessage?.();
+  }
+}
+
+/** A new name for this device, so my own messages coming back are ignored. */
+export function newDeviceId(): string {
+  return newId();
+}

@@ -4,11 +4,15 @@ import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
 
 // Content-Security-Policy: the browser itself refuses any connection to
-// another website. This is the technical guarantee that nothing leaves
-// the device. (Only added to the built app; the dev server needs more.)
+// another website. The only exceptions are the four relay servers that carry
+// the (locked) supervisor conversation, so no other data can leave the device
+// even if something in the app tried. (Only added to the built app; the dev
+// server needs more.)
+const RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://nostr.mom'];
 const CSP =
   "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; " +
-  "script-src 'self'; connect-src 'self'; worker-src 'self'; font-src 'self' data:; media-src 'self' blob:; " +
+  `script-src 'self'; connect-src 'self' ${RELAYS.join(' ')}; worker-src 'self'; ` +
+  "font-src 'self' data:; media-src 'self' blob:; " +
   "object-src 'none'; base-uri 'self'; form-action 'none'";
 
 function csp(): Plugin {

@@ -29,7 +29,7 @@ describe('passcode and encryption', () => {
     const v = freshVault();
     await v.setup('pass1234', IT);
     await v.create('notebook', { title: 'SECRET-SUMATRIPTAN-NOTE' });
-    const rows = await v.db.records.toArray();
+    const rows = await (v as unknown as { db: { records: { toArray(): Promise<unknown[]> } } }).db.records.toArray();
     const all = rows.map((r) => new TextDecoder().decode(r.ct)).join('');
     expect(all).not.toContain('SECRET');
     expect(all).not.toContain('notebook');
@@ -149,5 +149,29 @@ describe('backup and restore', () => {
     const { bytes } = await createBackup(a);
     const broken = bytes.slice(0, bytes.length - 10);
     await expect(restoreBackup(b, broken, 'aaa')).rejects.toThrow('damaged');
+  });
+});
+
+describe('the supervisor link', () => {
+  it('is kept locked, travels with a backup, but the device name does not', async () => {
+    const v = freshVault();
+    await v.setup('pass1234', IT);
+    await v.setSecret('chatLink', { code: 'abcdefghijklmnopqrstuvwxyz', myName: 'Me', peerName: 'Supervisor', createdAt: 1 });
+    await v.setMeta('chatDevice', 'this-phone');
+    expect(v.getSecret<{ code: string }>('chatLink')?.code).toBe('abcdefghijklmnopqrstuvwxyz');
+    expect(v.allUserRecords()).toHaveLength(0); // never shows up as thesis data
+
+    // nothing readable on the device
+    const rows = await (v as unknown as { db: { records: { toArray(): Promise<unknown[]> } } }).db.records.toArray();
+    expect(JSON.stringify(rows)).not.toContain('abcdefghijklmnopqrstuvwxyz');
+
+    const { bytes } = await createBackup(v);
+    const other = freshVault();
+    await other.setup('other-pass', IT);
+    await other.setMeta('chatDevice', 'the-laptop');
+    await restoreBackup(other, bytes, 'pass1234');
+    await other.unlock('pass1234');
+    expect(other.getSecret<{ code: string }>('chatLink')?.code).toBe('abcdefghijklmnopqrstuvwxyz');
+    expect(await other.getMeta('chatDevice')).toBe('the-laptop'); // still its own device
   });
 });
