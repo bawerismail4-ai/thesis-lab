@@ -125,7 +125,7 @@ npm run build        # production build in dist/
 node scripts/smoke-test.mjs   # click-through test in a headless browser (needs `npx vite preview --port 4173`)
 ```
 
-Pushing to `main` runs the tests and publishes to GitHub Pages (`.github/workflows/deploy.yml`).
+Pushing to `main` runs the tests, builds the app and publishes it to the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/deploy.yml`).
 
 ### Project structure
 
