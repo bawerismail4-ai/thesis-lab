@@ -125,7 +125,13 @@ export function SupervisorPage() {
           return (
             <div key={m.id}>
               {newDay && day && <div className="chat-day">{formatDate(day)}</div>}
-              <Bubble rec={m} schema={schema} onEdit={() => setEditing(m)} live={!!link} />
+              <Bubble
+                rec={m}
+                schema={schema}
+                onEdit={() => setEditing(m)}
+                live={!!link}
+                peerName={link?.peerName ?? 'Supervisor'}
+              />
             </div>
           );
         })}
@@ -136,7 +142,7 @@ export function SupervisorPage() {
         <div className="row">
           {SPEAKERS.map((s) => (
             <button key={s} className={who === s ? 'primary small' : 'small'} onClick={() => setWho(s)}>
-              {s === 'Me' ? '🙋 Me' : '👩‍🏫 Supervisor'}
+              {s === 'Me' ? '🙋 Me' : `👩‍🏫 ${link?.peerName ?? 'Supervisor'}`}
             </button>
           ))}
           <span className="small muted grow" style={{ textAlign: 'right' }}>
@@ -184,11 +190,13 @@ function Bubble({
   schema,
   onEdit,
   live: liveOn,
+  peerName,
 }: {
   rec: Rec;
   schema: SectionSchema;
   onEdit: () => void;
   live: boolean;
+  peerName: string;
 }) {
   const v = useVault();
   const mine = rec.data.who !== 'Supervisor';
@@ -222,7 +230,7 @@ function Bubble({
     <div className={`bubble ${mine ? 'mine' : 'theirs'}`}>
       <div className="small muted spread">
         <span>
-          {mine ? 'Me' : 'Supervisor'} · {String(rec.data.time ?? '')}
+          {mine ? 'Me' : peerName} · {String(rec.data.time ?? '')}
           {liveOn && mine && <span className="sent"> {rec.data._sent ? '✓ sent' : '⏳ waiting'}</span>}
         </span>
         {rec.data.needsReply ? <span className="chip warn">needs a reply</span> : null}

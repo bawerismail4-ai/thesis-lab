@@ -79,6 +79,14 @@ await until(student, async () => (await student.locator('.link-panel .chip').inn
 check(true, 'both apps say the chat is live');
 await supervisor.screenshot({ path: `${OUT}/02-connected.png` });
 
+step = 'naming the other person';
+await supervisor.locator('.link-panel .bar').click();
+await supervisor.locator('#f-peername').fill('Baweri');
+await supervisor.locator('#f-invite').click();
+await supervisor.waitForTimeout(600);
+await supervisor.locator('.link-panel .bar').click();
+check(/Baweri/.test(await supervisor.locator('.composer').innerText()), 'the supervisor can call the student by name');
+
 step = 'a message travels';
 const question = 'Gelation starts at 31.8 °C for F3 — is that inside our target?';
 await student.getByPlaceholder(/Write your note/).fill(question);
@@ -86,6 +94,7 @@ await student.getByRole('button', { name: /➤ Send/ }).click();
 await until(supervisor, async () => (await supervisor.locator('.chat').innerText()).includes('31.8'), 'the message to arrive');
 check(/Gelation starts at 31.8/.test(await supervisor.locator('.bubble').first().innerText()), 'the supervisor sees the question');
 check((await supervisor.locator('.bubble.theirs').count()) === 1, 'it is shown as the other person’s message');
+check(/Baweri/.test(await supervisor.locator('.bubble.theirs').first().innerText()), 'and carries the name they chose');
 await until(student, async () => (await student.locator('.bubble').first().innerText()).includes('sent'), 'the sent tick');
 check(true, 'the student’s own message is ticked as sent');
 await supervisor.screenshot({ path: `${OUT}/03-received.png` });

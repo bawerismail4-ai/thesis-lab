@@ -103,6 +103,15 @@ class Live {
     return link;
   }
 
+  /** Changes what the other person is called on this device. */
+  async rename(peerName: string) {
+    const link = this.snap.link;
+    if (!link || !this.vault) return;
+    const next = { ...link, peerName: peerName.trim() || 'Supervisor' };
+    await this.vault.setSecret(LINK_KEY, next);
+    this.set({ link: next });
+  }
+
   /** Stops syncing. The conversation already on the device stays. */
   async disconnect() {
     this.sync?.stop();

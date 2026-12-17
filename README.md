@@ -144,6 +144,9 @@ seconds — and the other way round.
 3. They open the link on their phone or laptop, set their own passcode, and press **Connect**.
 4. From then on the top of the page says **🟢 live** and you simply write.
 
+Tap the **🟢 live** bar to open the panel: there you can copy the link again, say **what to call the other person**
+(their name then appears on their messages), resend anything stuck, or press **Stop**.
+
 Your own messages show **⏳ waiting** until they are on their way, then **✓ sent**. Write with no internet and
 everything goes out by itself when you are back online.
 

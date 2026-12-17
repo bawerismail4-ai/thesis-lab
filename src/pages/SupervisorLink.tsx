@@ -14,6 +14,7 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
   const [show, setShow] = useState(false);
   const [join, setJoin] = useState(joinFromLink ?? '');
   const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
   const [asking, setAsking] = useState<null | 'join' | 'stop'>(joinFromLink ? 'join' : null);
   useVault(); // redraw when the vault changes
 
@@ -140,6 +141,16 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
         </button>
         {show && (
           <div className="link-box">
+            <label className="field">
+              <span>What to call the other person</span>
+              <input
+                id="f-peername"
+                value={name || link.peerName}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={() => void live.rename(name || link.peerName)}
+                placeholder="Supervisor"
+              />
+            </label>
             <p className="small">
               Send this link to your supervisor once. They open it on their phone or computer and press{' '}
               <strong>Connect</strong>. After that you simply write to each other.
