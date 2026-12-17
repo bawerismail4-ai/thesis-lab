@@ -1,0 +1,362 @@
+import { useState } from 'react';
+import { newId } from '../core/id';
+import type { FieldDef, FieldType, SectionSchema } from '../core/types';
+import { Empty, Modal } from '../ui/components';
+import { go, href, useRoute } from '../ui/router';
+import { toast, useVault } from '../ui/store';
+
+export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
+  { type: 'text', label: 'Short text', hint: 'A name, code or short answer' },
+  { type: 'longtext', label: 'Long text', hint: 'Notes, procedures, paragraphs' },
+  { type: 'number', label: 'Number', hint: 'One value, with optional unit' },
+  { type: 'replicates', label: 'Replicate measurements', hint: 'Several values → automatic mean ± SD' },
+  { type: 'date', label: 'Date', hint: 'Pick a day' },
+  { type: 'select', label: 'Choice list', hint: 'Pick one option from a list' },
+  { type: 'tags', label: 'Tags', hint: 'Keywords separated by commas' },
+  { type: 'checkbox', label: 'Yes / no', hint: 'A tick box' },
+  { type: 'url', label: 'Web link', hint: 'An address (https://…)' },
+  { type: 'link', label: 'Link to another item', hint: 'e.g. the batch this entry is about' },
+  { type: 'photos', label: 'Photos', hint: 'Camera or gallery pictures' },
+  { type: 'files', label: 'Files', hint: 'PDFs, spectra, spreadsheets…' },
+];
+export const typeLabel = (t: FieldType) => FIELD_TYPES.find((x) => x.type === t)?.label ?? t;
+
+export function SectionsPage() {
+  const { path } = useRoute();
+  return path[1] ? <SchemaEditor key={path[1]} id={path[1]} /> : <SectionsList />;
+}
+
+function SectionsList() {
+  const v = useVault();
+  const schemas = v.schemas();
+  const move = async (i: number, d: -1 | 1) => {
+    const list = [...schemas];
+    const j = i + d;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    await v.apply(
+      list.map((s, k) => ({ put: { ...v.get(`schema:${s.id}`)!, data: { ...s, order: (k + 1) * 10 } as never, updatedAt: Date.now() } })),
+      'Sections reordered',
+    );
+  };
+  const add = async () => {
+    const name = window.prompt('Name of the new section (e.g. “HPLC runs”, “Animal ethics”):');
+    if (!name?.trim()) return;
+    const id = 'sec-' + newId().slice(0, 8);
+    const s: SectionSchema = {
+      id,
+      name: name.trim(),
+      icon: '📁',
+      titleField: 'title',
+      dateField: 'date',
+      order: (schemas.length + 1) * 10,
+      fields: [
+        { id: 'title', label: 'Title', type: 'text' },
+        { id: 'date', label: 'Date', type: 'date' },
+        { id: 'notes', label: 'Notes', type: 'longtext' },
+      ],
+    };
+    await v.saveSchema(s, `Section “${s.name}” added`);
+    go(href('sections', id));
+    toast('Section added. Now add its fields.', { undo: true });
+  };
+  return (
+    <div>
+      <h1>Sections &amp; fields</h1>
+      <p className="muted">
+        Every section is a template you control: rename it, change its fields, add new sections or remove ones you don’t
+        need. Every change can be undone.
+      </p>
+      <div className="card">
+        <ul className="list">
+          {schemas.map((s, i) => (
+            <li key={s.id}>
+              <div className="item spread">
+                <a href={href('sections', s.id)} style={{ flex: 1, color: 'inherit', textDecoration: 'none' }}>
+                  <span className="item-title">
+                    {s.icon} {s.name}
+                  </span>
+                  <br />
+                  <span className="small muted">
+                    {s.fields.length} fields · {v.list(s.id).length} items
+                  </span>
+                </a>
+                <span className="row">
+                  <button className="ghost icon-btn" aria-label={`Move ${s.name} up`} onClick={() => move(i, -1)} disabled={i === 0}>
+                    ↑
+                  </button>
+                  <button className="ghost icon-btn" aria-label={`Move ${s.name} down`} onClick={() => move(i, 1)} disabled={i === schemas.length - 1}>
+                    ↓
+                  </button>
+                  <a className="btn icon-btn" href={href('sections', s.id)}>
+                    Edit
+                  </a>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <button className="primary" onClick={add}>
+        + Add a new section
+      </button>
+    </div>
+  );
+}
+
+function SchemaEditor({ id }: { id: string }) {
+  const v = useVault();
+  const original = v.schema(id);
+  const [s, setS] = useState<SectionSchema | null>(() => (original ? structuredClone(original) : null));
+  const [editField, setEditField] = useState<{ index: number; field: FieldDef } | null>(null);
+  if (!original || !s) return <Empty>Section not found. <a href="#/sections">Back</a></Empty>;
+  const count = v.list(id).length;
+  const dirty = JSON.stringify(s) !== JSON.stringify(original);
+
+  const set = (patch: Partial<SectionSchema>) => setS({ ...s, ...patch });
+  const moveField = (i: number, d: -1 | 1) => {
+    const f = [...s.fields];
+    const j = i + d;
+    if (j < 0 || j >= f.length) return;
+    [f[i], f[j]] = [f[j], f[i]];
+    set({ fields: f });
+  };
+  const removeField = (i: number) => {
+    const f = s.fields[i];
+    if (f.id === s.titleField) return window.alert('This field is used as the item title. Choose another title field first.');
+    if (!window.confirm(`Remove the field “${f.label}”? Values already entered are hidden, and come back if you undo.`)) return;
+    set({ fields: s.fields.filter((_, j) => j !== i), dateField: s.dateField === f.id ? undefined : s.dateField });
+  };
+  const save = async () => {
+    if (!s.name.trim()) return window.alert('The section needs a name.');
+    await v.saveSchema(s, `Section “${s.name}” changed`);
+    toast('Section saved', { undo: true });
+  };
+  const del = async () => {
+    const typed = window.prompt(
+      `Delete the section “${original.name}” and its ${count} item(s)?\nYou can undo this from “Changes & undo”.\n\nType DELETE to confirm.`,
+    );
+    if (typed?.trim().toUpperCase() !== 'DELETE') return;
+    await v.removeSection(id);
+    go('#/sections', true);
+    toast('Section deleted', { undo: true });
+  };
+
+  return (
+    <div>
+      <p className="small">
+        <a href="#/sections">← All sections</a> · <a href={href('s', id)}>Open {original.name}</a>
+      </p>
+      <h1>Edit section</h1>
+      <div className="card">
+        <div className="row" style={{ alignItems: 'flex-end' }}>
+          <label className="field" style={{ width: '5rem' }}>
+            <span className="lbl">Icon</span>
+            <input value={s.icon} onChange={(e) => set({ icon: e.target.value })} maxLength={4} />
+          </label>
+          <label className="field" style={{ flex: 1 }}>
+            <span className="lbl">Section name</span>
+            <input value={s.name} onChange={(e) => set({ name: e.target.value })} />
+          </label>
+        </div>
+        <label className="field">
+          <span className="lbl">Description</span>
+          <input value={s.description ?? ''} onChange={(e) => set({ description: e.target.value })} />
+        </label>
+        <div className="grid two">
+          <label className="field">
+            <span className="lbl">Field used as the item title</span>
+            <select value={s.titleField} onChange={(e) => set({ titleField: e.target.value })}>
+              {s.fields.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="lbl">Sort items by</span>
+            <select value={s.dateField ?? ''} onChange={(e) => set({ dateField: e.target.value || undefined })}>
+              <option value="">Last edited</option>
+              {s.fields
+                .filter((f) => f.type === 'date' || f.type === 'number')
+                .map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={!!s.showInProgress} onChange={(e) => set({ showInProgress: e.target.checked })} />
+          <span>Show items with status “In progress” on the dashboard</span>
+        </label>
+      </div>
+
+      <h2>Fields</h2>
+      <div className="card">
+        {s.fields.map((f, i) => (
+          <div key={f.id} className="field-row">
+            <div className="grow">
+              <strong>{f.label}</strong>
+              {f.unit ? <span className="muted"> ({f.unit})</span> : null}
+              <br />
+              <span className="small muted">
+                {typeLabel(f.type)}
+                {f.type === 'select' && f.options ? ` · ${f.options.length} options` : ''}
+                {f.dashboard ? ' · on dashboard' : ''}
+                {f.id === s.titleField ? ' · title' : ''}
+              </span>
+            </div>
+            <button className="ghost icon-btn" aria-label={`Move ${f.label} up`} onClick={() => moveField(i, -1)} disabled={i === 0}>
+              ↑
+            </button>
+            <button className="ghost icon-btn" aria-label={`Move ${f.label} down`} onClick={() => moveField(i, 1)} disabled={i === s.fields.length - 1}>
+              ↓
+            </button>
+            <button className="icon-btn" onClick={() => setEditField({ index: i, field: structuredClone(f) })}>
+              Edit
+            </button>
+            <button className="ghost icon-btn" aria-label={`Remove ${f.label}`} onClick={() => removeField(i)}>
+              🗑
+            </button>
+          </div>
+        ))}
+        <button style={{ marginTop: '0.75rem' }} onClick={() => setEditField({ index: -1, field: { id: 'f-' + newId().slice(0, 8), label: '', type: 'text' } })}>
+          + Add field
+        </button>
+      </div>
+
+      <div className="row" style={{ position: 'sticky', bottom: 'calc(0.75rem + env(safe-area-inset-bottom))', marginBottom: '2rem' }}>
+        <button className="primary" disabled={!dirty} onClick={save}>
+          {dirty ? 'Save changes' : 'Saved'}
+        </button>
+        {dirty && <button onClick={() => setS(structuredClone(original))}>Discard changes</button>}
+      </div>
+
+      <div className="card">
+        <h3>Danger zone</h3>
+        <p className="small muted">Deleting a section also deletes its {count} item(s). You can undo it afterwards.</p>
+        <button className="danger" onClick={del}>
+          Delete this section…
+        </button>
+      </div>
+
+      {editField && (
+        <FieldDialog
+          field={editField.field}
+          isNew={editField.index < 0}
+          sections={v.schemas()}
+          onClose={() => setEditField(null)}
+          onDone={(f) => {
+            const fields = [...s.fields];
+            if (editField.index < 0) fields.push(f);
+            else fields[editField.index] = f;
+            set({ fields });
+            setEditField(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function FieldDialog({
+  field,
+  isNew,
+  sections,
+  onClose,
+  onDone,
+}: {
+  field: FieldDef;
+  isNew: boolean;
+  sections: SectionSchema[];
+  onClose: () => void;
+  onDone: (f: FieldDef) => void;
+}) {
+  const [f, setF] = useState<FieldDef>(field);
+  const [opts, setOpts] = useState((field.options ?? []).join('\n'));
+  const set = (p: Partial<FieldDef>) => setF({ ...f, ...p });
+  const done = () => {
+    if (!f.label.trim()) return window.alert('Give the field a name.');
+    const out: FieldDef = { ...f, label: f.label.trim() };
+    if (f.type === 'select') out.options = opts.split('\n').map((o) => o.trim()).filter(Boolean);
+    else delete out.options;
+    if (f.type !== 'number' && f.type !== 'replicates') {
+      delete out.unit;
+      delete out.dashboard;
+    }
+    if (f.type !== 'link') delete out.linkTo;
+    else if (!out.linkTo) out.linkTo = sections[0]?.id;
+    onDone(out);
+  };
+  return (
+    <Modal onClose={onClose}>
+      <h2>{isNew ? 'Add field' : 'Edit field'}</h2>
+      <label className="field">
+        <span className="lbl">Field name</span>
+        <input autoFocus value={f.label} onChange={(e) => set({ label: e.target.value })} placeholder="e.g. Gelation temperature" />
+      </label>
+      <label className="field">
+        <span className="lbl">Kind of field</span>
+        <select value={f.type} onChange={(e) => set({ type: e.target.value as FieldType })}>
+          {FIELD_TYPES.map((t) => (
+            <option key={t.type} value={t.type}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        <span className="help">{FIELD_TYPES.find((t) => t.type === f.type)?.hint}</span>
+        {!isNew && f.type !== field.type && (
+          <span className="help" style={{ color: 'var(--warn)' }}>
+            Changing the kind may hide values already entered (they come back if you change it back).
+          </span>
+        )}
+      </label>
+      {(f.type === 'number' || f.type === 'replicates') && (
+        <>
+          <label className="field">
+            <span className="lbl">Unit</span>
+            <input value={f.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} placeholder="e.g. °C, cP, %, s" />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={!!f.dashboard} onChange={(e) => set({ dashboard: e.target.checked })} />
+            <span>Show on dashboard as a key result (with mini chart)</span>
+          </label>
+        </>
+      )}
+      {f.type === 'select' && (
+        <label className="field">
+          <span className="lbl">Options (one per line)</span>
+          <textarea value={opts} onChange={(e) => setOpts(e.target.value)} />
+        </label>
+      )}
+      {f.type === 'link' && (
+        <label className="field">
+          <span className="lbl">Links to items in</span>
+          <select value={f.linkTo ?? ''} onChange={(e) => set({ linkTo: e.target.value })}>
+            {sections.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="field">
+        <span className="lbl">Help text (optional)</span>
+        <input value={f.help ?? ''} onChange={(e) => set({ help: e.target.value || undefined })} />
+      </label>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button onClick={onClose}>Cancel</button>
+        <button className="primary" onClick={done}>
+          {isNew ? 'Add' : 'OK'}
+        </button>
+      </div>
+      <p className="small muted" style={{ marginTop: '0.75rem' }}>
+        Remember to press “Save changes” on the section page afterwards.
+      </p>
+    </Modal>
+  );
+}

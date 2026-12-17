@@ -1,0 +1,402 @@
+import { useEffect, useState } from 'react';
+import { meanSdText, summarize, fmt } from '../calc/stats';
+import { recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
+import type { FieldDef, FieldValue, FileRef } from '../core/types';
+import { formatBytes, pickFile, shrinkImage } from './files';
+import { href } from './router';
+import { toast, useVault, vault } from './store';
+
+export function parseNum(s: string): number | null {
+  const t = s.trim().replace(',', '.');
+  if (t === '') return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+interface InputProps {
+  field: FieldDef;
+  value: FieldValue;
+  onChange: (v: FieldValue) => void;
+}
+
+export function FieldInput({ field, value, onChange }: InputProps) {
+  const id = `f-${field.id}`;
+  const label = (
+    <span className="lbl">
+      {field.label}
+      {field.unit && field.type !== 'replicates' ? ` (${field.unit})` : ''}
+    </span>
+  );
+  const help = field.help ? <span className="help">{field.help}</span> : null;
+
+  switch (field.type) {
+    case 'longtext':
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <textarea id={id} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
+          {help}
+        </label>
+      );
+    case 'number':
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <NumberBox id={id} value={value as number | null} onChange={onChange} />
+          {help}
+        </label>
+      );
+    case 'date':
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <input id={id} type="date" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
+          {help}
+        </label>
+      );
+    case 'url':
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <input id={id} type="url" inputMode="url" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
+          {help}
+        </label>
+      );
+    case 'select':
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <select id={id} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)}>
+            <option value="">—</option>
+            {(field.options ?? []).map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+            {value && !(field.options ?? []).includes(value as string) && <option>{value as string}</option>}
+          </select>
+          {help}
+        </label>
+      );
+    case 'checkbox':
+      return (
+        <label className="check">
+          <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
+          <span>{field.label}</span>
+        </label>
+      );
+    case 'tags':
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <TagsBox id={id} value={(value as string[]) ?? []} onChange={onChange} />
+          <span className="help">{field.help ?? 'Separate tags with commas'}</span>
+        </label>
+      );
+    case 'replicates':
+      return (
+        <div className="field">
+          {label}
+          <Replicates value={(value as number[]) ?? []} unit={field.unit} onChange={onChange} />
+          {help}
+        </div>
+      );
+    case 'link':
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <LinkSelect id={id} field={field} value={value as string} onChange={onChange} />
+          {help}
+        </label>
+      );
+    case 'photos':
+      return (
+        <div className="field">
+          {label}
+          <Photos value={(value as FileRef[]) ?? []} onChange={onChange} editable />
+          {help}
+        </div>
+      );
+    case 'files':
+      return (
+        <div className="field">
+          {label}
+          <Files value={(value as FileRef[]) ?? []} onChange={onChange} editable />
+          {help}
+        </div>
+      );
+    default:
+      return (
+        <label className="field" htmlFor={id}>
+          {label}
+          <input id={id} type="text" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value)} />
+          {help}
+        </label>
+      );
+  }
+}
+
+function NumberBox({ id, value, onChange }: { id?: string; value: number | null; onChange: (v: number | null) => void }) {
+  const [raw, setRaw] = useState(value == null ? '' : String(value));
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      value={raw}
+      onChange={(e) => {
+        setRaw(e.target.value);
+        onChange(parseNum(e.target.value));
+      }}
+    />
+  );
+}
+
+function TagsBox({ id, value, onChange }: { id: string; value: string[]; onChange: (v: string[]) => void }) {
+  const [raw, setRaw] = useState(value.join(', '));
+  return (
+    <input
+      id={id}
+      type="text"
+      value={raw}
+      onChange={(e) => {
+        setRaw(e.target.value);
+        onChange(
+          e.target.value
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+        );
+      }}
+    />
+  );
+}
+
+function Replicates({ value, unit, onChange }: { value: number[]; unit?: string; onChange: (v: number[]) => void }) {
+  const [raw, setRaw] = useState<string[]>(() => {
+    const r = value.map(String);
+    while (r.length < 3) r.push('');
+    return r;
+  });
+  const update = (next: string[]) => {
+    setRaw(next);
+    onChange(next.map(parseNum).filter((n): n is number => n !== null));
+  };
+  const nums = raw.map(parseNum).filter((n): n is number => n !== null);
+  const s = summarize(nums);
+  return (
+    <div>
+      <div className="rep-grid">
+        {raw.map((r, i) => (
+          <input
+            key={i}
+            type="text"
+            inputMode="decimal"
+            aria-label={`Value ${i + 1}`}
+            placeholder={`#${i + 1}`}
+            value={r}
+            onChange={(e) => update(raw.map((x, j) => (j === i ? e.target.value : x)))}
+          />
+        ))}
+      </div>
+      <div className="spread">
+        <span className="result">
+          {s.n ? `Mean ± SD: ${meanSdText(nums, unit)}` : 'Enter values; mean and SD appear here'}
+          {s.n > 1 && <span className="muted small"> · RSD {fmt(s.rsd, 3)} %</span>}
+        </span>
+        <span className="row">
+          {raw.length > 1 && (
+            <button type="button" className="ghost" onClick={() => update(raw.slice(0, -1))}>
+              − value
+            </button>
+          )}
+          <button type="button" onClick={() => update([...raw, ''])}>
+            + value
+          </button>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function LinkSelect({ id, field, value, onChange }: { id: string; field: FieldDef; value: string; onChange: (v: string) => void }) {
+  const v = useVault();
+  const schema = field.linkTo ? v.schema(field.linkTo) : undefined;
+  const recs = schema ? sortRecords(v.list(schema.id), schema) : [];
+  return (
+    <select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <option value="">—</option>
+      {recs.map((r) => (
+        <option key={r.id} value={r.id}>
+          {recordTitle(r, schema)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// ---------- photos and files ----------
+export function useFileUrl(ref: FileRef | undefined): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (ref) vault.fileUrl(ref).then((u) => alive && setUrl(u));
+    return () => {
+      alive = false;
+    };
+  }, [ref?.fileId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return url;
+}
+
+function Thumb({ fileRef, onRemove }: { fileRef: FileRef; onRemove?: () => void }) {
+  const url = useFileUrl(fileRef);
+  return (
+    <div className="ph">
+      {url ? (
+        <a href={url} target="_blank" rel="noreferrer">
+          <img src={url} alt={fileRef.name} />
+        </a>
+      ) : null}
+      {onRemove && (
+        <button type="button" aria-label={`Remove ${fileRef.name}`} onClick={onRemove}>
+          ✕
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Photos({ value, onChange, editable }: { value: FileRef[]; onChange?: (v: FileRef[]) => void; editable?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    const files = await pickFile('image/*', true);
+    if (!files.length) return;
+    setBusy(true);
+    try {
+      const refs: FileRef[] = [];
+      for (const f of files) {
+        const { bytes, mime } = await shrinkImage(f);
+        refs.push(await vault.putFile(bytes, f.name.replace(/\.(heic|heif|png|webp)$/i, '.jpg'), mime));
+      }
+      onChange?.([...value, ...refs]);
+    } catch (e) {
+      toast(`Could not add photo: ${(e as Error).message}`, { kind: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      {value.length > 0 && (
+        <div className="photos" style={{ marginBottom: '0.5rem' }}>
+          {value.map((f, i) => (
+            <Thumb key={f.fileId} fileRef={f} onRemove={editable ? () => onChange?.(value.filter((_, j) => j !== i)) : undefined} />
+          ))}
+        </div>
+      )}
+      {editable && (
+        <button type="button" onClick={add} disabled={busy}>
+          📷 {busy ? 'Adding…' : 'Add photos'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FileItem({ fileRef, onRemove }: { fileRef: FileRef; onRemove?: () => void }) {
+  const url = useFileUrl(fileRef);
+  return (
+    <li>
+      <span>📄 {fileRef.name}</span>
+      <span className="muted small nowrap" style={{ flex: 'none' }}>
+        {formatBytes(fileRef.size)}
+      </span>
+      {url && (
+        <a className="btn icon-btn" href={url} target="_blank" rel="noreferrer">
+          Open
+        </a>
+      )}
+      {onRemove && (
+        <button type="button" className="ghost icon-btn" aria-label={`Remove ${fileRef.name}`} onClick={onRemove}>
+          ✕
+        </button>
+      )}
+    </li>
+  );
+}
+
+export function Files({ value, onChange, editable }: { value: FileRef[]; onChange?: (v: FileRef[]) => void; editable?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    const files = await pickFile('', true);
+    if (!files.length) return;
+    setBusy(true);
+    try {
+      const refs: FileRef[] = [];
+      for (const f of files) refs.push(await vault.putFile(await f.arrayBuffer(), f.name, f.type || 'application/octet-stream'));
+      onChange?.([...value, ...refs]);
+    } catch (e) {
+      toast(`Could not add file: ${(e as Error).message}`, { kind: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div>
+      {value.length > 0 && (
+        <ul className="file-list">
+          {value.map((f, i) => (
+            <FileItem key={f.fileId} fileRef={f} onRemove={editable ? () => onChange?.(value.filter((_, j) => j !== i)) : undefined} />
+          ))}
+        </ul>
+      )}
+      {editable && (
+        <button type="button" onClick={add} disabled={busy}>
+          📎 {busy ? 'Adding…' : 'Add files'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Read-only display of a value. */
+export function FieldDisplay({ field, value }: { field: FieldDef; value: FieldValue }) {
+  const v = useVault();
+  if (isEmpty(value)) return <span className="muted">—</span>;
+  switch (field.type) {
+    case 'photos':
+      return <Photos value={value as FileRef[]} />;
+    case 'files':
+      return <Files value={value as FileRef[]} />;
+    case 'url':
+      return (
+        <a href={String(value)} target="_blank" rel="noreferrer">
+          {String(value)}
+        </a>
+      );
+    case 'tags':
+      return (
+        <span className="row">
+          {(value as string[]).map((t) => (
+            <span key={t} className="chip blue">
+              {t}
+            </span>
+          ))}
+        </span>
+      );
+    case 'replicates': {
+      const nums = value as number[];
+      return (
+        <span>
+          <span className="result">{meanSdText(nums, field.unit)}</span>
+          <br />
+          <span className="muted small">Values: {nums.join('; ')}</span>
+        </span>
+      );
+    }
+    case 'link': {
+      const r = v.get(String(value));
+      return r ? <a href={href('s', r.col, 'r', r.id)}>{recordTitle(r, v.schema(r.col))}</a> : <span className="muted">(deleted)</span>;
+    }
+    default:
+      return <span>{valueText(field, value, v)}</span>;
+  }
+}

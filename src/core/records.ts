@@ -1,0 +1,86 @@
+import { meanSdText } from '../calc/stats';
+import type { FieldDef, FieldValue, FileRef, Rec, SectionSchema } from './types';
+import type { Vault } from './vault';
+
+export function recordTitle(rec: Rec, schema?: SectionSchema): string {
+  const v = schema ? rec.data[schema.titleField] : undefined;
+  const t = v == null ? '' : String(v).trim();
+  return t || 'Untitled';
+}
+
+export function recordDate(rec: Rec, schema?: SectionSchema): string | undefined {
+  const v = schema?.dateField ? rec.data[schema.dateField] : undefined;
+  return v == null || v === '' ? undefined : String(v);
+}
+
+export function isEmpty(v: FieldValue): boolean {
+  return v == null || v === '' || (Array.isArray(v) && v.length === 0);
+}
+
+export function formatDate(iso: string): string {
+  const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : ''));
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** A value as plain text (for lists, search and PDF). */
+export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string {
+  if (isEmpty(v)) return '';
+  switch (field.type) {
+    case 'number':
+      return `${v}${field.unit ? ' ' + field.unit : ''}`;
+    case 'replicates': {
+      const nums = v as number[];
+      return `${nums.join('; ')}  →  ${meanSdText(nums, field.unit)}`;
+    }
+    case 'date':
+      return formatDate(String(v));
+    case 'checkbox':
+      return v ? 'Yes' : 'No';
+    case 'tags':
+      return (v as string[]).join(', ');
+    case 'photos':
+    case 'files':
+      return (v as FileRef[]).map((f) => f.name).join(', ');
+    case 'link': {
+      const r = vault?.get(String(v));
+      return r ? recordTitle(r, vault?.schema(r.col)) : '(deleted)';
+    }
+    default:
+      return String(v);
+  }
+}
+
+/** Every text in a record, lower-cased, for searching. */
+export function searchText(rec: Rec, schema: SectionSchema | undefined, vault: Vault): string {
+  const parts: string[] = [];
+  for (const f of schema?.fields ?? []) parts.push(valueText(f, rec.data[f.id], vault));
+  return parts.join(' \n ').toLowerCase();
+}
+
+/** The numeric value of a field for charts (replicates → mean). */
+export function numericValue(field: FieldDef, v: FieldValue): number | null {
+  if (field.type === 'number' && typeof v === 'number') return v;
+  if (field.type === 'replicates' && Array.isArray(v) && v.length) {
+    const nums = (v as number[]).filter(Number.isFinite);
+    return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+  }
+  return null;
+}
+
+export function sortRecords(recs: Rec[], schema?: SectionSchema): Rec[] {
+  const df = schema?.dateField;
+  return [...recs].sort((a, b) => {
+    if (df) {
+      const da = String(a.data[df] ?? '');
+      const db = String(b.data[df] ?? '');
+      if (da !== db) return db.localeCompare(da, undefined, { numeric: true });
+    }
+    return b.updatedAt - a.updatedAt;
+  });
+}
+
+export function todayISO(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

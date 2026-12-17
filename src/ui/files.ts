@@ -1,0 +1,63 @@
+// Saving files out of the app and shrinking photos before storing them.
+
+/** Save a file: on phones opens the Share sheet (Save to Files, email…), else downloads. */
+export async function saveFile(bytes: Uint8Array | Blob, name: string, mime: string, preferShare = true): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const blob = bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type: mime });
+  const file = new File([blob], name, { type: mime });
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  if (preferShare && mobile && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      return 'shared';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled';
+      // fall through to download
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return 'downloaded';
+}
+
+export function pickFile(accept = '', multiple = false): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    if (accept) input.accept = accept;
+    input.multiple = multiple;
+    input.onchange = () => resolve(Array.from(input.files ?? []));
+    input.click();
+  });
+}
+
+/** Resize a photo to at most `max` pixels on the long side (saves a lot of space). */
+export async function shrinkImage(file: File, max = 1600, quality = 0.85): Promise<{ bytes: ArrayBuffer; mime: string }> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale);
+    const h = Math.round(bmp.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+    if (blob && blob.size < file.size) return { bytes: await blob.arrayBuffer(), mime: 'image/jpeg' };
+  } catch {
+    /* unsupported format: keep the original */
+  }
+  return { bytes: await file.arrayBuffer(), mime: file.type || 'application/octet-stream' };
+}
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}

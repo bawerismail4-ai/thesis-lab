@@ -1,0 +1,105 @@
+import { useEffect } from 'react';
+import { Layout, UpdateBanner } from './ui/Layout';
+import { Toaster } from './ui/components';
+import { useRoute } from './ui/router';
+import { PrefsContext, usePrefs, usePrefsState, useVault, vault } from './ui/store';
+import { LockScreen } from './pages/LockScreen';
+import { Dashboard } from './pages/Dashboard';
+import { SectionPage } from './pages/Section';
+import { SectionsPage } from './pages/Sections';
+import { BackupPage } from './pages/Backup';
+import { ExportPage } from './pages/Export';
+import { SettingsPage } from './pages/Settings';
+import { HistoryPage, SearchPage } from './pages/Misc';
+import { applyPrefs } from './core/prefs';
+
+export function App() {
+  const prefsState = usePrefsState();
+  useEffect(() => {
+    applyPrefs(prefsState.prefs);
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const f = () => applyPrefs(prefsState.prefs);
+    mq?.addEventListener?.('change', f);
+    return () => mq?.removeEventListener?.('change', f);
+  }, [prefsState.prefs]);
+  return (
+    <PrefsContext.Provider value={prefsState}>
+      <UpdateBanner />
+      <Shell />
+      <Toaster />
+    </PrefsContext.Provider>
+  );
+}
+
+function Shell() {
+  const v = useVault();
+  const route = useRoute();
+  useAutoLock();
+  useEffect(() => {
+    // Ask the browser not to clean up our storage (helps on Android/desktop).
+    if (v.unlocked) navigator.storage?.persist?.().catch(() => undefined);
+  }, [v.unlocked]);
+  if (!v.unlocked) return <LockScreen />;
+  return (
+    <Layout>
+      <Page key={route.path.join('/') + '?' + route.query.toString()} />
+    </Layout>
+  );
+}
+
+function Page() {
+  const { path } = useRoute();
+  switch (path[0]) {
+    case undefined:
+      return <Dashboard />;
+    case 's':
+      return <SectionPage />;
+    case 'sections':
+      return <SectionsPage />;
+    case 'search':
+      return <SearchPage />;
+    case 'backup':
+      return <BackupPage />;
+    case 'export':
+      return <ExportPage />;
+    case 'history':
+      return <HistoryPage />;
+    case 'settings':
+      return <SettingsPage />;
+    default:
+      return <Dashboard />;
+  }
+}
+
+/** Lock after N minutes without touches/keys, or after N minutes in the background. */
+function useAutoLock() {
+  const { prefs } = usePrefs();
+  useEffect(() => {
+    const limit = prefs.autoLockMinutes * 60_000;
+    let last = Date.now();
+    let hiddenAt: number | null = null;
+    const touch = () => {
+      last = Date.now();
+    };
+    const check = () => {
+      if (vault.unlocked && Date.now() - last > limit) vault.lock();
+    };
+    const vis = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else {
+        if (hiddenAt && Date.now() - hiddenAt > limit) vault.lock();
+        hiddenAt = null;
+        touch();
+      }
+    };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
+    evs.forEach((e) => window.addEventListener(e, touch, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', vis);
+    const t = setInterval(check, 10_000);
+    return () => {
+      evs.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
+      document.removeEventListener('visibilitychange', vis);
+      clearInterval(t);
+    };
+  }, [prefs.autoLockMinutes]);
+}

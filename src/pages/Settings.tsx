@@ -1,0 +1,243 @@
+import { useEffect, useState } from 'react';
+import { formatBytes } from '../ui/files';
+import { toast, usePrefs, useVault } from '../ui/store';
+import { BackupStatusText } from './Backup';
+
+export function SettingsPage() {
+  const { prefs, setPrefs } = usePrefs();
+  return (
+    <div>
+      <h1>Settings</h1>
+
+      <ThesisDetails />
+
+      <div className="card">
+        <h2>🎨 Appearance</h2>
+        <label className="field">
+          <span className="lbl">Theme</span>
+          <select value={prefs.theme} onChange={(e) => setPrefs({ theme: e.target.value as typeof prefs.theme })}>
+            <option value="system">Match this device</option>
+            <option value="light">Light (Clean Lab)</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <label className="field">
+          <span className="lbl">Text size: {Math.round(prefs.fontScale * 100)} %</span>
+          <input
+            type="range"
+            min={0.875}
+            max={1.375}
+            step={0.125}
+            value={prefs.fontScale}
+            onChange={(e) => setPrefs({ fontScale: Number(e.target.value) })}
+          />
+        </label>
+      </div>
+
+      <div className="card">
+        <h2>🔒 Security</h2>
+        <label className="field">
+          <span className="lbl">Lock automatically after</span>
+          <select value={prefs.autoLockMinutes} onChange={(e) => setPrefs({ autoLockMinutes: Number(e.target.value) })}>
+            {[1, 2, 5, 10, 15, 30, 60].map((m) => (
+              <option key={m} value={m}>
+                {m} minute{m > 1 ? 's' : ''} without use
+              </option>
+            ))}
+          </select>
+          <span className="help">The app also locks when it has been in the background for that long.</span>
+        </label>
+        <ChangePasscode />
+      </div>
+
+      <div className="card">
+        <h2>💾 Backup reminder</h2>
+        <p className="small">
+          <BackupStatusText />
+        </p>
+        <label className="field">
+          <span className="lbl">Remind me when the last backup is older than</span>
+          <select value={prefs.backupReminderDays} onChange={(e) => setPrefs({ backupReminderDays: Number(e.target.value) })}>
+            {[1, 3, 7, 14, 30].map((d) => (
+              <option key={d} value={d}>
+                {d} day{d > 1 ? 's' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <a className="btn" href="#/backup">
+          Open backup
+        </a>
+      </div>
+
+      <div className="card">
+        <h2>🗂 Sections &amp; templates</h2>
+        <p className="small muted">Add, rename, reorder or remove sections and their fields.</p>
+        <a className="btn" href="#/sections">
+          Edit sections &amp; fields
+        </a>
+      </div>
+
+      <StorageInfo />
+      <InstallHelp />
+
+      <div className="card">
+        <h2>ℹ️ About</h2>
+        <p className="small">
+          Thesis Lab {__APP_VERSION__}. Works offline. All data stays on this device, encrypted with your passcode (AES-GCM,
+          256-bit). The app makes no internet connections: no cloud, no analytics, no AI.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function ChangePasscode() {
+  const v = useVault();
+  const [open, setOpen] = useState(false);
+  const [old, setOld] = useState('');
+  const [p1, setP1] = useState('');
+  const [p2, setP2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  if (!open) return <button onClick={() => setOpen(true)}>Change passcode…</button>;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    if (p1.length < 6) return setErr('Use at least 6 characters.');
+    if (p1 !== p2) return setErr('The new passcodes are different.');
+    setBusy(true);
+    const ok = await v.changePasscode(old, p1);
+    setBusy(false);
+    if (!ok) return setErr('The current passcode is wrong.');
+    setOpen(false);
+    setOld('');
+    setP1('');
+    setP2('');
+    toast('Passcode changed. Make a new backup: older backups still open with the old passcode.');
+  };
+  return (
+    <form onSubmit={submit} style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+      <label className="field">
+        <span className="lbl">Current passcode</span>
+        <input type="password" autoComplete="current-password" value={old} onChange={(e) => setOld(e.target.value)} />
+      </label>
+      <label className="field">
+        <span className="lbl">New passcode</span>
+        <input type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
+      </label>
+      <label className="field">
+        <span className="lbl">New passcode again</span>
+        <input type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />
+      </label>
+      {err && <p style={{ color: 'var(--danger)' }}>{err}</p>}
+      <div className="row">
+        <button className="primary" disabled={busy}>
+          {busy ? 'Re-encrypting…' : 'Change passcode'}
+        </button>
+        <button type="button" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function StorageInfo() {
+  const [info, setInfo] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
+  useEffect(() => {
+    (async () => {
+      const est = await navigator.storage?.estimate?.();
+      const persisted = await navigator.storage?.persisted?.();
+      setInfo({ usage: est?.usage, quota: est?.quota, persisted });
+    })();
+  }, []);
+  const ask = async () => {
+    const ok = await navigator.storage?.persist?.();
+    setInfo((i) => ({ ...i, persisted: ok }));
+    toast(ok ? 'Storage is now protected.' : 'The browser did not allow it. Installing the app to the home screen usually helps.');
+  };
+  return (
+    <div className="card">
+      <h2>📦 Storage on this device</h2>
+      {info.usage != null && (
+        <p className="small">
+          Using {formatBytes(info.usage)}
+          {info.quota ? ` of about ${formatBytes(info.quota)} available` : ''}.
+        </p>
+      )}
+      <p className="small">
+        Protected from automatic clean-up: <strong>{info.persisted ? 'Yes' : 'Not confirmed'}</strong>
+      </p>
+      {!info.persisted && (
+        <button onClick={ask}>Ask the browser to protect my data</button>
+      )}
+      <p className="small muted" style={{ marginTop: '0.75rem' }}>
+        Browsers can delete data of websites that are not installed or not used for weeks (especially Safari on iPhone).
+        Installing the app and making regular backups keeps your work safe.
+      </p>
+    </div>
+  );
+}
+
+function InstallHelp() {
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone;
+  return (
+    <div className="card">
+      <h2>📱 Install on your device</h2>
+      {standalone ? (
+        <p className="small">✅ The app is installed and running from your home screen.</p>
+      ) : (
+        <ul className="small" style={{ paddingLeft: '1.2rem', margin: 0 }}>
+          <li>
+            <strong>iPhone / iPad (Safari):</strong> tap the Share button (square with arrow) → “Add to Home Screen” → Add.
+          </li>
+          <li>
+            <strong>Android (Chrome):</strong> tap ⋮ → “Install app” (or “Add to Home screen”).
+          </li>
+          <li>
+            <strong>Laptop (Chrome / Edge):</strong> click the install icon at the right end of the address bar.
+          </li>
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ThesisDetails() {
+  const v = useVault();
+  const cur = v.settings();
+  const [d, setD] = useState({
+    thesisTitle: cur.thesisTitle ?? '',
+    author: cur.author ?? '',
+    supervisor: cur.supervisor ?? '',
+    institution: cur.institution ?? '',
+  });
+  const dirty = (Object.keys(d) as (keyof typeof d)[]).some((k) => d[k] !== (cur[k] ?? ''));
+  const field = (k: keyof typeof d, label: string) => (
+    <label className="field">
+      <span className="lbl">{label}</span>
+      <input value={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.value })} />
+    </label>
+  );
+  return (
+    <div className="card">
+      <h2>🎓 Thesis details</h2>
+      <p className="small muted">Shown on the dashboard and on PDF reports.</p>
+      {field('thesisTitle', 'Thesis title')}
+      {field('author', 'Your name')}
+      {field('supervisor', 'Supervisor')}
+      {field('institution', 'University / department')}
+      <button
+        className="primary"
+        disabled={!dirty}
+        onClick={async () => {
+          await v.saveSettings({ ...v.settings(), ...d });
+          toast('Thesis details saved', { undo: true });
+        }}
+      >
+        {dirty ? 'Save' : 'Saved'}
+      </button>
+    </div>
+  );
+}

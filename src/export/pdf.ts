@@ -1,0 +1,331 @@
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { summarize, fmt } from '../calc/stats';
+import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
+import type { FieldDef, FileRef, Rec, SectionSchema } from '../core/types';
+import type { Vault } from '../core/vault';
+
+export type PdfScope = { kind: 'all' } | { kind: 'section'; id: string } | { kind: 'record'; id: string };
+
+export interface PdfOptions {
+  photos: boolean;
+  charts: boolean;
+  thesisTitle?: string;
+  author?: string;
+}
+
+const BLUE: [number, number, number] = [61, 123, 217];
+const SOFT: [number, number, number] = [227, 238, 252];
+const TEXT: [number, number, number] = [27, 42, 61];
+const MUTED: [number, number, number] = [93, 111, 134];
+const M = 16; // page margin, mm
+
+/** The built-in PDF fonts only know Western characters; translate the rest. */
+export function pdfText(s: string): string {
+  const map: Record<string, string> = {
+    'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'Δ': 'Delta', 'λ': 'lambda', 'μ': 'µ', 'σ': 'sigma',
+    'π': 'pi', 'θ': 'theta', 'η': 'eta', 'κ': 'kappa', 'τ': 'tau', 'ω': 'omega', 'Ω': 'Ohm', 'χ': 'chi', 'ρ': 'rho',
+    '≤': '<=', '≥': '>=', '≈': '~', '≠': '!=', '→': '->', '←': '<-', '×': 'x', '−': '-', '∙': '·', '√': 'sqrt',
+    '²': '²', '³': '³', '₁': '1', '₂': '2', '₃': '3', '⁰': '0', '₀': '0', '½': '½', '℃': '°C', '✓': 'v', '✔': 'v',
+  };
+  let out = '';
+  for (const ch of s.normalize('NFC')) {
+    if (map[ch] !== undefined) out += map[ch];
+    else if (ch.codePointAt(0)! <= 0xff || '–—‘’“”•…€™‰'.includes(ch)) out += ch;
+    else if (/\p{Extended_Pictographic}|\uFE0F|\u200D/u.test(ch)) continue;
+    else out += '?';
+  }
+  return out;
+}
+
+class Report {
+  doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  y = M;
+  readonly W = this.doc.internal.pageSize.getWidth();
+  readonly H = this.doc.internal.pageSize.getHeight();
+  constructor(
+    private vault: Vault,
+    private opts: PdfOptions,
+  ) {
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setTextColor(...TEXT);
+  }
+
+  ensure(h: number) {
+    if (this.y + h > this.H - M - 6) this.newPage();
+  }
+  newPage() {
+    this.doc.addPage();
+    this.y = M;
+  }
+
+  text(s: string, size = 10, opts: { bold?: boolean; color?: [number, number, number]; gap?: number } = {}) {
+    const d = this.doc;
+    d.setFont('helvetica', opts.bold ? 'bold' : 'normal');
+    d.setFontSize(size);
+    d.setTextColor(...(opts.color ?? TEXT));
+    const lines = d.splitTextToSize(pdfText(s), this.W - 2 * M) as string[];
+    const lh = size * 0.42;
+    for (const line of lines) {
+      this.ensure(lh);
+      d.text(line, M, this.y + lh * 0.8);
+      this.y += lh;
+    }
+    this.y += opts.gap ?? 2;
+  }
+
+  heading(s: string, level: 1 | 2 | 3) {
+    const size = level === 1 ? 17 : level === 2 ? 13 : 11.5;
+    this.ensure(size * 1.4);
+    if (level === 1) {
+      this.y += 2;
+      this.text(s, size, { bold: true, color: BLUE, gap: 1 });
+      this.doc.setDrawColor(...BLUE);
+      this.doc.setLineWidth(0.5);
+      this.doc.line(M, this.y, this.W - M, this.y);
+      this.y += 4;
+    } else {
+      this.y += level === 2 ? 3 : 1;
+      this.text(s, size, { bold: true, gap: 2 });
+    }
+  }
+
+  table(head: string[], body: string[][], opts: { kv?: boolean } = {}) {
+    autoTable(this.doc, {
+      startY: this.y,
+      head: head.length ? [head.map(pdfText)] : undefined,
+      body: body.map((r) => r.map(pdfText)),
+      margin: { left: M, right: M, bottom: M + 6 },
+      styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.8, textColor: TEXT, lineColor: [219, 229, 242], lineWidth: 0.2, overflow: 'linebreak' },
+      headStyles: { fillColor: BLUE, textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: opts.kv ? undefined : { fillColor: [246, 249, 253] },
+      columnStyles: opts.kv ? { 0: { cellWidth: 48, fontStyle: 'bold', fillColor: SOFT } } : undefined,
+      theme: 'grid',
+    });
+    this.y = ((this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY ?? this.y) + 5;
+  }
+
+  async photos(refs: FileRef[]) {
+    const imgs = refs.filter((r) => /^image\/(jpeg|png)/.test(r.mime));
+    if (!imgs.length) return;
+    const colW = (this.W - 2 * M - 6) / 2;
+    let col = 0;
+    let rowH = 0;
+    for (const ref of imgs) {
+      const bytes = await this.vault.getFileBytes(ref.fileId);
+      if (!bytes) continue;
+      let w = colW;
+      let h = colW * 0.75;
+      try {
+        const bmp = await createImageBitmap(new Blob([bytes], { type: ref.mime }));
+        h = Math.min(colW * (bmp.height / bmp.width), 110);
+        w = h * (bmp.width / bmp.height);
+        bmp.close();
+      } catch {
+        /* keep default size */
+      }
+      if (col === 0) this.ensure(h + 8);
+      const x = M + col * (colW + 6);
+      this.doc.addImage(new Uint8Array(bytes), ref.mime.includes('png') ? 'PNG' : 'JPEG', x, this.y, w, h);
+      this.doc.setFontSize(7.5);
+      this.doc.setTextColor(...MUTED);
+      this.doc.text(pdfText(ref.name).slice(0, 60), x, this.y + h + 3.5);
+      rowH = Math.max(rowH, h + 6);
+      col++;
+      if (col === 2) {
+        col = 0;
+        this.y += rowH;
+        rowH = 0;
+      }
+    }
+    if (col) this.y += rowH;
+    this.y += 2;
+  }
+
+  /** Bar chart of one numeric field across items (mean with SD error bars). */
+  barChart(title: string, unit: string | undefined, bars: { label: string; mean: number; sd: number }[]) {
+    if (!bars.length) return;
+    const d = this.doc;
+    const h = 62;
+    this.ensure(h + 14);
+    this.text(title + (unit ? ` (${unit})` : ''), 10, { bold: true, gap: 1 });
+    const x0 = M + 14;
+    const y0 = this.y + 2;
+    const w = this.W - 2 * M - 16;
+    const ph = h - 14;
+    const maxV = Math.max(...bars.map((b) => b.mean + (Number.isFinite(b.sd) ? b.sd : 0)), 0) || 1;
+    const minV = Math.min(0, ...bars.map((b) => b.mean));
+    const span = maxV - minV || 1;
+    const yOf = (v: number) => y0 + ph - ((v - minV) / span) * ph;
+    d.setDrawColor(200, 210, 225);
+    d.setLineWidth(0.2);
+    d.setFontSize(7);
+    d.setTextColor(...MUTED);
+    for (let i = 0; i <= 4; i++) {
+      const v = minV + (span * i) / 4;
+      const yy = yOf(v);
+      d.line(x0, yy, x0 + w, yy);
+      d.text(fmt(v, 3), x0 - 1.5, yy + 1, { align: 'right' });
+    }
+    const slot = w / bars.length;
+    const bw = Math.min(14, slot * 0.6);
+    bars.forEach((b, i) => {
+      const cx = x0 + slot * i + slot / 2;
+      d.setFillColor(...BLUE);
+      const top = yOf(Math.max(b.mean, 0));
+      const bottom = yOf(Math.min(b.mean, 0));
+      d.rect(cx - bw / 2, top, bw, Math.max(0.3, bottom - top), 'F');
+      if (Number.isFinite(b.sd) && b.sd > 0) {
+        d.setDrawColor(...TEXT);
+        d.setLineWidth(0.3);
+        d.line(cx, yOf(b.mean - b.sd), cx, yOf(b.mean + b.sd));
+        d.line(cx - 1.5, yOf(b.mean + b.sd), cx + 1.5, yOf(b.mean + b.sd));
+        d.line(cx - 1.5, yOf(b.mean - b.sd), cx + 1.5, yOf(b.mean - b.sd));
+      }
+      d.setTextColor(...TEXT);
+      d.setFontSize(7);
+      const lbl = pdfText(b.label);
+      d.text(lbl.length > 14 ? lbl.slice(0, 13) + '…' : lbl, cx, y0 + ph + 4, { align: 'center' });
+    });
+    this.y = y0 + h;
+  }
+
+  async record(schema: SectionSchema, rec: Rec, level: 2 | 3) {
+    this.heading(recordTitle(rec, schema), level);
+    const rows: string[][] = [];
+    const photoRefs: FileRef[] = [];
+    for (const f of schema.fields) {
+      if (f.id === schema.titleField) continue;
+      const v = rec.data[f.id];
+      if (isEmpty(v)) continue;
+      if (f.type === 'photos') {
+        photoRefs.push(...(v as FileRef[]));
+        rows.push([f.label, `${(v as FileRef[]).length} photo(s)${this.opts.photos ? ' – shown below' : ''}`]);
+        continue;
+      }
+      rows.push([f.label + (f.type === 'number' && f.unit ? ` (${f.unit})` : ''), valueText(f, v, this.vault)]);
+    }
+    if (rows.length) this.table([], rows, { kv: true });
+    else this.text('(no details entered)', 9, { color: MUTED });
+    if (this.opts.photos && photoRefs.length) await this.photos(photoRefs);
+  }
+
+  overview(schema: SectionSchema, recs: Rec[]) {
+    const short = schema.fields.filter(
+      (f) => f.id !== schema.titleField && ['text', 'number', 'replicates', 'date', 'select', 'checkbox'].includes(f.type),
+    );
+    const cols: FieldDef[] = short.filter((f) => recs.some((r) => !isEmpty(r.data[f.id]))).slice(0, 5);
+    const head = [schema.fields.find((f) => f.id === schema.titleField)?.label ?? 'Title', ...cols.map((c) => c.label + (c.unit ? ` (${c.unit})` : ''))];
+    const body = recs.map((r) => [
+      recordTitle(r, schema),
+      ...cols.map((c) => {
+        if (c.type === 'replicates' && Array.isArray(r.data[c.id])) {
+          const s = summarize(r.data[c.id] as number[]);
+          return s.n ? `${fmt(s.mean)} ± ${fmt(s.sd, 3)}` : '';
+        }
+        if (c.type === 'number') return isEmpty(r.data[c.id]) ? '' : String(r.data[c.id]);
+        return valueText(c, r.data[c.id], this.vault);
+      }),
+    ]);
+    this.table(head, body);
+  }
+
+  charts(schema: SectionSchema, recs: Rec[]) {
+    for (const f of schema.fields) {
+      // Only fields marked as key results are charted, so that unrelated
+      // measurements are never mixed in one chart.
+      if ((f.type !== 'number' && f.type !== 'replicates') || !f.dashboard) continue;
+      const bars = recs
+        .map((r) => {
+          const v = r.data[f.id];
+          if (f.type === 'replicates' && Array.isArray(v) && v.length) {
+            const s = summarize(v as number[]);
+            return { label: recordTitle(r, schema), mean: s.mean, sd: s.sd };
+          }
+          const n = numericValue(f, v);
+          return n === null ? null : { label: recordTitle(r, schema), mean: n, sd: NaN };
+        })
+        .filter((b): b is { label: string; mean: number; sd: number } => b !== null && Number.isFinite(b.mean));
+      if (bars.length >= 2) this.barChart(`${f.label} – ${schema.name}`, f.unit, bars.slice(0, 30));
+    }
+  }
+
+  async section(schema: SectionSchema, level: 1 | 2 = 1) {
+    const recs = sortRecords(this.vault.list(schema.id), schema).reverse();
+    this.heading(`${schema.name}`, level);
+    if (schema.description) this.text(schema.description, 9, { color: MUTED });
+    if (!recs.length) {
+      this.text('No entries.', 9, { color: MUTED, gap: 4 });
+      return;
+    }
+    if (recs.length > 1) {
+      this.text(`Overview (${recs.length} entries)`, 10, { bold: true, gap: 1 });
+      this.overview(schema, recs);
+      if (this.opts.charts) this.charts(schema, recs);
+    }
+    for (const r of recs) await this.record(schema, r, level === 1 ? 2 : 3);
+  }
+
+  cover(subtitle: string) {
+    const d = this.doc;
+    d.setFillColor(...SOFT);
+    d.rect(0, 0, this.W, 70, 'F');
+    this.y = 26;
+    this.text(this.opts.thesisTitle || 'Thesis Lab report', 20, { bold: true, color: BLUE, gap: 4 });
+    if (this.opts.author) this.text(this.opts.author, 12, { gap: 2 });
+    this.y = Math.max(this.y, 76);
+    this.text(subtitle, 13, { bold: true, gap: 2 });
+    this.text(`Generated ${new Date().toLocaleString()}`, 9, { color: MUTED, gap: 8 });
+  }
+
+  footer() {
+    const d = this.doc;
+    const n = d.getNumberOfPages();
+    for (let i = 1; i <= n; i++) {
+      d.setPage(i);
+      d.setFontSize(8);
+      d.setTextColor(...MUTED);
+      d.text(pdfText(this.opts.thesisTitle ? this.opts.thesisTitle.slice(0, 90) : 'Thesis Lab'), M, this.H - 8);
+      d.text(`Page ${i} of ${n}`, this.W - M, this.H - 8, { align: 'right' });
+    }
+  }
+}
+
+export async function buildPdf(vault: Vault, scope: PdfScope, opts: PdfOptions): Promise<{ blob: Blob; name: string }> {
+  const r = new Report(vault, opts);
+  let name = 'thesis-lab';
+  if (scope.kind === 'record') {
+    const rec = vault.get(scope.id);
+    const schema = rec && vault.schema(rec.col);
+    if (!rec || !schema) throw new Error('Item not found');
+    r.cover(`${schema.name}: ${recordTitle(rec, schema)}`);
+    await r.record(schema, rec, 2);
+    name = `${schema.name}-${recordTitle(rec, schema)}`;
+  } else if (scope.kind === 'section') {
+    const schema = vault.schema(scope.id);
+    if (!schema) throw new Error('Section not found');
+    r.cover(schema.name);
+    await r.section(schema, 1);
+    name = schema.name;
+  } else {
+    r.cover('Complete thesis record');
+    const phases = vault.settings().phases;
+    if (phases.length) {
+      r.heading('Progress', 1);
+      r.table(['Phase', 'Progress'], phases.map((p) => [p.name, `${p.percent} %`]));
+    }
+    const all = vault.schemas();
+    r.heading('Contents', 1);
+    r.table(['Section', 'Entries'], all.map((s) => [s.name, String(vault.list(s.id).length)]));
+    for (const s of all) {
+      if (!vault.list(s.id).length) continue;
+      r.newPage();
+      await r.section(s, 1);
+    }
+    name = 'complete-thesis';
+  }
+  r.footer();
+  const safe = name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'report';
+  const d = new Date();
+  return { blob: r.doc.output('blob'), name: `${safe}-${d.toISOString().slice(0, 10)}.pdf` };
+}

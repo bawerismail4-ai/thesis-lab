@@ -1,0 +1,94 @@
+import { useState, type ReactNode } from 'react';
+import { useRegisterSW } from 'virtual:pwa-register/react';
+import { href, useRoute } from './router';
+import { useVault, vault } from './store';
+import { useBackupStatus } from '../pages/Backup';
+
+export function Layout({ children }: { children: ReactNode }) {
+  const v = useVault();
+  const route = useRoute();
+  const [open, setOpen] = useState(false);
+  const cur = '#/' + route.path.join('/');
+  const isActive = (h: string) => (h === '#/' ? cur === '#/' : cur === h || cur.startsWith(h + '/'));
+  const backup = useBackupStatus();
+
+  const link = (to: string, icon: string, label: string) => (
+    <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={() => setOpen(false)}>
+      <span className="ico" aria-hidden="true">
+        {icon}
+      </span>
+      <span>{label}</span>
+    </a>
+  );
+
+  const schemas = v.schemas();
+  const pageTitle = (() => {
+    const [a, b] = route.path;
+    if (!a) return 'Dashboard';
+    if (a === 's') return v.schema(b)?.name ?? 'Section';
+    return { search: 'Search', backup: 'Backup', export: 'Export PDF', settings: 'Settings', history: 'Changes & undo', sections: 'Sections & fields' }[a] ?? '';
+  })();
+
+  return (
+    <div className="app with-sidebar">
+      <nav className={`sidebar nav ${open ? 'open' : ''}`} aria-label="Main">
+        <div className="brand">
+          <img src="icons/icon-192.png" alt="" />
+          Thesis Lab
+        </div>
+        {link('#/', '🏠', 'Dashboard')}
+        {link('#/search', '🔍', 'Search')}
+        <div className="group">Sections</div>
+        {schemas.map((s) => link(href('s', s.id), s.icon || '📁', s.name))}
+        {link('#/sections', '➕', 'Add / edit sections')}
+        <div className="group">Tools</div>
+        {link('#/export', '📄', 'Export PDF')}
+        {link('#/backup', backup.overdue ? '⚠️' : '💾', 'Backup')}
+        {link('#/history', '↩️', 'Changes & undo')}
+        {link('#/settings', '⚙️', 'Settings')}
+        <div className="group" />
+        <a href="#/" onClick={(e) => { e.preventDefault(); vault.lock(); }}>
+          <span className="ico">🔒</span>
+          <span>Lock now</span>
+        </a>
+      </nav>
+      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      <header className="topbar">
+        <button className="ghost icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
+          ☰
+        </button>
+        <span className="title">{pageTitle}</span>
+        <a className="btn ghost icon-btn" href="#/search" aria-label="Search">
+          🔍
+        </a>
+        <button className="ghost icon-btn" aria-label="Lock" title="Lock now" onClick={() => vault.lock()}>
+          🔒
+        </button>
+      </header>
+      <main>{children}</main>
+    </div>
+  );
+}
+
+/** Shown when a new version has been downloaded (rendered on every screen). */
+export function UpdateBanner() {
+  const {
+    needRefresh: [needRefresh, setNeedRefresh],
+    updateServiceWorker,
+  } = useRegisterSW();
+  if (!needRefresh) return null;
+  return (
+    <div className="banner info update-banner">
+      <div>
+        <strong>A new version of the app is ready.</strong>
+        <div className="small">Your data is not affected.</div>
+      </div>
+      <button className="primary" onClick={() => updateServiceWorker(true)}>
+        Update now
+      </button>
+      <button className="ghost" onClick={() => setNeedRefresh(false)}>
+        Later
+      </button>
+    </div>
+  );
+}

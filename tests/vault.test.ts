@@ -1,0 +1,153 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { ThesisDB } from '../src/core/db';
+import { Vault } from '../src/core/vault';
+import { createBackup, restoreBackup, BackupError } from '../src/core/backup';
+
+// Fewer key-derivation rounds keep the tests fast; the app uses 600 000.
+const IT = 1000;
+let n = 0;
+const freshVault = () => new Vault(new ThesisDB(`test-${++n}`));
+
+describe('passcode and encryption', () => {
+  it('sets up, locks and unlocks only with the right passcode', async () => {
+    const v = freshVault();
+    expect(await v.isSetUp()).toBe(false);
+    await v.setup('correct horse', IT);
+    expect(v.unlocked).toBe(true);
+    expect(v.schemas().length).toBeGreaterThan(5);
+    await v.create('notebook', { title: 'Gel batch F3', date: '2026-12-01' });
+    v.lock();
+    expect(v.unlocked).toBe(false);
+    expect(v.allUserRecords()).toHaveLength(0);
+    expect(await v.unlock('wrong')).toBe(false);
+    expect(await v.unlock('correct horse')).toBe(true);
+    expect(v.allUserRecords().map((r) => r.data.title)).toEqual(['Gel batch F3']);
+  });
+
+  it('stores no readable text on the device', async () => {
+    const v = freshVault();
+    await v.setup('pass1234', IT);
+    await v.create('notebook', { title: 'SECRET-SUMATRIPTAN-NOTE' });
+    const rows = await v.db.records.toArray();
+    const all = rows.map((r) => new TextDecoder().decode(r.ct)).join('');
+    expect(all).not.toContain('SECRET');
+    expect(all).not.toContain('notebook');
+  });
+
+  it('changes the passcode and keeps the data', async () => {
+    const v = freshVault();
+    await v.setup('old-pass', IT);
+    await v.create('library', { title: 'Poloxamer gels review' });
+    const f = await v.putFile(new Uint8Array([1, 2, 3]), 'a.bin', 'application/octet-stream');
+    expect(await v.changePasscode('nope', 'new-pass', IT)).toBe(false);
+    expect(await v.changePasscode('old-pass', 'new-pass', IT)).toBe(true);
+    v.lock();
+    expect(await v.unlock('old-pass')).toBe(false);
+    expect(await v.unlock('new-pass')).toBe(true);
+    expect(v.list('library')[0].data.title).toBe('Poloxamer gels review');
+    expect(new Uint8Array((await v.getFileBytes(f.fileId))!)).toEqual(new Uint8Array([1, 2, 3]));
+  });
+});
+
+describe('version history and undo', () => {
+  it('undoes create, edit and delete', async () => {
+    const v = freshVault();
+    await v.setup('pw', IT);
+    const r = await v.create('batches', { code: 'F1' });
+    const r2 = await v.update(r, { code: 'F1-renamed' });
+    expect(v.historyFor(r.id)).toHaveLength(2);
+    await v.remove(r.id);
+    expect(v.get(r.id)).toBeUndefined();
+    expect(await v.undo()).toBe('Deleted');
+    expect(v.get(r.id)?.data.code).toBe('F1-renamed');
+    await v.undo();
+    expect(v.get(r.id)?.data.code).toBe('F1');
+    await v.undo();
+    expect(v.get(r.id)).toBeUndefined();
+    expect(r2.id).toBe(r.id);
+    // undo survives locking
+    await v.create('batches', { code: 'F2' });
+    v.lock();
+    await v.unlock('pw');
+    await v.undo();
+    expect(v.list('batches')).toHaveLength(0);
+  });
+
+  it('undoes a whole section deletion in one step', async () => {
+    const v = freshVault();
+    await v.setup('pw', IT);
+    await v.create('meetings', { title: 'A' });
+    await v.create('meetings', { title: 'B' });
+    await v.removeSection('meetings');
+    expect(v.schema('meetings')).toBeUndefined();
+    expect(v.list('meetings')).toHaveLength(0);
+    await v.undo();
+    expect(v.schema('meetings')?.name).toBe('Meetings & tasks');
+    expect(v.list('meetings')).toHaveLength(2);
+  });
+});
+
+describe('backup and restore', () => {
+  it('moves all data, files and history to another device', async () => {
+    const a = freshVault();
+    await a.setup('thesis-2026', IT);
+    await a.create('batches', { code: 'F7', composition: 'Poloxamer 407 18 %\nHPMC 0.5 %' });
+    const photo = new Uint8Array(5000).map((_, i) => i % 251);
+    const ref = await a.putFile(photo, 'gel.jpg', 'image/jpeg');
+    await a.create('notebook', { title: 'Gelation test', photos: [ref] });
+    const s = a.schema('batches')!;
+    await a.saveSchema({ ...s, name: 'My batches' });
+    const { bytes, info } = await createBackup(a, 1_700_000_000_000);
+    expect(info).toMatchObject({ records: 2, files: 1 });
+    // the file itself contains no readable data
+    const text = new TextDecoder().decode(bytes);
+    expect(text).not.toContain('Poloxamer');
+    expect(text).not.toContain('My batches');
+
+    // a new, empty device
+    const b = freshVault();
+    await expect(restoreBackup(b, bytes, 'wrong')).rejects.toBeInstanceOf(BackupError);
+    const res = await restoreBackup(b, bytes, 'thesis-2026');
+    expect(res.records).toBe(2);
+    expect(b.unlocked).toBe(true);
+    expect(b.schema('batches')?.name).toBe('My batches');
+    expect(b.list('batches')[0].data.composition).toContain('HPMC');
+    const got = new Uint8Array((await b.getFileBytes(ref.fileId))!);
+    expect(got).toEqual(photo);
+    expect(await b.getMeta('lastBackupAt')).toBe(1_700_000_000_000);
+    // history came along: undo the template rename on the new device
+    await b.undo();
+    expect(b.schema('batches')?.name).toBe('Formulation batches');
+    // the restored device unlocks with the backup's passcode
+    b.lock();
+    expect(await b.unlock('thesis-2026')).toBe(true);
+  });
+
+  it('replaces existing data on restore', async () => {
+    const a = freshVault();
+    await a.setup('aaa', IT);
+    await a.create('library', { title: 'From A' });
+    const { bytes } = await createBackup(a);
+    const b = freshVault();
+    await b.setup('bbb', IT);
+    await b.create('library', { title: 'Only on B' });
+    await restoreBackup(b, bytes, 'aaa');
+    expect(b.list('library').map((r) => r.data.title)).toEqual(['From A']);
+    b.lock();
+    expect(await b.unlock('bbb')).toBe(false);
+    expect(await b.unlock('aaa')).toBe(true);
+  });
+
+  it('rejects files that are not backups or are damaged', async () => {
+    const b = freshVault();
+    await expect(restoreBackup(b, new TextEncoder().encode('hello world, not a backup'), 'x')).rejects.toThrow(
+      'not a Thesis Lab backup',
+    );
+    const a = freshVault();
+    await a.setup('aaa', IT);
+    const { bytes } = await createBackup(a);
+    const broken = bytes.slice(0, bytes.length - 10);
+    await expect(restoreBackup(b, broken, 'aaa')).rejects.toThrow('damaged');
+  });
+});

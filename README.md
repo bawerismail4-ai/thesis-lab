@@ -1,1 +1,151 @@
-# thesis-lab
+# Thesis Lab
+
+A private, offline app for my master’s thesis in pharmaceutics:
+*Development, optimization and evaluation of an intranasal in situ gel of a 5-HT1 receptor agonist.*
+
+It works on iPhone, Android and laptop browsers, can be added to the home screen like a normal
+app, and works with **no internet connection**.
+
+---
+
+## 🔒 Where my data is, and how it is protected
+
+- **Everything stays on the device.** There is no cloud, no server, no account, no analytics and no AI.
+  The app is not allowed to contact any other website (the browser itself blocks it).
+- **A passcode locks the app** every time it opens, and again after a few minutes without use.
+- **Everything saved is encrypted** with the passcode (AES-GCM, 256-bit). Without the passcode the
+  stored data is unreadable.
+- ⚠️ **If I forget the passcode, nobody can recover the data.** My backup file is the safety net.
+
+## 📱 Install on a phone or laptop
+
+Open the app’s web address once (while online), then:
+
+| Device | What to tap |
+|---|---|
+| **iPhone / iPad** | Open in **Safari** → tap **Share** (square with an arrow) → **Add to Home Screen** → **Add** |
+| **Android** | Open in **Chrome** → tap **⋮** → **Install app** (or **Add to Home screen**) |
+| **Laptop** | Open in **Chrome or Edge** → click the **install icon** at the right end of the address bar |
+
+After that, open it from the home-screen icon. It works offline.
+
+Each device keeps its **own** copy of the data. To bring data from one device to another, use a backup (below).
+
+## 🚀 First start
+
+1. Choose a passcode (at least 6 characters, longer is safer). Type it twice.
+2. Tick “I understand…” and tap **Create passcode**.
+3. The dashboard opens. Under **Settings → Thesis details**, add your name and your supervisor’s name.
+
+## ✍️ Everyday use
+
+- **Dashboard:** thesis progress (tap **Edit** to move the sliders), items in progress, key results with
+  mini charts, tasks and meetings, backup status, and quick buttons (**New experiment**, **New note**,
+  **Add reference**).
+- **Menu (☰ on phones, left side on laptops):** open any section, such as Library, Methods,
+  Materials, Preformulation, Formulation batches, Lab notebook, Meetings & tasks or Thesis writing.
+- **+ New** adds an entry. **Edit** changes it. Every save keeps the previous version.
+- **Replicate measurements:** type each value (e.g. three pH readings) and the mean ± SD appears
+  automatically.
+- **Photos:** **📷 Add photos** opens the camera or gallery. Photos are shrunk to save space and encrypted.
+- **🔍 Search** looks through everything.
+- **Undo:** after each change a small bar shows **Undo**. **Changes & undo** in the menu goes further
+  back. On any entry, **Versions** brings back an older version.
+- **🔒** (top right) locks the app immediately.
+
+## 🛠 Change sections and fields yourself (no code)
+
+Menu → **Add / edit sections** (or the **✏️ Fields** button inside a section):
+
+- **Add field:** choose a name and a kind (text, number, replicate measurements with mean ± SD, date, choice
+  list, tags, yes/no, link, photos, files). Numbers can have a unit and can be shown on the dashboard
+  as a key result.
+- Rename, reorder (↑ ↓) or remove (🗑) fields. Then press **Save changes**.
+- **+ Add a new section** creates a section of your own. Deleting a section can be undone.
+
+## 💾 Backups: please do this every week
+
+Menu → **Backup**:
+
+1. Tap **1. Prepare backup**.
+2. Tap **2. Save backup file**. On a phone the Share sheet opens. Choose **Save to Files** (iPhone) or
+   Google Drive / Files (Android), or email it to yourself. On a laptop the file is downloaded.
+
+The file (`thesis-lab-backup-DATE.tlbackup`) contains **everything**, encrypted with your current
+passcode. Keep it somewhere outside the device. The app reminds you when your last backup is older than 7 days
+(you can change this in Settings).
+
+> Why it matters: phones (especially iPhones) can delete website data that has not been used for weeks,
+> and a lost or broken phone takes its data with it. The backup file is your only copy elsewhere.
+
+## 🔁 Move data to another device (or restore)
+
+On the **new** device, open the app:
+
+- **Not set up yet:** tap **📂 Restore from backup file** on the welcome screen, choose the file and
+  enter the passcode that was used when the backup was made.
+- **Already set up:** Menu → **Backup** → **Choose backup file…** → enter its passcode → **Restore and
+  replace**.
+
+⚠️ Restoring **replaces** all data on that device. Afterwards that device uses the backup’s passcode.
+
+## 📄 PDF reports
+
+Menu → **Export PDF** (or **📄 PDF** on any entry). Choose one entry, one section or the whole
+thesis, then **1. Create PDF** → **2. Save / share PDF**. Reports contain tables, photos and bar charts
+with SD error bars (for number fields marked “Show on dashboard”).
+
+**Sharing with my supervisor:** send a PDF. (A backup file would only open with *my* passcode.)
+
+## 🔄 Updating the app
+
+New versions are published automatically. When one is ready, a blue bar appears:
+**“A new version of the app is ready”**. Tap **Update now**. Your data is not affected. (Making a
+backup first is a good habit.)
+
+## 🙈 Forgot the passcode?
+
+It cannot be recovered. On the lock screen tap **Forgot the passcode? → Erase this device…**, type
+`ERASE`, then restore your latest backup (it needs the passcode that was active when that backup was made).
+
+---
+
+## For the technically curious
+
+Built with React, TypeScript, Vite, Dexie (IndexedDB) and a Workbox service worker. Encryption uses
+the browser’s Web Crypto API: PBKDF2-SHA-256 (600 000 rounds) derives an AES-GCM-256 key. Every stored
+row, photo and history entry is encrypted separately, and a Content-Security-Policy blocks all network
+connections to other sites.
+
+```bash
+npm install          # once
+npm run dev          # local development server
+npm test             # automated tests (statistics, encryption, undo, backup/restore, PDF text)
+npm run build        # production build in dist/
+node scripts/smoke-test.mjs   # click-through test in a headless browser (needs `npx vite preview --port 4173`)
+```
+
+Pushing to `main` runs the tests and publishes to GitHub Pages (`.github/workflows/deploy.yml`).
+
+### Project structure
+
+```
+src/core/       encryption, storage (vault), backup, records, preferences
+src/templates/  default sections and fields (all editable in the app)
+src/calc/       statistics (mean, SD, RSD…) and later kinetics, designs, calculators
+src/ui/         layout, theme, shared components, field editors
+src/pages/      dashboard, sections, search, backup, export, settings
+src/export/     PDF report builder
+tests/          automated tests
+scripts/        icon generator and browser click-through test
+```
+
+### Roadmap
+
+- [x] Step 1: foundation (passcode, encryption, storage, theme, dashboard, sections with editable fields,
+      version history and undo, search, backup/restore, PDF export)
+- [ ] Evaluation panels (appearance, pH, gelation temperature and time, viscosity, mucoadhesion, drug content,
+      in vitro release, ex vivo permeation, stability) and calculators (dilutions, % w/w, buffers)
+- [ ] Formulation batches with composition tables, then Experimental design (Box-Behnken, central composite)
+- [ ] Analysis (release kinetics: zero order, first order, Higuchi, Korsmeyer-Peppas; response-surface optimization)
+- [ ] Library citation export, materials expiry alerts, thesis-writing figure/table lists

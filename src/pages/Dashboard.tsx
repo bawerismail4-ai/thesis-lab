@@ -1,0 +1,310 @@
+import { useState } from 'react';
+import { numericValue, recordDate, recordTitle, sortRecords, formatDate, todayISO } from '../core/records';
+import type { Phase, Rec } from '../core/types';
+import { fmt } from '../calc/stats';
+import { Modal, Progress, Sparkline, timeAgo } from '../ui/components';
+import { href } from '../ui/router';
+import { toast, useVault } from '../ui/store';
+import { BackupStatusText, useBackupStatus } from './Backup';
+import { newId } from '../core/id';
+
+export function Dashboard() {
+  const v = useVault();
+  const backup = useBackupStatus();
+  const schemas = v.schemas();
+  const has = (id: string) => !!v.schema(id);
+
+  // Items whose status is "In progress" in sections that opt in.
+  const inProgress: Rec[] = [];
+  for (const s of schemas) {
+    if (!s.showInProgress) continue;
+    const statusField = s.fields.find((f) => f.type === 'select' && f.options?.includes('In progress'));
+    if (!statusField) continue;
+    inProgress.push(...v.list(s.id).filter((r) => r.data[statusField.id] === 'In progress'));
+  }
+  inProgress.sort((a, b) => b.updatedAt - a.updatedAt);
+
+  // Key results: number fields marked "show on dashboard".
+  const keyResults: { label: string; unit?: string; series: number[]; last: number; lastRec: Rec }[] = [];
+  for (const s of schemas) {
+    for (const f of s.fields) {
+      if (!f.dashboard) continue;
+      const recs = sortRecords(v.list(s.id), s).reverse();
+      const pts = recs.map((r) => ({ r, y: numericValue(f, r.data[f.id]) })).filter((p) => p.y !== null) as { r: Rec; y: number }[];
+      if (!pts.length) continue;
+      keyResults.push({
+        label: `${f.label} · ${s.name}`,
+        unit: f.unit,
+        series: pts.map((p) => p.y),
+        last: pts[pts.length - 1].y,
+        lastRec: pts[pts.length - 1].r,
+      });
+    }
+  }
+
+  // Tasks and meetings.
+  const ms = v.schema('meetings');
+  const today = todayISO();
+  const upcoming = ms
+    ? v
+        .list('meetings')
+        .filter((r) => r.data.status !== 'Done' && (r.data.kind !== 'Meeting' || !r.data.date || String(r.data.date) >= today))
+        .sort((a, b) => String(a.data.date || '9999').localeCompare(String(b.data.date || '9999')))
+        .slice(0, 6)
+    : [];
+
+  const recent = v
+    .allUserRecords()
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 5);
+
+  const st = v.settings();
+  return (
+    <div>
+      <p className="small muted" style={{ marginBottom: '0.25rem' }}>
+        {st.author ? `${st.author} · ` : ''}Master’s thesis
+      </p>
+      <h1 style={{ marginBottom: '1rem' }}>{st.thesisTitle || 'My thesis'}</h1>
+      {backup.overdue && (
+        <div className="banner warn">
+          <div>
+            <strong>Time for a backup.</strong>{' '}
+            {backup.last ? `Your last backup was ${timeAgo(backup.last)}.` : 'You have not made a backup yet.'}
+          </div>
+          <a className="btn primary" href="#/backup">
+            Back up now
+          </a>
+        </div>
+      )}
+
+      <div className="quick">
+        {has('notebook') && (
+          <a className="btn" href={href('s', 'notebook', 'new') + `?type=Experiment&status=${encodeURIComponent('In progress')}&date=${today}`}>
+            <span className="ico">🧪</span>New experiment
+          </a>
+        )}
+        {has('notebook') && (
+          <a className="btn" href={href('s', 'notebook', 'new') + `?type=Note&date=${today}`}>
+            <span className="ico">📝</span>New note
+          </a>
+        )}
+        {has('library') && (
+          <a className="btn" href={href('s', 'library', 'new') + '?read=' + encodeURIComponent('To read')}>
+            <span className="ico">📚</span>Add reference
+          </a>
+        )}
+      </div>
+
+      <div className="grid two">
+        <Phases />
+
+        <section className="card">
+          <h2>🔬 In progress</h2>
+          {inProgress.length === 0 ? (
+            <p className="muted small">Nothing in progress. Items with status “In progress” appear here.</p>
+          ) : (
+            <ul className="list">
+              {inProgress.slice(0, 6).map((r) => {
+                const s = v.schema(r.col);
+                const d = recordDate(r, s);
+                return (
+                  <li key={r.id}>
+                    <a href={href('s', r.col, 'r', r.id)}>
+                      <div className="item-title">{recordTitle(r, s)}</div>
+                      <div className="small muted">
+                        {s?.icon} {s?.name}
+                        {d ? ` · ${formatDate(d)}` : ''}
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>📈 Key results</h2>
+          {keyResults.length === 0 ? (
+            <p className="muted small">
+              No key results yet. In <a href="#/sections">Sections &amp; fields</a>, tick “Show on dashboard” for a number
+              field (for example gelation temperature) and its latest values appear here with a mini chart.
+            </p>
+          ) : (
+            <ul className="list">
+              {keyResults.map((k) => (
+                <li key={k.label}>
+                  <a href={href('s', k.lastRec.col, 'r', k.lastRec.id)} className="spread" style={{ display: 'flex' }}>
+                    <span>
+                      <span className="small muted">{k.label}</span>
+                      <br />
+                      <span className="result">
+                        {fmt(k.last)} {k.unit}
+                      </span>{' '}
+                      <span className="small muted">({recordTitle(k.lastRec, v.schema(k.lastRec.col))})</span>
+                    </span>
+                    <Sparkline values={k.series} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <div className="spread">
+            <h2>📅 Tasks &amp; meetings</h2>
+            {ms && (
+              <a className="btn icon-btn" href={href('s', 'meetings', 'new') + `?kind=Task&status=${encodeURIComponent('To do')}`} aria-label="New task">
+                +
+              </a>
+            )}
+          </div>
+          {upcoming.length === 0 ? (
+            <p className="muted small">No open tasks or upcoming meetings.</p>
+          ) : (
+            <ul className="list">
+              {upcoming.map((r) => {
+                const overdue = r.data.date && String(r.data.date) < today;
+                return (
+                  <li key={r.id}>
+                    <a href={href('s', 'meetings', 'r', r.id)}>
+                      <div className="spread">
+                        <span className="item-title">
+                          {r.data.kind === 'Meeting' ? '👥 ' : '☑️ '}
+                          {recordTitle(r, ms)}
+                        </span>
+                        {r.data.date ? (
+                          <span className={`chip ${overdue ? 'danger' : 'blue'}`}>
+                            {overdue ? 'Overdue · ' : ''}
+                            {formatDate(String(r.data.date))}
+                            {r.data.time ? ` ${r.data.time}` : ''}
+                          </span>
+                        ) : null}
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>💾 Backup</h2>
+          <p className="small">
+            <BackupStatusText />
+          </p>
+          <a className="btn" href="#/backup">
+            Open backup
+          </a>
+        </section>
+
+        <section className="card">
+          <h2>🕘 Recently changed</h2>
+          {recent.length === 0 ? (
+            <p className="muted small">Nothing yet. Use the buttons above or open a section from the menu.</p>
+          ) : (
+            <ul className="list">
+              {recent.map((r) => {
+                const s = v.schema(r.col);
+                return (
+                  <li key={r.id}>
+                    <a href={href('s', r.col, 'r', r.id)}>
+                      <div className="item-title">{recordTitle(r, s)}</div>
+                      <div className="small muted">
+                        {s?.icon} {s?.name} · {timeAgo(r.updatedAt)}
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Phases() {
+  const v = useVault();
+  const phases = v.settings().phases;
+  const [editing, setEditing] = useState<Phase[] | null>(null);
+  const overall = phases.length ? Math.round(phases.reduce((s, p) => s + p.percent, 0) / phases.length) : 0;
+
+  const save = async () => {
+    if (!editing) return;
+    await v.saveSettings({ ...v.settings(), phases: editing.filter((p) => p.name.trim()) });
+    setEditing(null);
+    toast('Progress updated', { undo: true });
+  };
+
+  return (
+    <section className="card">
+      <div className="spread">
+        <h2>🎓 Thesis progress</h2>
+        <button className="icon-btn" onClick={() => setEditing(structuredClone(phases))}>
+          Edit
+        </button>
+      </div>
+      <p className="small muted">Overall: {overall} %</p>
+      <div className="stack">
+        {phases.map((p) => (
+          <div key={p.id}>
+            <div className="spread small">
+              <span>{p.name}</span>
+              <span className="muted">{p.percent} %</span>
+            </div>
+            <Progress value={p.percent} />
+          </div>
+        ))}
+      </div>
+      {editing && (
+        <Modal onClose={() => setEditing(null)}>
+          <h2>Thesis progress</h2>
+          <p className="small muted">Drag the sliders. You can rename, add or remove phases.</p>
+          {editing.map((p, i) => (
+            <div key={p.id} style={{ marginBottom: '1rem' }}>
+              <div className="row">
+                <input
+                  style={{ flex: 1 }}
+                  aria-label="Phase name"
+                  value={p.name}
+                  onChange={(e) => setEditing(editing.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                />
+                <button className="ghost icon-btn" aria-label={`Remove ${p.name}`} onClick={() => setEditing(editing.filter((_, j) => j !== i))}>
+                  🗑
+                </button>
+              </div>
+              <div className="row">
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  style={{ flex: 1 }}
+                  aria-label={`${p.name} percent`}
+                  value={p.percent}
+                  onChange={(e) => setEditing(editing.map((x, j) => (j === i ? { ...x, percent: Number(e.target.value) } : x)))}
+                />
+                <span className="nowrap" style={{ width: '3.5rem', textAlign: 'right' }}>
+                  {p.percent} %
+                </span>
+              </div>
+            </div>
+          ))}
+          <div className="spread">
+            <button onClick={() => setEditing([...editing, { id: newId(), name: 'New phase', percent: 0 }])}>+ Add phase</button>
+            <div className="row">
+              <button onClick={() => setEditing(null)}>Cancel</button>
+              <button className="primary" onClick={save}>
+                Save
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}

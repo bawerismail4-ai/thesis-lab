@@ -1,0 +1,446 @@
+import {
+  DEFAULT_ITERATIONS,
+  checkVerifier,
+  decryptBytes,
+  decryptJSON,
+  deriveKey,
+  encryptBytes,
+  encryptJSON,
+  makeVerifier,
+  randomBytes,
+} from './crypto';
+import { ThesisDB, readVaultMeta, type HistoryRow, type SealedRow, type VaultMeta } from './db';
+import { newId } from './id';
+import {
+  COL_SCHEMA,
+  COL_SETTINGS,
+  SETTINGS_ID,
+  type AppSettings,
+  type Change,
+  type FileRef,
+  type Rec,
+  type SectionSchema,
+} from './types';
+import { defaultRecords } from '../templates/defaults';
+
+const MAX_HISTORY = 3000;
+
+export type Op = { put: Rec } | { del: string };
+
+export interface Snapshot {
+  records: Rec[];
+  history: Change[];
+  files: { id: string; bytes: Uint8Array }[];
+}
+
+/**
+ * The vault holds the decryption key and the decrypted data in memory while
+ * the app is unlocked. Locking forgets both. Every write is encrypted before
+ * it touches the device's storage.
+ */
+export class Vault {
+  readonly db: ThesisDB;
+  private key: CryptoKey | null = null;
+  private records = new Map<string, Rec>();
+  private history: (Change & { seq: number })[] = [];
+  private listeners = new Set<() => void>();
+  private queue: Promise<unknown> = Promise.resolve();
+  private fileUrls = new Map<string, string>();
+  version = 0;
+
+  constructor(db = new ThesisDB()) {
+    this.db = db;
+  }
+
+  // ---------- subscription (for React) ----------
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+  getVersion = () => this.version;
+  private emit() {
+    this.version++;
+    this.listeners.forEach((f) => f());
+  }
+
+  /** Run writes one at a time so they never overlap. */
+  private serial<T>(fn: () => Promise<T>): Promise<T> {
+    const p = this.queue.then(fn, fn);
+    this.queue = p.catch(() => undefined);
+    return p;
+  }
+
+  // ---------- lock / unlock ----------
+  get unlocked() {
+    return this.key !== null;
+  }
+
+  async isSetUp(): Promise<boolean> {
+    return (await readVaultMeta(this.db)) !== null;
+  }
+
+  async setup(passcode: string, iterations = DEFAULT_ITERATIONS): Promise<void> {
+    if (await this.isSetUp()) throw new Error('Already set up');
+    const salt = randomBytes(16);
+    const key = await deriveKey(passcode, salt, iterations);
+    const verifier = await makeVerifier(key);
+    await this.db.meta.put({ key: 'vault', value: { salt, iterations, verifier } satisfies VaultMeta });
+    this.key = key;
+    this.records.clear();
+    this.history = [];
+    const now = Date.now();
+    await this.writeOps(
+      defaultRecords(now).map((r) => ({ put: r })),
+      'Initial setup',
+      false,
+    );
+    this.emit();
+  }
+
+  async unlock(passcode: string): Promise<boolean> {
+    const meta = await readVaultMeta(this.db);
+    if (!meta) return false;
+    const key = await deriveKey(passcode, meta.salt, meta.iterations);
+    if (!(await checkVerifier(key, meta.verifier))) return false;
+    await this.loadWithKey(key);
+    return true;
+  }
+
+  private async loadWithKey(key: CryptoKey) {
+    const rows = await this.db.records.toArray();
+    const recs = await Promise.all(rows.map((r) => decryptJSON<Rec>(key, r)));
+    const hrows = await this.db.history.orderBy('seq').toArray();
+    const hist = await Promise.all(
+      hrows.map(async (h) => ({ ...(await decryptJSON<Change>(key, h)), seq: h.seq! })),
+    );
+    this.key = key;
+    this.records = new Map(recs.map((r) => [r.id, r]));
+    this.history = hist;
+    this.emit();
+  }
+
+  lock() {
+    this.key = null;
+    this.records.clear();
+    this.history = [];
+    this.fileUrls.forEach((u) => URL.revokeObjectURL(u));
+    this.fileUrls.clear();
+    this.emit();
+  }
+
+  private requireKey(): CryptoKey {
+    if (!this.key) throw new Error('Locked');
+    return this.key;
+  }
+
+  // ---------- reading ----------
+  get(id: string): Rec | undefined {
+    return this.records.get(id);
+  }
+
+  list(col: string): Rec[] {
+    const out: Rec[] = [];
+    for (const r of this.records.values()) if (r.col === col) out.push(r);
+    return out;
+  }
+
+  allUserRecords(): Rec[] {
+    return [...this.records.values()].filter((r) => !r.col.startsWith('_'));
+  }
+
+  schemas(): SectionSchema[] {
+    return this.list(COL_SCHEMA)
+      .map((r) => r.data as unknown as SectionSchema)
+      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  }
+
+  schema(id: string): SectionSchema | undefined {
+    const r = this.records.get(schemaRecId(id));
+    return r ? (r.data as unknown as SectionSchema) : undefined;
+  }
+
+  settings(): AppSettings {
+    const r = this.records.get(SETTINGS_ID);
+    return (r?.data as unknown as AppSettings) ?? { phases: [] };
+  }
+
+  // ---------- writing ----------
+  private async writeOps(ops: Op[], label: string, recordHistory = true): Promise<void> {
+    const key = this.requireKey();
+    const group = newId();
+    const at = Date.now();
+    const changes: Change[] = [];
+    const puts: SealedRow[] = [];
+    const dels: string[] = [];
+    for (const op of ops) {
+      if ('put' in op) {
+        const before = this.records.get(op.put.id) ?? null;
+        changes.push({ group, at, label, recordId: op.put.id, before, after: op.put });
+        const s = await encryptJSON(key, op.put);
+        puts.push({ id: op.put.id, ...s });
+      } else {
+        const before = this.records.get(op.del) ?? null;
+        if (!before) continue;
+        changes.push({ group, at, label, recordId: op.del, before, after: null });
+        dels.push(op.del);
+      }
+    }
+    const hrows: HistoryRow[] = recordHistory
+      ? await Promise.all(changes.map((c) => encryptJSON(key, c)))
+      : [];
+    let seqs: number[] = [];
+    await this.db.transaction('rw', this.db.records, this.db.history, async () => {
+      if (puts.length) await this.db.records.bulkPut(puts);
+      if (dels.length) await this.db.records.bulkDelete(dels);
+      if (hrows.length) seqs = (await this.db.history.bulkAdd(hrows, { allKeys: true })) as number[];
+    });
+    for (const op of ops) {
+      if ('put' in op) this.records.set(op.put.id, op.put);
+      else this.records.delete(op.del);
+    }
+    if (recordHistory) {
+      changes.forEach((c, i) => this.history.push({ ...c, seq: seqs[i] }));
+      await this.pruneHistory();
+    }
+    this.emit();
+  }
+
+  private async pruneHistory() {
+    if (this.history.length <= MAX_HISTORY) return;
+    const drop = this.history.splice(0, this.history.length - MAX_HISTORY);
+    await this.db.history.bulkDelete(drop.map((h) => h.seq));
+  }
+
+  /** Apply several changes as one step (undone together). */
+  apply(ops: Op[], label: string): Promise<void> {
+    return this.serial(() => this.writeOps(ops, label));
+  }
+
+  async create(col: string, data: Rec['data'], label?: string): Promise<Rec> {
+    const now = Date.now();
+    const rec: Rec = { id: newId(), col, createdAt: now, updatedAt: now, data };
+    await this.apply([{ put: rec }], label ?? 'Created');
+    return rec;
+  }
+
+  async update(rec: Rec, data: Rec['data'], label?: string): Promise<Rec> {
+    const next: Rec = { ...rec, data, updatedAt: Date.now() };
+    await this.apply([{ put: next }], label ?? 'Edited');
+    return next;
+  }
+
+  remove(id: string, label?: string): Promise<void> {
+    return this.apply([{ del: id }], label ?? 'Deleted');
+  }
+
+  saveSchema(s: SectionSchema, label = 'Section template changed'): Promise<void> {
+    const id = schemaRecId(s.id);
+    const old = this.records.get(id);
+    const now = Date.now();
+    const rec: Rec = {
+      id,
+      col: COL_SCHEMA,
+      createdAt: old?.createdAt ?? now,
+      updatedAt: now,
+      data: s as unknown as Rec['data'],
+    };
+    return this.apply([{ put: rec }], label);
+  }
+
+  /** Remove a section and everything in it (one undo step). */
+  removeSection(id: string): Promise<void> {
+    const ops: Op[] = this.list(id).map((r) => ({ del: r.id }));
+    ops.push({ del: schemaRecId(id) });
+    return this.apply(ops, `Section "${this.schema(id)?.name ?? id}" deleted`);
+  }
+
+  saveSettings(s: AppSettings): Promise<void> {
+    const old = this.records.get(SETTINGS_ID);
+    const now = Date.now();
+    return this.apply(
+      [
+        {
+          put: {
+            id: SETTINGS_ID,
+            col: COL_SETTINGS,
+            createdAt: old?.createdAt ?? now,
+            updatedAt: now,
+            data: s as unknown as Rec['data'],
+          },
+        },
+      ],
+      'Settings changed',
+    );
+  }
+
+  // ---------- history & undo ----------
+  lastChange(): Change | undefined {
+    return this.history[this.history.length - 1];
+  }
+
+  recentChanges(limit = 50): Change[] {
+    const out: Change[] = [];
+    const seen = new Set<string>();
+    for (let i = this.history.length - 1; i >= 0 && out.length < limit; i--) {
+      const h = this.history[i];
+      if (seen.has(h.group)) continue;
+      seen.add(h.group);
+      out.push(h);
+    }
+    return out;
+  }
+
+  historyFor(recordId: string): Change[] {
+    return this.history.filter((h) => h.recordId === recordId).reverse();
+  }
+
+  /** Undo the most recent change (or group of changes). Returns its label. */
+  undo(): Promise<string | null> {
+    return this.serial(async () => {
+      const last = this.history[this.history.length - 1];
+      if (!last) return null;
+      const key = this.requireKey();
+      const group = this.history.filter((h) => h.group === last.group);
+      const puts: SealedRow[] = [];
+      const dels: string[] = [];
+      for (const c of [...group].reverse()) {
+        if (c.before) puts.push({ id: c.recordId, ...(await encryptJSON(key, c.before)) });
+        else dels.push(c.recordId);
+      }
+      await this.db.transaction('rw', this.db.records, this.db.history, async () => {
+        if (dels.length) await this.db.records.bulkDelete(dels);
+        if (puts.length) await this.db.records.bulkPut(puts);
+        await this.db.history.bulkDelete(group.map((g) => g.seq));
+      });
+      for (const c of [...group].reverse()) {
+        if (c.before) this.records.set(c.recordId, c.before);
+        else this.records.delete(c.recordId);
+      }
+      this.history = this.history.filter((h) => h.group !== last.group);
+      this.emit();
+      return last.label;
+    });
+  }
+
+  // ---------- files (photos, PDFs) ----------
+  async putFile(bytes: ArrayBuffer | Uint8Array, name: string, mime: string): Promise<FileRef> {
+    const key = this.requireKey();
+    const id = newId();
+    const s = await encryptBytes(key, bytes);
+    await this.db.files.put({ id, ...s });
+    return { fileId: id, name, mime, size: bytes.byteLength };
+  }
+
+  async getFileBytes(fileId: string): Promise<ArrayBuffer | null> {
+    const key = this.requireKey();
+    const row = await this.db.files.get(fileId);
+    return row ? decryptBytes(key, row) : null;
+  }
+
+  /** A temporary in-memory link to show a decrypted file (forgotten on lock). */
+  async fileUrl(ref: FileRef): Promise<string | null> {
+    const cached = this.fileUrls.get(ref.fileId);
+    if (cached) return cached;
+    const bytes = await this.getFileBytes(ref.fileId);
+    if (!bytes) return null;
+    const url = URL.createObjectURL(new Blob([bytes], { type: ref.mime }));
+    this.fileUrls.set(ref.fileId, url);
+    return url;
+  }
+
+  // ---------- passcode, snapshot, restore ----------
+  async verifyPasscode(passcode: string): Promise<boolean> {
+    const meta = await readVaultMeta(this.db);
+    if (!meta) return false;
+    return checkVerifier(await deriveKey(passcode, meta.salt, meta.iterations), meta.verifier);
+  }
+
+  async meta(): Promise<VaultMeta> {
+    const m = await readVaultMeta(this.db);
+    if (!m) throw new Error('Not set up');
+    return m;
+  }
+
+  /** The key currently in use (needed to encrypt a backup). */
+  currentKey(): CryptoKey {
+    return this.requireKey();
+  }
+
+  /** Everything, decrypted, for a backup. */
+  async snapshot(): Promise<Snapshot> {
+    const key = this.requireKey();
+    const frows = await this.db.files.toArray();
+    const files = await Promise.all(
+      frows.map(async (f) => ({ id: f.id, bytes: new Uint8Array(await decryptBytes(key, f)) })),
+    );
+    return {
+      records: [...this.records.values()],
+      history: this.history.map(({ seq: _seq, ...c }) => c),
+      files,
+    };
+  }
+
+  /**
+   * Replace all data on this device with a snapshot, encrypted with the
+   * given key and passcode settings. Used by restore and passcode change.
+   */
+  replaceAll(snap: Snapshot, key: CryptoKey, meta: VaultMeta): Promise<void> {
+    return this.serial(async () => {
+      const recRows = await Promise.all(snap.records.map(async (r) => ({ id: r.id, ...(await encryptJSON(key, r)) })));
+      const fileRows = await Promise.all(snap.files.map(async (f) => ({ id: f.id, ...(await encryptBytes(key, f.bytes)) })));
+      const hist = snap.history.slice(-MAX_HISTORY);
+      const histRows = await Promise.all(hist.map((h) => encryptJSON(key, h)));
+      let seqs: number[] = [];
+      await this.db.transaction('rw', [this.db.records, this.db.files, this.db.history, this.db.meta], async () => {
+        await this.db.records.clear();
+        await this.db.files.clear();
+        await this.db.history.clear();
+        await this.db.records.bulkPut(recRows);
+        await this.db.files.bulkPut(fileRows);
+        seqs = (await this.db.history.bulkAdd(histRows, { allKeys: true })) as number[];
+        await this.db.meta.put({ key: 'vault', value: meta });
+      });
+      this.fileUrls.forEach((u) => URL.revokeObjectURL(u));
+      this.fileUrls.clear();
+      this.key = key;
+      this.records = new Map(snap.records.map((r) => [r.id, r]));
+      this.history = hist.map((h, i) => ({ ...h, seq: seqs[i] }));
+      this.emit();
+    });
+  }
+
+  async changePasscode(oldPass: string, newPass: string, iterations = DEFAULT_ITERATIONS): Promise<boolean> {
+    if (!(await this.verifyPasscode(oldPass))) return false;
+    const snap = await this.snapshot();
+    const salt = randomBytes(16);
+    const key = await deriveKey(newPass, salt, iterations);
+    const verifier = await makeVerifier(key);
+    await this.replaceAll(snap, key, { salt, iterations, verifier });
+    return true;
+  }
+
+  /** Delete everything on this device (cannot be undone). */
+  async eraseEverything(): Promise<void> {
+    this.lock();
+    await this.db.transaction('rw', [this.db.records, this.db.files, this.db.history, this.db.meta], async () => {
+      await this.db.records.clear();
+      await this.db.files.clear();
+      await this.db.history.clear();
+      await this.db.meta.clear();
+    });
+    this.emit();
+  }
+
+  // ---------- plain meta (not secret) ----------
+  async getMeta<T>(key: string): Promise<T | undefined> {
+    return (await this.db.meta.get(key))?.value as T | undefined;
+  }
+  async setMeta(key: string, value: unknown) {
+    await this.db.meta.put({ key, value });
+    this.emit();
+  }
+}
+
+export function schemaRecId(sectionId: string) {
+  return `schema:${sectionId}`;
+}

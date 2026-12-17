@@ -1,0 +1,34 @@
+// Device preferences that are not secret and are needed before unlocking
+// (so the lock screen already has the right theme and text size).
+
+export interface Prefs {
+  theme: 'light' | 'dark' | 'system';
+  fontScale: number; // 0.875 … 1.375
+  autoLockMinutes: number;
+  backupReminderDays: number;
+}
+
+const KEY = 'thesis-lab-prefs';
+const DEFAULTS: Prefs = { theme: 'system', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7 };
+
+export function loadPrefs(): Prefs {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+  } catch {
+    return { ...DEFAULTS };
+  }
+}
+
+export function savePrefs(p: Prefs) {
+  localStorage.setItem(KEY, JSON.stringify(p));
+  applyPrefs(p);
+}
+
+export function applyPrefs(p: Prefs) {
+  const root = document.documentElement;
+  const dark =
+    p.theme === 'dark' || (p.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  root.dataset.theme = dark ? 'dark' : 'light';
+  root.style.fontSize = `${p.fontScale * 100}%`;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121a26' : '#ffffff');
+}

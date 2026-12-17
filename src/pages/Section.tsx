@@ -1,0 +1,320 @@
+import { useMemo, useState } from 'react';
+import { formatDate, isEmpty, recordDate, recordTitle, searchText, sortRecords, valueText } from '../core/records';
+import type { FieldValue, Rec, SectionSchema } from '../core/types';
+import { Empty, Modal, timeAgo } from '../ui/components';
+import { FieldDisplay, FieldInput } from '../ui/fields';
+import { go, href, useRoute } from '../ui/router';
+import { toast, useVault } from '../ui/store';
+
+function statusField(s: SectionSchema) {
+  return s.fields.find((f) => f.type === 'select' && f.label.toLowerCase().includes('status'));
+}
+
+function statusChip(value: unknown) {
+  if (!value) return null;
+  const v = String(value);
+  const cls = /done|read$|validated|in use/i.test(v) ? 'ok' : /progress|reading|drafting|revising/i.test(v) ? 'blue' : /reject|obsolete/i.test(v) ? 'danger' : '';
+  return <span className={`chip ${cls}`}>{v}</span>;
+}
+
+export function SectionPage() {
+  const v = useVault();
+  const { path, query } = useRoute();
+  const [, col, sub, id, action] = path;
+  const schema = v.schema(col);
+  if (!schema)
+    return (
+      <Empty>
+        This section does not exist (it may have been deleted). <a href="#/">Go to dashboard</a>
+      </Empty>
+    );
+  if (sub === 'new') return <RecordEditor key={'new' + col} schema={schema} preset={query} />;
+  if (sub === 'r' && id) {
+    const rec = v.get(id);
+    if (!rec) return <Empty>This item was deleted. <a href={href('s', col)}>Back to {schema.name}</a></Empty>;
+    if (action === 'edit') return <RecordEditor key={rec.id} schema={schema} rec={rec} />;
+    return <RecordView schema={schema} rec={rec} />;
+  }
+  return <SectionList schema={schema} />;
+}
+
+function SectionList({ schema }: { schema: SectionSchema }) {
+  const v = useVault();
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('');
+  const sf = statusField(schema);
+  const all = v.list(schema.id);
+  const items = useMemo(() => {
+    const ql = q.trim().toLowerCase();
+    return sortRecords(all, schema).filter(
+      (r) => (!ql || searchText(r, schema, v).includes(ql)) && (!status || !sf || r.data[sf.id] === status),
+    );
+  }, [all, schema, q, status, sf, v]);
+  const tagField = schema.fields.find((f) => f.type === 'tags');
+
+  return (
+    <div>
+      <div className="spread" style={{ marginBottom: '0.5rem' }}>
+        <h1>
+          {schema.icon} {schema.name}
+        </h1>
+        <div className="row">
+          <a className="btn" href={href('sections', schema.id)} title="Change the fields of this section">
+            ✏️ Fields
+          </a>
+          <a className="btn primary" href={href('s', schema.id, 'new')}>
+            + New
+          </a>
+        </div>
+      </div>
+      {schema.description && <p className="muted">{schema.description}</p>}
+      {all.length > 0 && (
+        <div className="row" style={{ marginBottom: '0.75rem' }}>
+          <input style={{ flex: 1, minWidth: '12rem' }} type="search" placeholder={`Filter ${schema.name.toLowerCase()}…`} value={q} onChange={(e) => setQ(e.target.value)} />
+          {sf && (
+            <select style={{ width: 'auto' }} aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="">All statuses</option>
+              {sf.options?.map((o) => <option key={o}>{o}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+      <div className="card">
+        {all.length === 0 ? (
+          <Empty>
+            Nothing here yet.
+            <br />
+            <a className="btn primary" style={{ marginTop: '0.75rem' }} href={href('s', schema.id, 'new')}>
+              + Add the first one
+            </a>
+          </Empty>
+        ) : items.length === 0 ? (
+          <Empty>No matches.</Empty>
+        ) : (
+          <ul className="list">
+            {items.map((r) => {
+              const d = recordDate(r, schema);
+              const df = schema.fields.find((f) => f.id === schema.dateField);
+              return (
+                <li key={r.id}>
+                  <a href={href('s', schema.id, 'r', r.id)}>
+                    <div className="spread">
+                      <span className="item-title">{recordTitle(r, schema)}</span>
+                      {sf && statusChip(r.data[sf.id])}
+                    </div>
+                    <div className="small muted row" style={{ gap: '0.4rem' }}>
+                      {d && df ? <span>{df.type === 'date' ? formatDate(d) : d}</span> : <span>Edited {timeAgo(r.updatedAt)}</span>}
+                      {tagField &&
+                        ((r.data[tagField.id] as string[]) ?? []).slice(0, 4).map((t) => (
+                          <span key={t} className="chip">
+                            {t}
+                          </span>
+                        ))}
+                    </div>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+      {all.length > 0 && <p className="small muted">{items.length} of {all.length} shown</p>}
+    </div>
+  );
+}
+
+function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
+  const v = useVault();
+  const [showHistory, setShowHistory] = useState(false);
+  const [showEmpty, setShowEmpty] = useState(false);
+  const sf = statusField(schema);
+  const emptyCount = schema.fields.filter((f) => f.id !== schema.titleField && isEmpty(rec.data[f.id])).length;
+
+  const del = async () => {
+    if (!window.confirm(`Delete “${recordTitle(rec, schema)}”? (You can undo this.)`)) return;
+    await v.remove(rec.id, `Deleted “${recordTitle(rec, schema)}”`);
+    go(href('s', schema.id), true);
+    toast('Deleted', { undo: true });
+  };
+  const duplicate = async () => {
+    const copy = await v.create(schema.id, { ...structuredClone(rec.data), [schema.titleField]: `${recordTitle(rec, schema)} (copy)` }, 'Duplicated');
+    go(href('s', schema.id, 'r', copy.id, 'edit'));
+  };
+
+  return (
+    <div>
+      <p className="small">
+        <a href={href('s', schema.id)}>
+          ← {schema.icon} {schema.name}
+        </a>
+      </p>
+      <div className="spread">
+        <h1>{recordTitle(rec, schema)}</h1>
+        {sf && statusChip(rec.data[sf.id])}
+      </div>
+      <div className="row" style={{ marginBottom: '1rem' }}>
+        <a className="btn primary" href={href('s', schema.id, 'r', rec.id, 'edit')}>
+          ✏️ Edit
+        </a>
+        <a className="btn" href={'#/export?record=' + rec.id}>
+          📄 PDF
+        </a>
+        <button onClick={duplicate}>⧉ Duplicate</button>
+        <button onClick={() => setShowHistory(true)}>🕘 Versions</button>
+        <button className="danger" onClick={del}>
+          🗑 Delete
+        </button>
+      </div>
+      <div className="card">
+        <dl className="kv">
+          {schema.fields
+            .filter((f) => f.id !== schema.titleField && (showEmpty || !isEmpty(rec.data[f.id])))
+            .map((f) => (
+              <Pair key={f.id} label={f.label} unit={f.type === 'number' ? f.unit : undefined}>
+                <FieldDisplay field={f} value={rec.data[f.id]} />
+              </Pair>
+            ))}
+        </dl>
+        {emptyCount > 0 && (
+          <button className="ghost small" style={{ marginTop: '0.5rem' }} onClick={() => setShowEmpty(!showEmpty)}>
+            {showEmpty ? 'Hide empty fields' : `Show ${emptyCount} empty field${emptyCount > 1 ? 's' : ''}`}
+          </button>
+        )}
+      </div>
+      <p className="small muted">
+        Created {new Date(rec.createdAt).toLocaleString()} · Last edited {new Date(rec.updatedAt).toLocaleString()}
+      </p>
+      {showHistory && <Versions schema={schema} rec={rec} onClose={() => setShowHistory(false)} />}
+    </div>
+  );
+}
+
+function Pair({ label, unit, children }: { label: string; unit?: string; children: React.ReactNode }) {
+  return (
+    <>
+      <dt>
+        {label}
+        {unit ? ` (${unit})` : ''}
+      </dt>
+      <dd>{children}</dd>
+    </>
+  );
+}
+
+function Versions({ schema, rec, onClose }: { schema: SectionSchema; rec: Rec; onClose: () => void }) {
+  const v = useVault();
+  const versions = v.historyFor(rec.id).filter((c) => c.before);
+  const [open, setOpen] = useState<number | null>(null);
+  const restore = async (old: Rec) => {
+    await v.update(rec, structuredClone(old.data), 'Restored an earlier version');
+    toast('Earlier version restored', { undo: true });
+    onClose();
+  };
+  return (
+    <Modal onClose={onClose}>
+      <h2>Earlier versions</h2>
+      {versions.length === 0 ? (
+        <p className="muted">No earlier versions yet. Each time you save, the previous version is kept here.</p>
+      ) : (
+        <ul className="list">
+          {versions.map((c, i) => (
+            <li key={i}>
+              <div className="item">
+                <div className="spread">
+                  <span>
+                    <strong>{new Date(c.at).toLocaleString()}</strong>
+                    <br />
+                    <span className="small muted">Before: {c.label.toLowerCase()}</span>
+                  </span>
+                  <span className="row">
+                    <button onClick={() => setOpen(open === i ? null : i)}>{open === i ? 'Hide' : 'View'}</button>
+                    <button className="primary" onClick={() => restore(c.before!)}>
+                      Restore
+                    </button>
+                  </span>
+                </div>
+                {open === i && (
+                  <dl className="kv small" style={{ marginTop: '0.5rem' }}>
+                    {schema.fields.map((f) => (
+                      <Pair key={f.id} label={f.label}>
+                        {valueText(f, c.before!.data[f.id] as FieldValue, v) || '—'}
+                      </Pair>
+                    ))}
+                  </dl>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="row" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
+        <button onClick={onClose}>Close</button>
+      </div>
+    </Modal>
+  );
+}
+
+function presetData(schema: SectionSchema, preset?: URLSearchParams): Rec['data'] {
+  const data: Rec['data'] = {};
+  if (!preset) return data;
+  for (const f of schema.fields) {
+    const p = preset.get(f.id);
+    if (p == null) continue;
+    if (f.type === 'number') data[f.id] = Number(p);
+    else if (f.type === 'select' && f.options && !f.options.includes(p)) continue;
+    else data[f.id] = p;
+  }
+  return data;
+}
+
+function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Rec; preset?: URLSearchParams }) {
+  const v = useVault();
+  const [data, setData] = useState<Rec['data']>(() => (rec ? structuredClone(rec.data) : presetData(schema, preset)));
+  const [saving, setSaving] = useState(false);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      if (rec) {
+        await v.update(rec, data, `Edited “${recordTitle({ ...rec, data }, schema)}”`);
+        go(href('s', schema.id, 'r', rec.id), true);
+        toast('Saved', { undo: true });
+      } else {
+        const r = await v.create(schema.id, data, `Added “${recordTitle({ id: '', col: '', createdAt: 0, updatedAt: 0, data }, schema)}”`);
+        go(href('s', schema.id, 'r', r.id), true);
+        toast('Saved', { undo: true });
+      }
+    } catch (x) {
+      toast(`Could not save: ${(x as Error).message}`, { kind: 'error' });
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save}>
+      <p className="small">
+        <a href={rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id)}>← Back without saving</a>
+      </p>
+      <h1>
+        {rec ? 'Edit' : 'New'} · {schema.name}
+      </h1>
+      <div className="card">
+        {schema.fields.map((f) => (
+          <FieldInput key={f.id} field={f} value={data[f.id]} onChange={(val) => setData((d) => ({ ...d, [f.id]: val }))} />
+        ))}
+        <p className="small muted">
+          Need another field? <a href={href('sections', schema.id)}>Change the fields of {schema.name}</a> (save first).
+        </p>
+      </div>
+      <div className="row" style={{ position: 'sticky', bottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+        <button className="primary" type="submit" disabled={saving} style={{ minWidth: '8rem' }}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        <a className="btn" href={rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id)}>
+          Cancel
+        </a>
+      </div>
+    </form>
+  );
+}
