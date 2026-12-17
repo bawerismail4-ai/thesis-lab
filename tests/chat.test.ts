@@ -25,7 +25,8 @@ describe('relay events', () => {
     expect(ev.pubkey).toBe(publicKey(keys.seed));
     expect(verifyEvent(ev)).toBe(true);
     expect(verifyEvent({ ...ev, content: 'tampered' })).toBe(false);
-    expect(verifyEvent({ ...ev, sig: ev.sig.replace(/^./, 'f') })).toBe(false);
+    const flipped = (ev.sig[0] === 'f' ? '0' : 'f') + ev.sig.slice(1); // always a different signature
+    expect(verifyEvent({ ...ev, sig: flipped })).toBe(false);
   });
 
   it('uses a kind relays keep instead of replacing', () => {
