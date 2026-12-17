@@ -6,10 +6,12 @@ export interface Prefs {
   fontScale: number; // 0.875 … 1.375
   autoLockMinutes: number;
   backupReminderDays: number;
+  /** Warn this many days before a material expires. */
+  expiryWarnDays: number;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7 };
+const DEFAULTS: Prefs = { theme: 'system', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30 };
 
 export function loadPrefs(): Prefs {
   try {

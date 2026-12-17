@@ -123,6 +123,39 @@ interactions, or full quadratic) to each response:
 
 That last one is a prediction from your own data, not a measurement: prepare the batch and check it.
 
+## 📚 Citation list (Vancouver, APA, Harvard)
+
+Menu → **Citations** (or the **📚 Citations** button in the Library).
+
+1. Fill in the Library entry: authors (`Smith J, Patel R`), year, title, journal, volume, pages, DOI.
+2. Pick a style: **Vancouver** (numbered, “et al” after six authors), **APA 7th** or **Harvard**.
+3. Tick only the entries you want, or leave them all ticked.
+4. **📋 Copy** puts the list on the clipboard, **💾 Save as text** makes a .txt file, and
+   **💾 Save as RIS** makes the file EndNote, Mendeley and Zotero import.
+
+The whole-thesis PDF can also end with the reference list — choose the style under **Export PDF**.
+
+Nothing is looked up online, so the list is only as good as what you typed in. Check the details
+before handing in.
+
+## ⏳ Expiry alerts
+
+Any material in **Materials & inventory** with an **Expiry date** is watched. The dashboard shows an
+**⏳ Expiring materials** card with what has already expired (red) and what runs out soon (amber).
+Change how far ahead it warns in **Settings → Expiry warning** (7 to 90 days).
+
+It works even if you rename the section or the field, as long as the field is a date whose name
+mentions “expiry” (or “use by”).
+
+## 🖼 List of figures and tables
+
+Menu → **Figures and tables** (or the **🖼️ Figures** button in Thesis writing).
+
+In each chapter, type one figure per line in the **Figures** box and one table per line in the
+**Tables** box. The app numbers them by chapter — Figure 3.1, Figure 3.2, Figure 4.1 — and ignores any
+numbering you typed yourself, so the list stays right when you move things around. **📋 Copy** or
+**💾 Save as text** gives you the finished list, and the whole-thesis PDF includes both lists.
+
 ## 🧮 Calculators
 
 Menu → **Calculators**. Nothing is saved; type and read the answer.
@@ -177,7 +210,9 @@ On the **new** device, open the app:
 
 Menu → **Export PDF** (or **📄 PDF** on any entry). Choose one entry, one section or the whole
 thesis, then **1. Create PDF** → **2. Save / share PDF**. Reports contain tables, photos and bar charts
-with SD error bars (for number fields marked “Show on dashboard”).
+with SD error bars (for number fields marked “Show on dashboard”). The whole-thesis report also has a
+progress table, a contents list, the numbered lists of figures and tables, and a reference list in the
+style you choose.
 
 **Sharing with my supervisor:** send a PDF. (A backup file would only open with *my* passcode.)
 
@@ -235,4 +270,5 @@ scripts/        icon generator and browser click-through test
       Box-Behnken, central composite and factorial run tables
 - [x] Step 4: analysis – release kinetics (zero order, first order, Higuchi, Korsmeyer-Peppas,
       Hixson-Crowell) with R² and the release exponent, response-surface fitting and optimum finding
-- [ ] Library citation export, materials expiry alerts, thesis-writing figure/table lists
+- [x] Step 5: citation lists (Vancouver, APA, Harvard, RIS export), expiry alerts for materials, and
+      numbered figure/table lists for the thesis chapters

@@ -1,0 +1,167 @@
+import { useMemo, useState } from 'react';
+import { buildReferenceList, formatReference, sortReferences, toRis, STYLE_NAMES, type CitationStyle, type Reference } from '../calc/citations';
+import { referenceSections } from '../core/detect';
+import { recordTitle, sortRecords } from '../core/records';
+import type { Rec, SectionSchema } from '../core/types';
+import { Empty } from '../ui/components';
+import { saveFile } from '../ui/files';
+import { href } from '../ui/router';
+import { toast, useVault } from '../ui/store';
+
+function toReference(rec: Rec, schema: SectionSchema): Reference {
+  const get = (id: string) => {
+    const f = schema.fields.find((x) => x.id === id);
+    const v = f ? rec.data[f.id] : undefined;
+    return v == null ? undefined : String(v);
+  };
+  return {
+    authors: get('authors'),
+    year: get('year'),
+    title: get('title') ?? recordTitle(rec, schema),
+    journal: get('journal'),
+    volume: get('volume'),
+    pages: get('pages'),
+    doi: get('doi'),
+    url: get('url'),
+    kind: get('kind'),
+  };
+}
+
+export function CitationsPage() {
+  const v = useVault();
+  const sections = referenceSections(v);
+  const [style, setStyle] = useState<CitationStyle>('vancouver');
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [onlyRead, setOnlyRead] = useState(false);
+
+  const items = useMemo(() => {
+    const out: { rec: Rec; schema: SectionSchema; ref: Reference }[] = [];
+    for (const schema of sections) {
+      for (const rec of sortRecords(v.list(schema.id), schema)) {
+        if (onlyRead && schema.fields.some((f) => f.id === 'read') && rec.data.read !== 'Read') continue;
+        out.push({ rec, schema, ref: toReference(rec, schema) });
+      }
+    }
+    return out;
+  }, [sections, v, onlyRead]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selected = chosen.size ? items.filter((i) => chosen.has(i.rec.id)) : items;
+  const text = buildReferenceList(selected.map((i) => i.ref), style);
+
+  if (!sections.length || !items.length) {
+    return (
+      <Empty>
+        No references yet.
+        <br />
+        <span className="small">
+          Add them in <a href={href('s', 'library')}>Library</a>: author, year, title, journal, volume, pages and DOI.
+        </span>
+      </Empty>
+    );
+  }
+
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setChosen(next);
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Reference list copied. Paste it into your thesis.');
+    } catch {
+      toast('Could not copy here – select the text and copy it by hand.', { kind: 'error' });
+    }
+  };
+
+  return (
+    <div>
+      <h1>Citations</h1>
+      <p className="muted">
+        Builds a reference list from the Library, on this device. Nothing is looked up online, so what you typed in is
+        what comes out – check the details before handing in.
+      </p>
+      <div className="card">
+        <div className="grid two">
+          <label className="field">
+            <span className="lbl">Style</span>
+            <select value={style} onChange={(e) => setStyle(e.target.value as CitationStyle)}>
+              {(Object.keys(STYLE_NAMES) as CitationStyle[]).map((s) => (
+                <option key={s} value={s}>
+                  {STYLE_NAMES[s]}
+                </option>
+              ))}
+            </select>
+            <span className="help">
+              {style === 'vancouver' ? 'Numbered in the order below.' : 'Sorted by the first author’s surname.'}
+            </span>
+          </label>
+          <div>
+            <label className="check">
+              <input type="checkbox" checked={onlyRead} onChange={(e) => setOnlyRead(e.target.checked)} />
+              <span>Only references marked “Read”</span>
+            </label>
+            <p className="small muted">
+              {chosen.size ? `${chosen.size} ticked` : `All ${items.length}`} included.
+              {chosen.size > 0 && (
+                <button className="ghost small" onClick={() => setChosen(new Set())}>
+                  Clear ticks
+                </button>
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Choose references</h2>
+        <ul className="list">
+          {items.map((i) => (
+            <li key={i.rec.id}>
+              <div className="item row" style={{ alignItems: 'flex-start', gap: '0.6rem' }}>
+                <input
+                  type="checkbox"
+                  aria-label={`Include ${recordTitle(i.rec, i.schema)}`}
+                  checked={chosen.size === 0 || chosen.has(i.rec.id)}
+                  onChange={() => toggle(i.rec.id)}
+                />
+                <span className="grow">
+                  <span className="small">{formatReference(i.ref, style)}</span>
+                  <br />
+                  <a className="small muted" href={href('s', i.rec.col, 'r', i.rec.id)}>
+                    Open entry
+                  </a>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="card">
+        <h2>Reference list ({selected.length})</h2>
+        <textarea readOnly value={text} rows={Math.min(20, selected.length * 3 + 2)} aria-label="Reference list" />
+        <div className="row" style={{ marginTop: '0.5rem' }}>
+          <button className="primary" onClick={copy}>
+            📋 Copy
+          </button>
+          <button onClick={() => saveFile(new TextEncoder().encode(text), `references-${style}.txt`, 'text/plain')}>
+            💾 Save as text
+          </button>
+          <button
+            onClick={() =>
+              saveFile(new TextEncoder().encode(toRis(sortReferences(selected.map((i) => i.ref), style))), 'references.ris', 'application/x-research-info-systems')
+            }
+          >
+            💾 Save as RIS
+          </button>
+        </div>
+        <p className="small muted">
+          RIS is the file that EndNote, Mendeley and Zotero import.
+        </p>
+      </div>
+    </div>
+  );
+}

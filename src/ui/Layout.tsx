@@ -44,6 +44,8 @@ export function Layout({ children }: { children: ReactNode }) {
         sections: 'Sections & fields',
         calculators: 'Calculators',
         analysis: 'Analysis',
+        citations: 'Citations',
+        figures: 'Figures and tables',
       }[a] ?? ''
     );
   })();
@@ -66,6 +68,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/sections', '➕', 'Add / edit sections')}
         <div className="group">Tools</div>
         {link('#/analysis', '📊', 'Analysis')}
+        {link('#/citations', '📚', 'Citations')}
+        {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/calculators', '🧮', 'Calculators')}
         {link('#/export', '📄', 'Export PDF')}
         {link('#/backup', backup.overdue ? '⚠️' : '💾', 'Backup')}

@@ -11,10 +11,18 @@ import type { Vault } from '../core/vault';
 
 export type PdfScope = { kind: 'all' } | { kind: 'section'; id: string } | { kind: 'record'; id: string };
 
+import { buildReferenceList, type CitationStyle } from '../calc/citations';
+import { listItems, type ChapterLines } from '../calc/lists';
+import { referenceSections, writingSections } from '../core/detect';
+
 export interface PdfOptions {
   photos: boolean;
   charts: boolean;
   kinetics?: boolean;
+  /** Numbered lists of figures and tables, from the thesis chapters. */
+  lists?: boolean;
+  /** Reference list style, or 'none' to leave it out. */
+  references?: CitationStyle | 'none';
   thesisTitle?: string;
   author?: string;
 }
@@ -448,6 +456,61 @@ class Report {
     for (const r of recs) await this.record(schema, r, level === 1 ? 2 : 3);
   }
 
+  /** Numbered list of figures / tables, built from the thesis chapters. */
+  figureLists() {
+    const chapters: ChapterLines[] = [];
+    for (const { schema, figures, tables } of writingSections(this.vault)) {
+      for (const rec of this.vault.list(schema.id)) {
+        const numField = schema.fields.find((f) => f.id === 'number' || /number/i.test(f.label));
+        const raw = numField ? rec.data[numField.id] : undefined;
+        const n = typeof raw === 'number' ? raw : raw ? Number(raw) : NaN;
+        chapters.push({
+          number: Number.isFinite(n) ? n : undefined,
+          title: recordTitle(rec, schema),
+          figures: figures ? String(rec.data[figures.id] ?? '') : '',
+          tables: tables ? String(rec.data[tables.id] ?? '') : '',
+        });
+      }
+    }
+    for (const kind of ['figure', 'table'] as const) {
+      const items = listItems(chapters, kind);
+      if (!items.length) continue;
+      this.heading(kind === 'figure' ? 'List of figures' : 'List of tables', 1);
+      this.table(['No.', 'Caption', 'Chapter'], items.map((i) => [i.label, i.text, i.chapter]));
+    }
+  }
+
+  /** Reference list in the chosen style, from the Library. */
+  references(style: CitationStyle) {
+    const refs: Parameters<typeof buildReferenceList>[0] = [];
+    for (const schema of referenceSections(this.vault)) {
+      for (const rec of this.vault.list(schema.id)) {
+        const get = (id: string) => {
+          const f = schema.fields.find((x) => x.id === id);
+          const v = f ? rec.data[f.id] : undefined;
+          return v == null || v === '' ? undefined : String(v);
+        };
+        refs.push({
+          authors: get('authors'),
+          year: get('year'),
+          title: get('title') ?? recordTitle(rec, schema),
+          journal: get('journal'),
+          volume: get('volume'),
+          pages: get('pages'),
+          doi: get('doi'),
+          url: get('url'),
+          kind: get('kind'),
+        });
+      }
+    }
+    if (!refs.length) return;
+    this.newPage();
+    this.heading('References', 1);
+    for (const line of buildReferenceList(refs, style).split('\n')) {
+      if (line.trim()) this.text(line, 9.5, { gap: 1.5 });
+    }
+  }
+
   cover(subtitle: string) {
     const d = this.doc;
     d.setFillColor(...SOFT);
@@ -499,11 +562,13 @@ export async function buildPdf(vault: Vault, scope: PdfScope, opts: PdfOptions):
     const all = vault.schemas();
     r.heading('Contents', 1);
     r.table(['Section', 'Entries'], all.map((s) => [s.name, String(vault.list(s.id).length)]));
+    if (opts.lists !== false) r.figureLists();
     for (const s of all) {
       if (!vault.list(s.id).length) continue;
       r.newPage();
       await r.section(s, 1);
     }
+    if (opts.references && opts.references !== 'none') r.references(opts.references);
     name = 'complete-thesis';
   }
   r.footer();

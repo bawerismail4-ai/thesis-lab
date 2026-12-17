@@ -3,6 +3,7 @@ import { formatDate, isEmpty, recordDate, recordTitle, searchText, sortRecords, 
 import type { FieldValue, Rec, SectionSchema } from '../core/types';
 import { Empty, Modal, timeAgo } from '../ui/components';
 import { FieldDisplay, FieldInput } from '../ui/fields';
+import { referenceSections, writingSections } from '../core/detect';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 
@@ -59,6 +60,16 @@ function SectionList({ schema }: { schema: SectionSchema }) {
           {schema.icon} {schema.name}
         </h1>
         <div className="row">
+          {referenceSections(v).some((x) => x.id === schema.id) && (
+            <a className="btn" href="#/citations" title="Build a reference list from these entries">
+              📚 Citations
+            </a>
+          )}
+          {writingSections(v).some((x) => x.schema.id === schema.id) && (
+            <a className="btn" href="#/figures" title="Numbered list of figures and tables">
+              🖼️ Figures
+            </a>
+          )}
           <a className="btn" href={href('sections', schema.id)} title="Change the fields of this section">
             ✏️ Fields
           </a>

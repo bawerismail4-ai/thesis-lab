@@ -71,6 +71,23 @@ export function SettingsPage() {
       </div>
 
       <div className="card">
+        <h2>⏳ Expiry warning</h2>
+        <p className="small muted">
+          Materials with an expiry date are shown on the dashboard this long before they run out.
+        </p>
+        <label className="field">
+          <span className="lbl">Warn me</span>
+          <select value={prefs.expiryWarnDays} onChange={(e) => setPrefs({ expiryWarnDays: Number(e.target.value) })}>
+            {[7, 14, 30, 60, 90].map((d) => (
+              <option key={d} value={d}>
+                {d} days ahead
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="card">
         <h2>🗂 Sections &amp; templates</h2>
         <p className="small muted">Add, rename, reorder or remove sections and their fields.</p>
         <a className="btn" href="#/sections">

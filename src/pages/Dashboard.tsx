@@ -4,7 +4,8 @@ import type { Phase, Rec } from '../core/types';
 import { fmt } from '../calc/stats';
 import { Modal, Progress, Sparkline, timeAgo } from '../ui/components';
 import { href } from '../ui/router';
-import { toast, useVault } from '../ui/store';
+import { toast, usePrefs, useVault } from '../ui/store';
+import { daysUntil, inventorySections } from '../core/detect';
 import { BackupStatusText, useBackupStatus } from './Backup';
 import { newId } from '../core/id';
 
@@ -122,6 +123,8 @@ export function Dashboard() {
             </ul>
           )}
         </section>
+
+        <Expiring />
 
         <section className="card">
           <h2>📈 Key results</h2>
@@ -304,6 +307,73 @@ function Phases() {
             </div>
           </div>
         </Modal>
+      )}
+    </section>
+  );
+}
+
+
+/** Materials that have expired, or expire soon. */
+function Expiring() {
+  const v = useVault();
+  const { prefs } = usePrefs();
+  const sections = inventorySections(v);
+  if (!sections.length) return null;
+
+  const items: { rec: Rec; name: string; days: number; date: string }[] = [];
+  for (const { schema, expiry } of sections) {
+    for (const rec of v.list(schema.id)) {
+      const raw = rec.data[expiry.id];
+      if (!raw) continue;
+      const date = String(raw);
+      const days = daysUntil(date);
+      if (!Number.isFinite(days) || days > prefs.expiryWarnDays) continue;
+      items.push({ rec, name: recordTitle(rec, schema), days, date });
+    }
+  }
+  items.sort((a, b) => a.days - b.days);
+  const expired = items.filter((i) => i.days < 0).length;
+
+  return (
+    <section className="card">
+      <h2>⏳ Expiring materials</h2>
+      {items.length === 0 ? (
+        <p className="muted small">
+          Nothing expires in the next {prefs.expiryWarnDays} days. Materials with an expiry date are watched here.
+        </p>
+      ) : (
+        <>
+          <p className="small">
+            {expired > 0 && (
+              <strong>
+                {expired} expired
+                {items.length > expired ? ', ' : '. '}
+              </strong>
+            )}
+            {items.length > expired
+              ? `${items.length - expired} expiring within ${prefs.expiryWarnDays} days.`
+              : ''}
+          </p>
+          <ul className="list">
+            {items.slice(0, 6).map((i) => (
+              <li key={i.rec.id}>
+                <a href={href('s', i.rec.col, 'r', i.rec.id)}>
+                  <div className="spread">
+                    <span className="item-title">{i.name}</span>
+                    <span className={`chip ${i.days < 0 ? 'danger' : 'warn'}`}>
+                      {i.days < 0
+                        ? `Expired ${formatDate(i.date)}`
+                        : i.days === 0
+                          ? 'Expires today'
+                          : `${i.days} day${i.days === 1 ? '' : 's'} left`}
+                    </span>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {items.length > 6 && <p className="small muted">and {items.length - 6} more.</p>}
+        </>
       )}
     </section>
   );

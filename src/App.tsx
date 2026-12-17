@@ -13,6 +13,8 @@ import { SettingsPage } from './pages/Settings';
 import { HistoryPage, SearchPage } from './pages/Misc';
 import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
+import { CitationsPage } from './pages/Citations';
+import { WritingPage } from './pages/Writing';
 import { applyPrefs } from './core/prefs';
 
 export function App() {
@@ -68,6 +70,10 @@ function Page() {
       return <CalculatorsPage />;
     case 'analysis':
       return <AnalysisPage />;
+    case 'citations':
+      return <CitationsPage />;
+    case 'figures':
+      return <WritingPage />;
     case 'history':
       return <HistoryPage />;
     case 'settings':

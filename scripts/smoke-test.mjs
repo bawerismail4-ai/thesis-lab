@@ -2,7 +2,7 @@
 // `npx vite preview --port 4173` and `node scripts/smoke-test.mjs [outdir]`.
 // It clicks through the app like a user and saves screenshots.
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -259,6 +259,71 @@ const suggestion = await page.locator('.banner', { hasText: 'Suggested formulati
 check(/Poloxamer 407: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
 await shot(page, '14-surface');
 
+step = 'library and citation export';
+await page.goto(URL0 + '#/s/library/new');
+await page.getByLabel('Title', { exact: true }).fill('Thermoresponsive polymers for nasal drug delivery');
+await page.getByLabel('Authors').fill('Smith J, Patel R, Chen L');
+await page.getByLabel('Year').fill('2021');
+await page.getByLabel('Journal / publisher').fill('Int J Pharm');
+await page.getByLabel('Volume (issue)').fill('602(1)');
+await page.getByLabel('Pages').fill('120-131');
+await page.getByLabel('DOI').fill('10.1016/j.ijpharm.2021.120131');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: /Thermoresponsive polymers/ }).waitFor();
+await page.goto(URL0 + '#/s/library');
+await page.locator('main').getByRole('link', { name: /Citations/ }).click();
+await page.getByRole('heading', { name: 'Citations', exact: true }).waitFor();
+const vanc = await page.getByLabel('Reference list').inputValue();
+check(/^1\. Smith J, Patel R, Chen L\. Thermoresponsive polymers for nasal drug delivery\. Int J Pharm\. 2021;602\(1\):120-131\. doi:10\.1016/.test(vanc), `Vancouver reference built: ${vanc.slice(0, 70)}…`);
+await page.getByLabel('Style').selectOption('apa');
+const apa = await page.getByLabel('Reference list').inputValue();
+check(apa.includes('Smith, J., Patel, R., & Chen, L.') && apa.includes('https://doi.org/10.1016'), 'APA style formats the same entry');
+await shot(page, '15-citations');
+
+step = 'expiry alerts';
+const iso = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+await page.goto(URL0 + '#/s/materials/new');
+await page.getByLabel('Material').fill('Poloxamer 407');
+await page.getByLabel('Expiry date').fill(iso(-5));
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Poloxamer 407' }).waitFor();
+await page.goto(URL0 + '#/s/materials/new');
+await page.getByLabel('Material').fill('Benzalkonium chloride');
+await page.getByLabel('Expiry date').fill(iso(12));
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Benzalkonium chloride' }).waitFor();
+await page.goto(URL0 + '#/');
+const expiryCard = page.locator('.card', { hasText: 'Expiring materials' });
+await expiryCard.waitFor();
+await expiryCard.scrollIntoViewIfNeeded();
+check(await expiryCard.getByText(/Expired/).first().isVisible(), 'expired material flagged on the dashboard');
+check(await expiryCard.getByText(/12 days left/).isVisible(), 'material expiring in 12 days flagged');
+await shot(page, '16-expiry');
+
+step = 'figure and table lists';
+await page.goto(URL0 + '#/s/writing/new');
+await page.getByLabel('Chapter number').fill('3');
+await page.getByLabel('Chapter title').fill('Materials and methods');
+await page.getByLabel('Figures').fill('Fig 3.1 - Experimental design layout\nTube inversion set-up');
+await page.getByLabel('Tables').fill('Composition of F1-F9');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Materials and methods' }).waitFor();
+await page.goto(URL0 + '#/s/writing/new');
+await page.getByLabel('Chapter number').fill('4');
+await page.getByLabel('Chapter title').fill('Results and discussion');
+await page.getByLabel('Figures').fill('Release profile of F1-F9');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Results and discussion' }).waitFor();
+await page.goto(URL0 + '#/figures');
+await page.getByRole('heading', { name: /List of figures/ }).waitFor();
+const figRows = await page.locator('table.data tbody tr').allInnerTexts();
+check(figRows[0].includes('Figure 3.1') && figRows[0].includes('Experimental design layout'), 'figures numbered by chapter, own numbering ignored');
+check(figRows.some((r) => r.includes('Figure 4.1') && r.includes('Release profile')), 'figures from chapter 4 continue the numbering');
+await page.getByRole('button', { name: 'Tables' }).click();
+await page.getByRole('heading', { name: /List of tables/ }).waitFor();
+check((await page.locator('table.data tbody tr').first().innerText()).includes('Table 3.1'), 'tables numbered separately');
+await shot(page, '17-figures');
+
 step = 'search';
 await page.goto(URL0 + '#/search');
 await page.getByPlaceholder(/Search everything/).fill('tube inversion');
@@ -279,6 +344,7 @@ await shot(page, '05-backup');
 
 step = 'pdf';
 await page.goto(URL0 + '#/export');
+check(await page.getByLabel('Reference list at the end').isVisible(), 'whole-thesis PDF offers a reference list');
 await page.getByRole('button', { name: '1. Create PDF' }).click();
 await page.getByText('PDF ready').waitFor({ timeout: 30000 });
 const dl2 = page.waitForEvent('download');
@@ -286,6 +352,9 @@ await page.getByRole('button', { name: /Save \/ share PDF/ }).click();
 const pdf = await dl2;
 await pdf.saveAs(`${OUT}/report.pdf`);
 check(true, `PDF saved: ${pdf.suggestedFilename()}`);
+const pdfBytes = readFileSync(`${OUT}/report.pdf`, 'latin1');
+check(pdfBytes.includes('List of figures') && pdfBytes.includes('Figure 3.1'), 'whole-thesis PDF contains the numbered list of figures');
+check(pdfBytes.includes('References') && pdfBytes.includes('Smith J'), 'whole-thesis PDF ends with the reference list');
 await page.goto(URL0 + '#/export?section=eval-release');
 await page.getByText('One section').click();
 await page.getByRole('button', { name: '1. Create PDF' }).click();
