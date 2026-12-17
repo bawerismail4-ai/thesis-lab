@@ -4,6 +4,8 @@ import { compositionText, isComposition, usedRows, type CompositionValue } from 
 import { designText, isDesign, type DesignValue } from '../calc/doe';
 import type { FieldDef, FieldValue, FileRef, Rec, SectionSchema } from './types';
 import type { Vault } from './vault';
+import { isSteps, stepsText, usedSteps, type StepsValue } from '../calc/steps';
+import { isCriteria, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 
 export function recordTitle(rec: Rec, schema?: SectionSchema): string {
   const v = schema ? rec.data[schema.titleField] : undefined;
@@ -18,6 +20,8 @@ export function recordDate(rec: Rec, schema?: SectionSchema): string | undefined
 
 export function isEmpty(v: FieldValue): boolean {
   if (v == null || v === '') return true;
+  if (isSteps(v)) return usedSteps(v).length === 0;
+  if (isCriteria(v)) return usedCriteria(v).length === 0;
   if (isComposition(v)) return usedRows(v).length === 0;
   if (isDesign(v)) return v.factors.length === 0 && v.runs.length === 0;
   if (Array.isArray(v)) {
@@ -57,6 +61,12 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
       return compositionText(v as CompositionValue);
     case 'design':
       return designText(v as DesignValue);
+    case 'steps':
+      return stepsText(v as StepsValue);
+    case 'criteria':
+      return usedCriteria(v as CriteriaValue)
+        .map((c) => `${c.attribute}: ${ruleText(c)}${c.source ? ` (${c.source})` : ''}`)
+        .join('; ');
     case 'date':
       return formatDate(String(v));
     case 'checkbox':

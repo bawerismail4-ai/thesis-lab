@@ -113,7 +113,10 @@ step = 'add ready-made evaluation sections';
 await page.goto(URL0 + '#/sections');
 await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
 await page.getByRole('heading', { name: 'Evaluation' }).waitFor();
-await page.getByRole('button', { name: /Add all/ }).first().click();
+await page.locator('.modal div', { has: page.getByRole('heading', { name: 'Evaluation', exact: true }) })
+  .getByRole('button', { name: /Add all/ })
+  .first()
+  .click();
 await page.getByText(/sections added/).waitFor();
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 await page.goto(URL0 + '#/s/eval-release');
@@ -323,6 +326,80 @@ await page.getByRole('button', { name: 'Tables' }).click();
 await page.getByRole('heading', { name: /List of tables/ }).waitFor();
 check((await page.locator('table.data tbody tr').first().innerText()).includes('Table 3.1'), 'tables numbered separately');
 await shot(page, '17-figures');
+
+step = 'procedures with decision gates';
+await page.goto(URL0 + '#/sections');
+await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
+await page.locator('.field-row', { hasText: 'Experimental steps' }).getByRole('button', { name: 'Add' }).click();
+await page.locator('.field-row', { hasText: 'Quality by Design' }).getByRole('button', { name: 'Add' }).click();
+await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
+await page.goto(URL0 + '#/s/procedures/new');
+await page.locator('#f-name').fill('Preparation of the poloxamer in situ gel (cold method)');
+await page.getByLabel('Stage').selectOption('Formulation');
+await page.getByRole('button', { name: '📋 Paste a list' }).click();
+await page.getByLabel('One step per line').fill('1. Disperse poloxamer 407 in cold purified water\n2) Keep at 4 °C overnight\n- Add HPMC K4M slowly\n- Add the drug solution and make up to weight');
+await page.getByRole('button', { name: 'Add these steps' }).click();
+await page.waitForTimeout(300);
+check((await page.locator('.step-row').count()) === 4, '4 steps imported from a pasted list');
+await page.locator('.step-row').nth(0).getByText('Critical step').click();
+await page.locator('.step-row').nth(1).getByLabel(/Decision gate/).fill('Solution must be clear; if hazy, keep at 4 °C and check again');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: /Preparation of the poloxamer/ }).waitFor();
+const procedure = await page.locator('.steps-view').innerText();
+check(/1 decision gate/.test(procedure) && /critical/.test(procedure), 'procedure shows its decision gate and critical step');
+await page.locator('.steps input[type=checkbox]').first().click();
+await page.waitForTimeout(1200);
+check((await page.locator('.steps-view').innerText()).includes('1 of 4 steps done'), 'ticking a step saves straight away');
+await shot(page, '18-procedure');
+
+step = 'quality by design pass/fail';
+for (const [batch, temp] of [['F1', '26.2'], ['F2', '32.4']]) {
+  await page.goto(URL0 + '#/s/eval-gel-temp/new');
+  await page.locator('#f-batchLabel').fill(batch);
+  await page.getByLabel('Value 1').fill(temp);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('heading', { name: batch }).waitFor();
+}
+await page.goto(URL0 + '#/s/qbd/new');
+await page.locator('#f-name').fill('Target product profile');
+await page.getByLabel('Element').selectOption('Critical quality attributes');
+await page.getByRole('button', { name: '+ Add target' }).click();
+await page.locator('.step-row').first().locator('input[type=text]').first().fill('Gelation temperature');
+await page.getByLabel('Section for target 1').selectOption('eval-gel-temp');
+await page.getByLabel('Field for target 1').selectOption('values');
+await page.getByLabel('Lower limit for target 1').fill('28');
+await page.getByLabel('Upper limit for target 1').fill('34');
+await page.getByLabel('Unit for target 1').fill('°C');
+check((await page.locator('.step-row').first().innerText()).includes('28 to 34 °C'), 'target reads back in plain words');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Target product profile' }).waitFor();
+await page.goto(URL0 + '#/qbd');
+await page.getByRole('heading', { name: 'Quality check' }).waitFor();
+const quality = await page.locator('.card').first().innerText();
+check(/0 of 1 met/.test(quality) && /✗ fail/.test(quality), 'results tested against the target: F1 fails the 28–34 °C range');
+await page.locator('table.data tbody tr').first().click();
+await page.waitForTimeout(200);
+const perBatch = await page.locator('.card').first().innerText();
+check(/pass.+F2/s.test(perBatch) && /fail.+F1/s.test(perBatch), 'each batch judged separately');
+await shot(page, '19-quality');
+
+step = 'automatic correction';
+await page.goto(URL0 + '#/s/notebook/new');
+await page.locator('#f-title').fill('viscocity of F3');
+await page.locator('#f-entry').fill('the gell showed low viscocity at 25 °C .it was mesurement number 2');
+await page.locator('#f-title').click();
+await page.waitForTimeout(300);
+check((await page.locator('#f-title').inputValue()) === 'Viscosity of F3', 'typing mistakes corrected when you leave the box');
+check(
+  (await page.locator('#f-entry').inputValue()) === 'The gell showed low viscosity at 25 °C. It was measurement number 2',
+  'spacing and sentence capitals tidied as well',
+);
+await page.getByRole('button', { name: /Check spelling/ }).click();
+await page.getByRole('heading', { name: 'Spelling' }).waitFor({ timeout: 30000 });
+const spelling = await page.locator('.modal').innerText();
+check(/gell/.test(spelling) && /\bgel\b/.test(spelling), 'dictionary check suggests “gel” for “gell”');
+await shot(page, '20-spelling');
+await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 
 step = 'search';
 await page.goto(URL0 + '#/search');

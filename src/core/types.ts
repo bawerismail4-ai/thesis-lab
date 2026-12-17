@@ -6,6 +6,8 @@
 import type { SeriesValue } from '../calc/series';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
+import type { StepsValue } from '../calc/steps';
+import type { CriteriaValue } from '../calc/qbd';
 
 export type FieldType =
   | 'text'
@@ -15,6 +17,8 @@ export type FieldType =
   | 'series'
   | 'composition'
   | 'design'
+  | 'steps'
+  | 'criteria'
   | 'date'
   | 'select'
   | 'tags'
@@ -68,6 +72,8 @@ export type FieldValue =
   | SeriesValue
   | CompositionValue
   | DesignValue
+  | StepsValue
+  | CriteriaValue
   | null
   | undefined;
 

@@ -14,6 +14,8 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'series', label: 'Measurement table (profile)', hint: 'Time vs value, e.g. drug release: mean ± SD and a chart' },
   { type: 'composition', label: 'Composition table', hint: 'Ingredients with amounts and automatic % w/w' },
   { type: 'design', label: 'Experimental design', hint: 'Factors, levels and a generated run table (Box-Behnken, central composite)' },
+  { type: 'steps', label: 'Step-by-step procedure', hint: 'Numbered steps with settings, critical steps and decision gates' },
+  { type: 'criteria', label: 'Quality targets (pass / fail)', hint: 'Limits your results are checked against, e.g. gelation 28–34 °C' },
   { type: 'date', label: 'Date', hint: 'Pick a day' },
   { type: 'select', label: 'Choice list', hint: 'Pick one option from a list' },
   { type: 'tags', label: 'Tags', hint: 'Keywords separated by commas' },

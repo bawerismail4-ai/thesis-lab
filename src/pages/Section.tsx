@@ -183,7 +183,17 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
             .filter((f) => f.id !== schema.titleField && (showEmpty || !isEmpty(rec.data[f.id])))
             .map((f) => (
               <Pair key={f.id} label={f.label} unit={f.type === 'number' ? f.unit : undefined}>
-                <FieldDisplay field={f} value={rec.data[f.id]} />
+                <FieldDisplay
+                  field={f}
+                  value={rec.data[f.id]}
+                  onChange={
+                    f.type === 'steps'
+                      ? (val) => {
+                          void v.update(rec, { ...rec.data, [f.id]: val }, `Ticked a step in “${recordTitle(rec, schema)}”`);
+                        }
+                      : undefined
+                  }
+                />
               </Pair>
             ))}
         </dl>

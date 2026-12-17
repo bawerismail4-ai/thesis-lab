@@ -6,6 +6,10 @@ import type { SeriesValue } from '../calc/series';
 import { SeriesDisplay, SeriesInput } from './SeriesField';
 import { CompositionDisplay, CompositionInput } from './CompositionField';
 import { DesignDisplay, DesignInput } from './DesignField';
+import { StepsDisplay, StepsInput } from './StepsField';
+import { CriteriaDisplay, CriteriaInput } from './CriteriaField';
+import type { StepsValue } from '../calc/steps';
+import type { CriteriaValue } from '../calc/qbd';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
 import { formatBytes, pickFile, shrinkImage } from './files';
@@ -119,6 +123,22 @@ export function FieldInput({ field, value, onChange }: InputProps) {
         <div className="field">
           {label}
           <SeriesInput field={field} value={value as SeriesValue} onChange={(v) => onChange(v as FieldValue)} />
+          {help}
+        </div>
+      );
+    case 'steps':
+      return (
+        <div className="field">
+          {label}
+          <StepsInput value={value as StepsValue} onChange={(v) => onChange(v as FieldValue)} />
+          {help}
+        </div>
+      );
+    case 'criteria':
+      return (
+        <div className="field">
+          {label}
+          <CriteriaInput value={value as CriteriaValue} onChange={(v) => onChange(v as FieldValue)} />
           {help}
         </div>
       );
@@ -389,7 +409,7 @@ export function Files({ value, onChange, editable }: { value: FileRef[]; onChang
 }
 
 /** Read-only display of a value. */
-export function FieldDisplay({ field, value }: { field: FieldDef; value: FieldValue }) {
+export function FieldDisplay({ field, value, onChange }: { field: FieldDef; value: FieldValue; onChange?: (v: FieldValue) => void }) {
   const v = useVault();
   if (isEmpty(value)) return <span className="muted">—</span>;
   switch (field.type) {
@@ -419,6 +439,10 @@ export function FieldDisplay({ field, value }: { field: FieldDef; value: FieldVa
       return <CompositionDisplay value={value as CompositionValue} />;
     case 'design':
       return <DesignDisplay value={value as DesignValue} />;
+    case 'steps':
+      return <StepsDisplay value={value as StepsValue} onChange={onChange ? (v) => onChange(v as FieldValue) : undefined} />;
+    case 'criteria':
+      return <CriteriaDisplay value={value as CriteriaValue} />;
     case 'replicates': {
       const nums = value as number[];
       return (

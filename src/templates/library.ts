@@ -306,7 +306,64 @@ export const DESIGN_SECTION: SectionSchema = {
   ],
 };
 
+/** Step-by-step experimental procedures, written from the literature (section 4). */
+export const PROCEDURE_SECTION: SectionSchema = {
+  id: 'procedures',
+  name: 'Experimental steps',
+  icon: '🧾',
+  description: 'Detailed procedures taken from the literature: steps, settings, decision gates and acceptance criteria.',
+  titleField: 'name',
+  dateField: 'date',
+  showInProgress: true,
+  order: 45,
+  fields: [
+    { id: 'name', label: 'Procedure', type: 'text', help: 'e.g. Preparation of the poloxamer in situ gel (cold method)' },
+    { id: 'stage', label: 'Stage', type: 'select', options: ['Preformulation', 'Formulation', 'Evaluation', 'Stability', 'Other'] },
+    { id: 'version', label: 'Version', type: 'text', help: 'e.g. v1.0' },
+    { id: 'date', label: 'Date written', type: 'date' },
+    { id: 'status', label: 'Status', type: 'select', options: ['Draft', 'In progress', 'In use', 'Superseded'] },
+    { id: 'reference', label: 'Main reference', type: 'link', linkTo: 'library', help: 'The paper this procedure follows' },
+    { id: 'otherRefs', label: 'Other references', type: 'longtext', help: 'One per line' },
+    { id: 'objective', label: 'Objective', type: 'longtext', help: 'What this procedure is for' },
+    { id: 'scope', label: 'Scope and samples', type: 'longtext' },
+    { id: 'materials', label: 'Materials', type: 'longtext', help: 'One per line, with grade and supplier' },
+    { id: 'equipment', label: 'Equipment and settings', type: 'longtext' },
+    { id: 'critical', label: 'Critical parameters', type: 'longtext', help: 'What must be controlled, and within which range' },
+    { id: 'steps', label: 'Step-by-step procedure', type: 'steps', help: 'Each step with its settings, whether it is critical, and the decision gate before the next step' },
+    { id: 'acceptance', label: 'Acceptance criteria', type: 'longtext', help: 'What a successful run looks like' },
+    { id: 'calculations', label: 'Calculations', type: 'longtext', help: 'Formulas used to work out the result' },
+    { id: 'safety', label: 'Safety and waste', type: 'longtext' },
+    { id: 'troubleshooting', label: 'Troubleshooting', type: 'longtext', help: 'What to do when it goes wrong' },
+    { id: 'files', label: 'Files', type: 'files' },
+    { id: 'photos', label: 'Photos', type: 'photos' },
+    { id: 'notes', label: 'Notes', type: 'longtext' },
+  ],
+};
+
+/** Quality by Design: targets from the literature, checked against your results (section 5). */
+export const QBD_SECTION: SectionSchema = {
+  id: 'qbd',
+  name: 'Quality by Design',
+  icon: '🎯',
+  description: 'Target product profile, critical quality attributes and the limits your results are tested against.',
+  titleField: 'name',
+  dateField: 'date',
+  order: 46,
+  fields: [
+    { id: 'name', label: 'Title', type: 'text', help: 'e.g. Target product profile of the intranasal in situ gel' },
+    { id: 'element', label: 'Element', type: 'select', options: ['QTPP', 'Critical quality attributes', 'Material attributes', 'Process parameters', 'Risk assessment', 'Control strategy'] },
+    { id: 'date', label: 'Date', type: 'date' },
+    { id: 'aim', label: 'Objective of the product', type: 'longtext', help: 'What the formulation has to achieve for the patient' },
+    { id: 'criteria', label: 'Quality targets', type: 'criteria', help: 'Each attribute, its limits, where the result is measured and the reference it comes from' },
+    { id: 'risk', label: 'Risk assessment', type: 'longtext', help: 'Which material attributes and process parameters can affect each attribute, and how likely' },
+    { id: 'control', label: 'Control strategy', type: 'longtext', help: 'How each risk is controlled during preparation' },
+    { id: 'justification', label: 'Justification and references', type: 'longtext' },
+    { id: 'files', label: 'Files', type: 'files' },
+    { id: 'notes', label: 'Notes', type: 'longtext' },
+  ],
+};
+
 /** Everything that can be added from the library, including the starting sections. */
 export function templateLibrary(): SectionSchema[] {
-  return [...DEFAULT_SECTIONS, DESIGN_SECTION, ...EVALUATION_SECTIONS];
+  return [...DEFAULT_SECTIONS, PROCEDURE_SECTION, QBD_SECTION, DESIGN_SECTION, ...EVALUATION_SECTIONS];
 }

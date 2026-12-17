@@ -42,3 +42,23 @@ export function daysUntil(iso: string, now = new Date()): number {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((d.getTime() - today.getTime()) / 86_400_000);
 }
+
+/** Sections that hold quality targets (a "criteria" field). */
+export function criteriaSections(v: Vault): { schema: SectionSchema; field: FieldDef }[] {
+  const out: { schema: SectionSchema; field: FieldDef }[] = [];
+  for (const s of v.schemas()) {
+    const field = s.fields.find((f) => f.type === 'criteria');
+    if (field) out.push({ schema: s, field });
+  }
+  return out;
+}
+
+/** Sections that hold step-by-step procedures. */
+export function procedureSections(v: Vault): { schema: SectionSchema; field: FieldDef }[] {
+  const out: { schema: SectionSchema; field: FieldDef }[] = [];
+  for (const s of v.schemas()) {
+    const field = s.fields.find((f) => f.type === 'steps');
+    if (field) out.push({ schema: s, field });
+  }
+  return out;
+}

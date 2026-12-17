@@ -307,3 +307,17 @@ tr.center-run td { background: var(--surface-2); }
 .help.corrected { color: var(--ok); }
 .help.corrected button { padding: 0 0.35rem; }
 button.small, .btn.small { font-size: 0.85rem; padding: 0.3rem 0.55rem; }
+
+/* Procedures and quality targets */
+.step-row { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.7rem; margin-bottom: 0.6rem; background: var(--surface); }
+.step-no { color: var(--primary-strong); }
+.steps { padding-left: 0; list-style: none; margin: 0.5rem 0 0; counter-reset: step; }
+.steps > li { counter-increment: step; border-bottom: 1px solid var(--border); padding: 0.5rem 0 0.5rem 1.8rem; position: relative; }
+.steps > li::before { content: counter(step) "."; position: absolute; left: 0; top: 0.55rem; font-weight: 700; color: var(--primary-strong); }
+.steps > li:last-child { border-bottom: 0; }
+.steps > li.critical { background: var(--warn-soft); border-radius: 8px; padding-left: 1.8rem; }
+.steps .done { text-decoration: line-through; color: var(--muted); }
+.steps .gate { color: var(--primary-strong); }
+.verdict-pass { color: var(--ok); font-weight: 700; }
+.verdict-fail { color: var(--danger); font-weight: 700; }
+.verdict-unknown { color: var(--muted); }

@@ -14,6 +14,8 @@ export type PdfScope = { kind: 'all' } | { kind: 'section'; id: string } | { kin
 import { buildReferenceList, type CitationStyle } from '../calc/citations';
 import { listItems, type ChapterLines } from '../calc/lists';
 import { referenceSections, writingSections } from '../core/detect';
+import { stepsProgress, stepsRows, type StepsValue } from '../calc/steps';
+import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 
 export interface PdfOptions {
   photos: boolean;
@@ -355,6 +357,55 @@ class Report {
     this.y = y0 + h;
   }
 
+  /** A procedure as a numbered table, with its decision gates. */
+  stepsTable(field: FieldDef, value: StepsValue) {
+    const rows = stepsRows(value);
+    if (!rows.length) return;
+    const p = stepsProgress(value);
+    this.ensure(20);
+    this.text(`${field.label} – ${rows.length} steps, ${p.done} done`, 10, { bold: true, gap: 1 });
+    this.table(['#', 'What to do', 'Settings', 'Decision gate'], rows);
+  }
+
+  /** Quality targets, with the verdict when results are available. */
+  criteriaTable(field: FieldDef, value: CriteriaValue) {
+    const rows = usedCriteria(value);
+    if (!rows.length) return;
+    this.ensure(20);
+    this.text(field.label, 10, { bold: true, gap: 1 });
+    this.table(
+      ['Quality attribute', 'Target', 'Result', 'Verdict'],
+      rows.map((c) => {
+        const r = checkCriterion(c, this.samplesFor(c.section, c.field));
+        return [
+          c.attribute + (c.critical !== false ? ' *' : ''),
+          ruleText(c) + (c.source ? `\n(${c.source})` : ''),
+          r.pass + r.fail === 0 ? 'none yet' : `${r.pass} pass, ${r.fail} fail`,
+          r.verdict === 'pass' ? 'pass' : r.verdict === 'fail' ? 'FAIL' : '-',
+        ];
+      }),
+    );
+    this.text('* must pass', 8, { color: MUTED });
+  }
+
+  /** The measured values a target is checked against. */
+  private samplesFor(sectionId?: string, fieldId?: string) {
+    const schema = sectionId ? this.vault.schema(sectionId) : undefined;
+    const field = schema?.fields.find((f) => f.id === fieldId);
+    if (!schema || !field) return [];
+    return this.vault.list(schema.id).map((rec) => {
+      const raw = rec.data[field.id];
+      const n = numericValue(field, raw);
+      const value =
+        n != null
+          ? n
+          : ['text', 'longtext', 'select'].includes(field.type)
+            ? String(raw ?? '').trim() || null
+            : null;
+      return { id: rec.id, label: recordTitle(rec, schema), value };
+    });
+  }
+
   async record(schema: SectionSchema, rec: Rec, level: 2 | 3) {
     this.heading(recordTitle(rec, schema), level);
     const rows: string[][] = [];
@@ -362,6 +413,8 @@ class Report {
     const profiles: { f: FieldDef; v: SeriesValue; points: number }[] = [];
     const compositions: { f: FieldDef; v: CompositionValue }[] = [];
     const designs: { f: FieldDef; v: DesignValue }[] = [];
+    const procedures: { f: FieldDef; v: StepsValue }[] = [];
+    const targets: { f: FieldDef; v: CriteriaValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
@@ -372,6 +425,14 @@ class Report {
       }
       if (f.type === 'design') {
         designs.push({ f, v: v as DesignValue });
+        continue;
+      }
+      if (f.type === 'steps') {
+        procedures.push({ f, v: v as StepsValue });
+        continue;
+      }
+      if (f.type === 'criteria') {
+        targets.push({ f, v: v as CriteriaValue });
         continue;
       }
       if (f.type === 'series') {
@@ -388,7 +449,10 @@ class Report {
       rows.push([f.label + (f.type === 'number' && f.unit ? ` (${f.unit})` : ''), valueText(f, v, this.vault)]);
     }
     if (rows.length) this.table([], rows, { kv: true });
-    else if (!profiles.length && !compositions.length && !designs.length) this.text('(no details entered)', 9, { color: MUTED });
+    else if (!profiles.length && !compositions.length && !designs.length && !procedures.length && !targets.length)
+      this.text('(no details entered)', 9, { color: MUTED });
+    for (const { f, v } of procedures) this.stepsTable(f, v);
+    for (const { f, v } of targets) this.criteriaTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);
     for (const { f, v } of designs) this.designTables(f, v);
     for (const { f, v, points } of profiles) {
