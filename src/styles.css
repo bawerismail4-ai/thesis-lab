@@ -227,3 +227,8 @@ hr.rule { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0 1rem
 .over { color: var(--danger); }
 .coded { color: var(--muted); font-size: 0.8em; }
 tr.center-run td { background: var(--surface-2); }
+.tabs { margin-bottom: 1rem; }
+.equation { background: var(--surface-2); border-radius: 8px; padding: 0.5rem 0.7rem; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.bar { display: inline-block; height: 0.5rem; background: var(--primary); border-radius: 999px; vertical-align: middle; margin-right: 0.35rem; min-width: 2px; max-width: 60%; }
+.goal-row { padding: 0.45rem 0; border-bottom: 1px solid var(--border); }
+.goal-row:last-of-type { border-bottom: 0; }

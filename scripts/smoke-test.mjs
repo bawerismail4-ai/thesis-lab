@@ -123,8 +123,15 @@ check(true, 'evaluation sections added to an app that already had data');
 step = 'release profile with mean and SD';
 await page.goto(URL0 + '#/s/eval-release/new');
 await page.getByLabel('Sample', { exact: true }).fill('F3 – release run 1');
-const times = ['0', '1', '2', '4'];
-const vals = [['0', '0', '0'], ['22.4', '21.8', '23.1'], ['38.9', '40.2', '39.4'], ['61.3', '60.1', '62.5']];
+const times = ['0', '0.5', '1', '2', '4', '6'];
+const vals = [
+  ['0', '0', '0'],
+  ['15.2', '14.8', '15.6'],
+  ['22.4', '21.8', '23.1'],
+  ['38.9', '40.2', '39.4'],
+  ['61.3', '60.1', '62.5'],
+  ['75.2', '74.1', '76.0'],
+];
 for (let i = 0; i < times.length; i++) {
   await page.getByLabel(`Time (h) row ${i + 1}`).fill(times[i]);
   for (let j = 0; j < 3; j++) await page.getByLabel(`Row ${i + 1} value ${j + 1}`).fill(vals[i][j]);
@@ -215,6 +222,42 @@ await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'BBD for poloxamer gel' }).waitFor();
 check(await page.getByText(/2 of 15 runs have results/).isVisible(), 'saved design keeps the results typed in');
 await shot(page, '12-design');
+
+step = 'release kinetics';
+await page.goto(URL0 + '#/analysis');
+await page.getByText(/Best fit:/).waitFor();
+const bestText = await page.locator('.card', { hasText: 'Best fit:' }).first().innerText();
+check(/R² = 0\.9\d+/.test(bestText), `kinetics fitted: ${bestText.split('\n')[0]}`);
+check((await page.locator('table.data tbody tr').count()) >= 4, 'all kinetic models listed');
+await page.locator('table.data tbody tr', { hasText: 'Korsmeyer-Peppas' }).click();
+await page.getByText(/log\(% released\) against log\(time\)/).first().waitFor();
+check(true, 'Korsmeyer-Peppas plot shown with its release exponent');
+await shot(page, '13-kinetics');
+
+step = 'response surface';
+await page.goto(URL0 + '#/s/design');
+await page.getByText('BBD for poloxamer gel').click();
+await page.getByRole('link', { name: /Edit/ }).click();
+// fill every run so a quadratic model can be fitted
+const runRows = page.locator('.series-view table.data tbody tr');
+const runCount = await runRows.count();
+for (let i = 0; i < runCount; i++) {
+  const box = runRows.nth(i).locator('input');
+  if (await box.count()) await box.first().fill(String(28 + ((i * 7) % 11) * 0.5));
+}
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'BBD for poloxamer gel' }).waitFor();
+await page.goto(URL0 + '#/analysis?tab=surface');
+await page.getByRole('button', { name: /Response surface/ }).click();
+await page.getByText(/adjusted R²/).waitFor();
+check(await page.getByText(/Gelation temperature = /).isVisible(), 'model equation shown for the response');
+check(await page.getByText(/Which terms matter most/).isVisible(), 'effect ranking shown');
+await page.getByLabel('Goal for Gelation temperature').selectOption('target');
+await page.getByLabel('Target for Gelation temperature').fill('32');
+await page.getByText('Suggested formulation').waitFor();
+const suggestion = await page.locator('.banner', { hasText: 'Suggested formulation' }).innerText();
+check(/Poloxamer 407: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
+await shot(page, '14-surface');
 
 step = 'search';
 await page.goto(URL0 + '#/search');

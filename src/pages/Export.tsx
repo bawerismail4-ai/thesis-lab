@@ -16,6 +16,7 @@ export function ExportPage() {
   const [section, setSection] = useState(query.get('section') ?? schemas[0]?.id ?? '');
   const [photos, setPhotos] = useState(true);
   const [charts, setCharts] = useState(true);
+  const [kinetics, setKinetics] = useState(true);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ blob: Blob; name: string; url: string } | null>(null);
 
@@ -30,7 +31,7 @@ export function ExportPage() {
       const { buildPdf } = await import('../export/pdf');
       const s = v.settings();
       const scope = kind === 'record' && rec ? { kind, id: rec.id } : kind === 'section' ? { kind, id: section } : { kind: 'all' as const };
-      const out = await buildPdf(v, scope as never, { photos, charts, thesisTitle: s.thesisTitle, author: [s.author, s.supervisor && `Supervisor: ${s.supervisor}`, s.institution].filter(Boolean).join(' · ') });
+      const out = await buildPdf(v, scope as never, { photos, charts, kinetics, thesisTitle: s.thesisTitle, author: [s.author, s.supervisor && `Supervisor: ${s.supervisor}`, s.institution].filter(Boolean).join(' · ') });
       setResult({ ...out, url: URL.createObjectURL(out.blob) });
     } catch (e) {
       toast(`Could not create the PDF: ${(e as Error).message}`, { kind: 'error' });
@@ -77,6 +78,10 @@ export function ExportPage() {
         <label className="check">
           <input type="checkbox" checked={charts} onChange={(e) => setCharts(e.target.checked)} />
           <span>Include charts (bar charts with SD error bars, for number fields marked “Show on dashboard”)</span>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={kinetics} onChange={(e) => setKinetics(e.target.checked)} />
+          <span>Include release-kinetics models for measurement tables (zero order, first order, Higuchi, Korsmeyer-Peppas)</span>
         </label>
         <button className="primary" onClick={create} disabled={busy}>
           {busy ? 'Creating…' : '1. Create PDF'}

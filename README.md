@@ -92,6 +92,37 @@ make a new entry:
 
 Rebuilding the table keeps the results you have already entered. The whole table goes into the PDF.
 
+## 📊 Analysis (no AI, no internet)
+
+Menu → **Analysis**. Everything is ordinary maths done on your device: straight-line fits and least
+squares.
+
+**Release kinetics.** Pick any measurement table (in vitro release, permeation…) and the app fits all
+five models at once and sorts them by how well they fit:
+
+| Model | What is plotted | What you get |
+|---|---|---|
+| Zero order | % released against time | K0 |
+| First order | log(% remaining) against time | K1 |
+| Higuchi | % released against √time | KH |
+| Korsmeyer-Peppas | log(%) against log(time), first 60 % | K and the release exponent **n** |
+| Hixson-Crowell | cube root of % remaining against time | KHC |
+
+The best R² is marked ★, and the release exponent is read for you (Fickian diffusion, anomalous
+transport, case II…). Tap any row to see its straight-line plot. The whole table goes into the PDF.
+
+**Response surface.** Pick a design that has results and the app fits a model (linear, with
+interactions, or full quadratic) to each response:
+
+- the equation in coded levels, with R² and adjusted R²;
+- which terms matter most, as a ranked bar chart;
+- measured against predicted for every run, so you can spot an odd result;
+- **🎯 Find the best combination:** say what you want from each response (maximise, minimise or aim at
+  a value) and the app searches the whole factor space and tells you the **real amounts** to use,
+  with the predicted results and an overall desirability score.
+
+That last one is a prediction from your own data, not a measurement: prepare the batch and check it.
+
 ## 🧮 Calculators
 
 Menu → **Calculators**. Nothing is saved; type and read the answer.
@@ -185,7 +216,7 @@ Pushing to `main` runs the tests, builds the app and publishes it to the `gh-pag
 ```
 src/core/       encryption, storage (vault), backup, records, preferences
 src/templates/  starting sections and the ready-made template library (all editable in the app)
-src/calc/       statistics (mean, SD, RSD…), measurement profiles, lab calculators
+src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
 src/ui/         layout, theme, shared components, field editors
 src/pages/      dashboard, sections, search, backup, export, settings
 src/export/     PDF report builder
@@ -202,6 +233,6 @@ scripts/        icon generator and browser click-through test
       calculators (dilutions, % w/w, buffers, drug content, flux)
 - [x] Step 3: batch composition tables with % w/w and scaling; experimental design with generated
       Box-Behnken, central composite and factorial run tables
-- [ ] Step 4: analysis – release kinetics (zero order, first order, Higuchi, Korsmeyer-Peppas) and
-      response-surface fitting for the design above
+- [x] Step 4: analysis – release kinetics (zero order, first order, Higuchi, Korsmeyer-Peppas,
+      Hixson-Crowell) with R² and the release exponent, response-surface fitting and optimum finding
 - [ ] Library citation export, materials expiry alerts, thesis-writing figure/table lists

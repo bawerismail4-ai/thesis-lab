@@ -4,6 +4,7 @@ import { summarize, fmt } from '../calc/stats';
 import { seriesStats, maxReplicates, type SeriesValue } from '../calc/series';
 import { percentOf, remainder, sumAmounts, usedRows, type CompositionValue } from '../calc/composition';
 import { actualValue, designSummary, orderedRuns, type DesignValue } from '../calc/doe';
+import { fitKinetics, profileToPoints } from '../calc/kinetics';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
 import type { FieldDef, FileRef, Rec, SectionSchema } from '../core/types';
 import type { Vault } from '../core/vault';
@@ -13,6 +14,7 @@ export type PdfScope = { kind: 'all' } | { kind: 'section'; id: string } | { kin
 export interface PdfOptions {
   photos: boolean;
   charts: boolean;
+  kinetics?: boolean;
   thesisTitle?: string;
   author?: string;
 }
@@ -249,6 +251,33 @@ class Report {
     this.text('C = centre run, * = star (axial) run. Values are the real amounts for each run.', 8, { color: MUTED });
   }
 
+  /** Release-kinetics models fitted to a profile. */
+  kineticsTable(field: FieldDef, v: SeriesValue) {
+    const points = profileToPoints(v);
+    if (points.length < 3) return;
+    const fits = fitKinetics(points);
+    if (!fits.length) return;
+    this.ensure(14 + fits.length * 7); // keep the heading with its table
+    this.text(`Release kinetics – ${field.label}`, 10, { bold: true, gap: 1 });
+    this.table(
+      ['Model', 'R²', 'Rate constant', 'Slope', 'Intercept', 'Points'],
+      fits.map((f, i) => [
+        (i === 0 ? '* ' : '') + f.name + (f.exponent !== undefined ? ` (n = ${fmt(f.exponent, 3)})` : ''),
+        fmt(f.r2, 5),
+        `${f.kLabel} = ${fmt(f.k, 4)}`,
+        fmt(f.slope, 4),
+        fmt(f.intercept, 4),
+        String(f.n),
+      ]),
+    );
+    const best = fits[0];
+    this.text(
+      `* Best fit: ${best.name} (R² = ${fmt(best.r2, 5)}), ${best.equation}.` + (best.note ? ` ${best.note}` : ''),
+      8.5,
+      { color: MUTED },
+    );
+  }
+
   /** The measurement table of a profile field. */
   seriesTable(field: FieldDef, value: SeriesValue) {
     const stats = seriesStats(value);
@@ -358,6 +387,7 @@ class Report {
       this.text(`${f.label}${f.unit ? ` (${f.unit})` : ''} – ${points} time point(s)`, 10, { bold: true, gap: 1 });
       this.seriesTable(f, v);
       if (this.opts.charts) this.lineChart(`${f.label} – ${recordTitle(rec, schema)}`, f, seriesStats(v));
+      if (this.opts.kinetics !== false) this.kineticsTable(f, v);
     }
     if (this.opts.photos && photoRefs.length) await this.photos(photoRefs);
   }
