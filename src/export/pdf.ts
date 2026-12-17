@@ -2,6 +2,8 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { summarize, fmt } from '../calc/stats';
 import { seriesStats, maxReplicates, type SeriesValue } from '../calc/series';
+import { percentOf, remainder, sumAmounts, usedRows, type CompositionValue } from '../calc/composition';
+import { actualValue, designSummary, orderedRuns, type DesignValue } from '../calc/doe';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
 import type { FieldDef, FileRef, Rec, SectionSchema } from '../core/types';
 import type { Vault } from '../core/vault';
@@ -196,6 +198,57 @@ class Report {
     this.y = y0 + h;
   }
 
+  /** Ingredients with amounts and % of the batch. */
+  compositionTable(field: FieldDef, c: CompositionValue) {
+    const rows = usedRows(c);
+    if (!rows.length) return;
+    this.text(`${field.label} (batch ${fmt(c.total ?? sumAmounts(c))} ${c.unit})`, 10, { bold: true, gap: 1 });
+    const body = rows.map((r) => {
+      const p = percentOf(r, c);
+      return [r.name || '–', r.role ?? '', r.amount == null ? '' : fmt(r.amount), p === null ? '' : `${fmt(p, 4)} %`];
+    });
+    body.push(['Total of ingredients', '', fmt(sumAmounts(c)), '']);
+    const left = remainder(c);
+    if (left !== null) body.push([left >= 0 ? 'Vehicle to make up' : 'Over batch size by', '', fmt(Math.abs(left)), '']);
+    this.table(['Ingredient', 'Function', `Amount (${c.unit})`, '%'], body);
+  }
+
+  /** Factors, levels and the run table of an experimental design. */
+  designTables(field: FieldDef, d: DesignValue) {
+    if (!d.factors.length && !d.runs.length) return;
+    this.text(field.label, 10, { bold: true, gap: 1 });
+    if (d.factors.length) {
+      this.text(designSummary(d.type, d.factors.length, d.runs, { alpha: d.alpha }), 9, { color: MUTED });
+      this.table(
+        ['Factor', 'Low (-1)', 'Centre (0)', 'High (+1)'],
+        d.factors.map((f) => [
+          `${f.name}${f.unit ? ` (${f.unit})` : ''}`,
+          f.low == null ? '-' : fmt(f.low),
+          actualValue(f, 0) == null ? '-' : fmt(actualValue(f, 0) as number),
+          f.high == null ? '-' : fmt(f.high),
+        ]),
+      );
+    }
+    if (!d.runs.length) return;
+    const head = [
+      ...(d.order ? ['Order'] : []),
+      'Run',
+      ...d.factors.map((f) => `${f.name}${f.unit ? ` (${f.unit})` : ''}`),
+      ...d.responses.map((r) => `${r.name}${r.unit ? ` (${r.unit})` : ''}`),
+    ];
+    const body = orderedRuns(d).map((r, idx) => [
+      ...(d.order ? [String(idx + 1)] : []),
+      `${r.std}${r.kind === 'center' ? ' C' : r.kind === 'axial' ? ' *' : ''}`,
+      ...d.factors.map((f, i) => {
+        const a = actualValue(f, r.coded[i]);
+        return a === null ? `(${r.coded[i]})` : fmt(a, 5);
+      }),
+      ...d.responses.map((_, i) => (r.values[i] == null ? '' : fmt(r.values[i] as number))),
+    ]);
+    this.table(head, body);
+    this.text('C = centre run, * = star (axial) run. Values are the real amounts for each run.', 8, { color: MUTED });
+  }
+
   /** The measurement table of a profile field. */
   seriesTable(field: FieldDef, value: SeriesValue) {
     const stats = seriesStats(value);
@@ -270,10 +323,20 @@ class Report {
     const rows: string[][] = [];
     const photoRefs: FileRef[] = [];
     const profiles: { f: FieldDef; v: SeriesValue; points: number }[] = [];
+    const compositions: { f: FieldDef; v: CompositionValue }[] = [];
+    const designs: { f: FieldDef; v: DesignValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
       if (isEmpty(v)) continue;
+      if (f.type === 'composition') {
+        compositions.push({ f, v: v as CompositionValue });
+        continue;
+      }
+      if (f.type === 'design') {
+        designs.push({ f, v: v as DesignValue });
+        continue;
+      }
       if (f.type === 'series') {
         const stats = seriesStats(v as SeriesValue);
         if (!stats.length) continue;
@@ -288,7 +351,9 @@ class Report {
       rows.push([f.label + (f.type === 'number' && f.unit ? ` (${f.unit})` : ''), valueText(f, v, this.vault)]);
     }
     if (rows.length) this.table([], rows, { kv: true });
-    else if (!profiles.length) this.text('(no details entered)', 9, { color: MUTED });
+    else if (!profiles.length && !compositions.length && !designs.length) this.text('(no details entered)', 9, { color: MUTED });
+    for (const { f, v } of compositions) this.compositionTable(f, v);
+    for (const { f, v } of designs) this.designTables(f, v);
     for (const { f, v, points } of profiles) {
       this.text(`${f.label}${f.unit ? ` (${f.unit})` : ''} – ${points} time point(s)`, 10, { bold: true, gap: 1 });
       this.seriesTable(f, v);

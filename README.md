@@ -67,6 +67,31 @@ PDF reports too.
 
 Adding these never touches what you already have, and you can change every field afterwards.
 
+## 🧴 Batch composition
+
+Open a batch in **Formulation batches** and use the **Composition** table: type the batch size (e.g.
+50 g), then one line per ingredient with its function and amount. The app works out **% w/w** for each
+one, the total, and how much vehicle is needed to make up the batch. **Scale…** converts the whole
+recipe to another batch size and keeps the percentages the same.
+
+If your Formulation batches section does not have the table yet: **☰ → Add / edit sections →
+Formulation batches → + Add ready-made fields → Save changes**.
+
+## 🧮 Experimental design (Box-Behnken, central composite)
+
+Add the section (**Add / edit sections → + Add a ready-made section → Experimental design**), then
+make a new entry:
+
+1. Add your **factors** (what you change), each with a unit and its low (−1) and high (+1) level.
+   The centre is the midpoint unless you type your own.
+2. Add your **responses** (what you measure), e.g. gelation temperature, viscosity.
+3. Choose **Box-Behnken** (3–5 factors, no extreme corners) or **Central composite** (2–5 factors,
+   with star points), set how many centre runs you want, and press **Generate run table**.
+4. The table shows every run with the **real amounts to weigh out** (the coded level is in small
+   brackets). Press **🎲 Randomise order** to get a run order, then type each result in as you go.
+
+Rebuilding the table keeps the results you have already entered. The whole table goes into the PDF.
+
 ## 🧮 Calculators
 
 Menu → **Calculators**. Nothing is saved; type and read the answer.
@@ -175,6 +200,8 @@ scripts/        icon generator and browser click-through test
 - [x] Step 2: evaluation panels (appearance, pH, gelation temperature and time, viscosity, mucoadhesion,
       drug content, in vitro release, ex vivo permeation, stability), measurement tables with charts, and
       calculators (dilutions, % w/w, buffers, drug content, flux)
-- [ ] Experimental design: factor/level tables and generated runs (Box-Behnken, central composite)
-- [ ] Analysis (release kinetics: zero order, first order, Higuchi, Korsmeyer-Peppas; response-surface optimization)
+- [x] Step 3: batch composition tables with % w/w and scaling; experimental design with generated
+      Box-Behnken, central composite and factorial run tables
+- [ ] Step 4: analysis – release kinetics (zero order, first order, Higuchi, Korsmeyer-Peppas) and
+      response-surface fitting for the design above
 - [ ] Library citation export, materials expiry alerts, thesis-writing figure/table lists

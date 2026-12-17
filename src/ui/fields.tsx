@@ -4,6 +4,10 @@ import { recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
 import type { FieldDef, FieldValue, FileRef } from '../core/types';
 import type { SeriesValue } from '../calc/series';
 import { SeriesDisplay, SeriesInput } from './SeriesField';
+import { CompositionDisplay, CompositionInput } from './CompositionField';
+import { DesignDisplay, DesignInput } from './DesignField';
+import type { CompositionValue } from '../calc/composition';
+import type { DesignValue } from '../calc/doe';
 import { formatBytes, pickFile, shrinkImage } from './files';
 import { href } from './router';
 import { toast, useVault, vault } from './store';
@@ -92,6 +96,22 @@ export function FieldInput({ field, value, onChange }: InputProps) {
           <TagsBox id={id} value={(value as string[]) ?? []} onChange={onChange} />
           <span className="help">{field.help ?? 'Separate tags with commas'}</span>
         </label>
+      );
+    case 'composition':
+      return (
+        <div className="field">
+          {label}
+          <CompositionInput field={field} value={value as CompositionValue} onChange={(v) => onChange(v as FieldValue)} />
+          {help}
+        </div>
+      );
+    case 'design':
+      return (
+        <div className="field">
+          {label}
+          <DesignInput field={field} value={value as DesignValue} onChange={(v) => onChange(v as FieldValue)} />
+          {help}
+        </div>
       );
     case 'series':
       return (
@@ -394,6 +414,10 @@ export function FieldDisplay({ field, value }: { field: FieldDef; value: FieldVa
       );
     case 'series':
       return <SeriesDisplay field={field} value={value as SeriesValue} />;
+    case 'composition':
+      return <CompositionDisplay value={value as CompositionValue} />;
+    case 'design':
+      return <DesignDisplay value={value as DesignValue} />;
     case 'replicates': {
       const nums = value as number[];
       return (

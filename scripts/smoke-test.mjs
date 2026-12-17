@@ -151,6 +151,71 @@ await page.getByLabel('Volume to prepare (mL)').fill('500');
 check(await page.getByText('4.385 g').isVisible(), 'simulated nasal fluid scaled to 500 mL');
 await shot(page, '10-calculators');
 
+step = 'batch composition with % w/w';
+await page.goto(URL0 + '#/sections/batches');
+const addReady = page.getByRole('button', { name: /Add \d+ ready-made field/ });
+if (await addReady.count()) {
+  await addReady.click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByText('Section saved').waitFor();
+}
+await page.goto(URL0 + '#/s/batches/new');
+await page.getByLabel('Batch code').fill('F3');
+await page.getByLabel('Batch size', { exact: true }).first().fill('50');
+const ing = [
+  ['Poloxamer 407', 'Gelling agent', '9'],
+  ['HPMC K4M', 'Mucoadhesive', '0.25'],
+  ['Sumatriptan succinate', 'API', '0.5'],
+];
+for (let i = 0; i < ing.length; i++) {
+  if (i > 0) await page.getByRole('button', { name: '+ Ingredient' }).click();
+  await page.getByRole('textbox', { name: `Ingredient ${i + 1}`, exact: true }).fill(ing[i][0]);
+  await page.getByRole('textbox', { name: `Function ${i + 1}`, exact: true }).fill(ing[i][1]);
+  await page.getByRole('textbox', { name: `Amount ${i + 1}`, exact: true }).fill(ing[i][2]);
+}
+check(await page.getByText('18 %', { exact: true }).isVisible(), '9 g in a 50 g batch shows as 18 %');
+check(await page.getByText('40.25 g').isVisible(), 'vehicle to make up is 40.25 g');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'F3', exact: true }).waitFor();
+check(await page.getByText('0.5 %').first().isVisible(), 'saved batch shows % w/w of each ingredient');
+await shot(page, '11-composition');
+
+step = 'Box-Behnken design';
+await page.goto(URL0 + '#/sections');
+await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
+const designRow = page.locator('.field-row', { hasText: 'Experimental design' });
+if (await designRow.count()) await designRow.getByRole('button', { name: 'Add' }).click();
+await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
+await page.goto(URL0 + '#/s/design/new');
+await page.getByLabel('Design name').fill('BBD for poloxamer gel');
+const factors = [
+  ['Poloxamer 407', '%', '16', '20'],
+  ['HPMC K4M', '%', '0.2', '0.6'],
+  ['Drug', 'mg/mL', '5', '15'],
+];
+for (let i = 0; i < factors.length; i++) {
+  await page.getByRole('button', { name: '+ Factor' }).click();
+  await page.getByRole('textbox', { name: `Factor ${i + 1} name`, exact: true }).fill(factors[i][0]);
+  await page.getByRole('textbox', { name: `Factor ${i + 1} unit`, exact: true }).fill(factors[i][1]);
+  await page.getByRole('textbox', { name: `Factor ${i + 1} low`, exact: true }).fill(factors[i][2]);
+  await page.getByRole('textbox', { name: `Factor ${i + 1} high`, exact: true }).fill(factors[i][3]);
+}
+await page.getByRole('button', { name: '+ Response' }).click();
+await page.getByLabel('Response 1 name').fill('Gelation temperature');
+await page.getByLabel('Response 1 unit').fill('°C');
+await page.getByRole('button', { name: 'Generate run table' }).click();
+await page.getByText(/Box-Behnken design · 3 factors · 15 runs/).waitFor();
+check(true, 'Box-Behnken: 15 runs generated for 3 factors');
+const firstRun = page.locator('.series-view table.data tbody tr').first();
+check((await firstRun.innerText()).includes('16'), 'run 1 shows the real amount (16 %) for the low level');
+await page.getByLabel('Run 1 Gelation temperature').fill('33.5');
+await page.getByLabel('Run 2 Gelation temperature').fill('31.2');
+await page.getByRole('button', { name: '🎲 Randomise order' }).click();
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'BBD for poloxamer gel' }).waitFor();
+check(await page.getByText(/2 of 15 runs have results/).isVisible(), 'saved design keeps the results typed in');
+await shot(page, '12-design');
+
 step = 'search';
 await page.goto(URL0 + '#/search');
 await page.getByPlaceholder(/Search everything/).fill('tube inversion');

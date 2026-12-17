@@ -221,3 +221,9 @@ table.data th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
 hr.rule { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0 1rem; }
 .series-view table.data { min-width: max-content; }
 .series-view th, .series-view td { white-space: nowrap; padding-right: 0.9rem; }
+.comp-table input { padding: 0.35rem 0.4rem; min-width: 5rem; font-size: 0.95rem; }
+.comp-table td { padding: 0.2rem 0.25rem; }
+.comp-table tfoot th { font-size: 0.85rem; }
+.over { color: var(--danger); }
+.coded { color: var(--muted); font-size: 0.8em; }
+tr.center-run td { background: var(--surface-2); }

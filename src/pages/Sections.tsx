@@ -12,6 +12,8 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'number', label: 'Number', hint: 'One value, with optional unit' },
   { type: 'replicates', label: 'Replicate measurements', hint: 'Several values → automatic mean ± SD' },
   { type: 'series', label: 'Measurement table (profile)', hint: 'Time vs value, e.g. drug release: mean ± SD and a chart' },
+  { type: 'composition', label: 'Composition table', hint: 'Ingredients with amounts and automatic % w/w' },
+  { type: 'design', label: 'Experimental design', hint: 'Factors, levels and a generated run table (Box-Behnken, central composite)' },
   { type: 'date', label: 'Date', hint: 'Pick a day' },
   { type: 'select', label: 'Choice list', hint: 'Pick one option from a list' },
   { type: 'tags', label: 'Tags', hint: 'Keywords separated by commas' },
@@ -188,6 +190,9 @@ function SchemaEditor({ id }: { id: string }) {
   const [editField, setEditField] = useState<{ index: number; field: FieldDef } | null>(null);
   if (!original || !s) return <Empty>Section not found. <a href="#/sections">Back</a></Empty>;
   const count = v.list(id).length;
+  // Fields the ready-made version of this section has but this one is missing.
+  const libraryVersion = templateLibrary().find((t) => t.id === id);
+  const missing = (libraryVersion?.fields ?? []).filter((lf) => !s.fields.some((f) => f.id === lf.id));
   const dirty = JSON.stringify(s) !== JSON.stringify(original);
 
   const set = (patch: Partial<SectionSchema>) => setS({ ...s, ...patch });
@@ -305,9 +310,27 @@ function SchemaEditor({ id }: { id: string }) {
             </button>
           </div>
         ))}
-        <button style={{ marginTop: '0.75rem' }} onClick={() => setEditField({ index: -1, field: { id: 'f-' + newId().slice(0, 8), label: '', type: 'text' } })}>
-          + Add field
-        </button>
+        <div className="row" style={{ marginTop: '0.75rem' }}>
+          <button onClick={() => setEditField({ index: -1, field: { id: 'f-' + newId().slice(0, 8), label: '', type: 'text' } })}>
+            + Add field
+          </button>
+          {missing.length > 0 && (
+            <button
+              onClick={() => {
+                set({ fields: [...s.fields, ...structuredClone(missing)] });
+                toast(`${missing.length} ready-made field(s) added – remember to save`);
+              }}
+              title={missing.map((f) => f.label).join(', ')}
+            >
+              + Add {missing.length} ready-made field{missing.length > 1 ? 's' : ''}
+            </button>
+          )}
+        </div>
+        {missing.length > 0 && (
+          <p className="small muted">
+            Newer version of this ready-made section: {missing.map((f) => f.label).join(', ')}.
+          </p>
+        )}
       </div>
 
       <div className="row" style={{ position: 'sticky', bottom: 'calc(0.75rem + env(safe-area-inset-bottom))', marginBottom: '2rem' }}>

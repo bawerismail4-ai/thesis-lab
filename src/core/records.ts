@@ -1,5 +1,7 @@
 import { fmt, meanSdText } from '../calc/stats';
 import { seriesLast, seriesStats, type SeriesValue } from '../calc/series';
+import { compositionText, isComposition, usedRows, type CompositionValue } from '../calc/composition';
+import { designText, isDesign, type DesignValue } from '../calc/doe';
 import type { FieldDef, FieldValue, FileRef, Rec, SectionSchema } from './types';
 import type { Vault } from './vault';
 
@@ -16,6 +18,8 @@ export function recordDate(rec: Rec, schema?: SectionSchema): string | undefined
 
 export function isEmpty(v: FieldValue): boolean {
   if (v == null || v === '') return true;
+  if (isComposition(v)) return usedRows(v).length === 0;
+  if (isDesign(v)) return v.factors.length === 0 && v.runs.length === 0;
   if (Array.isArray(v)) {
     if (v.length === 0) return true;
     // a profile counts as empty until at least one measurement is typed
@@ -49,6 +53,10 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
       const y = field.unit ? ` ${field.unit}` : '';
       return s.map((p) => `${fmt(p.t, 3)}${x}: ${fmt(p.mean)}${y}`).join('; ');
     }
+    case 'composition':
+      return compositionText(v as CompositionValue);
+    case 'design':
+      return designText(v as DesignValue);
     case 'date':
       return formatDate(String(v));
     case 'checkbox':

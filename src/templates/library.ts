@@ -294,10 +294,13 @@ export const DESIGN_SECTION: SectionSchema = {
   fields: [
     { id: 'name', label: 'Design name', type: 'text', help: 'e.g. Box-Behnken for poloxamer / HPMC / drug' },
     { id: 'date', label: 'Date', type: 'date' },
-    { id: 'type', label: 'Design type', type: 'select', options: ['Box-Behnken', 'Central composite', 'Full factorial', 'Other'] },
-    { id: 'factors', label: 'Factors and levels', type: 'longtext', help: 'One per line, e.g. X1 Poloxamer 407 (%): 16, 18, 20' },
-    { id: 'responses', label: 'Responses measured', type: 'longtext', help: 'One per line, e.g. Y1 Gelation temperature (°C)' },
-    { id: 'runs', label: 'Runs', type: 'longtext', help: 'The run table (filled in automatically in a later version)' },
+    { id: 'aim', label: 'Aim', type: 'text', help: 'e.g. optimise gelation temperature and release' },
+    {
+      id: 'design',
+      label: 'Design, factors and runs',
+      type: 'design',
+      help: 'Add your factors and levels, then generate the run table and type the results in',
+    },
     { id: 'status', label: 'Status', type: 'select', options: ['Planned', 'In progress', 'Done'] },
     { id: 'notes', label: 'Notes', type: 'longtext' },
   ],

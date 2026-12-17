@@ -4,6 +4,8 @@
 // removed without code.
 
 import type { SeriesValue } from '../calc/series';
+import type { CompositionValue } from '../calc/composition';
+import type { DesignValue } from '../calc/doe';
 
 export type FieldType =
   | 'text'
@@ -11,6 +13,8 @@ export type FieldType =
   | 'number'
   | 'replicates'
   | 'series'
+  | 'composition'
+  | 'design'
   | 'date'
   | 'select'
   | 'tags'
@@ -62,6 +66,8 @@ export type FieldValue =
   | string[]
   | FileRef[]
   | SeriesValue
+  | CompositionValue
+  | DesignValue
   | null
   | undefined;
 
