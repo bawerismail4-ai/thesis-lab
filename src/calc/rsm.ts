@@ -122,11 +122,14 @@ export interface OptimumPoint {
   desirability: number;
 }
 
-function gridSteps(k: number): number {
-  if (k <= 2) return 21;
-  if (k === 3) return 13;
-  if (k === 4) return 9;
-  return 7;
+/** Most grid points to try, so the search stays quick even on a phone. */
+export const MAX_GRID_POINTS = 200_000;
+
+export function gridSteps(k: number): number {
+  const wanted = k <= 2 ? 21 : k === 3 ? 13 : k === 4 ? 9 : 7;
+  let steps = wanted;
+  while (steps > 3 && steps ** k > MAX_GRID_POINTS) steps -= 2;
+  return steps;
 }
 
 function desirabilityOf(value: number, g: ResponseGoal, min: number, max: number): number {
@@ -159,7 +162,9 @@ export function optimize(
   const active = goals.filter((g) => g.goal !== 'none' && fits.some((f) => f.responseIndex === g.responseIndex));
   if (!k || !active.length) return null;
   const range = opts.range ?? 1;
-  const steps = opts.steps ?? gridSteps(k);
+  // A finer grid can be asked for, but never more points than the budget.
+  let steps = Math.max(3, Math.round(opts.steps ?? gridSteps(k)));
+  while (steps > 3 && steps ** k > MAX_GRID_POINTS) steps -= 2;
   const axis = Array.from({ length: steps }, (_, i) => -range + (2 * range * i) / (steps - 1));
 
   const points: number[][] = [];

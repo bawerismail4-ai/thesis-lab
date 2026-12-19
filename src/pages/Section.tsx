@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatDate, isEmpty, recordDate, recordTitle, searchText, sortRecords, valueText } from '../core/records';
 import type { FieldValue, Rec, SectionSchema } from '../core/types';
 import { Empty, Modal, timeAgo } from '../ui/components';
@@ -6,6 +6,7 @@ import { FieldDisplay, FieldInput } from '../ui/fields';
 import { referenceSections, writingSections } from '../core/detect';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
+import { differs, draftKey, dropDraft, keepDraft, peekDraft } from '../ui/drafts';
 import { SpellCheckButton } from './SpellCheck';
 
 function statusField(s: SectionSchema) {
@@ -291,8 +292,38 @@ function presetData(schema: SectionSchema, preset?: URLSearchParams): Rec['data'
 
 function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Rec; preset?: URLSearchParams }) {
   const v = useVault();
-  const [data, setData] = useState<Rec['data']>(() => (rec ? structuredClone(rec.data) : presetData(schema, preset)));
+  const key = draftKey(schema.id, rec?.id);
+  const saved = useMemo(() => (rec ? structuredClone(rec.data) : presetData(schema, preset)), [rec, schema, preset]);
+  const [restored] = useState(() => {
+    const draft = peekDraft(key);
+    return draft && differs(draft, saved) ? draft : null;
+  });
+  const [data, setData] = useState<Rec['data']>(() => restored ?? saved);
   const [saving, setSaving] = useState(false);
+  const dirty = differs(data, saved);
+
+  // Hold on to anything unsaved: the app may lock itself while you write.
+  useEffect(() => {
+    if (dirty) keepDraft(key, data);
+    else dropDraft(key);
+  }, [data, dirty, key]);
+
+  // The browser's own "leave this page?" question, for a reload or a closed tab.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const leave = (to: string) => (e: React.MouseEvent) => {
+    if (dirty && !window.confirm('Leave without saving? What you typed will be kept until you close the app.')) {
+      e.preventDefault();
+      return;
+    }
+    go(to, true);
+    e.preventDefault();
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -300,10 +331,12 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
     try {
       if (rec) {
         await v.update(rec, data, `Edited “${recordTitle({ ...rec, data }, schema)}”`);
+        dropDraft(key);
         go(href('s', schema.id, 'r', rec.id), true);
         toast('Saved', { undo: true });
       } else {
         const r = await v.create(schema.id, data, `Added “${recordTitle({ id: '', col: '', createdAt: 0, updatedAt: 0, data }, schema)}”`);
+        dropDraft(key);
         go(href('s', schema.id, 'r', r.id), true);
         toast('Saved', { undo: true });
       }
@@ -316,8 +349,18 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
   return (
     <form onSubmit={save}>
       <p className="small">
-        <a href={rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id)}>← Back without saving</a>
+        <a
+          href={rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id)}
+          onClick={leave(rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id))}
+        >
+          ← Back without saving
+        </a>
       </p>
+      {restored && (
+        <div className="banner info small">
+          <div>Unsaved changes from earlier were put back. Press <strong>Save</strong> to keep them.</div>
+        </div>
+      )}
       <h1>
         {rec ? 'Edit' : 'New'} · {schema.name}
       </h1>
@@ -334,9 +377,16 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
           {saving ? 'Saving…' : 'Save'}
         </button>
         <SpellCheckButton schema={schema} data={data} setData={setData} />
-        <a className="btn" href={rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id)}>
+        <button
+          type="button"
+          onClick={() => {
+            if (dirty && !window.confirm('Throw away what you typed?')) return;
+            dropDraft(key);
+            go(rec ? href('s', schema.id, 'r', rec.id) : href('s', schema.id), true);
+          }}
+        >
           Cancel
-        </a>
+        </button>
       </div>
     </form>
   );

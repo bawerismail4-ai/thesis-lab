@@ -12,7 +12,7 @@ import type { StepsValue } from '../calc/steps';
 import type { CriteriaValue } from '../calc/qbd';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
-import { formatBytes, pickFile, shrinkImage } from './files';
+import { formatBytes, nameForMime, pickFile, safeUrl, shrinkImage } from './files';
 import { href } from './router';
 import { toast, useVault, vault } from './store';
 import { CorrectingText } from './autocorrect';
@@ -325,7 +325,7 @@ export function Photos({ value, onChange, editable }: { value: FileRef[]; onChan
       const refs: FileRef[] = [];
       for (const f of files) {
         const { bytes, mime } = await shrinkImage(f);
-        refs.push(await vault.putFile(bytes, f.name.replace(/\.(heic|heif|png|webp)$/i, '.jpg'), mime));
+        refs.push(await vault.putFile(bytes, nameForMime(f.name, mime), mime));
       }
       onChange?.([...value, ...refs]);
     } catch (e) {
@@ -417,12 +417,16 @@ export function FieldDisplay({ field, value, onChange }: { field: FieldDef; valu
       return <Photos value={value as FileRef[]} />;
     case 'files':
       return <Files value={value as FileRef[]} />;
-    case 'url':
-      return (
-        <a href={String(value)} target="_blank" rel="noreferrer">
+    case 'url': {
+      const link = safeUrl(String(value));
+      return link ? (
+        <a href={link} target="_blank" rel="noreferrer">
           {String(value)}
         </a>
+      ) : (
+        <span>{String(value)}</span>
       );
+    }
     case 'tags':
       return (
         <span className="row">

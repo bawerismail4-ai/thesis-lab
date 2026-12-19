@@ -141,7 +141,14 @@ class Report {
       }
       if (col === 0) this.ensure(h + 8);
       const x = M + col * (colW + 6);
-      this.doc.addImage(new Uint8Array(bytes), ref.mime.includes('png') ? 'PNG' : 'JPEG', x, this.y, w, h);
+      try {
+        this.doc.addImage(new Uint8Array(bytes), ref.mime.includes('png') ? 'PNG' : 'JPEG', x, this.y, w, h);
+      } catch {
+        // A picture the PDF format cannot take: say so instead of losing the report.
+        this.doc.setFontSize(8);
+        this.doc.setTextColor(...MUTED);
+        this.doc.text(pdfText(`[picture “${ref.name}” could not be put in the PDF]`), x, this.y + 6);
+      }
       this.doc.setFontSize(7.5);
       this.doc.setTextColor(...MUTED);
       this.doc.text(pdfText(ref.name).slice(0, 60), x, this.y + h + 3.5);

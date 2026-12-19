@@ -4,7 +4,7 @@ import type { FileRef, Rec, SectionSchema } from '../core/types';
 import { CorrectingText } from '../ui/autocorrect';
 import { Empty, Modal } from '../ui/components';
 import { Files, Photos, useFileUrl } from '../ui/fields';
-import { formatBytes, pickFile, shrinkImage } from '../ui/files';
+import { formatBytes, nameForMime, pickFile, shrinkImage } from '../ui/files';
 import { ImageEditor } from '../ui/ImageEditor';
 import { canRecord, clockTime, VoiceRecorder, voiceFileName } from '../ui/recorder';
 import { href, useRoute } from '../ui/router';
@@ -308,7 +308,7 @@ function Attachments({
       const refs: FileRef[] = [];
       for (const f of picked) {
         const { bytes, mime } = await shrinkImage(f);
-        refs.push(await vault.putFile(bytes, f.name.replace(/\.(heic|heif|png|webp)$/i, '.jpg'), mime));
+        refs.push(await vault.putFile(bytes, nameForMime(f.name, mime), mime));
       }
       setPhotos([...photos, ...refs]);
     } catch (e) {

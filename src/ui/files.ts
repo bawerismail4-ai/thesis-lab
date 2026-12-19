@@ -31,9 +31,33 @@ export function pickFile(accept = '', multiple = false): Promise<File[]> {
     input.type = 'file';
     if (accept) input.accept = accept;
     input.multiple = multiple;
-    input.onchange = () => resolve(Array.from(input.files ?? []));
+    let done = false;
+    const finish = (files: File[]) => {
+      if (done) return;
+      done = true;
+      resolve(files);
+    };
+    input.onchange = () => finish(Array.from(input.files ?? []));
+    // Closing the picker without choosing anything: let the caller carry on.
+    input.oncancel = () => finish([]);
     input.click();
   });
+}
+
+/** Only links the browser can safely open. Anything else is shown as plain text. */
+export function safeUrl(raw: string): string | null {
+  const text = raw.trim();
+  if (!text) return null;
+  if (/^(https?:|mailto:)/i.test(text)) {
+    try {
+      return new URL(text).href;
+    } catch {
+      return null;
+    }
+  }
+  if (/^10\.\d{4,9}\//.test(text)) return `https://doi.org/${text}`; // a bare DOI
+  if (/^www\./i.test(text)) return `https://${text}`;
+  return null;
 }
 
 /** Resize a photo to at most `max` pixels on the long side (saves a lot of space). */
@@ -54,6 +78,12 @@ export async function shrinkImage(file: File, max = 1600, quality = 0.85): Promi
     /* unsupported format: keep the original */
   }
   return { bytes: await file.arrayBuffer(), mime: file.type || 'application/octet-stream' };
+}
+
+/** A file name that matches what was actually stored. */
+export function nameForMime(original: string, mime: string): string {
+  if (mime === 'image/jpeg') return original.replace(/\.(heic|heif|png|webp|tiff?|bmp)$/i, '.jpg');
+  return original;
 }
 
 export function formatBytes(n: number): string {

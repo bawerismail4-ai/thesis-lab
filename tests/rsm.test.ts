@@ -157,3 +157,14 @@ describe('finding the best combination', () => {
     expect(predict(fit.terms, fit.coefficients, [0.5, 0, 0])).toBeCloseTo(33.5, 6);
   });
 });
+
+describe('the search stays quick', () => {
+  it('uses fewer grid points when there are many factors', async () => {
+    const { gridSteps, MAX_GRID_POINTS } = await import('../src/calc/rsm');
+    for (let k = 1; k <= 8; k++) {
+      expect(gridSteps(k) ** k).toBeLessThanOrEqual(MAX_GRID_POINTS);
+      expect(gridSteps(k)).toBeGreaterThanOrEqual(3);
+    }
+    expect(gridSteps(2)).toBe(21);
+  });
+});

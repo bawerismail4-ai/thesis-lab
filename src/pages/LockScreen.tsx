@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { restoreBackup, BackupError } from '../core/backup';
+import { dropAllDrafts } from '../ui/drafts';
 import { pickFile } from '../ui/files';
 import { vault } from '../ui/store';
 
@@ -99,6 +100,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
     );
     if (typed?.trim().toUpperCase() === 'ERASE') {
       await vault.eraseEverything();
+      dropAllDrafts();
       saveTries({ fails: 0, waitUntil: 0 });
       onErased();
     }
@@ -210,6 +212,7 @@ function RestoreOnNewDevice({ bytes, onCancel }: { bytes: Uint8Array; onCancel: 
     setErr('');
     try {
       await restoreBackup(vault, bytes, pass);
+      dropAllDrafts();
     } catch (x) {
       setErr(x instanceof BackupError ? x.message : `Restore failed: ${(x as Error).message}`);
       setBusy(false);

@@ -447,6 +447,24 @@ check(/keep the mucosa in buffer/i.test(await page.locator('main').innerText()),
 await page.goto(URL0 + '#/supervisor');
 await shot(page, '21-supervisor');
 
+step = 'work is not lost when the app locks';
+await page.goto(URL0 + '#/s/notebook/new');
+await page.locator('#f-title').fill('Half-written entry');
+await page.locator('#f-entry').fill('Tube inversion at 2 C per minute, gel formed at');
+await page.getByRole('button', { name: 'Lock' }).click();
+await page.getByText('Enter your passcode').waitFor();
+await page.getByLabel('Passcode').fill(PASS);
+await page.getByRole('button', { name: 'Unlock' }).click();
+await page.waitForTimeout(600);
+await page.goto(URL0 + '#/s/notebook/new');
+check(/Unsaved changes from earlier/.test(await page.locator('main').innerText()), 'unsaved work is offered back after the app locks');
+check((await page.locator('#f-entry').inputValue()).includes('gel formed at'), 'the half-written entry is still there');
+page.once('dialog', (d) => d.accept());
+await page.getByRole('button', { name: 'Cancel' }).click();
+await page.waitForTimeout(400);
+await page.goto(URL0 + '#/s/notebook/new');
+check((await page.locator('#f-entry').inputValue()) === '', 'and it is gone once thrown away');
+
 step = 'search';
 await page.goto(URL0 + '#/search');
 await page.getByPlaceholder(/Search everything/).fill('tube inversion');
