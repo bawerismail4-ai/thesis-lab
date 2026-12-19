@@ -12,6 +12,7 @@ import type { StepsValue } from '../calc/steps';
 import type { CriteriaValue } from '../calc/qbd';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
+import { explainError } from './components';
 import { formatBytes, nameForMime, pickFile, safeUrl, shrinkImage } from './files';
 import { href } from './router';
 import { toast, useVault, vault } from './store';
@@ -329,7 +330,7 @@ export function Photos({ value, onChange, editable }: { value: FileRef[]; onChan
       }
       onChange?.([...value, ...refs]);
     } catch (e) {
-      toast(`Could not add photo: ${(e as Error).message}`, { kind: 'error' });
+      toast(explainError(e, 'add the photo'), { kind: 'error' });
     } finally {
       setBusy(false);
     }

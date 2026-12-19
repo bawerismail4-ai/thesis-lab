@@ -140,6 +140,24 @@ class Live {
     this.set({ link: null, on: false, status: offline });
   }
 
+  /**
+   * Called when the phone wakes up, the app comes back to the front, or the
+   * internet returns. A connection that went to sleep with the phone can look
+   * open while it is really dead, so it is replaced.
+   */
+  private lastWake = 0;
+  async wake() {
+    const link = this.snap.link;
+    if (!link || !this.vault) return;
+    if (Date.now() - this.lastWake < 3000) return;
+    this.lastWake = Date.now();
+    if (this.snap.status.state === 'online') {
+      await this.sync?.sendPending();
+      return;
+    }
+    await this.begin(link);
+  }
+
   /** Called when the app locks: stop talking, keep the link. */
   pause() {
     this.sync?.stop();

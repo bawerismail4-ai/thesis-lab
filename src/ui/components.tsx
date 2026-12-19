@@ -103,3 +103,19 @@ export function timeAgo(t: number, now = Date.now()): string {
   if (d < 60) return `${d} days ago`;
   return new Date(t).toLocaleDateString();
 }
+
+/**
+ * Turns a technical error into something a person can act on. The one that
+ * matters most is a full device: the browser then refuses to store anything.
+ */
+export function explainError(e: unknown, doing = 'save'): string {
+  const err = e as { name?: string; message?: string };
+  const text = `${err?.name ?? ''} ${err?.message ?? e}`;
+  if (/QuotaExceeded|quota|storage is full|NS_ERROR_DOM_QUOTA/i.test(text)) {
+    return `There is no room left on this device, so the app could not ${doing}. Make a backup, then delete some pictures or old entries and try again.`;
+  }
+  if (/Locked/i.test(text)) return 'The app locked itself. Unlock it and try again.';
+  if (/NotAllowedError|permission/i.test(text)) return 'The browser did not allow that. Check the permissions for this app and try again.';
+  if (/NotReadableError|NotFoundError/i.test(text)) return 'That file could not be read. It may have been moved or deleted.';
+  return `Could not ${doing}: ${err?.message ?? String(e)}`;
+}

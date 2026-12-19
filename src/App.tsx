@@ -58,6 +58,16 @@ function Shell() {
     void moveWordsIntoVault(vault);
     const chat = chatSectionId(vault);
     if (chat) void live.load(vault, chat);
+    // A sleeping phone leaves a connection that looks open but is dead.
+    const wake = () => {
+      if (!document.hidden && vault.unlocked) void live.wake();
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    return () => {
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.unlocked]);
   if (!v.unlocked) return <LockScreen />;

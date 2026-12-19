@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatDate, isEmpty, recordDate, recordTitle, searchText, sortRecords, valueText } from '../core/records';
 import type { FieldValue, Rec, SectionSchema } from '../core/types';
-import { Empty, Modal, timeAgo } from '../ui/components';
+import { Empty, explainError, Modal, timeAgo } from '../ui/components';
 import { FieldDisplay, FieldInput } from '../ui/fields';
 import { referenceSections, writingSections } from '../core/detect';
 import { go, href, useRoute } from '../ui/router';
@@ -341,7 +341,7 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
         toast('Saved', { undo: true });
       }
     } catch (x) {
-      toast(`Could not save: ${(x as Error).message}`, { kind: 'error' });
+      toast(explainError(x, 'save this entry'), { kind: 'error' });
       setSaving(false);
     }
   };

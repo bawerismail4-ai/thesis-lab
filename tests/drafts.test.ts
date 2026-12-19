@@ -27,3 +27,14 @@ describe('unsaved work', () => {
     expect(peekDraft(draftKey('notebook'))).toBeUndefined();
   });
 });
+
+describe('error messages people can act on', () => {
+  it('explains a full device instead of showing a code', async () => {
+    const { explainError } = await import('../src/ui/components');
+    const quota = new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    expect(explainError(quota, 'save this entry')).toMatch(/no room left/i);
+    expect(explainError(quota)).toMatch(/Make a backup/);
+    expect(explainError(new Error('Locked'))).toMatch(/Unlock it/);
+    expect(explainError(new Error('something odd'), 'save')).toBe('Could not save: something odd');
+  });
+});

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate, todayISO } from '../core/records';
 import type { FileRef, Rec, SectionSchema } from '../core/types';
 import { CorrectingText } from '../ui/autocorrect';
-import { Empty, Modal } from '../ui/components';
+import { Empty, explainError, Modal } from '../ui/components';
 import { Files, Photos, useFileUrl } from '../ui/fields';
 import { formatBytes, nameForMime, pickFile, shrinkImage } from '../ui/files';
 import { ImageEditor } from '../ui/ImageEditor';
@@ -97,7 +97,7 @@ export function SupervisorPage() {
       setFiles([]);
       setVoice([]);
     } catch (e) {
-      toast(`Could not save the message: ${(e as Error).message}`, { kind: 'error' });
+      toast(explainError(e, 'save this message'), { kind: 'error' });
     } finally {
       setSending(false);
     }
@@ -312,7 +312,7 @@ function Attachments({
       }
       setPhotos([...photos, ...refs]);
     } catch (e) {
-      toast(`Could not add the picture: ${(e as Error).message}`, { kind: 'error' });
+      toast(explainError(e, 'add the picture'), { kind: 'error' });
     } finally {
       setBusy(false);
     }
@@ -327,7 +327,7 @@ function Attachments({
       for (const f of picked) refs.push(await vault.putFile(await f.arrayBuffer(), f.name, f.type || 'application/octet-stream'));
       setFiles([...files, ...refs]);
     } catch (e) {
-      toast(`Could not add the file: ${(e as Error).message}`, { kind: 'error' });
+      toast(explainError(e, 'add the file'), { kind: 'error' });
     } finally {
       setBusy(false);
     }
@@ -350,7 +350,7 @@ function Attachments({
       setVoice([...voice, { ...ref, name: `${ref.name} (${clockTime(rec.seconds)})` }]);
     } catch (e) {
       setRecordingFor(0);
-      toast(`Could not save the voice note: ${(e as Error).message}`, { kind: 'error' });
+      toast(explainError(e, 'save the voice note'), { kind: 'error' });
     }
   };
 
