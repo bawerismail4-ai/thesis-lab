@@ -121,13 +121,42 @@ transport, case II…). Tap any row to see its straight-line plot. The whole tab
 interactions, or full quadratic) to each response:
 
 - the equation in coded levels, with R² and adjusted R²;
-- which terms matter most, as a ranked bar chart;
-- measured against predicted for every run, so you can spot an odd result;
+- a full **analysis of variance**: sum of squares, degrees of freedom, mean square, F and a p-value
+  for the model and for every term, with the usual stars (\*\*\* p < 0.001, \*\* p < 0.01, \* p < 0.05);
+- every term tested on its own: coefficient, standard error, 95 % confidence range, t, p and VIF;
+- **predicted R²** (from PRESS), **adequate precision** (the signal-to-noise ratio — above 4 means the
+  model can be used to navigate the design space), standard deviation, mean and C.V. %;
+- a **lack-of-fit** test when the design has repeated centre runs;
+- a tick box that **drops the terms that do not matter** (p ≥ 0.05) and fits the reduced model, keeping
+  any main effect that its own square or interaction still needs — this is the model a thesis reports;
+- a **contour map** and a **3D response surface** for any two factors you pick, with the others held at
+  their middle setting;
+- **diagnostic plots**: residuals against predicted, a normal probability plot, and Cook's distance,
+  so an odd run shows up before it misleads you;
+- measured against predicted for every run;
 - **🎯 Find the best combination:** say what you want from each response (maximise, minimise or aim at
   a value) and the app searches the whole factor space and tells you the **real amounts** to use,
   with the predicted results and an overall desirability score.
 
 That last one is a prediction from your own data, not a measurement: prepare the batch and check it.
+
+The ANOVA table, the term table, the fit statistics and the contour map all go into the PDF.
+
+**Statistics.** The third tab is a bench of the tests a formulation thesis reports. Type the numbers
+in, or pick a set you have already saved, and each answer comes with a sentence written the way it
+would read in the discussion.
+
+| Bench | What it does |
+|---|---|
+| ⚖️ Compare two | One group against a claimed value, the same samples before and after (paired), or two separate batches — Welch's or the pooled t-test, with the difference and its 95 % confidence range, Cohen's d, an F-test of the spreads and a normality check of each group |
+| 📶 Compare several | One-way ANOVA for three or more formulations, with **Tukey's honestly significant difference** telling you exactly which pairs differ |
+| 📏 Calibration | Slope and intercept with their standard errors, R², whether the intercept differs from zero, **LOD = 3.3 σ/S** and **LOQ = 10 σ/S** by the ICH Q2 formula, and reading a concentration back from a measurement |
+| 💧 Release profiles | **f1** and **f2** similarity factors (keeping only the first point past 85 %, as the guidance asks), plus Pearson and Spearman correlation |
+| 🔍 Outliers & normality | **Grubbs'** test for a single outlier, the **Anderson-Darling** test for normality with skewness and kurtosis, and the confidence interval of the mean |
+| ⏳ Stability | **Shelf life the ICH Q1E way** — where the 95 % one-sided confidence band of the fitted line reaches your specification limit, drawn as a chart — and **Arrhenius** for carrying an accelerated result to room temperature |
+
+Every one of these is checked in the automated tests against SciPy, statsmodels and published
+statistical tables, so the numbers are the same ones Design-Expert or Minitab would give.
 
 ## 💬 Supervisor conversation
 
@@ -245,6 +274,46 @@ Menu → **Calculators**. Nothing is saved; type and read the answer.
   of the label amount.
 - **Flux and permeability:** steady-state flux (J) and permeability coefficient (Kp).
 
+They are grouped into three tabs.
+
+**🧮 Making up solutions** — dilution, the dilution planner, percentage strength, buffers, and unit
+conversions:
+
+- **Dilution plan for a set of standards:** give the stock and the concentrations you want, and it
+  tells you what to pipette for each one, either from the stock each time or down the series, and
+  warns you when a step needs under 50 µL.
+- **Unit conversions:** % w/v ↔ mg/mL, mg/mL ↔ µg/mL, cP ↔ mPa·s, Pa·s ↔ cP, g-weight ↔ N, N ↔ dyne,
+  mmHg ↔ Pa, mJ ↔ erg, kJ/mol ↔ kcal/mol, mN/m ↔ dyne/cm, and **µg/mL ↔ µM** once you give the
+  molecular weight.
+
+**👃 Nasal in situ gel** — the ones this thesis needs:
+
+- **Isotonicity:** list what is in the formulation with its % w/v and sodium chloride equivalent (E),
+  and it tells you how much sodium chloride to add, or says the solution is already hypertonic. If
+  you do not know an E value you can work it out from the molecular weight and the Liso value
+  (E = 17 × Liso ÷ MW) or from the freezing point of a 1 % solution. There is also the
+  freezing-point method itself, and an **osmolarity** table in mOsm/L with a note on what nasal
+  mucosa tolerates.
+- **Dose per actuation:** concentration × the volume the pump delivers gives the dose in one spray,
+  how many sprays a dose needs, how many doses the bottle holds after priming, whether the volume
+  per nostril is above the roughly 150 µL a nostril holds, and the concentration that would give a
+  whole number of sprays.
+- **Mucoadhesive force:** the detachment weight in grams becomes a force in newtons, a stress in kPa
+  and N/cm², and a work of adhesion in mJ when you give the travel.
+- **Entrapment efficiency and drug loading:** from the free drug in the supernatant or from the
+  pellet, with the production yield.
+
+**⚗️ Release and permeation:**
+
+- **Drug content** from a calibration curve.
+- **Absorbance to cumulative release:** paste the times and absorbances, give the calibration slope,
+  the vessel and sample volumes and the dose, and it puts back the drug carried away in every sample
+  — the correction a release study needs when the medium is replaced each time — and gives you the
+  cumulative % table.
+- **Diffusion cell:** the open area from the bore diameter, then steady-state flux, lag time,
+  permeability coefficient, apparent diffusion coefficient and the enhancement ratio against a
+  control, taken from the straight part of the plot.
+
 ## ✍️ Automatic correction and spell check
 
 Everything you type in a text box is tidied when you leave it: common English and pharmaceutics mistypings
@@ -328,6 +397,8 @@ connections to other sites.
 npm install          # once
 npm run dev          # local development server
 npm test             # automated tests (statistics, encryption, undo, backup/restore, PDF text)
+                     # the statistical results are checked against SciPy, statsmodels and
+                     # published tables; the nasal calculators against textbook worked examples
 npm run build        # production build in dist/
 node scripts/smoke-test.mjs   # click-through test in a headless browser (needs `npx vite preview --port 4173`)
 ```
@@ -367,6 +438,13 @@ when it comes back.
 src/core/       encryption, storage (vault), backup, records, preferences
 src/templates/  starting sections and the ready-made template library (all editable in the app)
 src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
+                distributions.ts  t, F, chi-squared, normal and studentized-range distributions
+                anova.ts          analysis of variance, PRESS, VIF, lack of fit, diagnostics
+                surface.ts        contour lines (marching squares) and the 3D projection
+                tests.ts          t-tests, one-way ANOVA + Tukey, calibration, f1/f2, Grubbs,
+                                  normality, correlation, ICH Q1E shelf life, Arrhenius
+                nasal.ts          tonicity, spray dosing, entrapment, mucoadhesion, release
+                                  correction, diffusion cell, dilution plans, unit conversions
 src/ui/         layout, theme, shared components, field editors
 src/pages/      dashboard, sections, search, backup, export, settings
 src/net/        the live supervisor chat: pairing link, relay client, locked message sync
@@ -395,3 +473,9 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       conversation syncing between the two devices, and nothing else ever leaving yours
 - [x] Step 8: a full review of every part of the app — encryption, storage, the live chat, the calculations, the
       pages and the PDF — with the problems found fixed and covered by tests
+- [x] Step 9: proper statistics — ANOVA with p-values, lack of fit, predicted R², adequate precision, model
+      reduction, contour and 3D surface plots and diagnostic plots for the design of experiments; a bench of
+      t-tests, one-way ANOVA with Tukey, calibration with LOD/LOQ, f1/f2, Grubbs, Anderson-Darling, ICH Q1E
+      shelf life and Arrhenius; and the nasal calculators (isotonicity and osmolarity, dose per actuation,
+      mucoadhesive force, entrapment efficiency, absorbance to corrected cumulative release, diffusion cell,
+      dilution planner and unit conversions)

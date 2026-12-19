@@ -5,6 +5,9 @@ import { seriesStats, maxReplicates, type SeriesValue } from '../calc/series';
 import { percentOf, remainder, sumAmounts, usedRows, type CompositionValue } from '../calc/composition';
 import { actualValue, designSummary, orderedRuns, type DesignValue } from '../calc/doe';
 import { fitKinetics, profileToPoints } from '../calc/kinetics';
+import { fitResponse, type ResponseFit } from '../calc/rsm';
+import { contourLevels, contourSegments, heatRgb, surfaceGrid } from '../calc/surface';
+import { pText, significance } from '../calc/distributions';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
 import type { FieldDef, FileRef, Rec, SectionSchema } from '../core/types';
 import type { Vault } from '../core/vault';
@@ -268,6 +271,117 @@ class Report {
     this.text('C = centre run, * = star (axial) run. Values are the real amounts for each run.', 8, { color: MUTED });
   }
 
+  /** The analysis of variance for every response of a design, plus a contour map. */
+  anovaTables(field: FieldDef, d: DesignValue) {
+    if (d.factors.length < 2 || !d.responses.length) return;
+    for (let i = 0; i < d.responses.length; i++) {
+      const fit = fitResponse(d, i, 'quadratic') ?? fitResponse(d, i, '2fi') ?? fitResponse(d, i, 'linear');
+      if (!fit?.anova) continue;
+      const a = fit.anova;
+      const unit = d.responses[i].unit ? ` (${d.responses[i].unit})` : '';
+      this.ensure(40);
+      this.text(`Analysis of variance - ${field.label}: ${d.responses[i].name}${unit}`, 10, { bold: true, gap: 1 });
+      this.text(fit.equation, 9, { color: MUTED });
+      this.table(
+        ['Source', 'Sum of squares', 'df', 'Mean square', 'F', 'p-value', ''],
+        a.rows.map((r) => [
+          r.label,
+          fmt(r.ss, 5),
+          String(r.df),
+          fmt(r.ms, 5),
+          r.f === undefined ? '' : fmt(r.f, 4),
+          r.p === undefined ? '' : pText(r.p),
+          r.p === undefined ? '' : significance(r.p).stars,
+        ]),
+      );
+      this.table(
+        ['Term', 'Coefficient', 'Std. error', '95% low', '95% high', 't', 'p-value', 'VIF'],
+        a.terms.map((t) => [
+          t.label,
+          fmt(t.coefficient, 5),
+          fmt(t.se, 4),
+          fmt(t.low, 4),
+          fmt(t.high, 4),
+          fmt(t.t, 3),
+          pText(t.p),
+          Number.isFinite(t.vif) ? fmt(t.vif, 2) : '-',
+        ]),
+      );
+      this.table(
+        [],
+        [
+          ['R²', `${fmt(a.r2, 4)}   (adjusted ${fmt(a.adjR2, 4)}, predicted ${fmt(a.predR2, 4)})`],
+          ['Adequate precision', fmt(a.adequatePrecision, 3)],
+          ['Std. deviation / C.V.', `${fmt(a.sd, 5)}  /  ${fmt(a.cv, 3)} %`],
+          ['Mean response', fmt(a.meanResponse, 5)],
+          ['Lack of fit', a.lackOfFit.note],
+        ],
+        { kv: true },
+      );
+      this.text(a.verdict, 9, { color: MUTED });
+      this.text('*** p < 0.001, ** p < 0.01, * p < 0.05.', 8, { color: MUTED });
+      if (this.opts.charts) this.contourFigure(fit, d, 0, 1);
+    }
+  }
+
+  /** A contour map drawn straight into the PDF, so it prints sharply. */
+  contourFigure(fit: ResponseFit, d: DesignValue, xIndex: number, yIndex: number) {
+    const grid = surfaceGrid(fit, d.factors, xIndex, yIndex, {}, 33);
+    const size = 72; // mm
+    this.ensure(size + 22);
+    const x0 = M + 12;
+    const y0 = this.y + 2;
+    const cells = grid.z.length - 1;
+    const cell = size / cells;
+    const span = grid.max - grid.min || 1;
+    const doc = this.doc;
+    for (let r = 0; r < cells; r++) {
+      for (let c = 0; c < cells; c++) {
+        const mean = (grid.z[r][c] + grid.z[r][c + 1] + grid.z[r + 1][c] + grid.z[r + 1][c + 1]) / 4;
+        doc.setFillColor(...heatRgb((mean - grid.min) / span));
+        doc.rect(x0 + c * cell, y0 + size - (r + 1) * cell, cell + 0.05, cell + 0.05, 'F');
+      }
+    }
+    doc.setDrawColor(40, 55, 80);
+    doc.setLineWidth(0.18);
+    for (const lv of contourLevels(grid.min, grid.max, 7)) {
+      for (const s of contourSegments(grid, lv)) {
+        doc.line(x0 + s.x1 * size, y0 + size - s.y1 * size, x0 + s.x2 * size, y0 + size - s.y2 * size);
+      }
+    }
+    doc.setDrawColor(150, 165, 185);
+    doc.setLineWidth(0.3);
+    doc.rect(x0, y0, size, size);
+    // the colour key
+    for (let i = 0; i < 32; i++) {
+      doc.setFillColor(...heatRgb(i / 31));
+      doc.rect(x0 + size + 5, y0 + size - ((i + 1) * size) / 32, 4, size / 32 + 0.05, 'F');
+    }
+    doc.rect(x0 + size + 5, y0, 4, size);
+    doc.setFont('times', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...MUTED);
+    const nameOf = (f: { name: string; unit?: string }) => pdfText(`${f.name}${f.unit ? ` (${f.unit})` : ''}`);
+    const tick = (a: number | null, coded: number) => (a === null ? fmt(coded, 2) : fmt(a, 4));
+    doc.text(pdfText(tick(grid.xActual[0], -1)), x0, y0 + size + 3.5);
+    doc.text(pdfText(tick(grid.xActual[cells], 1)), x0 + size, y0 + size + 3.5, { align: 'right' });
+    doc.text(pdfText(tick(grid.yActual[0], -1)), x0 - 1.5, y0 + size, { align: 'right' });
+    doc.text(pdfText(tick(grid.yActual[cells], 1)), x0 - 1.5, y0 + 2.5, { align: 'right' });
+    doc.text(pdfText(fmt(grid.max, 4)), x0 + size + 10, y0 + 2.5);
+    doc.text(pdfText(fmt(grid.min, 4)), x0 + size + 10, y0 + size);
+    doc.setFontSize(8.5);
+    doc.setTextColor(...TEXT);
+    doc.text(nameOf(d.factors[xIndex]), x0 + size / 2, y0 + size + 7.5, { align: 'center' });
+    doc.text(nameOf(d.factors[yIndex]), x0 - 6, y0 + size / 2, { align: 'center', angle: 90 });
+    this.y = y0 + size + 10;
+    this.text(
+      `Contour map of ${fit.responseName} over ${d.factors[xIndex].name} and ${d.factors[yIndex].name}` +
+        (d.factors.length > 2 ? ', the other factors held at their centre.' : '.'),
+      8.5,
+      { color: MUTED },
+    );
+  }
+
   /** Release-kinetics models fitted to a profile. */
   kineticsTable(field: FieldDef, v: SeriesValue) {
     const points = profileToPoints(v);
@@ -461,7 +575,10 @@ class Report {
     for (const { f, v } of procedures) this.stepsTable(f, v);
     for (const { f, v } of targets) this.criteriaTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);
-    for (const { f, v } of designs) this.designTables(f, v);
+    for (const { f, v } of designs) {
+      this.designTables(f, v);
+      this.anovaTables(f, v);
+    }
     for (const { f, v, points } of profiles) {
       this.text(`${f.label}${f.unit ? ` (${f.unit})` : ''} – ${points} time point(s)`, 10, { bold: true, gap: 1 });
       this.seriesTable(f, v);

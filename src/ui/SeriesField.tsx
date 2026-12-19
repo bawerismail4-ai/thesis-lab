@@ -18,17 +18,22 @@ export function SeriesInput({ field, value, onChange }: { field: FieldDef; value
   );
   const cols = raw.reduce((m, r) => Math.max(m, r.v.length), 1);
 
-  const push = (next: typeof raw) => {
-    setRaw(next);
-    onChange(next.map((r) => ({ t: parseNum(r.t), v: r.v.map(parseNum) })));
+  // every change is worked out from the rows held at this moment, so typing
+  // quickly across the table cannot lose a reading
+  const push = (make: (prev: typeof raw) => typeof raw) => {
+    setRaw((prev) => {
+      const next = make(prev);
+      onChange(next.map((r) => ({ t: parseNum(r.t), v: r.v.map(parseNum) })));
+      return next;
+    });
   };
   const setCell = (i: number, j: number, s: string) =>
-    push(raw.map((r, k) => (k === i ? { ...r, v: r.v.map((x, l) => (l === j ? s : x)) } : r)));
-  const setTime = (i: number, s: string) => push(raw.map((r, k) => (k === i ? { ...r, t: s } : r)));
-  const addRow = () => push([...raw, { t: '', v: Array<string>(cols).fill('') }]);
-  const removeRow = (i: number) => push(raw.filter((_, k) => k !== i));
-  const addCol = () => push(raw.map((r) => ({ ...r, v: [...r.v, ''] })));
-  const removeCol = () => cols > 1 && push(raw.map((r) => ({ ...r, v: r.v.slice(0, -1) })));
+    push((prev) => prev.map((r, k) => (k === i ? { ...r, v: r.v.map((x, l) => (l === j ? s : x)) } : r)));
+  const setTime = (i: number, s: string) => push((prev) => prev.map((r, k) => (k === i ? { ...r, t: s } : r)));
+  const addRow = () => push((prev) => [...prev, { t: '', v: Array<string>(cols).fill('') }]);
+  const removeRow = (i: number) => push((prev) => prev.filter((_, k) => k !== i));
+  const addCol = () => push((prev) => prev.map((r) => ({ ...r, v: [...r.v, ''] })));
+  const removeCol = () => cols > 1 && push((prev) => prev.map((r) => ({ ...r, v: r.v.slice(0, -1) })));
 
   const stats = seriesStats(raw.map((r) => ({ t: parseNum(r.t), v: r.v.map(parseNum) })));
 

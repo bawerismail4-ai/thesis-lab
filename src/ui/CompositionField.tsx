@@ -10,12 +10,12 @@ import {
   type CompositionValue,
 } from '../calc/composition';
 import { fmt } from '../calc/stats';
-import type { FieldDef } from '../core/types';
+import type { FieldDef, Update } from '../core/types';
 import { parseNum } from './fields';
 
 const UNITS = ['g', 'mL', 'mg', 'kg', 'L', '%'];
 
-export function CompositionInput({ value, onChange }: { field: FieldDef; value: CompositionValue | undefined; onChange: (v: CompositionValue) => void }) {
+export function CompositionInput({ value, onChange }: { field: FieldDef; value: CompositionValue | undefined; onChange: (v: Update<CompositionValue>) => void }) {
   const c: CompositionValue = value && Array.isArray(value.rows) ? value : emptyComposition();
   const [totalRaw, setTotalRaw] = useState(c.total == null ? '' : String(c.total));
   const [amountRaw, setAmountRaw] = useState<string[]>(() => c.rows.map((r) => (r.amount == null ? '' : String(r.amount))));
@@ -24,11 +24,15 @@ export function CompositionInput({ value, onChange }: { field: FieldDef; value: 
     setAmountRaw(amounts);
     onChange(next);
   };
+  // worked out from the recipe held at this moment, so typing quickly down
+  // the table cannot lose an amount
+  const change = (make: (prev: CompositionValue) => CompositionValue) =>
+    onChange((prev) => make(prev && Array.isArray((prev as CompositionValue).rows) ? (prev as CompositionValue) : c));
   const setRow = (i: number, patch: Partial<CompositionValue['rows'][number]>) =>
-    push({ ...c, rows: c.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+    change((prev) => ({ ...prev, rows: prev.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
   const setAmount = (i: number, s: string) => {
-    const amounts = amountRaw.map((x, j) => (j === i ? s : x));
-    push({ ...c, rows: c.rows.map((r, j) => (j === i ? { ...r, amount: parseNum(s) } : r)) }, amounts);
+    setAmountRaw((prevRaw) => prevRaw.map((x, j) => (j === i ? s : x)));
+    change((prev) => ({ ...prev, rows: prev.rows.map((r, j) => (j === i ? { ...r, amount: parseNum(s) } : r)) }));
   };
   const addRow = () => push({ ...c, rows: [...c.rows, { name: '', role: '', amount: null }] }, [...amountRaw, '']);
   const removeRow = (i: number) =>

@@ -13,7 +13,7 @@ import {
 } from '../calc/doe';
 import { fmt } from '../calc/stats';
 import { newId } from '../core/id';
-import type { FieldDef } from '../core/types';
+import type { FieldDef, Update } from '../core/types';
 import { parseNum } from './fields';
 
 const TYPES: { id: DesignType; name: string; hint: string }[] = [
@@ -28,7 +28,7 @@ function newFactor(n: number): Factor {
   return { id: 'f' + newId().slice(0, 6), name: `X${n}`, unit: '', low: null, high: null };
 }
 
-export function DesignInput({ value, onChange }: { field: FieldDef; value: DesignValue | undefined; onChange: (v: DesignValue) => void }) {
+export function DesignInput({ value, onChange }: { field: FieldDef; value: DesignValue | undefined; onChange: (v: Update<DesignValue>) => void }) {
   const d: DesignValue = value && Array.isArray(value.factors) ? value : emptyDesign();
   const [error, setError] = useState('');
   const set = (patch: Partial<DesignValue>) => onChange({ ...d, ...patch });
@@ -197,12 +197,19 @@ export function DesignInput({ value, onChange }: { field: FieldDef; value: Desig
   );
 }
 
-function RunsTable({ d, onChange, editable }: { d: DesignValue; onChange?: (v: DesignValue) => void; editable?: boolean }) {
+function RunsTable({ d, onChange, editable }: { d: DesignValue; onChange?: (v: Update<DesignValue>) => void; editable?: boolean }) {
   const runs = orderedRuns(d);
+  // built from the value held at this moment, not the one this render saw, so
+  // typing quickly across the table cannot lose a result
   const setValue = (std: number, ri: number, s: string) =>
-    onChange?.({
-      ...d,
-      runs: d.runs.map((r) => (r.std === std ? { ...r, values: r.values.map((v, j) => (j === ri ? parseNum(s) : v)) } : r)),
+    onChange?.((prev) => {
+      const base = prev && Array.isArray((prev as DesignValue).runs) ? (prev as DesignValue) : d;
+      return {
+        ...base,
+        runs: base.runs.map((r) =>
+          r.std === std ? { ...r, values: r.values.map((v, j) => (j === ri ? parseNum(s) : v)) } : r,
+        ),
+      };
     });
   return (
     <div className="table-wrap series-view">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatDate, isEmpty, recordDate, recordTitle, searchText, sortRecords, valueText } from '../core/records';
 import type { FieldValue, Rec, SectionSchema } from '../core/types';
+import { applyUpdate } from '../core/types';
 import { Empty, explainError, Modal, timeAgo } from '../ui/components';
 import { FieldDisplay, FieldInput } from '../ui/fields';
 import { referenceSections, writingSections } from '../core/detect';
@@ -366,7 +367,7 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
       </h1>
       <div className="card">
         {schema.fields.map((f) => (
-          <FieldInput key={f.id} field={f} value={data[f.id]} onChange={(val) => setData((d) => ({ ...d, [f.id]: val }))} />
+          <FieldInput key={f.id} field={f} value={data[f.id]} onChange={(val) => setData((d) => ({ ...d, [f.id]: applyUpdate(val, d[f.id]) }))} />
         ))}
         <p className="small muted">
           Need another field? <a href={href('sections', schema.id)}>Change the fields of {schema.name}</a> (save first).

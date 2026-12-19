@@ -24,8 +24,8 @@ delete phone.defaultBrowserType;
 
 async function newPage(ctx) {
   const page = await ctx.newPage();
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && (errors.push(m.text()), process.env.APP_DEBUG && console.log('CONSOLE:', m.text())));
+  page.on('pageerror', (e) => (errors.push(String(e)), process.env.APP_DEBUG && console.log('PAGEERROR:', String(e))));
   return page;
 }
 
@@ -162,6 +162,65 @@ await page.getByLabel('Volume to prepare (mL)').fill('500');
 check(await page.getByText('4.385 g').isVisible(), 'simulated nasal fluid scaled to 500 mL');
 await shot(page, '10-calculators');
 
+step = 'nasal calculators';
+await page.getByRole('button', { name: /Nasal in situ gel/ }).click();
+await page.getByLabel('Ingredient 1').fill('Ephedrine sulfate');
+await page.getByLabel('Percent 1').fill('1');
+await page.getByLabel('E value 1').fill('0.23');
+await page.getByLabel('Batch volume (mL)').fill('30');
+const tonic = await page.locator('.calc-answer').first().innerText();
+check(/0\.201 g/.test(tonic), `isotonicity: ${tonic.split('\n')[0].slice(0, 80)}`);
+await page.getByLabel('Grams per litre 1').fill('9');
+const osm = await page.locator('.calc-answer', { hasText: 'mOsm/L' }).innerText();
+check(/308/.test(osm), `osmolarity of normal saline: ${osm.slice(0, 50)}`);
+
+await page.getByLabel('Drug concentration (mg/mL)').fill('10');
+await page.getByLabel('Volume per actuation (µL)').selectOption('100');
+await page.getByLabel('Dose wanted (mg)').fill('2');
+await page.getByLabel('Fill volume of the bottle (mL)').fill('5');
+const spray = await page.locator('.calc-answer', { hasText: 'One spray delivers' }).innerText();
+check(/1 mg/.test(spray) && /23/.test(spray), `spray dose: ${spray.replace(/\s+/g, ' ').slice(0, 90)}`);
+
+await page.getByLabel('Detachment weight (g)').fill('5.2');
+await page.getByLabel('Contact area (cm²)').fill('2');
+const muco = await page.locator('.calc-answer', { hasText: 'Force =' }).innerText();
+check(/0\.05099/.test(muco) && /0\.2549/.test(muco), `mucoadhesive force: ${muco.replace(/\s+/g, ' ').slice(0, 80)}`);
+
+await page.getByLabel('Drug weighed in (total) (mg)').fill('50');
+await page.getByLabel('Free drug in the supernatant (mg)').fill('8.5');
+await page.getByLabel('Polymer / lipid used (mg)').fill('200');
+const ee = await page.locator('.calc-answer', { hasText: 'EE =' }).innerText();
+check(/83 %/.test(ee) && /17\.18/.test(ee), `entrapment: ${ee.replace(/\s+/g, ' ').slice(0, 70)}`);
+await shot(page, '16-nasal-calculators');
+
+step = 'release and permeation calculators';
+await page.getByRole('button', { name: /Release and permeation/ }).click();
+await page.getByLabel('Release time points').fill('1, 2, 4');
+await page.getByLabel('Absorbance readings').fill('0.5, 0.9, 1.2');
+await page.getByLabel('Calibration slope').fill('0.05');
+await page.getByLabel('Volume in the vessel (mL)').fill('50');
+await page.getByLabel('Volume taken each time (mL)').fill('5');
+await page.getByLabel('Dose in the formulation (mg)').fill('10');
+const rel = await page.locator('table.data', { hasText: 'Cumulative' }).innerText();
+check(/13\.4/.test(rel), 'cumulative release corrected for the samples taken');
+
+await page.getByLabel('Permeation times').fill('1, 2, 3, 4, 5, 6');
+await page.getByLabel('Cumulative amount permeated').fill('20, 60, 100, 140, 180, 220');
+await page.getByLabel('Bore diameter (cm)').fill('2');
+const perm = await page.locator('.calc-answer', { hasText: 'Flux =' }).innerText();
+check(/12\.73/.test(perm) && /0\.5 h/.test(perm), `flux and lag time: ${perm.replace(/\s+/g, ' ').slice(0, 80)}`);
+await shot(page, '17-permeation');
+
+step = 'dilution planner and units';
+await page.getByRole('button', { name: /Making up solutions/ }).click();
+await page.getByLabel('Stock concentration (µg/mL)').fill('100');
+await page.getByLabel('Concentrations wanted').fill('50, 25, 10, 5');
+const plan = await page.locator('table.data', { hasText: 'Add diluent' }).innerText();
+check(/5 mL/.test(plan), 'dilution plan worked out');
+await page.getByLabel('Molecular weight (g/mol)').last().fill('194.19');
+await page.getByLabel('Concentration (µg/mL)', { exact: true }).fill('100');
+check((await page.getByLabel('Same thing in (µM)').inputValue()).startsWith('514.9'), 'µg/mL converted to µM');
+
 step = 'batch composition with % w/w';
 await page.goto(URL0 + '#/sections/batches');
 const addReady = page.getByRole('button', { name: /Add \d+ ready-made field/ });
@@ -242,26 +301,106 @@ step = 'response surface';
 await page.goto(URL0 + '#/s/design');
 await page.getByText('BBD for poloxamer gel').click();
 await page.getByRole('link', { name: /Edit/ }).click();
-// fill every run so a quadratic model can be fitted
-const runRows = page.locator('.series-view table.data tbody tr');
+// fill every run so a quadratic model can be fitted (the run table is the one
+// with a Run column; the other table on the page only lists the factor levels)
+const runTable = page.locator('table.data').filter({ has: page.locator('th', { hasText: 'Run' }) }).first();
+const runRows = runTable.locator('tbody tr');
 const runCount = await runRows.count();
 for (let i = 0; i < runCount; i++) {
-  const box = runRows.nth(i).locator('input');
-  if (await box.count()) await box.first().fill(String(28 + ((i * 7) % 11) * 0.5));
+  await runRows.nth(i).locator('input').first().fill(String(28 + ((i * 7) % 11) * 0.5));
 }
+const filled = await runRows.evaluateAll(
+  (rows) => rows.filter((r) => (r.querySelector('input')?.value ?? '').trim() !== '').length,
+);
+check(filled === runCount && runCount === 15, `all ${runCount} runs have a result typed in (${filled})`);
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'BBD for poloxamer gel' }).waitFor();
 await page.goto(URL0 + '#/analysis?tab=surface');
 await page.getByRole('button', { name: /Response surface/ }).click();
-await page.getByText(/adjusted R²/).waitFor();
+try {
+  await page.getByText(/adjusted R²/).waitFor({ timeout: 8000 });
+} catch (e) {
+  if (process.env.APP_DEBUG) {
+    console.log('PAGE TEXT:', (await page.locator('main').innerText()).slice(0, 1200));
+  }
+  throw e;
+}
 check(await page.getByText(/Gelation temperature = /).isVisible(), 'model equation shown for the response');
 check(await page.getByText(/Which terms matter most/).isVisible(), 'effect ranking shown');
+check(await page.getByRole('heading', { name: 'Analysis of variance' }).isVisible(), 'ANOVA table shown');
+const anovaRows = await page.locator('table.data tbody tr', { hasText: 'Model' }).first().innerText();
+check(/\d/.test(anovaRows), `ANOVA model row has numbers: ${anovaRows.replace(/\s+/g, ' ').slice(0, 70)}`);
+check(await page.getByText(/Predicted R²/).isVisible(), 'predicted R² shown');
+check(await page.getByRole('rowheader', { name: 'Adequate precision' }).isVisible(), 'adequate precision shown');
+check(await page.getByRole('heading', { name: 'Lack of fit' }).isVisible(), 'lack-of-fit test shown');
+check((await page.locator('svg.surface-plot').count()) >= 1, 'contour map drawn');
+check((await page.locator('svg.surface-plot.diag').count()) === 3, 'three diagnostic plots drawn');
+await page.getByRole('button', { name: '3D surface' }).first().click();
+check((await page.locator('svg.surface-plot polygon').count()) > 100, '3D surface drawn');
+await page.getByRole('button', { name: 'Contour map' }).first().click();
+await page.getByText(/Drop the terms that do not matter/).click();
+await page.getByText(/Analysis of variance/).first().waitFor();
+check(await page.getByText(/R² =/).first().isVisible(), 'reduced model still fits');
+await page.getByText(/Drop the terms that do not matter/).click();
 await page.getByLabel('Goal for Gelation temperature').selectOption('target');
 await page.getByLabel('Target for Gelation temperature').fill('32');
 await page.getByText('Suggested formulation').waitFor();
 const suggestion = await page.locator('.banner', { hasText: 'Suggested formulation' }).innerText();
 check(/Poloxamer 407: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
 await shot(page, '14-surface');
+
+step = 'statistics bench';
+await page.goto(URL0 + '#/analysis?tab=stats');
+await page.getByRole('button', { name: /Compare two/ }).click();
+await page.getByLabel('Group 1', { exact: true }).fill('32.1, 31.8, 32.4, 32.0, 31.9, 32.3');
+await page.getByLabel('Group 2', { exact: true }).fill('30.2, 30.5, 29.8, 30.1, 30.6, 30.0');
+await page.getByText(/Welch/).first().waitFor();
+const tTest = await page.locator('.banner', { hasText: 'Two-sample' }).innerText();
+check(/t = 12\.09/.test(tTest), `Welch t-test computed: ${tTest.split('\n')[1]}`);
+check(/p < 0\.0001/.test(tTest), 'p-value written the way a thesis does');
+check((await page.getByText(/Spread check/).isVisible()), 'the spread check is offered too');
+check((await page.getByText(/Normality:/).isVisible()), 'normality of each group is checked');
+
+await page.getByRole('button', { name: /Compare several/ }).click();
+await page.getByLabel('Readings 1', { exact: true }).fill('88.2 89.1 87.6');
+await page.getByLabel('Readings 2', { exact: true }).fill('92.4 93.1 91.8');
+await page.getByLabel('Readings 3', { exact: true }).fill('85.0 84.2 85.9');
+const anovaBox = await page.locator('.banner', { hasText: 'One-way ANOVA' }).innerText();
+check(/F\(2, 6\) = 72\.1/.test(anovaBox), `one-way ANOVA computed: ${anovaBox.split('\n')[1]}`);
+const tukey = await page.locator('table.data', { hasText: 'vs' }).last().innerText();
+check(/Formulation A vs Formulation B/.test(tukey) && /differ/.test(tukey), "Tukey's pairwise table shown");
+
+await page.getByRole('button', { name: /Calibration/ }).click();
+await page.getByRole('textbox', { name: 'Concentrations of the standards' }).fill('0, 2, 4, 6, 8, 10');
+await page.getByRole('textbox', { name: /Readings \(absorbance/ }).fill('0.012, 0.145, 0.281, 0.420, 0.551, 0.698');
+const calTable = await page.locator('table.data').first().innerText();
+check(/0\.1937/.test(calTable), `LOD computed: ${calTable.split('\n').find((l) => /LOD/.test(l))}`);
+check(/0\.5868/.test(calTable), 'LOQ computed');
+await page.getByRole('textbox', { name: 'Read a concentration back from a measurement' }).fill('0.350');
+check(/4\.98/.test(await page.locator('.calc-answer').innerText()), 'a reading is turned back into a concentration');
+
+await page.getByRole('button', { name: /Release profiles/ }).click();
+await page.getByRole('textbox', { name: 'Reference profile (% released)' }).fill('20, 45, 65, 80, 88');
+await page.getByRole('textbox', { name: 'Test profile (% released)' }).fill('18, 42, 62, 78, 85');
+const f2 = await page.locator('.banner', { hasText: 'f2 =' }).innerText();
+check(/f2 = 77\.42/.test(f2) && /are similar/.test(f2), `f1 and f2 computed: ${f2.split('\n')[0]}`);
+
+await page.getByRole('button', { name: /Outliers/ }).click();
+await page.getByRole('textbox', { name: 'The readings to check' }).fill('12.1 12.3 12.0 12.4 12.2 15.9');
+const grubbsBox = await page.locator('.banner', { hasText: 'Grubbs' }).innerText();
+check(/is an outlier/.test(grubbsBox), `Grubbs' test flags the odd reading: ${grubbsBox.split('\n')[1].slice(0, 60)}`);
+
+await page.getByRole('button', { name: /Stability/ }).click();
+await page.getByRole('textbox', { name: 'Time points (months)' }).fill('0, 3, 6, 9, 12');
+await page.getByRole('textbox', { name: 'Assay or content at each time' }).fill('100.2, 99.1, 98.3, 97.2, 96.4');
+const shelf = await page.locator('.banner', { hasText: 'Shelf life' }).innerText();
+check(/15\.46/.test(shelf), `shelf life from the ICH band: ${shelf.split('\n')[0]}`);
+check((await page.locator('svg.surface-plot').count()) >= 1, 'stability chart drawn');
+await page.getByRole('textbox', { name: 'Temperatures (°C)' }).fill('25, 40, 60');
+await page.getByRole('textbox', { name: 'Rate constant at each temperature' }).fill('0.0012, 0.0048, 0.0251');
+const arrB = await page.locator('.banner', { hasText: 'Activation energy' }).innerText();
+check(/71\.7/.test(arrB), `Arrhenius activation energy: ${arrB.split('\n')[0]}`);
+await shot(page, '15-statistics');
 
 step = 'library and citation export';
 await page.goto(URL0 + '#/s/library/new');
@@ -496,6 +635,11 @@ check(true, `PDF saved: ${pdf.suggestedFilename()}`);
 const pdfBytes = readFileSync(`${OUT}/report.pdf`, 'latin1');
 check(pdfBytes.includes('List of figures') && pdfBytes.includes('Figure 3.1'), 'whole-thesis PDF contains the numbered list of figures');
 check(pdfBytes.includes('References') && pdfBytes.includes('Smith J'), 'whole-thesis PDF ends with the reference list');
+check(
+  pdfBytes.includes('Analysis of variance') && pdfBytes.includes('Adequate precision'),
+  'whole-thesis PDF contains the ANOVA table for the design',
+);
+check(pdfBytes.includes('Contour map of'), 'whole-thesis PDF contains the contour map');
 await page.goto(URL0 + '#/export?section=eval-release');
 await page.getByText('One section').click();
 await page.getByRole('button', { name: '1. Create PDF' }).click();

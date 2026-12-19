@@ -15,8 +15,18 @@ import {
 } from '../calc/calculators';
 import { fmt } from '../calc/stats';
 import { parseNum } from '../ui/fields';
+import {
+  DiffusionCellCalc,
+  EntrapmentCalc,
+  MucoadhesionCalc,
+  ReleaseCalc,
+  SerialDilutionCalc,
+  SprayDoseCalc,
+  TonicityCalc,
+  UnitConvertCalc,
+} from './NasalCalculators';
 
-function Num({ label, value, onChange, unit, placeholder }: { label: string; value: string; onChange: (s: string) => void; unit?: string; placeholder?: string }) {
+export function Num({ label, value, onChange, unit, placeholder }: { label: string; value: string; onChange: (s: string) => void; unit?: string; placeholder?: string }) {
   return (
     <label className="field">
       <span className="lbl">
@@ -28,20 +38,52 @@ function Num({ label, value, onChange, unit, placeholder }: { label: string; val
   );
 }
 
-function Answer({ children }: { children: React.ReactNode }) {
+export function Answer({ children }: { children: React.ReactNode }) {
   return <p className="calc-answer">{children}</p>;
 }
 
 export function CalculatorsPage() {
+  const [group, setGroup] = useState<'general' | 'nasal' | 'analysis'>('general');
   return (
     <div>
       <h1>Calculators</h1>
       <p className="muted">Everything is worked out on this device as you type. Nothing is saved unless you copy it into an entry.</p>
-      <DilutionCalc />
-      <PercentCalc />
-      <BufferCalc />
-      <ContentCalc />
-      <PermeationCalc />
+      <div className="row tabs" style={{ flexWrap: 'wrap' }}>
+        <button className={group === 'general' ? 'primary' : ''} onClick={() => setGroup('general')}>
+          🧮 Making up solutions
+        </button>
+        <button className={group === 'nasal' ? 'primary' : ''} onClick={() => setGroup('nasal')}>
+          👃 Nasal in situ gel
+        </button>
+        <button className={group === 'analysis' ? 'primary' : ''} onClick={() => setGroup('analysis')}>
+          ⚗️ Release and permeation
+        </button>
+      </div>
+      {group === 'general' && (
+        <>
+          <DilutionCalc />
+          <SerialDilutionCalc />
+          <PercentCalc />
+          <BufferCalc />
+          <UnitConvertCalc />
+        </>
+      )}
+      {group === 'nasal' && (
+        <>
+          <TonicityCalc />
+          <SprayDoseCalc />
+          <MucoadhesionCalc />
+          <EntrapmentCalc />
+        </>
+      )}
+      {group === 'analysis' && (
+        <>
+          <ContentCalc />
+          <ReleaseCalc />
+          <DiffusionCellCalc />
+          <PermeationCalc />
+        </>
+      )}
     </div>
   );
 }

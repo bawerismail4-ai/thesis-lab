@@ -56,6 +56,27 @@ export function solveLinearSystem(A: number[][], b: number[]): number[] | null {
   return m.map((row, i) => row[n] / m[i][i]);
 }
 
+/** Invert a square matrix (Gauss-Jordan). Returns null if it cannot be done. */
+export function invertMatrix(A: number[][]): number[][] | null {
+  const n = A.length;
+  const m = A.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) if (Math.abs(m[r][col]) > Math.abs(m[pivot][col])) pivot = r;
+    if (Math.abs(m[pivot][col]) < 1e-12) return null;
+    [m[col], m[pivot]] = [m[pivot], m[col]];
+    const d = m[col][col];
+    for (let c = 0; c < 2 * n; c++) m[col][c] /= d;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const f = m[r][col];
+      if (f === 0) continue;
+      for (let c = 0; c < 2 * n; c++) m[r][c] -= f * m[col][c];
+    }
+  }
+  return m.map((row) => row.slice(n));
+}
+
 export interface MultiFit {
   /** One coefficient per column of the design matrix (first is the constant). */
   coefficients: number[];
@@ -68,6 +89,10 @@ export interface MultiFit {
   residuals: number[];
   /** Root mean square of the residuals. */
   rmse: number;
+  /** (X'X)⁻¹, needed for standard errors and leverage. */
+  xtxInv: number[][];
+  /** Leverage of each run (the diagonal of the hat matrix). */
+  leverage: number[];
 }
 
 /**
@@ -88,6 +113,13 @@ export function multipleFit(X: number[][], y: number[]): MultiFit | null {
   }
   const coefficients = solveLinearSystem(XtX, Xty);
   if (!coefficients) return null;
+  const xtxInv = invertMatrix(XtX);
+  if (!xtxInv) return null;
+  const leverage = X.map((row) => {
+    let h = 0;
+    for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) h += row[a] * xtxInv[a][b] * row[b];
+    return h;
+  });
   const predicted = X.map((row) => row.reduce((s, v, j) => s + v * coefficients[j], 0));
   const residuals = y.map((v, i) => v - predicted[i]);
   const my = y.reduce((s, v) => s + v, 0) / n;
@@ -96,5 +128,5 @@ export function multipleFit(X: number[][], y: number[]): MultiFit | null {
   const r2 = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
   const df = n - p;
   const adjR2 = ssTot === 0 || df <= 0 ? r2 : 1 - (ssRes / df) / (ssTot / (n - 1));
-  return { coefficients, r2, adjR2, n, termCount: p, predicted, residuals, rmse: Math.sqrt(ssRes / n) };
+  return { coefficients, r2, adjR2, n, termCount: p, predicted, residuals, rmse: Math.sqrt(ssRes / n), xtxInv, leverage };
 }

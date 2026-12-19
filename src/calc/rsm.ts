@@ -1,4 +1,5 @@
 import { multipleFit, type MultiFit } from './regression';
+import { anovaOf, type Anova } from './anova';
 import { actualValue, orderedRuns, type DesignValue, type Factor } from './doe';
 
 // Response-surface work: fit a model to the runs of a design, then search the
@@ -61,6 +62,10 @@ export interface ResponseFit extends MultiFit {
   /** The runs that had a value for this response. */
   used: number[];
   equation: string;
+  /** The analysis of variance: F, p, lack of fit, predicted R². */
+  anova: Anova | null;
+  /** Set when terms were dropped to leave only the ones that matter. */
+  reducedFrom?: string[];
 }
 
 function roundTo(x: number, digits = 4): string {
@@ -68,20 +73,28 @@ function roundTo(x: number, digits = 4): string {
   return (v >= 0 ? '+ ' : '− ') + Math.abs(v);
 }
 
-export function fitResponse(design: DesignValue, responseIndex: number, modelType: ModelType): ResponseFit | null {
+/** Fits the chosen model to one response and works out its ANOVA table. */
+export function fitResponse(
+  design: DesignValue,
+  responseIndex: number,
+  modelType: ModelType,
+  pickTerms?: Term[],
+): ResponseFit | null {
   const k = design.factors.length;
   if (!k) return null;
   const names = design.factors.map((f) => f.name);
-  const terms = modelTerms(k, modelType, names);
+  const terms = pickTerms ?? modelTerms(k, modelType, names);
   const X: number[][] = [];
   const y: number[] = [];
   const used: number[] = [];
+  const coded: number[][] = [];
   for (const r of design.runs) {
     const v = r.values[responseIndex];
     if (typeof v !== 'number' || !Number.isFinite(v)) continue;
     X.push(terms.map((t) => termValue(t, r.coded)));
     y.push(v);
     used.push(r.std);
+    coded.push(r.coded);
   }
   const fit = multipleFit(X, y);
   if (!fit) return null;
@@ -92,7 +105,60 @@ export function fitResponse(design: DesignValue, responseIndex: number, modelTyp
       .slice(1)
       .map((t, i) => `${roundTo(fit.coefficients[i + 1])}·${t.label.replace(/ × /g, '·')}`)
       .join(' ');
-  return { ...fit, responseIndex, responseName: name, modelType, terms, used, equation };
+  // The residual sum of squares of the same data with some columns left out,
+  // which is how each term's own contribution is measured.
+  const refitSS = (cols: number[]): number | null => {
+    const sub = X.map((row) => cols.map((c) => row[c]));
+    const f2 = multipleFit(sub, y);
+    return f2 ? f2.residuals.reduce((s, r) => s + r * r, 0) : null;
+  };
+  const anova = anovaOf(
+    { X, y, terms, coefficients: fit.coefficients, predicted: fit.predicted, residuals: fit.residuals, leverage: fit.leverage, xtxInv: fit.xtxInv, coded },
+    refitSS,
+  );
+  return { ...fit, responseIndex, responseName: name, modelType, terms, used, equation, anova };
+}
+
+/**
+ * Drops the terms that do not matter (p ≥ limit), one at a time, always the
+ * weakest first — the "reduced model" a paper reports. Main effects are kept
+ * when a square or interaction of theirs stays, as model hierarchy requires.
+ */
+export function reduceModel(
+  design: DesignValue,
+  responseIndex: number,
+  modelType: ModelType,
+  limit = 0.05,
+): ResponseFit | null {
+  let fit = fitResponse(design, responseIndex, modelType);
+  if (!fit?.anova) return fit;
+  const dropped: string[] = [];
+  for (let guard = 0; guard < 30; guard++) {
+    const rows = fit.anova?.terms ?? [];
+    const candidates = rows
+      .map((t, i) => ({ t, i }))
+      .slice(1)
+      .filter(({ t, i }) => Number.isFinite(t.p) && t.p >= limit && !needsToStay(fit!.terms, i))
+      .sort((a, b) => b.t.p - a.t.p);
+    if (!candidates.length) break;
+    const worst = candidates[0];
+    const keep = fit.terms.filter((_, i) => i !== worst.i);
+    if (keep.length < 2) break;
+    const next = fitResponse(design, responseIndex, modelType, keep);
+    if (!next?.anova) break;
+    dropped.push(worst.t.label);
+    fit = next;
+  }
+  return dropped.length ? { ...fit, reducedFrom: dropped } : fit;
+}
+
+/** A main effect stays while any square or interaction built on it stays. */
+function needsToStay(terms: Term[], index: number): boolean {
+  const t = terms[index];
+  const order = t.powers.reduce((s, p) => s + p, 0);
+  if (order !== 1) return false;
+  const factor = t.powers.findIndex((p) => p === 1);
+  return terms.some((o, j) => j !== index && o.powers.reduce((s, p) => s + p, 0) > 1 && o.powers[factor] > 0);
 }
 
 /** How much each term changes the response across the design space. */

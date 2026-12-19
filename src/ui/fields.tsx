@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { meanSdText, summarize, fmt } from '../calc/stats';
 import { recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
-import type { FieldDef, FieldValue, FileRef } from '../core/types';
+import type { FieldDef, FieldValue, FileRef, Update } from '../core/types';
 import type { SeriesValue } from '../calc/series';
 import { SeriesDisplay, SeriesInput } from './SeriesField';
 import { CompositionDisplay, CompositionInput } from './CompositionField';
@@ -28,7 +28,7 @@ export function parseNum(s: string): number | null {
 interface InputProps {
   field: FieldDef;
   value: FieldValue;
-  onChange: (v: FieldValue) => void;
+  onChange: (v: Update<FieldValue>) => void;
 }
 
 export function FieldInput({ field, value, onChange }: InputProps) {
@@ -107,7 +107,7 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       return (
         <div className="field">
           {label}
-          <CompositionInput field={field} value={value as CompositionValue} onChange={(v) => onChange(v as FieldValue)} />
+          <CompositionInput field={field} value={value as CompositionValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );
@@ -115,7 +115,7 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       return (
         <div className="field">
           {label}
-          <DesignInput field={field} value={value as DesignValue} onChange={(v) => onChange(v as FieldValue)} />
+          <DesignInput field={field} value={value as DesignValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );
@@ -123,7 +123,7 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       return (
         <div className="field">
           {label}
-          <SeriesInput field={field} value={value as SeriesValue} onChange={(v) => onChange(v as FieldValue)} />
+          <SeriesInput field={field} value={value as SeriesValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );
@@ -131,7 +131,7 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       return (
         <div className="field">
           {label}
-          <StepsInput value={value as StepsValue} onChange={(v) => onChange(v as FieldValue)} />
+          <StepsInput value={value as StepsValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );
@@ -139,7 +139,7 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       return (
         <div className="field">
           {label}
-          <CriteriaInput value={value as CriteriaValue} onChange={(v) => onChange(v as FieldValue)} />
+          <CriteriaInput value={value as CriteriaValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );

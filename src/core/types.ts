@@ -115,3 +115,17 @@ export const COL_SETTINGS = '_settings';
 /** Encrypted odds and ends that are not thesis data (e.g. the supervisor link). */
 export const COL_SECRET = '_secret';
 export const SETTINGS_ID = 'settings';
+
+
+/**
+ * A new value, or a function that works it out from the one held right now.
+ * The second form matters when several cells of a table are changed faster
+ * than the screen redraws: without it the later change would be built on a
+ * stale copy and the earlier one would be lost.
+ */
+export type Update<T> = T | ((previous: T) => T);
+
+/** Resolves either form against the value held now. */
+export function applyUpdate<T>(update: Update<T>, previous: T): T {
+  return typeof update === 'function' ? (update as (p: T) => T)(previous) : update;
+}

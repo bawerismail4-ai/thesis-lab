@@ -297,6 +297,11 @@ hr.rule { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0 1rem
 .comp-table td { padding: 0.2rem 0.25rem; }
 .comp-table tfoot th { font-size: 0.85rem; }
 .over { color: var(--danger); }
+.sig { color: var(--ok); font-weight: 600; }
+.surface-plot { width: 100%; max-width: 440px; height: auto; margin: 0.6rem 0; display: block; }
+.surface-plot.diag { max-width: 280px; }
+.diag-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.diag-row .surface-plot { flex: 1 1 240px; margin: 0; }
 .coded { color: var(--muted); font-size: 0.8em; }
 tr.center-run td { background: var(--surface-2); }
 .tabs { margin-bottom: 1rem; }

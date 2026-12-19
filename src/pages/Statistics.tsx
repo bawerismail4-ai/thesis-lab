@@ -1,0 +1,698 @@
+// The statistics bench: the tests a formulation thesis reports, each with a
+// sentence you can paste into the discussion. Everything runs on this
+// device, on numbers you type in or pull from your own records.
+
+import { useMemo, useState } from 'react';
+import { pText } from '../calc/distributions';
+import { fmt, mean, sd } from '../calc/stats';
+import {
+  arrhenius,
+  calibration,
+  confidenceInterval,
+  grubbs,
+  normality,
+  oneSampleT,
+  oneWayAnova,
+  pairedT,
+  pearson,
+  shelfLife,
+  similarityFactors,
+  spearman,
+  twoSampleT,
+  varianceRatioTest,
+  type TestResult,
+} from '../calc/tests';
+import { dataSources, parseNumbers, type DataSource } from '../ui/numbers';
+import { useVault } from '../ui/store';
+
+type Bench = 'compare' | 'groups' | 'calibration' | 'profiles' | 'quality' | 'stability';
+
+const BENCHES: { id: Bench; icon: string; name: string; blurb: string }[] = [
+  { id: 'compare', icon: '⚖️', name: 'Compare two', blurb: 'Is batch A different from batch B, or from a target?' },
+  { id: 'groups', icon: '📶', name: 'Compare several', blurb: 'Three or more formulations at once, and which pairs differ.' },
+  { id: 'calibration', icon: '📏', name: 'Calibration', blurb: 'Standard curve, R², LOD and LOQ, and reading back.' },
+  { id: 'profiles', icon: '💧', name: 'Release profiles', blurb: 'f1 and f2 similarity, and correlation between two measurements.' },
+  { id: 'quality', icon: '🔍', name: 'Outliers & normality', blurb: 'Grubbs, Anderson-Darling and the confidence interval.' },
+  { id: 'stability', icon: '⏳', name: 'Stability', blurb: 'Shelf life from the ICH confidence band, and Arrhenius.' },
+];
+
+/** A box of numbers, typed or pulled from a record. */
+function Numbers({
+  label,
+  value,
+  onChange,
+  sources,
+  placeholder,
+  rows = 3,
+  takeTimes,
+}: {
+  label: string;
+  value: string;
+  onChange: (s: string) => void;
+  sources: DataSource[];
+  placeholder?: string;
+  rows?: number;
+  takeTimes?: boolean;
+}) {
+  const nums = parseNumbers(value);
+  const id = `n-${label.replace(/\W+/g, '-').toLowerCase()}`;
+  const usable = takeTimes ? sources.filter((s) => s.times) : sources;
+  return (
+    <label className="field">
+      <span className="lbl">{label}</span>
+      <textarea
+        id={id}
+        aria-label={label}
+        rows={rows}
+        value={value}
+        placeholder={placeholder ?? 'e.g. 32.1, 31.8, 32.4'}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {usable.length > 0 && (
+        <select
+          aria-label={`Use saved numbers for ${label}`}
+          value=""
+          onChange={(e) => {
+            const s = usable.find((x) => x.id === e.target.value);
+            if (s) onChange((takeTimes ? s.times! : s.values).map((n) => String(Number(n.toPrecision(10)))).join(', '));
+          }}
+        >
+          <option value="">Use numbers already saved…</option>
+          {usable.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      )}
+      <span className="help">
+        {nums.length === 0
+          ? 'Type the readings, separated by commas, spaces or new lines.'
+          : nums.length === 1
+            ? '1 number'
+            : `${nums.length} numbers · mean ${fmt(mean(nums), 5)} · SD ${fmt(sd(nums), 4)}`}
+      </span>
+    </label>
+  );
+}
+
+function Answer({ result }: { result: TestResult | null }) {
+  if (!result) return <p className="small muted">Type at least two readings in each box.</p>;
+  return (
+    <div className={result.significant ? 'banner info' : 'banner warn'}>
+      <div>
+        <strong>{result.name}</strong>
+        <p style={{ margin: '0.3rem 0 0.5rem' }}>{result.verdict}</p>
+        <table className="data small">
+          <tbody>
+            <tr>
+              <th>Test statistic</th>
+              <td className="result">{fmt(result.statistic, 5)}</td>
+            </tr>
+            <tr>
+              <th>Degrees of freedom</th>
+              <td>{fmt(result.df, 4)}</td>
+            </tr>
+            <tr>
+              <th>p-value</th>
+              <td className="result">{pText(result.p)}</td>
+            </tr>
+            {result.detail.map((d) => (
+              <tr key={d.label}>
+                <th>{d.label}</th>
+                <td>{d.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function StatisticsBench() {
+  const v = useVault();
+  const sources = useMemo(() => dataSources(v), [v]);
+  const [bench, setBench] = useState<Bench>('compare');
+
+  return (
+    <div>
+      <div className="row tabs" style={{ flexWrap: 'wrap' }}>
+        {BENCHES.map((b) => (
+          <button key={b.id} className={bench === b.id ? 'primary' : ''} onClick={() => setBench(b.id)}>
+            {b.icon} {b.name}
+          </button>
+        ))}
+      </div>
+      <p className="small muted">{BENCHES.find((b) => b.id === bench)!.blurb}</p>
+      {bench === 'compare' && <Compare sources={sources} />}
+      {bench === 'groups' && <Groups sources={sources} />}
+      {bench === 'calibration' && <CalibrationBench sources={sources} />}
+      {bench === 'profiles' && <Profiles sources={sources} />}
+      {bench === 'quality' && <Quality sources={sources} />}
+      {bench === 'stability' && <Stability sources={sources} />}
+    </div>
+  );
+}
+
+// ---------------- compare two ----------------
+
+function Compare({ sources }: { sources: DataSource[] }) {
+  const [kind, setKind] = useState<'two' | 'one' | 'paired'>('two');
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [claimed, setClaimed] = useState('');
+  const [welch, setWelch] = useState(true);
+  const av = parseNumbers(a);
+  const bv = parseNumbers(b);
+
+  const result =
+    kind === 'one'
+      ? oneSampleT(av, Number(claimed))
+      : kind === 'paired'
+        ? pairedT(av, bv)
+        : twoSampleT(av, bv, { welch });
+  const spread = kind === 'two' ? varianceRatioTest(av, bv) : null;
+  const normA = normality(av);
+  const normB = kind === 'one' ? null : normality(bv);
+
+  return (
+    <div className="card">
+      <label className="field">
+        <span className="lbl">What are you comparing?</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+          <option value="two">Two separate groups (two batches, two methods)</option>
+          <option value="paired">The same samples twice (before and after)</option>
+          <option value="one">One group against a claimed value</option>
+        </select>
+      </label>
+      <Numbers label={kind === 'paired' ? 'Before' : 'Group 1'} value={a} onChange={setA} sources={sources} />
+      {kind === 'one' ? (
+        <label className="field">
+          <span className="lbl">Claimed value</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={claimed}
+            onChange={(e) => setClaimed(e.target.value)}
+            placeholder="e.g. 100"
+          />
+          <span className="help">The label claim, the specification, or the value from the literature.</span>
+        </label>
+      ) : (
+        <Numbers label={kind === 'paired' ? 'After' : 'Group 2'} value={b} onChange={setB} sources={sources} />
+      )}
+      {kind === 'two' && (
+        <label className="row" style={{ gap: '0.5rem', alignItems: 'center' }}>
+          <input type="checkbox" checked={welch} onChange={(e) => setWelch(e.target.checked)} />
+          <span>
+            Do not assume the two groups scatter equally (Welch)
+            <br />
+            <span className="help">Leave this ticked unless the F-test below says the spreads match.</span>
+          </span>
+        </label>
+      )}
+      <Answer result={result} />
+      {spread && (
+        <p className="small muted">
+          <strong>Spread check:</strong> {spread.verdict}
+        </p>
+      )}
+      {(normA || normB) && (
+        <p className="small muted">
+          <strong>Normality:</strong> {normA ? `Group 1 — ${normA.note}` : ''} {normB ? `Group 2 — ${normB.note}` : ''}
+          {!normA && !normB ? 'Five or more readings are needed before normality can be judged.' : ''}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------- several groups ----------------
+
+function Groups({ sources }: { sources: DataSource[] }) {
+  const [names, setNames] = useState(['Formulation A', 'Formulation B', 'Formulation C']);
+  const [texts, setTexts] = useState(['', '', '']);
+  const groups = names.map((name, i) => ({ name: name || `Group ${i + 1}`, values: parseNumbers(texts[i] ?? '') }));
+  const result = oneWayAnova(groups);
+
+  const setText = (i: number, s: string) => setTexts(texts.map((t, j) => (j === i ? s : t)));
+  const setName = (i: number, s: string) => setNames(names.map((t, j) => (j === i ? s : t)));
+
+  return (
+    <div className="card">
+      {names.map((n, i) => (
+        <div key={i} className="row" style={{ gap: '0.6rem', alignItems: 'flex-start' }}>
+          <label className="field" style={{ flex: '0 0 11rem' }}>
+            <span className="lbl">Name</span>
+            <input type="text" value={n} onChange={(e) => setName(i, e.target.value)} />
+          </label>
+          <div className="grow">
+            <Numbers label={`Readings ${i + 1}`} value={texts[i] ?? ''} onChange={(s) => setText(i, s)} sources={sources} rows={2} />
+          </div>
+        </div>
+      ))}
+      <div className="row">
+        <button
+          onClick={() => {
+            setNames([...names, `Formulation ${String.fromCharCode(65 + names.length)}`]);
+            setTexts([...texts, '']);
+          }}
+        >
+          Add a group
+        </button>
+        {names.length > 2 && (
+          <button
+            onClick={() => {
+              setNames(names.slice(0, -1));
+              setTexts(texts.slice(0, -1));
+            }}
+          >
+            Remove the last
+          </button>
+        )}
+      </div>
+      {result ? (
+        <>
+          <Answer result={result} />
+          <h3>The groups</h3>
+          <div className="table-wrap series-view">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th>n</th>
+                  <th>Mean</th>
+                  <th>SD</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.groups.map((g) => (
+                  <tr key={g.name}>
+                    <td>{g.name}</td>
+                    <td>{g.n}</td>
+                    <td className="result">{fmt(g.mean, 5)}</td>
+                    <td>{fmt(g.sd, 4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3>{result.postHocName}</h3>
+          <div className="table-wrap series-view">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Pair</th>
+                  <th>Difference</th>
+                  <th>95 % confidence</th>
+                  <th>q</th>
+                  <th>p-value</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.postHoc.map((p) => (
+                  <tr key={`${p.a}-${p.b}`}>
+                    <td>
+                      {p.a} vs {p.b}
+                    </td>
+                    <td className="result">{fmt(p.difference, 5)}</td>
+                    <td className="small">
+                      {fmt(p.low, 4)} to {fmt(p.high, 4)}
+                    </td>
+                    <td>{fmt(p.q, 4)}</td>
+                    <td>{pText(p.p)}</td>
+                    <td className={p.significant ? 'sig' : 'muted'}>{p.significant ? 'differ' : 'same'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="small muted">
+            A pair whose confidence range does not include zero differs. The correction is already in these numbers, so
+            they can be quoted as they are.
+          </p>
+        </>
+      ) : (
+        <p className="small muted">Put at least two readings in at least two of the groups.</p>
+      )}
+    </div>
+  );
+}
+
+// ---------------- calibration ----------------
+
+function CalibrationBench({ sources }: { sources: DataSource[] }) {
+  const [xs, setXs] = useState('');
+  const [ys, setYs] = useState('');
+  const [reading, setReading] = useState('');
+  const [unit, setUnit] = useState('µg/mL');
+  const c = calibration(parseNumbers(xs), parseNumbers(ys));
+  const back = c && reading.trim() !== '' ? c.concentrationFor(Number(reading)) : null;
+
+  return (
+    <div className="card">
+      <Numbers label="Concentrations of the standards" value={xs} onChange={setXs} sources={sources} placeholder="e.g. 0, 2, 4, 6, 8, 10" />
+      <Numbers label="Readings (absorbance, area…)" value={ys} onChange={setYs} sources={sources} placeholder="e.g. 0.012, 0.145, …" />
+      <label className="field">
+        <span className="lbl">Concentration unit</span>
+        <input type="text" value={unit} onChange={(e) => setUnit(e.target.value)} />
+      </label>
+      {c ? (
+        <>
+          <div className="banner info">
+            <div>
+              <strong>{c.equation}</strong>
+              <p className="small" style={{ margin: '0.3rem 0 0' }}>
+                {c.note}
+              </p>
+            </div>
+          </div>
+          <div className="table-wrap series-view">
+            <table className="data">
+              <tbody>
+                <tr>
+                  <th>Slope (sensitivity)</th>
+                  <td className="result">
+                    {fmt(c.slope, 6)} ± {fmt(c.slopeSe, 3)}
+                  </td>
+                  <th>95 % range of the slope</th>
+                  <td>
+                    {fmt(c.slopeLow, 5)} to {fmt(c.slopeHigh, 5)}
+                  </td>
+                </tr>
+                <tr>
+                  <th>Intercept</th>
+                  <td>
+                    {fmt(c.intercept, 6)} ± {fmt(c.interceptSe, 3)}
+                  </td>
+                  <th>Intercept vs zero</th>
+                  <td>p = {pText(c.interceptP)}</td>
+                </tr>
+                <tr>
+                  <th>R²</th>
+                  <td className="result">{fmt(c.r2, 6)}</td>
+                  <th>r</th>
+                  <td>{fmt(c.r, 6)}</td>
+                </tr>
+                <tr>
+                  <th>Residual SD (σ)</th>
+                  <td>{fmt(c.residualSd, 5)}</td>
+                  <th>Standards</th>
+                  <td>{c.n}</td>
+                </tr>
+                <tr>
+                  <th>LOD (3.3 σ / slope)</th>
+                  <td className="result">
+                    {fmt(c.lod, 4)} {unit}
+                  </td>
+                  <th>LOQ (10 σ / slope)</th>
+                  <td className="result">
+                    {fmt(c.loq, 4)} {unit}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <label className="field">
+            <span className="lbl">Read a concentration back from a measurement</span>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={reading}
+              onChange={(e) => setReading(e.target.value)}
+              placeholder="e.g. 0.350"
+            />
+          </label>
+          {back !== null && Number.isFinite(back) && (
+            <div className="calc-answer">
+              <strong>
+                {fmt(back, 5)} {unit}
+              </strong>{' '}
+              <span className="small">
+                {back < c.loq ? ' — below the limit of quantification, so report it as "below LOQ".' : ' — within the working range.'}
+              </span>
+            </div>
+          )}
+          <p className="small muted">
+            LOD and LOQ here follow the ICH Q2 formula from the residual standard deviation of the line. State in the
+            thesis which of the ICH approaches you used.
+          </p>
+        </>
+      ) : (
+        <p className="small muted">Three or more standards are needed, with a reading for each.</p>
+      )}
+    </div>
+  );
+}
+
+// ---------------- release profiles ----------------
+
+function Profiles({ sources }: { sources: DataSource[] }) {
+  const [ref, setRef] = useState('');
+  const [test, setTest] = useState('');
+  const [cx, setCx] = useState('');
+  const [cy, setCy] = useState('');
+  const sim = similarityFactors(parseNumbers(ref), parseNumbers(test));
+  const p = pearson(parseNumbers(cx), parseNumbers(cy));
+  const s = spearman(parseNumbers(cx), parseNumbers(cy));
+
+  return (
+    <>
+      <div className="card">
+        <h2>f1 and f2 similarity</h2>
+        <p className="small muted">
+          Percentage released at each time point, in the same order for both. The comparison keeps only the first point
+          past 85 % release, as the guidance asks.
+        </p>
+        <Numbers label="Reference profile (% released)" value={ref} onChange={setRef} sources={sources} placeholder="e.g. 20, 45, 65, 80, 88" />
+        <Numbers label="Test profile (% released)" value={test} onChange={setTest} sources={sources} placeholder="e.g. 18, 42, 62, 78, 85" />
+        {sim ? (
+          <div className={sim.similar ? 'banner info' : 'banner warn'}>
+            <div>
+              <strong>
+                f2 = {fmt(sim.f2, 4)} · f1 = {fmt(sim.f1, 3)}
+              </strong>
+              <p className="small" style={{ margin: '0.3rem 0 0' }}>
+                {sim.note} Points compared: {sim.points}.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="small muted">Three or more time points are needed in each profile.</p>
+        )}
+      </div>
+      <div className="card">
+        <h2>Correlation between two measurements</h2>
+        <p className="small muted">
+          For example gel strength against polymer level, or an in-vitro result against an in-vivo one.
+        </p>
+        <Numbers label="First measurement" value={cx} onChange={setCx} sources={sources} rows={2} />
+        <Numbers label="Second measurement" value={cy} onChange={setCy} sources={sources} rows={2} />
+        {p ? (
+          <div className="banner info">
+            <div>
+              <strong>Pearson r = {fmt(p.r, 5)}</strong>
+              <p className="small" style={{ margin: '0.3rem 0 0' }}>
+                {p.note} 95 % confidence {fmt(p.low, 3)} to {fmt(p.high, 3)}.
+                {s ? ` Spearman (rank) r = ${fmt(s.r, 4)}, p = ${pText(s.p)} — use this one if the relationship bends.` : ''}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="small muted">Three or more pairs are needed.</p>
+        )}
+      </div>
+    </>
+  );
+}
+
+// ---------------- outliers and normality ----------------
+
+function Quality({ sources }: { sources: DataSource[] }) {
+  const [text, setText] = useState('');
+  const values = parseNumbers(text);
+  const g = grubbs(values);
+  const n = normality(values);
+  const ci = confidenceInterval(values);
+
+  return (
+    <div className="card">
+      <Numbers label="The readings to check" value={text} onChange={setText} sources={sources} rows={4} />
+      {ci && (
+        <div className="calc-answer">
+          <strong>{ci.text}</strong>
+          <br />
+          <span className="small">
+            SD {fmt(ci.sd, 4)} · standard error {fmt(ci.sem, 4)} · RSD {fmt((ci.sd / ci.mean) * 100, 3)} %
+          </span>
+        </div>
+      )}
+      {g && (
+        <div className={g.isOutlier ? 'banner warn' : 'banner info'}>
+          <div>
+            <strong>Grubbs' test for a single outlier</strong>
+            <p className="small" style={{ margin: '0.3rem 0 0' }}>
+              {g.note} G = {fmt(g.g, 4)}, critical value {fmt(g.critical, 4)}, p = {pText(g.p)}.
+            </p>
+          </div>
+        </div>
+      )}
+      {n ? (
+        <div className={n.normal ? 'banner info' : 'banner warn'}>
+          <div>
+            <strong>Anderson-Darling test for normality</strong>
+            <p className="small" style={{ margin: '0.3rem 0 0' }}>
+              {n.note} Skewness {fmt(n.skewness, 3)}, excess kurtosis {fmt(n.kurtosis, 3)}, n = {n.n}.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <p className="small muted">Five or more readings are needed to judge normality; three for Grubbs' test.</p>
+      )}
+    </div>
+  );
+}
+
+// ---------------- stability ----------------
+
+function Stability({ sources }: { sources: DataSource[] }) {
+  const [times, setTimes] = useState('');
+  const [values, setValues] = useState('');
+  const [limit, setLimit] = useState('95');
+  const [temps, setTemps] = useState('');
+  const [rates, setRates] = useState('');
+  const [predictAt, setPredictAt] = useState('25');
+  const life = shelfLife(parseNumbers(times), parseNumbers(values), Number(limit));
+  const arr = arrhenius(parseNumbers(temps), parseNumbers(rates));
+
+  return (
+    <>
+      <div className="card">
+        <h2>Shelf life (ICH Q1E)</h2>
+        <Numbers label="Time points (months)" value={times} onChange={setTimes} sources={sources} placeholder="e.g. 0, 3, 6, 9, 12" rows={2} takeTimes />
+        <Numbers label="Assay or content at each time" value={values} onChange={setValues} sources={sources} placeholder="e.g. 100.2, 99.1, …" rows={2} />
+        <label className="field">
+          <span className="lbl">Specification limit</span>
+          <input type="text" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
+          <span className="help">The value the product must stay above (or below), e.g. 95 % of label.</span>
+        </label>
+        {life ? (
+          <>
+            <div className={life.shelfLife === null ? 'banner info' : 'banner warn'}>
+              <div>
+                <strong>
+                  {life.shelfLife === null ? 'No shelf life needed from this data' : `Shelf life ≈ ${fmt(life.shelfLife, 4)} months`}
+                </strong>
+                <p className="small" style={{ margin: '0.3rem 0 0' }}>
+                  {life.note}
+                </p>
+              </div>
+            </div>
+            <StabilityChart life={life} times={parseNumbers(times)} values={parseNumbers(values)} />
+            <p className="small muted">
+              The dashed line is the 95 % one-sided confidence band of the fitted line — ICH Q1E sets the shelf life
+              where that band, not the line itself, reaches the limit.
+            </p>
+          </>
+        ) : (
+          <p className="small muted">Three or more time points with a result are needed.</p>
+        )}
+      </div>
+      <div className="card">
+        <h2>Arrhenius: carrying an accelerated result to room temperature</h2>
+        <Numbers label="Temperatures (°C)" value={temps} onChange={setTemps} sources={sources} placeholder="e.g. 25, 40, 60" rows={2} />
+        <Numbers label="Rate constant at each temperature" value={rates} onChange={setRates} sources={sources} placeholder="e.g. 0.0012, 0.0048, 0.0251" rows={2} />
+        <label className="field">
+          <span className="lbl">Predict the rate at (°C)</span>
+          <input type="text" inputMode="decimal" value={predictAt} onChange={(e) => setPredictAt(e.target.value)} />
+        </label>
+        {arr ? (
+          <div className="banner info">
+            <div>
+              <strong>Activation energy {fmt(arr.activationEnergy / 1000, 4)} kJ/mol</strong>
+              <p className="small" style={{ margin: '0.3rem 0 0' }}>
+                {arr.note}
+                {Number.isFinite(Number(predictAt)) && (
+                  <>
+                    {' '}
+                    Predicted rate constant at {predictAt} °C: <strong>{fmt(arr.rateAt(Number(predictAt)), 5)}</strong>.
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <p className="small muted">Two or more temperatures with a positive rate constant are needed.</p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function StabilityChart({
+  life,
+  times,
+  values,
+}: {
+  life: NonNullable<ReturnType<typeof shelfLife>>;
+  times: number[];
+  values: number[];
+}) {
+  const W = 340;
+  const H = 200;
+  const padL = 40;
+  const padB = 28;
+  const xMax = Math.max(life.shelfLife ?? 0, ...life.band.map((b) => b.t)) || 1;
+  const ys = [...values, ...life.band.map((b) => b.bound), life.limit];
+  const yMin = Math.min(...ys);
+  const yMax = Math.max(...ys);
+  const sx = (x: number) => padL + (x / xMax) * (W - padL - 10);
+  const sy = (y: number) => H - padB - ((y - yMin) / (yMax - yMin || 1)) * (H - padB - 12);
+  return (
+    <svg className="surface-plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Stability line with its confidence band">
+      <line x1={padL} x2={W - 10} y1={sy(life.limit)} y2={sy(life.limit)} stroke="var(--danger)" strokeWidth="1.2" />
+      <text x={W - 12} y={sy(life.limit) - 3} textAnchor="end" fontSize="8" fill="var(--danger)">
+        limit {fmt(life.limit, 5)}
+      </text>
+      <polyline
+        points={life.band.map((b) => `${sx(b.t)},${sy(b.fit)}`).join(' ')}
+        fill="none"
+        stroke="var(--primary)"
+        strokeWidth="1.6"
+      />
+      <polyline
+        points={life.band.map((b) => `${sx(b.t)},${sy(b.bound)}`).join(' ')}
+        fill="none"
+        stroke="var(--primary)"
+        strokeDasharray="4 3"
+        strokeWidth="1.2"
+      />
+      {times.map((t, i) => (
+        <circle key={i} cx={sx(t)} cy={sy(values[i])} r="2.8" fill="var(--primary-strong)" />
+      ))}
+      {life.shelfLife !== null && (
+        <line
+          x1={sx(life.shelfLife)}
+          x2={sx(life.shelfLife)}
+          y1={12}
+          y2={H - padB}
+          stroke="var(--muted)"
+          strokeDasharray="2 3"
+        />
+      )}
+      <line x1={padL} x2={W - 10} y1={H - padB} y2={H - padB} stroke="var(--border)" />
+      <line x1={padL} x2={padL} y1={12} y2={H - padB} stroke="var(--border)" />
+      <text x={(W + padL) / 2} y={H - 6} textAnchor="middle" fontSize="8.5" fill="var(--muted)">
+        Time (months)
+      </text>
+      <text x={padL - 4} y={sy(yMax) + 4} textAnchor="end" fontSize="8" fill="var(--muted)">
+        {fmt(yMax, 4)}
+      </text>
+      <text x={padL - 4} y={sy(yMin)} textAnchor="end" fontSize="8" fill="var(--muted)">
+        {fmt(yMin, 4)}
+      </text>
+    </svg>
+  );
+}

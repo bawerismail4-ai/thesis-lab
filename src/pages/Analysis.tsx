@@ -3,12 +3,24 @@ import { fitKinetics, profileToPoints, type KineticFit } from '../calc/kinetics'
 import { seriesStats, type SeriesValue } from '../calc/series';
 import { fmt } from '../calc/stats';
 import { isDesign, type DesignValue } from '../calc/doe';
-import { effectSizes, fitResponse, observedVsPredicted, optimize, type Goal, type ModelType, type ResponseGoal } from '../calc/rsm';
+import {
+  effectSizes,
+  fitResponse,
+  observedVsPredicted,
+  optimize,
+  reduceModel,
+  type Goal,
+  type ModelType,
+  type ResponseGoal,
+} from '../calc/rsm';
+import { AnovaTable, Diagnostics } from '../ui/AnovaView';
+import { ContourPlot, SurfacePlot3D } from '../ui/SurfacePlots';
 import { recordTitle, sortRecords } from '../core/records';
 import type { FieldDef, Rec, SectionSchema } from '../core/types';
 import { Empty } from '../ui/components';
 import { href, useRoute } from '../ui/router';
 import { useVault } from '../ui/store';
+import { StatisticsBench } from './Statistics';
 
 interface Holder {
   rec: Rec;
@@ -18,7 +30,10 @@ interface Holder {
 
 export function AnalysisPage() {
   const { query } = useRoute();
-  const [tab, setTab] = useState<'kinetics' | 'surface'>(query.get('tab') === 'surface' ? 'surface' : 'kinetics');
+  const asked = query.get('tab');
+  const [tab, setTab] = useState<'kinetics' | 'surface' | 'stats'>(
+    asked === 'surface' ? 'surface' : asked === 'stats' ? 'stats' : 'kinetics',
+  );
   return (
     <div>
       <h1>Analysis</h1>
@@ -33,8 +48,11 @@ export function AnalysisPage() {
         <button className={tab === 'surface' ? 'primary' : ''} onClick={() => setTab('surface')}>
           🧮 Response surface
         </button>
+        <button className={tab === 'stats' ? 'primary' : ''} onClick={() => setTab('stats')}>
+          📐 Statistics
+        </button>
       </div>
-      {tab === 'kinetics' ? <Kinetics /> : <Surface />}
+      {tab === 'kinetics' ? <Kinetics /> : tab === 'surface' ? <Surface /> : <StatisticsBench />}
     </div>
   );
 }
@@ -237,12 +255,18 @@ function Surface() {
   const chosen = holders.find((h) => `${h.rec.id}|${h.field.id}` === key) ?? holders[0];
   const design = chosen ? (chosen.rec.data[chosen.field.id] as DesignValue) : undefined;
   const [model, setModel] = useState<ModelType>('quadratic');
+  const [reduced, setReduced] = useState(false);
   const [goals, setGoals] = useState<Record<number, ResponseGoal>>({});
+  const [xIndex, setXIndex] = useState(0);
+  const [yIndex, setYIndex] = useState(1);
+  const [view, setView] = useState<'contour' | 'surface'>('contour');
 
   const fits = useMemo(() => {
     if (!design) return [];
-    return design.responses.map((_, i) => fitResponse(design, i, model)).filter((f): f is NonNullable<typeof f> => !!f);
-  }, [design, model]);
+    return design.responses
+      .map((_, i) => (reduced ? reduceModel(design, i, model) : fitResponse(design, i, model)))
+      .filter((f): f is NonNullable<typeof f> => !!f);
+  }, [design, model, reduced]);
 
   const goalList: ResponseGoal[] = design ? design.responses.map((_, i) => goals[i] ?? { responseIndex: i, goal: 'none' }) : [];
   const best = useMemo(() => (design && fits.length ? optimize(design, fits, goalList) : null), [design, fits, goalList]);
@@ -282,6 +306,17 @@ function Surface() {
           </select>
           <span className="help">A quadratic model needs more runs with results than it has terms.</span>
         </label>
+        <label className="row" style={{ gap: '0.5rem', alignItems: 'center' }}>
+          <input type="checkbox" checked={reduced} onChange={(e) => setReduced(e.target.checked)} />
+          <span>
+            Drop the terms that do not matter (p ≥ 0.05)
+            <br />
+            <span className="help">
+              Fits the model again without the terms that fail the test, keeping main effects their squares and
+              interactions still need. This is the reduced model a thesis usually reports.
+            </span>
+          </span>
+        </label>
         {chosen && (
           <p className="small">
             <a href={href('s', chosen.rec.col, 'r', chosen.rec.id)}>Open this design</a>
@@ -313,6 +348,84 @@ function Surface() {
               </p>
               <p className="small equation">{fit.equation}</p>
               <p className="small muted">In coded levels (−1 = low, 0 = centre, +1 = high).</p>
+              {fit.reducedFrom && fit.reducedFrom.length > 0 && (
+                <p className="small muted">Terms dropped as not significant: {fit.reducedFrom.join(', ')}.</p>
+              )}
+              {fit.anova ? (
+                <AnovaTable anova={fit.anova} unit={design.responses[fit.responseIndex]?.unit} />
+              ) : (
+                <p className="small muted">
+                  Not enough runs left over to test the terms. Add more runs, or choose a simpler model.
+                </p>
+              )}
+              {design.factors.length >= 2 && (
+                <>
+                  <h3>Response surface</h3>
+                  <div className="row" style={{ gap: '0.6rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                    <label className="field" style={{ margin: 0 }}>
+                      <span className="lbl">Across</span>
+                      <select
+                        aria-label="Factor on the horizontal axis"
+                        value={xIndex}
+                        onChange={(e) => {
+                          const i = Number(e.target.value);
+                          setXIndex(i);
+                          if (i === yIndex) setYIndex(design.factors.findIndex((_, j) => j !== i));
+                        }}
+                      >
+                        {design.factors.map((f, i) => (
+                          <option key={f.id} value={i}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field" style={{ margin: 0 }}>
+                      <span className="lbl">And</span>
+                      <select
+                        aria-label="Factor on the vertical axis"
+                        value={yIndex}
+                        onChange={(e) => {
+                          const i = Number(e.target.value);
+                          setYIndex(i);
+                          if (i === xIndex) setXIndex(design.factors.findIndex((_, j) => j !== i));
+                        }}
+                      >
+                        {design.factors.map((f, i) => (
+                          <option key={f.id} value={i}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="tabs">
+                      <button className={view === 'contour' ? 'primary' : ''} onClick={() => setView('contour')}>
+                        Contour map
+                      </button>
+                      <button className={view === 'surface' ? 'primary' : ''} onClick={() => setView('surface')}>
+                        3D surface
+                      </button>
+                    </div>
+                  </div>
+                  {view === 'contour' ? (
+                    <ContourPlot
+                      fit={fit}
+                      factors={design.factors}
+                      xIndex={xIndex}
+                      yIndex={yIndex}
+                      unit={design.responses[fit.responseIndex]?.unit}
+                    />
+                  ) : (
+                    <SurfacePlot3D fit={fit} factors={design.factors} xIndex={xIndex} yIndex={yIndex} />
+                  )}
+                  {design.factors.length > 2 && (
+                    <p className="small muted">
+                      The other factors are held at their middle setting while you look at these two.
+                    </p>
+                  )}
+                </>
+              )}
+              <Diagnostics fit={fit} />
               <h3>Which terms matter most</h3>
               <div className="table-wrap series-view">
                 <table className="data">
