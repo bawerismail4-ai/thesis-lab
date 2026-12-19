@@ -118,13 +118,13 @@ describe('collecting parts', () => {
 // ---- filing received messages into the vault ----
 
 describe('messages arriving on this device', () => {
-  const setup = async () => {
+  const setup = async (side?: 'a' | 'b') => {
     const { ThesisDB } = await import('../src/core/db');
     const { Vault } = await import('../src/core/vault');
     const { ChatSync } = await import('../src/net/chat');
     const v = new Vault(new ThesisDB(`chat-${Math.random()}`));
     await v.setup('pass1234', 1000);
-    const link = { code: newCode(), myName: 'Me', peerName: 'Supervisor', createdAt: Date.now() };
+    const link = { code: newCode(), myName: 'Me', peerName: 'Supervisor', createdAt: Date.now(), side };
     const sync = new ChatSync(v, link, 'supervisor', 'device-mine');
     const keys = await sync.prepare();
     return { v, sync, keys, link };
@@ -197,5 +197,101 @@ describe('messages arriving on this device', () => {
     for (const ev of partEvents(keys, body.mid, sealed)) sync.receive(ev);
     await sync.settled();
     expect(v.list('supervisor')).toHaveLength(0);
+  });
+});
+
+describe('the live chat cannot be tampered with', () => {
+  const setup = async (side?: 'a' | 'b') => {
+    const { ThesisDB } = await import('../src/core/db');
+    const { Vault } = await import('../src/core/vault');
+    const { ChatSync } = await import('../src/net/chat');
+    const v = new Vault(new ThesisDB(`chat2-${Math.random()}`));
+    await v.setup('pass1234', 1000);
+    const link = { code: newCode(), myName: 'Me', peerName: 'Supervisor', createdAt: Date.now(), side };
+    const sync = new ChatSync(v, link, 'supervisor', 'device-mine');
+    const keys = await sync.prepare();
+    const deliver = async (body: ChatPayload) => {
+      for (const ev of partEvents(keys, body.mid, await seal(body, keys))) sync.receive(ev);
+      await sync.settled();
+    };
+    return { v, sync, keys, link, deliver };
+  };
+
+  it('ignores parts signed by anyone else, even with the right room name', async () => {
+    const { v, sync, keys } = await setup();
+    const stranger = await deriveKeys(newCode());
+    const body = { ...payload('real message'), device: 'device-theirs' };
+    const real = partEvents(keys, body.mid, await seal(body, keys));
+    // A stranger who saw the room name on a relay sends a junk part with the same number first.
+    const junk = signEvent(stranger.seed, [['d', keys.room], ['m', body.mid], ['k', '0'], ['n', String(real.length)]], 'junk');
+    sync.receive(junk);
+    for (const ev of real) sync.receive(ev);
+    sync.receive(junk); // and again after
+    await sync.settled();
+    expect(v.list('supervisor').map((r) => r.data.text)).toEqual(['real message']);
+  });
+
+  it('does not bring back a message I deleted when the relay sends it again', async () => {
+    const { v, deliver } = await setup();
+    const body = { ...payload('please delete me'), device: 'device-theirs' };
+    await deliver(body);
+    const [rec] = v.list('supervisor');
+    await v.remove(rec.id);
+    await deliver(body);
+    expect(v.list('supervisor')).toHaveLength(0);
+  });
+
+  it('keeps arriving messages off my undo list', async () => {
+    const { v, deliver } = await setup();
+    await v.create('notebook', { title: 'my own entry' });
+    await deliver({ ...payload('hello'), device: 'device-theirs' });
+    await v.undo(); // undoes my own entry, not the message that came in
+    expect(v.list('notebook')).toHaveLength(0);
+    expect(v.list('supervisor')).toHaveLength(1);
+  });
+
+  it('shows my other device’s messages as mine, the other person’s as theirs', async () => {
+    const { v, deliver } = await setup('a');
+    await deliver({ ...payload('from my laptop'), mid: 'x1', device: 'my-laptop', side: 'a' });
+    await deliver({ ...payload('from my supervisor'), mid: 'x2', device: 'their-phone', side: 'b' });
+    const who = Object.fromEntries(v.list('supervisor').map((r) => [r.data.text, r.data.who]));
+    expect(who).toEqual({ 'from my laptop': 'Me', 'from my supervisor': 'Supervisor' });
+  });
+
+  it('shows the time in this device’s own time zone', async () => {
+    const { v, deliver } = await setup();
+    const created = new Date(2026, 2, 4, 9, 7).getTime(); // local 09:07
+    await deliver({ ...payload('morning'), device: 'device-theirs', created, time: '23:59', date: '1999-01-01' });
+    const [rec] = v.list('supervisor');
+    expect(rec.data.time).toBe('09:07');
+    expect(rec.data.date).toBe('2026-03-04');
+  });
+
+  it('never sends notes written before the link, or messages that came in', async () => {
+    const { waitingToSend } = await import('../src/net/chat');
+    const link = { createdAt: 1000 };
+    const rec = (id: string, createdAt: number, data: Record<string, unknown>) =>
+      ({ id, col: 'supervisor', createdAt, updatedAt: createdAt, data }) as never;
+    const out = waitingToSend(
+      [
+        rec('old', 500, { who: 'Me', text: 'private note from before' }),
+        rec('new', 1500, { who: 'Me', text: 'question' }),
+        rec('sent', 1600, { who: 'Me', text: 'done', _sent: 1700 }),
+        rec('in', 1800, { who: 'Me', text: 'from my laptop', _in: true }),
+        rec('theirs', 1900, { who: 'Supervisor', text: 'written down by me' }),
+      ],
+      link,
+    );
+    expect(out.map((r: { id: string }) => r.id)).toEqual(['new']);
+  });
+
+  it('refuses to keep thousands of half-arrived messages in memory', async () => {
+    const { MAX_OPEN_MESSAGES } = await import('../src/net/chat');
+    const keys = await deriveKeys(newCode());
+    const box = new PartBox();
+    for (let i = 0; i < MAX_OPEN_MESSAGES + 50; i++) {
+      box.add(signEvent(keys.seed, [['d', keys.room], ['m', 'm' + i], ['k', '0'], ['n', '2']], 'x'));
+    }
+    expect(box.waiting).toBe(MAX_OPEN_MESSAGES);
   });
 });

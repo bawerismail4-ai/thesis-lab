@@ -62,3 +62,12 @@ export function procedureSections(v: Vault): { schema: SectionSchema; field: Fie
   }
   return out;
 }
+
+/** The conversation-with-supervisor section: its own id, or any section with a “Supervisor” choice. */
+export function chatSectionId(v: Vault): string | undefined {
+  const all = v.schemas();
+  return (
+    all.find((s) => s.id === 'supervisor') ??
+    all.find((s) => s.fields.some((f) => f.type === 'select' && (f.options ?? []).includes('Supervisor')))
+  )?.id;
+}

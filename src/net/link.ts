@@ -15,6 +15,12 @@ export interface ChatLink {
   /** What this device calls the other person. */
   peerName: string;
   createdAt: number;
+  /**
+   * Which end of the conversation this is: 'a' made the link, 'b' joined it.
+   * Two devices of the same person share a side, so each shows the other's
+   * messages as “Me”.
+   */
+  side?: 'a' | 'b';
 }
 
 /** A fresh code: 26 letters and digits, about 128 bits of secret. */

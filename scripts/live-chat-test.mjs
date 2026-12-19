@@ -75,6 +75,7 @@ await supervisor.locator('#f-joinlink').waitFor();
 check((await supervisor.locator('#f-joinlink').inputValue()).includes(code), 'the link filled itself in');
 await supervisor.getByRole('button', { name: 'Connect', exact: true }).click();
 await until(supervisor, async () => (await supervisor.locator('.link-panel .chip').innerText()).includes('live'), 'the supervisor to come online');
+check(!supervisor.url().includes('join='), 'the secret code is gone from the address bar');
 await until(student, async () => (await student.locator('.link-panel .chip').innerText()).includes('live'), 'the student to come online');
 check(true, 'both apps say the chat is live');
 await supervisor.screenshot({ path: `${OUT}/02-connected.png` });
@@ -98,6 +99,13 @@ check(/Baweri/.test(await supervisor.locator('.bubble.theirs').first().innerText
 await until(student, async () => (await student.locator('.bubble').first().innerText()).includes('sent'), 'the sent tick');
 check(true, 'the student’s own message is ticked as sent');
 await supervisor.screenshot({ path: `${OUT}/03-received.png` });
+
+step = 'correcting a sent message';
+await student.locator('.bubble.mine').first().getByRole('button', { name: /Edit/ }).click();
+await student.locator('.modal textarea').fill('Gelation starts at 32.1 °C for F3 — is that inside our target?');
+await student.locator('.modal').getByRole('button', { name: 'Save' }).click();
+await until(supervisor, async () => (await supervisor.locator('.chat').innerText()).includes('32.1'), 'the correction to arrive');
+check((await supervisor.locator('.bubble.theirs').count()) === 1, 'the correction replaced the message instead of adding a second one');
 
 step = 'a reply with a picture';
 const png = await supervisor.evaluate(() => {
@@ -128,13 +136,13 @@ const outgoing = wire.join('\n');
 check(!outgoing.includes('Gelation starts at 31.8'), 'the question never went out in plain text');
 check(!outgoing.includes('A bit low'), 'the reply never went out in plain text');
 check(!outgoing.includes('target.png'), 'not even the file name went out in plain text');
-check(!/31\.8/.test(outgoing), 'no measurement went out in plain text');
+check(!/31\.8|32\.1/.test(outgoing), 'no measurement went out in plain text');
 
 step = 'stopping the live chat';
 await student.getByRole('button', { name: 'Stop', exact: true }).click();
 await student.getByRole('button', { name: 'Stop the live chat' }).click();
 await until(student, async () => (await student.locator('.link-panel .chip').innerText()).includes('off'), 'the chat to switch off');
-check(/Gelation starts at 31.8/.test(await student.locator('.chat').innerText()), 'the conversation stays on the device after stopping');
+check(/Gelation starts at 32.1/.test(await student.locator('.chat').innerText()), 'the conversation stays on the device after stopping');
 
 console.log('\nAll live-chat checks passed.');
 await browser.close();

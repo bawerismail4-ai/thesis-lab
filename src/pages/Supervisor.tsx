@@ -439,8 +439,16 @@ function EditMessage({ rec, onClose }: { rec: Rec; onClose: () => void }) {
   const [photos, setPhotos] = useState<FileRef[]>((rec.data.photos as FileRef[]) ?? []);
   const [edit, setEdit] = useState<{ ref: FileRef; index: number } | null>(null);
 
+  const { link } = useLive();
   const save = async () => {
     await v.update(rec, { ...rec.data, text, who, needsReply, photos }, 'Message edited');
+    const now = v.get(rec.id);
+    // With the live chat on, my own messages are corrected on the other side too.
+    if (link && now && !now.data._in) {
+      const shared = !!now.data._sent || now.createdAt >= link.createdAt;
+      if (who === 'Me' && shared) void live.send(now);
+      if (who !== 'Me' && now.data._sent) void live.withdraw(now);
+    }
     toast('Message changed', { undo: true });
     onClose();
   };

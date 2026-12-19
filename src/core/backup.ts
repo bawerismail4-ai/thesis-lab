@@ -113,6 +113,9 @@ function readHeader(bytes: Uint8Array): { header: Header; body: Uint8Array } {
     throw new BackupError('The backup file is damaged.');
   }
   if (header.format !== 'thesis-lab-backup') throw new BackupError('This is not a Thesis Lab backup file.');
+  if (!Number.isInteger(header.iterations) || header.iterations < 1000 || header.iterations > 10_000_000) {
+    throw new BackupError('The backup file is damaged.');
+  }
   if (header.version > BACKUP_FORMAT_VERSION) {
     throw new BackupError('This backup was made by a newer version of the app. Please update the app first.');
   }

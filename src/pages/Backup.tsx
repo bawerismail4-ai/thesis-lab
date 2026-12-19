@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { live } from '../net/live';
 import { backupDate, backupFileName, createBackup, restoreBackup, BackupError } from '../core/backup';
 import { formatBytes, pickFile, saveFile } from '../ui/files';
 import { timeAgo } from '../ui/components';
@@ -91,6 +92,7 @@ export function BackupPage() {
     setErr('');
     try {
       const info = await restoreBackup(vault, restoreBytes, pass);
+      await live.restart(vault);
       toast(`Restored ${info.records} items and ${info.files} files.`);
       setRestoreBytes(null);
       setPass('');

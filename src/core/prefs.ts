@@ -26,7 +26,11 @@ export function loadPrefs(): Prefs {
 }
 
 export function savePrefs(p: Prefs) {
-  localStorage.setItem(KEY, JSON.stringify(p));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch {
+    // storage full or private mode: the choice still applies until the app closes
+  }
   applyPrefs(p);
 }
 

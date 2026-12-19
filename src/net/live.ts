@@ -4,6 +4,8 @@
 import { useSyncExternalStore } from 'react';
 import type { Rec } from '../core/types';
 import type { Vault } from '../core/vault';
+import { chatSectionId } from '../core/detect';
+import { toast } from '../ui/store';
 import { ChatSync, newDeviceId, type ChatStatus } from './chat';
 import { newCode, tidyCode, type ChatLink } from './link';
 
@@ -78,25 +80,42 @@ class Live {
     this.sync = new ChatSync(this.vault, link, this.col, await this.deviceId(), {
       onStatus: (status) => this.set({ status }),
       onMessage: () => this.listeners.forEach((fn) => fn()),
+      onNote: (text) => toast(text, { kind: 'error' }),
     });
     await this.sync.start();
     void this.sync.sendPending();
   }
 
+  /** After a restore the link may be a different one: start again from what is in the vault now. */
+  async restart(v: Vault) {
+    this.pause();
+    const col = chatSectionId(v);
+    if (col) await this.load(v, col);
+    else this.set({ link: null, on: false, status: offline });
+  }
+
   /** Makes a brand new link for this conversation. */
   async createLink(myName = 'Me', peerName = 'Supervisor'): Promise<ChatLink> {
-    return this.saveLink(newCode(), myName, peerName);
+    return this.saveLink(newCode(), myName, peerName, 'a');
   }
 
   /** Uses a link the other person sent. */
   async joinLink(code: string, myName = 'Me', peerName = 'Supervisor'): Promise<ChatLink> {
-    return this.saveLink(tidyCode(code), myName, peerName);
+    return this.saveLink(tidyCode(code), myName, peerName, 'b');
   }
 
-  private async saveLink(code: string, myName: string, peerName: string): Promise<ChatLink> {
+  private async saveLink(code: string, myName: string, peerName: string, side: 'a' | 'b'): Promise<ChatLink> {
     if (!this.vault) throw new Error('Unlock the app first');
     const old = this.vault.getSecret<ChatLink>(LINK_KEY);
-    const link: ChatLink = { code, myName, peerName, createdAt: old?.createdAt ?? Date.now() };
+    const same = old?.code === code;
+    const link: ChatLink = {
+      code,
+      myName,
+      peerName: same ? old.peerName : peerName,
+      // Only messages written after this moment are sent: older notes stay private.
+      createdAt: same ? old.createdAt : Date.now(),
+      side: same && old.side ? old.side : side,
+    };
     await this.vault.setSecret(LINK_KEY, link);
     this.set({ link, on: true, status: offline });
     await this.begin(link);

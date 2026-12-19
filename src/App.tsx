@@ -19,6 +19,8 @@ import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
 import { applyPrefs } from './core/prefs';
 import { live } from './net/live';
+import { moveWordsIntoVault } from './ui/spell';
+import { chatSectionId } from './core/detect';
 
 export function App() {
   const prefsState = usePrefsState();
@@ -53,8 +55,9 @@ function Shell() {
       live.pause();
       return;
     }
-    const chat = v.schemas().find((s) => s.id === 'supervisor') ?? v.schemas().find((s) => s.fields.some((f) => f.type === 'select' && (f.options ?? []).includes('Supervisor')));
-    if (chat) void live.load(vault, chat.id);
+    void moveWordsIntoVault(vault);
+    const chat = chatSectionId(vault);
+    if (chat) void live.load(vault, chat);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.unlocked]);
   if (!v.unlocked) return <LockScreen />;

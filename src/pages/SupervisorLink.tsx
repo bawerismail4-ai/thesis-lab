@@ -1,6 +1,6 @@
 // The panel that connects your app to your supervisor's app.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal } from '../ui/components';
 import { toast, useVault } from '../ui/store';
 import { codeFromText, inviteUrl, isCode, prettyCode } from '../net/link';
@@ -9,8 +9,16 @@ import { MAX_ATTACHMENT } from '../net/chat';
 
 const niceSize = Math.round(MAX_ATTACHMENT / 100_000) / 10; // MB, one decimal
 
+/** The pairing code must not stay in the address bar or the browser history. */
+function forgetCodeInAddress() {
+  if (/[?&]join=/.test(location.hash)) history.replaceState(null, '', '#/supervisor');
+}
+
 export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
   const { link, status } = useLive();
+  useEffect(() => {
+    if (joinFromLink) forgetCodeInAddress();
+  }, [joinFromLink]);
   const [show, setShow] = useState(false);
   const [join, setJoin] = useState(joinFromLink ?? '');
   const [busy, setBusy] = useState(false);
@@ -41,6 +49,7 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
     setBusy(true);
     try {
       await live.joinLink(code);
+      forgetCodeInAddress();
       setAsking(null);
       setJoin('');
       toast('Connected. Messages will now reach each other.');
@@ -56,6 +65,35 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
     setAsking(null);
     toast('Live chat is off. The conversation stays on this device.');
   };
+
+  const joinModal = asking === 'join' && (
+    <Modal onClose={() => setAsking(null)}>
+      <h2>Paste the link you were sent</h2>
+      <label className="field">
+        <span>Link or code</span>
+        <textarea rows={3} value={join} onChange={(e) => setJoin(e.target.value)} id="f-joinlink" />
+      </label>
+      <p className="small muted">
+        It looks like <code>…/thesis-lab/#/supervisor?join=…</code>. Opening the link on this device fills this in
+        by itself.
+      </p>
+      <p className="small muted">
+        On an iPhone with the app on the Home Screen, the link opens in Safari instead of the app: open the app
+        from the Home Screen and paste the link here.
+      </p>
+      {link && (
+        <p className="small">
+          <strong>You are already connected.</strong> Connecting with this link replaces the current one.
+        </p>
+      )}
+      <div className="row">
+        <button className="primary" onClick={useLink} disabled={busy || !isCode(codeFromText(join) ?? '')}>
+          Connect
+        </button>
+        <button onClick={() => setAsking(null)}>Cancel</button>
+      </div>
+    </Modal>
+  );
 
   if (!link) {
     return (
@@ -78,25 +116,7 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
             </button>
           </div>
         </div>
-        {asking === 'join' && (
-          <Modal onClose={() => setAsking(null)}>
-            <h2>Paste the link you were sent</h2>
-            <label className="field">
-              <span>Link or code</span>
-              <textarea rows={3} value={join} onChange={(e) => setJoin(e.target.value)} id="f-joinlink" />
-            </label>
-            <p className="small muted">
-              It looks like <code>…/thesis-lab/#/supervisor?join=…</code>. Opening the link on this device fills this in
-              by itself.
-            </p>
-            <div className="row">
-              <button className="primary" onClick={useLink} disabled={busy || !isCode(codeFromText(join) ?? '')}>
-                Connect
-              </button>
-              <button onClick={() => setAsking(null)}>Cancel</button>
-            </div>
-          </Modal>
-        )}
+        {joinModal}
       </>
     );
   }
@@ -196,6 +216,7 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
           </div>
         )}
       </div>
+      {joinModal}
       {asking === 'stop' && (
         <Modal onClose={() => setAsking(null)}>
           <h2>Stop the live chat?</h2>

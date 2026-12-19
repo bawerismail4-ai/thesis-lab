@@ -5,6 +5,35 @@ import { vault } from '../ui/store';
 
 const MIN_LEN = 6;
 
+// Wrong-passcode pauses survive closing and reopening the app.
+const TRIES_KEY = 'thesis-lab-unlock-tries';
+interface Tries {
+  fails: number;
+  waitUntil: number;
+}
+function readTries(): Tries {
+  try {
+    const t = JSON.parse(localStorage.getItem(TRIES_KEY) ?? '') as Tries;
+    if (Number.isFinite(t.fails) && Number.isFinite(t.waitUntil)) return t;
+  } catch {
+    // nothing stored yet
+  }
+  return { fails: 0, waitUntil: 0 };
+}
+function saveTries(t: Tries) {
+  try {
+    if (t.fails === 0) localStorage.removeItem(TRIES_KEY);
+    else localStorage.setItem(TRIES_KEY, JSON.stringify(t));
+  } catch {
+    // private mode: the pause then only lasts while the page is open
+  }
+}
+
+/** Seconds to wait after a given number of wrong tries (none for the first four). */
+export function pauseAfter(fails: number): number {
+  return fails < 5 ? 0 : Math.min(300, 15 * 2 ** (fails - 5));
+}
+
 export function LockScreen() {
   const [mode, setMode] = useState<'loading' | 'setup' | 'unlock'>('loading');
   useEffect(() => {
@@ -26,8 +55,8 @@ function Unlock({ onErased }: { onErased: () => void }) {
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [fails, setFails] = useState(0);
-  const [waitUntil, setWaitUntil] = useState(0);
+  const [fails, setFails] = useState(() => readTries().fails);
+  const [waitUntil, setWaitUntil] = useState(() => readTries().waitUntil);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (waitUntil <= Date.now()) return;
@@ -41,18 +70,27 @@ function Unlock({ onErased }: { onErased: () => void }) {
     if (!pass || busy || waiting) return;
     setBusy(true);
     setErr('');
-    const ok = await vault.unlock(pass);
-    setBusy(false);
-    if (!ok) {
-      const f = fails + 1;
-      setFails(f);
-      setPass('');
-      setErr('Wrong passcode.');
-      if (f >= 5) {
-        setWaitUntil(Date.now() + Math.min(300, 15 * 2 ** (f - 5)) * 1000);
-        setNow(Date.now());
-      }
+    let ok = false;
+    try {
+      ok = await vault.unlock(pass);
+    } catch (x) {
+      setBusy(false);
+      setErr(`The passcode is right, but the data could not be opened: ${(x as Error).message}. Restore your latest backup.`);
+      return;
     }
+    setBusy(false);
+    if (ok) {
+      saveTries({ fails: 0, waitUntil: 0 });
+      return;
+    }
+    const f = fails + 1;
+    const until = pauseAfter(f) ? Date.now() + pauseAfter(f) * 1000 : 0;
+    setFails(f);
+    setWaitUntil(until);
+    setNow(Date.now());
+    saveTries({ fails: f, waitUntil: until });
+    setPass('');
+    setErr('Wrong passcode.');
   };
 
   const erase = async () => {
@@ -61,6 +99,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
     );
     if (typed?.trim().toUpperCase() === 'ERASE') {
       await vault.eraseEverything();
+      saveTries({ fails: 0, waitUntil: 0 });
       onErased();
     }
   };
@@ -114,7 +153,13 @@ function Setup() {
     if (p1 !== p2) return setErr('The two passcodes are different.');
     if (!ack) return setErr('Please tick the box to confirm.');
     setBusy(true);
-    await vault.setup(p1);
+    setErr('');
+    try {
+      await vault.setup(p1);
+    } catch (x) {
+      setBusy(false);
+      setErr(`Could not set up: ${(x as Error).message}`);
+    }
   };
 
   if (restoreFile) return <RestoreOnNewDevice bytes={restoreFile} onCancel={() => setRestoreFile(null)} />;

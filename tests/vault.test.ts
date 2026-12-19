@@ -38,8 +38,8 @@ describe('passcode and encryption', () => {
   it('changes the passcode and keeps the data', async () => {
     const v = freshVault();
     await v.setup('old-pass', IT);
-    await v.create('library', { title: 'Poloxamer gels review' });
     const f = await v.putFile(new Uint8Array([1, 2, 3]), 'a.bin', 'application/octet-stream');
+    await v.create('library', { title: 'Poloxamer gels review', files: [f] });
     expect(await v.changePasscode('nope', 'new-pass', IT)).toBe(false);
     expect(await v.changePasscode('old-pass', 'new-pass', IT)).toBe(true);
     v.lock();
@@ -173,5 +173,63 @@ describe('the supervisor link', () => {
     await other.unlock('pass1234');
     expect(other.getSecret<{ code: string }>('chatLink')?.code).toBe('abcdefghijklmnopqrstuvwxyz');
     expect(await other.getMeta('chatDevice')).toBe('the-laptop'); // still its own device
+  });
+});
+
+describe('stored files', () => {
+  it('removes pictures nothing refers to any more, but keeps ones undo still needs', async () => {
+    const v = freshVault();
+    await v.setup('pass1234', IT);
+    const kept = await v.putFile(new Uint8Array([1, 2, 3]), 'kept.jpg', 'image/jpeg');
+    const undoable = await v.putFile(new Uint8Array([4, 5, 6]), 'undo.jpg', 'image/jpeg');
+    await v.putFile(new Uint8Array([7, 8, 9]), 'never-saved.jpg', 'image/jpeg'); // picked, then form closed
+    await v.create('notebook', { title: 'with photo', photos: [kept] });
+    const r = await v.create('notebook', { title: 'photo later removed', photos: [undoable] });
+    await v.update(r, { title: 'photo later removed', photos: [] });
+    expect(await v.db.files.count()).toBe(3);
+    v.lock();
+    await v.unlock('pass1234');
+    expect(await v.db.files.count()).toBe(2); // the never-saved one is gone
+    expect(await v.getFileBytes(kept.fileId)).not.toBeNull();
+    await v.undo(); // brings the removed photo back – its file must still be there
+    expect(await v.getFileBytes(undoable.fileId)).not.toBeNull();
+  });
+});
+
+describe('your own words for the spell checker', () => {
+  it('moves old unencrypted lists into the vault and off the plain table', async () => {
+    const { moveWordsIntoVault, myWords, myFixes, addMyFix } = await import('../src/ui/spell');
+    const v = freshVault();
+    await v.setup('pass1234', IT);
+    await v.setMeta('myWords', ['sumatriptan']);
+    await v.setMeta('myFixes', { sumatripan: 'sumatriptan' });
+    await moveWordsIntoVault(v);
+    expect(await myWords(v)).toEqual(['sumatriptan']);
+    expect(await myFixes(v)).toEqual({ sumatripan: 'sumatriptan' });
+    expect(await v.getMeta('myWords')).toBeUndefined();
+    expect(await v.getMeta('myFixes')).toBeUndefined();
+    await addMyFix(v, 'Poloxamr', 'poloxamer');
+    const plain = JSON.stringify(await v.db.meta.toArray());
+    expect(plain).not.toContain('sumatriptan');
+    expect(plain).not.toContain('poloxamer');
+    expect(JSON.stringify(await v.db.records.toArray())).not.toContain('poloxamer');
+  });
+});
+
+describe('backup header', () => {
+  it('refuses a file asking for an absurd number of key rounds', async () => {
+    const v = freshVault();
+    await v.setup('pass1234', IT);
+    const { bytes } = await createBackup(v);
+    const len = new DataView(bytes.buffer, bytes.byteOffset).getUint32(8);
+    const header = JSON.parse(new TextDecoder().decode(bytes.subarray(12, 12 + len)));
+    header.iterations = 1e12;
+    const h = new TextEncoder().encode(JSON.stringify(header));
+    const out = new Uint8Array(12 + h.length + (bytes.length - 12 - len));
+    out.set(bytes.subarray(0, 8));
+    new DataView(out.buffer).setUint32(8, h.length);
+    out.set(h, 12);
+    out.set(bytes.subarray(12 + len), 12 + h.length);
+    await expect(restoreBackup(freshVault(), out, 'pass1234')).rejects.toBeInstanceOf(BackupError);
   });
 });

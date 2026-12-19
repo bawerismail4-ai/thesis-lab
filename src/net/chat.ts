@@ -14,7 +14,7 @@ import type { FileRef, Rec } from '../core/types';
 import { newId } from '../core/id';
 import type { ChatKeys, ChatLink } from './link';
 import { deriveKeys } from './link';
-import { DEFAULT_RELAYS, KIND, MAX_PART, RelayPool, signEvent, type PoolStatus, type RelayEvent } from './nostr';
+import { DEFAULT_RELAYS, KIND, MAX_PART, RelayPool, publicKey, signEvent, type PoolStatus, type RelayEvent } from './nostr';
 
 /** The biggest single attachment that can be sent (bytes, before locking). */
 export const MAX_ATTACHMENT = 900_000;
@@ -22,6 +22,10 @@ export const MAX_ATTACHMENT = 900_000;
 export const MAX_MESSAGE = 1_400_000;
 /** Most parts one message may be cut into. */
 export const MAX_PARTS = 72;
+/** Most half-arrived messages kept in memory at once. */
+export const MAX_OPEN_MESSAGES = 200;
+/** How many handled messages are remembered (so deleted ones do not come back). */
+export const MAX_REMEMBERED = 5000;
 /** Pause between parts, so relays do not see it as flooding. */
 export const PART_GAP_MS = 700;
 
@@ -36,7 +40,12 @@ export interface ChatPayload {
   v: 1;
   mid: string;
   device: string;
+  /** Which end of the conversation wrote it ('a' made the link, 'b' joined). */
+  side?: 'a' | 'b';
+  /** Last change, for telling a correction from an older copy. */
   at: number;
+  /** When it was first written, shown in each reader's own time zone. */
+  created?: number;
   date?: string;
   time?: string;
   text: string;
@@ -124,6 +133,7 @@ export class PartBox {
     if (!Number.isInteger(index) || index < 0 || index >= total) return null;
     let box = this.boxes.get(mid);
     if (!box) {
+      if (this.boxes.size >= MAX_OPEN_MESSAGES) return null; // something is flooding: ignore
       box = { total, parts: new Map(), at: ev.created_at * 1000 };
       this.boxes.set(mid, box);
     }
@@ -155,7 +165,12 @@ export interface SendProblem {
   tooBig: string[]; // names of files that are too large
 }
 
-export async function payloadFor(v: Vault, rec: Rec, device: string): Promise<{ payload: ChatPayload; problem: SendProblem }> {
+export async function payloadFor(
+  v: Vault,
+  rec: Rec,
+  device: string,
+  side?: 'a' | 'b',
+): Promise<{ payload: ChatPayload; problem: SendProblem }> {
   const tooBig: string[] = [];
   const files: ChatAttachment[] = [];
   let total = 0;
@@ -175,7 +190,9 @@ export async function payloadFor(v: Vault, rec: Rec, device: string): Promise<{ 
     v: 1,
     mid: str(rec.data._mid) || rec.id,
     device,
+    side,
     at: rec.updatedAt,
+    created: rec.createdAt,
     date: str(rec.data.date),
     time: str(rec.data.time),
     text: str(rec.data.text),
@@ -189,6 +206,27 @@ export async function payloadFor(v: Vault, rec: Rec, device: string): Promise<{ 
 /** How many relay parts a message will need (so the app can warn first). */
 export async function partCount(payload: ChatPayload, keys: ChatKeys): Promise<number> {
   return (await seal(payload, keys)).length;
+}
+
+/**
+ * My messages that still have to go out: only what I wrote after the link was
+ * made (older notes were private), never messages that came in, never the
+ * supervisor's words I wrote down myself.
+ */
+export function waitingToSend(recs: Rec[], link: Pick<ChatLink, 'createdAt'>): Rec[] {
+  return recs
+    .filter((r) => str(r.data.who) === 'Me' && !r.data._sent && !r.data._in && r.createdAt >= link.createdAt)
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** A moment as this device's own date and clock time. */
+export function localDateTime(ms: number): { date: string; time: string } {
+  const d = new Date(ms);
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
 }
 
 // ---------- the engine ----------
@@ -208,6 +246,8 @@ export interface ChatSyncOptions {
 }
 
 const LAST_SEEN = 'chatLastSeen';
+/** Encrypted: message id -> last version handled. */
+const REMEMBERED = 'chatSeen';
 
 export class ChatSync {
   private pool: RelayPool | null = null;
@@ -249,7 +289,7 @@ export class ChatSync {
     const since = ((await this.v.getMeta<number>(LAST_SEEN)) ?? Date.now() - 7 * 86_400_000) / 1000;
     this.pool = new RelayPool(
       this.opts.relays ?? DEFAULT_RELAYS,
-      { kinds: [KIND], '#d': [keys.room], since: Math.floor(since) - 86_400 },
+      { kinds: [KIND], authors: [publicKey(keys.seed)], '#d': [keys.room], since: Math.floor(since) - 86_400 },
       (ev) => this.receive(ev),
       (state, detail) => {
         const wasOffline = this.state !== 'online';
@@ -278,10 +318,12 @@ export class ChatSync {
   /** Locks one record and hands it to the relays. */
   async send(rec: Rec): Promise<{ relays: number; problem: SendProblem }> {
     if (!this.keys || !this.pool) return { relays: 0, problem: { tooBig: [] } };
-    const { payload, problem } = await payloadFor(this.v, rec, this.device);
+    const { payload, problem } = await payloadFor(this.v, rec, this.device, this.link.side);
     const parts = await seal(payload, this.keys);
     if (parts.length > MAX_PARTS) {
-      return { relays: 0, problem: { tooBig: [...problem.tooBig, 'the whole message'] } };
+      const tooBig = [...problem.tooBig, 'the whole message'];
+      this.opts.onNote?.('This message is too large to send. Remove a picture or file and try again.');
+      return { relays: 0, problem: { tooBig } };
     }
     this.sending += 1;
     this.report();
@@ -291,6 +333,7 @@ export class ChatSync {
       for (const [i, ev] of events.entries()) {
         const n = await this.pool.publish(ev);
         best = i === 0 ? n : Math.min(best, n);
+        if (!best) break; // no relay took this part: try again later
         if (i < events.length - 1) await new Promise((r) => setTimeout(r, PART_GAP_MS));
       }
     } finally {
@@ -298,14 +341,37 @@ export class ChatSync {
       this.report();
     }
     if (best > 0) {
-      await this.v.update(
-        { ...rec, data: { ...rec.data, _mid: payload.mid, _sent: Date.now() } },
-        { ...rec.data, _mid: payload.mid, _sent: Date.now() },
-        'sent to supervisor',
-      );
+      // Re-read: the message may have been edited while it was going out.
+      const now = this.v.get(rec.id);
+      if (now && now.updatedAt <= payload.at) {
+        await this.v.quietPut({ ...now, data: { ...now.data, _mid: payload.mid, _sent: Date.now() } });
+      } else if (now) {
+        await this.v.quietPut({ ...now, data: { ...now.data, _mid: payload.mid } }); // edited: send again later
+      }
+      await this.remember(payload.mid, payload.at);
     }
-    if (problem.tooBig.length) this.opts.onNote?.(`Too large to send: ${problem.tooBig.join(', ')}`);
+    if (problem.tooBig.length) {
+      this.opts.onNote?.(`Too large to send (kept on this device only): ${problem.tooBig.join(', ')}`);
+    }
     return { relays: best, problem };
+  }
+
+  private async remember(mid: string, at: number) {
+    const seen = { ...(this.v.getSecret<Record<string, number>>(REMEMBERED) ?? {}) };
+    if ((seen[mid] ?? 0) >= at) return;
+    seen[mid] = at;
+    const ids = Object.keys(seen);
+    if (ids.length > MAX_REMEMBERED) {
+      ids
+        .sort((a, b) => seen[a] - seen[b])
+        .slice(0, ids.length - MAX_REMEMBERED)
+        .forEach((id) => delete seen[id]);
+    }
+    await this.v.setSecret(REMEMBERED, seen);
+  }
+
+  private handled(mid: string): number {
+    return this.v.getSecret<Record<string, number>>(REMEMBERED)?.[mid] ?? 0;
   }
 
   /** Tells the other device that a message was taken back. */
@@ -317,6 +383,7 @@ export class ChatSync {
       v: 1,
       mid,
       device: this.device,
+      side: this.link.side,
       at: Date.now(),
       text: '',
       deleted: true,
@@ -324,16 +391,13 @@ export class ChatSync {
     };
     const parts = await seal(payload, this.keys);
     for (const ev of partEvents(this.keys, mid, parts)) await this.pool.publish(ev);
+    await this.remember(mid, payload.at);
   }
 
   /** Sends anything written while the app was offline. */
   async sendPending() {
     if (this.stopped || !this.online) return;
-    const mine = this.v
-      .list(this.col)
-      .filter((r) => str(r.data.who) === 'Me' && !r.data._sent)
-      .sort((a, b) => a.createdAt - b.createdAt)
-      .slice(0, 20);
+    const mine = waitingToSend(this.v.list(this.col), this.link).slice(0, 20);
     for (const rec of mine) {
       if (this.stopped) return;
       await this.send(rec);
@@ -342,6 +406,7 @@ export class ChatSync {
 
   /** Takes in one part from a relay. Public so tests can feed it directly. */
   receive(ev: RelayEvent) {
+    if (!this.keys || ev.pubkey !== publicKey(this.keys.seed)) return; // not from either of us
     const whole = this.box.add(ev);
     this.box.tidy();
     this.report();
@@ -356,34 +421,50 @@ export class ChatSync {
     if (!payload) return;
     await this.v.setMeta(LAST_SEEN, Math.max(at, (await this.v.getMeta<number>(LAST_SEEN)) ?? 0));
     if (payload.device === this.device) return; // my own words, already here
+    if (this.handled(payload.mid) >= payload.at) return; // seen it (or deleted it here) already
     const existing = this.v.list(this.col).find((r) => str(r.data._mid) === payload.mid);
-    if (existing && payload.deleted) {
-      await this.v.remove(existing.id, 'message withdrawn');
-      this.opts.onMessage?.();
+    if (payload.deleted) {
+      if (existing) {
+        await this.v.quietDelete(existing.id);
+        this.opts.onMessage?.();
+      }
+      await this.remember(payload.mid, payload.at);
       return;
     }
-    if (payload.deleted) return;
-    if (existing && existing.data._at && Number(existing.data._at) >= payload.at) return; // older copy
+    if (existing && Number(existing.data._at ?? 0) >= payload.at) {
+      await this.remember(payload.mid, payload.at);
+      return;
+    }
     const byField: Record<string, FileRef[]> = {};
     for (const file of payload.files) {
-      const ref = await this.v.putFile(fromBase64(file.data), file.name, file.mime);
+      if (!FILE_FIELDS.includes(file.field)) continue;
+      const ref = await this.v.putFile(fromBase64(file.data), String(file.name).slice(0, 200), String(file.mime));
       (byField[file.field] ??= []).push(ref);
     }
+    // Same side = my own other device; otherwise the other person.
+    const who = this.link.side && payload.side === this.link.side ? 'Me' : 'Supervisor';
+    const when = payload.created ? localDateTime(payload.created) : { date: payload.date ?? '', time: payload.time ?? '' };
     const data: Rec['data'] = {
-      who: 'Supervisor',
-      text: payload.text,
-      date: payload.date ?? '',
-      time: payload.time ?? '',
-      topic: payload.topic ?? [],
+      who,
+      text: String(payload.text ?? ''),
+      date: when.date,
+      time: when.time,
+      topic: Array.isArray(payload.topic) ? payload.topic.map(String) : [],
       needsReply: payload.needsReply === true,
       photos: byField.photos ?? [],
       files: byField.files ?? [],
       voice: byField.voice ?? [],
       _mid: payload.mid,
       _at: payload.at,
+      _in: true,
     };
-    if (existing) await this.v.update(existing, { ...existing.data, ...data }, 'message updated');
-    else await this.v.create(this.col, data, 'message received');
+    const now = Date.now();
+    if (existing) {
+      await this.v.quietPut({ ...existing, updatedAt: now, data: { ...existing.data, ...data } });
+    } else {
+      await this.v.quietPut({ id: newId(), col: this.col, createdAt: payload.created ?? now, updatedAt: now, data });
+    }
+    await this.remember(payload.mid, payload.at);
     this.opts.onMessage?.();
   }
 }

@@ -114,10 +114,28 @@ export class Vault {
     const hist = await Promise.all(
       hrows.map(async (h) => ({ ...(await decryptJSON<Change>(key, h)), seq: h.seq! })),
     );
+    // Tidy up encrypted files nothing refers to any more (deleted photos,
+    // pictures picked and then not saved). Done before the app opens, so no
+    // form can be holding one of them.
+    await this.removeUnusedFiles(recs, hist);
     this.key = key;
     this.records = new Map(recs.map((r) => [r.id, r]));
     this.history = hist;
     this.emit();
+  }
+
+  /** Deletes stored files that no record and no undo step refers to. */
+  private async removeUnusedFiles(recs: Rec[], hist: Change[]): Promise<number> {
+    const used = new Set<string>();
+    for (const r of recs) collectFileIds(r.data, used);
+    for (const h of hist) {
+      if (h.before) collectFileIds(h.before.data, used);
+      if (h.after) collectFileIds(h.after.data, used);
+    }
+    const stored = (await this.db.files.toCollection().primaryKeys()) as string[];
+    const unused = stored.filter((id) => !used.has(id));
+    if (unused.length) await this.db.files.bulkDelete(unused);
+    return unused.length;
   }
 
   lock() {
@@ -464,6 +482,32 @@ export class Vault {
     await this.db.meta.put({ key, value });
     this.emit();
   }
+  async deleteMeta(key: string) {
+    await this.db.meta.delete(key);
+  }
+
+  /** Changes made by the app itself (e.g. a message arriving): kept, encrypted, but not put on the undo list. */
+  async quietPut(rec: Rec): Promise<void> {
+    await this.serial(() => this.writeOps([{ put: rec }], 'Background change', false));
+  }
+
+  async quietDelete(id: string): Promise<void> {
+    if (!this.records.has(id)) return;
+    await this.serial(() => this.writeOps([{ del: id }], 'Background change', false));
+  }
+}
+
+/** Every stored-file id mentioned anywhere inside a value. */
+export function collectFileIds(value: unknown, into: Set<string>, depth = 0): Set<string> {
+  if (depth > 12 || value == null || typeof value !== 'object') return into;
+  if (Array.isArray(value)) {
+    for (const v of value) collectFileIds(v, into, depth + 1);
+    return into;
+  }
+  const o = value as Record<string, unknown>;
+  if (typeof o.fileId === 'string') into.add(o.fileId);
+  for (const v of Object.values(o)) collectFileIds(v, into, depth + 1);
+  return into;
 }
 
 export function secretRecId(key: string) {
