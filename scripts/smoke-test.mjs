@@ -191,7 +191,7 @@ await page.getByLabel('Free drug in the supernatant (mg)').fill('8.5');
 await page.getByLabel('Polymer / lipid used (mg)').fill('200');
 const ee = await page.locator('.calc-answer', { hasText: 'EE =' }).innerText();
 check(/83 %/.test(ee) && /17\.18/.test(ee), `entrapment: ${ee.replace(/\s+/g, ' ').slice(0, 70)}`);
-await shot(page, '16-nasal-calculators');
+await shot(page, '23-nasal-calculators');
 
 step = 'release and permeation calculators';
 await page.getByRole('button', { name: /Release and permeation/ }).click();
@@ -209,7 +209,7 @@ await page.getByLabel('Cumulative amount permeated').fill('20, 60, 100, 140, 180
 await page.getByLabel('Bore diameter (cm)').fill('2');
 const perm = await page.locator('.calc-answer', { hasText: 'Flux =' }).innerText();
 check(/12\.73/.test(perm) && /0\.5 h/.test(perm), `flux and lag time: ${perm.replace(/\s+/g, ' ').slice(0, 80)}`);
-await shot(page, '17-permeation');
+await shot(page, '24-permeation');
 
 step = 'dilution planner and units';
 await page.getByRole('button', { name: /Making up solutions/ }).click();
@@ -334,9 +334,16 @@ check(await page.getByText(/Predicted R²/).isVisible(), 'predicted R² shown');
 check(await page.getByRole('rowheader', { name: 'Adequate precision' }).isVisible(), 'adequate precision shown');
 check(await page.getByRole('heading', { name: 'Lack of fit' }).isVisible(), 'lack-of-fit test shown');
 check((await page.locator('svg.surface-plot').count()) >= 1, 'contour map drawn');
+await page.getByRole('heading', { name: 'Analysis of variance' }).scrollIntoViewIfNeeded();
+await shot(page, '14a-anova');
+await page.getByRole('heading', { name: 'Response surface' }).last().scrollIntoViewIfNeeded();
+await shot(page, '14b-contour');
 check((await page.locator('svg.surface-plot.diag').count()) === 3, 'three diagnostic plots drawn');
+await page.getByRole('heading', { name: 'Diagnostic plots' }).scrollIntoViewIfNeeded();
+await shot(page, '14d-diagnostics');
 await page.getByRole('button', { name: '3D surface' }).first().click();
 check((await page.locator('svg.surface-plot polygon').count()) > 100, '3D surface drawn');
+await shot(page, '14c-surface3d');
 await page.getByRole('button', { name: 'Contour map' }).first().click();
 await page.getByText(/Drop the terms that do not matter/).click();
 await page.getByText(/Analysis of variance/).first().waitFor();
@@ -360,6 +367,7 @@ check(/t = 12\.09/.test(tTest), `Welch t-test computed: ${tTest.split('\n')[1]}`
 check(/p < 0\.0001/.test(tTest), 'p-value written the way a thesis does');
 check((await page.getByText(/Spread check/).isVisible()), 'the spread check is offered too');
 check((await page.getByText(/Normality:/).isVisible()), 'normality of each group is checked');
+await shot(page, '22a-compare');
 
 await page.getByRole('button', { name: /Compare several/ }).click();
 await page.getByLabel('Readings 1', { exact: true }).fill('88.2 89.1 87.6');
@@ -369,6 +377,8 @@ const anovaBox = await page.locator('.banner', { hasText: 'One-way ANOVA' }).inn
 check(/F\(2, 6\) = 72\.1/.test(anovaBox), `one-way ANOVA computed: ${anovaBox.split('\n')[1]}`);
 const tukey = await page.locator('table.data', { hasText: 'vs' }).last().innerText();
 check(/Formulation A vs Formulation B/.test(tukey) && /differ/.test(tukey), "Tukey's pairwise table shown");
+await page.getByRole('heading', { name: /honestly significant/ }).scrollIntoViewIfNeeded();
+await shot(page, '22b-tukey');
 
 await page.getByRole('button', { name: /Calibration/ }).click();
 await page.getByRole('textbox', { name: 'Concentrations of the standards' }).fill('0, 2, 4, 6, 8, 10');
@@ -400,7 +410,7 @@ await page.getByRole('textbox', { name: 'Temperatures (°C)' }).fill('25, 40, 60
 await page.getByRole('textbox', { name: 'Rate constant at each temperature' }).fill('0.0012, 0.0048, 0.0251');
 const arrB = await page.locator('.banner', { hasText: 'Activation energy' }).innerText();
 check(/71\.7/.test(arrB), `Arrhenius activation energy: ${arrB.split('\n')[0]}`);
-await shot(page, '15-statistics');
+await shot(page, '22-statistics');
 
 step = 'library and citation export';
 await page.goto(URL0 + '#/s/library/new');

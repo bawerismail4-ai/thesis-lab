@@ -191,7 +191,8 @@ export function Diagnostics({ fit }: { fit: ResponseFit }) {
     };
   };
 
-  const a = box(fit.predicted, sres);
+  // the ±3 lines are part of the picture, so the scale always includes them
+  const a = box(fit.predicted, [...sres, -3.2, 3.2]);
   const b = box(
     normal.map((p) => p.x),
     normal.map((p) => p.y),
