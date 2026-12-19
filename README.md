@@ -19,6 +19,9 @@ app, and works with **no internet connection**.
 - **Everything saved is encrypted** with the passcode (AES-GCM, 256-bit). Without the passcode the
   stored data is unreadable.
 - ⚠️ **If I forget the passcode, nobody can recover the data.** My backup file is the safety net.
+- **Nothing I type is lost** if the app locks while I am writing: it is held in memory and offered back when
+  I open that entry again (never written to the device unencrypted).
+- After five wrong passcodes the app pauses, for longer each time, even if it is closed and reopened.
 
 ## 📱 Install on a phone or laptop
 
@@ -331,6 +334,20 @@ node scripts/smoke-test.mjs   # click-through test in a headless browser (needs 
 
 Pushing to `main` runs the tests, builds the app and publishes it to the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/deploy.yml`).
 
+### What was checked in the review
+
+Every module was read line by line and the findings fixed; the ones worth knowing about:
+
+- Your own spelling words and corrections used to sit in the device's unencrypted settings table. They are now
+  inside the encrypted vault and travel in backups. Old lists are moved over by themselves.
+- Pictures you removed, or picked and never saved, used to stay on the device for ever. They are cleared away
+  each time you unlock (anything an undo still needs is kept).
+- On the live chat: only parts signed with your shared key are accepted, a message you deleted no longer comes
+  back from a relay, notes written before the link existed are never sent, corrections to a sent message reach
+  the other side, incoming messages stay off your undo list, and times are shown in each reader's own clock.
+- A link typed into a record only becomes clickable when it is a real web, mail or DOI address.
+- One picture the PDF cannot take no longer loses the whole report.
+
 ### How the live chat works
 
 Both apps work the same secret out of the pairing link (HKDF-SHA-256): a signing key, a message key (AES-GCM-256)
@@ -341,7 +358,8 @@ unlocks them and files them into its own vault. Relays never see the key, the ro
 anything public, and the Content-Security-Policy of the built app allows connections to those four relays and to
 nothing else. Tests: `npm test` covers the key derivation, signing, sealing, cutting and re-assembly;
 `npm run test:chat` drives two real browsers through a real conversation and checks that no readable text goes
-out over the wire.
+out over the wire; `npm run test:reconnect` writes with the internet off and checks the message goes by itself
+when it comes back.
 
 ### Project structure
 
@@ -375,3 +393,5 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       with pass / fail testing of your results
 - [x] Step 7: live chat with the supervisor over public relays — every message locked on the device first, the
       conversation syncing between the two devices, and nothing else ever leaving yours
+- [x] Step 8: a full review of every part of the app — encryption, storage, the live chat, the calculations, the
+      pages and the PDF — with the problems found fixed and covered by tests
