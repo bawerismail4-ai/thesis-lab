@@ -108,7 +108,10 @@ class Report {
     }
   }
 
-  table(head: string[], body: string[][], opts: { kv?: boolean } = {}) {
+  table(head: string[], body: string[][], opts: { kv?: boolean; widths?: Record<number, number> } = {}) {
+    const columnStyles: Record<number, { cellWidth?: number; fontStyle?: 'bold'; fillColor?: typeof SOFT }> = {};
+    if (opts.kv) columnStyles[0] = { cellWidth: 48, fontStyle: 'bold', fillColor: SOFT };
+    for (const [i, w] of Object.entries(opts.widths ?? {})) columnStyles[Number(i)] = { cellWidth: w };
     autoTable(this.doc, {
       startY: this.y,
       head: head.length ? [head.map(pdfText)] : undefined,
@@ -117,7 +120,7 @@ class Report {
       styles: { font: 'times', fontSize: 9, cellPadding: 1.8, textColor: TEXT, lineColor: [219, 229, 242], lineWidth: 0.2, overflow: 'linebreak' },
       headStyles: { fillColor: BLUE, textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: opts.kv ? undefined : { fillColor: [246, 249, 253] },
-      columnStyles: opts.kv ? { 0: { cellWidth: 48, fontStyle: 'bold', fillColor: SOFT } } : undefined,
+      columnStyles: Object.keys(columnStyles).length ? columnStyles : undefined,
       theme: 'grid',
     });
     this.y = ((this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY ?? this.y) + 5;
@@ -485,7 +488,12 @@ class Report {
     const p = stepsProgress(value);
     this.ensure(20);
     this.text(`${field.label} – ${rows.length} steps, ${p.done} done`, 10, { bold: true, gap: 1 });
-    this.table(['#', 'What to do', 'Settings', 'Decision gate'], rows);
+    // A written-out procedure has long step names, so give that column real
+    // room instead of letting it wrap to one word a line.
+    const usable = this.W - 2 * M;
+    this.table(['#', 'What to do', 'Settings', 'Decision gate'], rows, {
+      widths: { 0: 7, 1: (usable - 7) * 0.3, 2: (usable - 7) * 0.4, 3: (usable - 7) * 0.3 },
+    });
   }
 
   /** Quality targets, with the verdict when results are available. */

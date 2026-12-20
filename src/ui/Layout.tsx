@@ -47,6 +47,7 @@ export function Layout({ children }: { children: ReactNode }) {
         modelling: 'In-silico modelling',
         citations: 'Citations',
         'import-references': 'Import references',
+        procedures: 'Ready-made procedures',
         qbd: 'Quality check',
         supervisor: 'Supervisor',
         figures: 'Figures and tables',
@@ -77,6 +78,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/qbd', '🎯', 'Quality check')}
         {link('#/citations', '📚', 'Citations')}
         {link('#/import-references', '📥', 'Import references')}
+        {link('#/procedures', '📋', 'Ready-made procedures')}
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/calculators', '🧮', 'Calculators')}
         {link('#/export', '📄', 'Export PDF')}

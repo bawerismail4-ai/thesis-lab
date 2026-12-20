@@ -597,6 +597,45 @@ await page.getByRole('button', { name: /Import 1 reference/ }).click();
 await page.getByRole('heading', { name: /Library/ }).waitFor({ timeout: 15000 });
 check((await page.locator('main').innerText()).includes('Nasal in situ gel of zolmitriptan'), 'the pasted reference is saved');
 
+step = 'ready-made experimental procedures';
+await page.goto(URL0 + '#/procedures');
+await page.getByRole('heading', { name: 'Ready-made procedures', exact: true }).waitFor();
+const procRows = page.locator('ul.list > li');
+check((await procRows.count()) >= 18, `${await procRows.count()} written procedures offered`);
+check(
+  (await page.locator('.banner.warn').first().innerText()).includes('not validated for your drug'),
+  'the page says plainly that these are drafts to be checked against the references',
+);
+await page.getByRole('button', { name: 'Read it' }).first().click();
+const firstFull = await page.locator('table.data').first().innerText();
+check(firstFull.includes('critical'), 'a procedure marks its critical steps');
+const detailText = await page.locator('.card').filter({ hasText: 'When it goes wrong' }).first().innerText();
+check(detailText.includes('When it goes wrong'), 'every procedure says what to do when it goes wrong');
+check(detailText.includes('References this follows'), 'and names the references it follows');
+await shot(page, '15c-procedures');
+await page.getByRole('button', { name: 'Tick all', exact: true }).click();
+const addBtn = page.getByRole('button', { name: /Add \d+ to Experimental steps/ });
+check(/Add 18 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
+await addBtn.click();
+await page.getByRole('heading', { name: /Experimental steps/ }).waitFor({ timeout: 20000 });
+const procSection = await page.locator('main').innerText();
+check(procSection.includes('Stability study under ICH conditions'), 'the stability procedure is in the section');
+check(procSection.includes('Ex vivo permeation across excised nasal mucosa'), 'and the ex vivo permeation one');
+check((await page.locator('main').innerText()).includes('Draft'), 'they arrive marked as drafts');
+await page.goto(URL0 + '#/history');
+check(
+  (await page.locator('main').innerText()).includes('Added 18 ready-made procedures'),
+  'adding them all is one undo step',
+);
+await page.goto(URL0 + '#/s/procedures');
+await page.locator('main').getByRole('link', { name: /Ion-activated in situ gel/ }).first().click();
+await page.getByRole('heading', { name: /Ion-activated in situ gel/ }).waitFor();
+const oneProc = await page.locator('main').innerText();
+check(oneProc.includes('Disperse the gellan gum'), 'the steps came across into the record');
+check(oneProc.includes('Fish-eyes'), 'so did the troubleshooting');
+check(oneProc.includes('Check every amount, time and temperature'), 'and the warning to check it against the references');
+await shot(page, '15d-procedure-record');
+
 step = 'expiry alerts';
 const iso = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
 await page.goto(URL0 + '#/s/materials/new');
@@ -644,7 +683,7 @@ await shot(page, '17-figures');
 step = 'procedures with decision gates';
 await page.goto(URL0 + '#/sections');
 await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
-await page.locator('.field-row', { hasText: 'Experimental steps' }).getByRole('button', { name: 'Add' }).click();
+// Experimental steps is already there: the ready-made procedures added it.
 await page.locator('.field-row', { hasText: 'Quality by Design' }).getByRole('button', { name: 'Add' }).click();
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 await page.goto(URL0 + '#/s/procedures/new');
@@ -819,6 +858,11 @@ check(
   'whole-thesis PDF contains the in-silico run that was kept',
 );
 check(pdfBytes.includes('Brain-to-plasma exposure ratio'), 'the modelling results are written out in the PDF');
+check(
+  pdfBytes.includes('Experimental steps') && pdfBytes.includes('Ion-activated in situ gel'),
+  'whole-thesis PDF contains the experimental procedures',
+);
+check(pdfBytes.includes('Disperse the gellan gum'), 'with each procedure printed step by step');
 await page.goto(URL0 + '#/export?section=eval-release');
 await page.getByText('One section').click();
 await page.getByRole('button', { name: '1. Create PDF' }).click();

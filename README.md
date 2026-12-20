@@ -295,6 +295,72 @@ objective, materials, equipment, critical parameters, acceptance criteria, safet
 You can paste a list of steps (one per line) and the app numbers them. While you work in the lab, tick the steps off
 from the entry itself; the progress bar shows how far you are.
 
+## 📋 Ready-made experimental procedures
+
+Menu → **📋 Ready-made procedures**. Eighteen full working drafts of the laboratory work for an
+intranasal in situ gel, from characterising the drug powder to the six-month stability study.
+
+Each one gives you:
+
+- **What it is for** and what it does and does not prove.
+- **Materials and equipment**, with the grade and the settings.
+- **What must be controlled** — the handful of things that decide whether the run works.
+- **Step by step**, each step with its amounts, times and temperatures, marked **critical** where
+  small changes change the result, and with a **decision point** saying what must be true before you
+  go on and what to do if it is not.
+- **What a good run looks like** — the acceptance criteria.
+- **Calculations**, with the formulas and which calculator in the app does them.
+- **Safety and waste.**
+- **When it goes wrong** — the real problems, in the order they usually happen, and what to do about
+  each one.
+- **The references it follows**, from your own library.
+
+### The eighteen
+
+| Stage | Procedure |
+| --- | --- |
+| Preformulation | Identity and basic characterisation of the drug substance |
+| Preformulation | UV assay: calibration curve and ICH Q2(R2) validation |
+| Preformulation | pH–solubility profile of the drug substance |
+| Preformulation | Drug–excipient compatibility by FTIR and DSC |
+| Formulation | Simulated nasal fluid: preparation and use |
+| Formulation | Ion-activated in situ gel: gellan gum base (hot dissolution method) |
+| Formulation | Thermosensitive in situ gel: poloxamer 407 base (cold method) |
+| Formulation | Combined thermosensitive and ion-activated gel, with drug loading |
+| Evaluation | Routine batch checks: appearance, clarity, pH, osmolality, drug content |
+| Evaluation | Gelation temperature: tube inversion and rheological crossover |
+| Evaluation | Gelation time and in situ gelling capacity |
+| Evaluation | Viscosity and rheology: flow curves, sol–gel transition and thixotropy |
+| Evaluation | Mucoadhesive strength: detachment force and work of adhesion |
+| Evaluation | In vitro drug release through a dialysis membrane or Franz cell |
+| Evaluation | Ex vivo permeation across excised nasal mucosa |
+| Evaluation | Nasal mucosal safety: ciliary beat, histology and cell viability |
+| Evaluation | Spray performance: shot weight, droplet size, spray pattern and plume |
+| Stability | Stability study under ICH conditions |
+
+### How to use them
+
+1. Open **📋 Ready-made procedures**.
+2. Press **Read it** on any one to see the whole thing before you take it.
+3. Tick the ones you want and press **📋 Add to Experimental steps**.
+4. They land in your **🧾 Experimental steps** section as **Drafts**, where every word is editable
+   and every change is kept in the version history.
+5. Work through a procedure by ticking the steps off as you do them; the section shows how far
+   through you are.
+
+Everything you add goes in as **one step**, so a single **Undo** takes it all back out.
+
+### Please read this part
+
+These are written from the general method literature for nasal in situ gels, and each one names the
+papers it follows. **They are not copied from a single paper and they are not validated for your
+drug, your polymer batch or your equipment.** Every amount, time and temperature is a starting
+point taken from the usual ranges in that literature.
+
+Before you run one: open the references it names, check the numbers against them, change anything
+your own equipment requires, and have your supervisor read it. That is why each arrives marked
+**Draft** — change it to **In use** once it has been checked.
+
 ## 🎯 Quality by Design
 
 Menu → **Quality by Design** for the targets, **Quality check** for the result.
@@ -559,7 +625,8 @@ when it comes back.
 
 ```
 src/core/       encryption, storage (vault), backup, records, preferences
-src/templates/  starting sections and the ready-made template library (all editable in the app)
+src/templates/  starting sections, the ready-made template library, and eighteen written
+                experimental procedures (all editable in the app)
 src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
                 references.ts     reads RIS, BibTeX, MEDLINE and finished bibliographies; matches
                                   entries by DOI and merges without overwriting what you typed
@@ -624,3 +691,7 @@ scripts/        icon generator, browser click-through test, two-device live-chat
 - [x] Step 11: importing references from Zotero, Mendeley, EndNote or PubMed — RIS, BibTeX, MEDLINE
       and plain finished bibliographies read on the device, matched by DOI, merged without overwriting
       anything typed by hand, flagged when an entry looks wrong, and taken in as one undoable step
+- [x] Step 12: eighteen written experimental procedures — preformulation, the three gel preparations,
+      the full evaluation panel and the stability study — each with materials, equipment, critical
+      parameters, numbered steps with decision points, acceptance criteria, calculations, safety and a
+      real troubleshooting section, added to your own Experimental steps where every word is editable
