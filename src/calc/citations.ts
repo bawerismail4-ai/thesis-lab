@@ -34,10 +34,32 @@ const initialsOf = (given: string) =>
     .map((w) => w[0].toUpperCase())
     .join('');
 
-/** Accepts "Smith J, Patel R" or "Smith, John; Patel, Rita". */
+/** Looks like "A.", "A.B." or "AB" – initials rather than a name of its own. */
+const looksLikeInitials = (t: string) => /^(?:[A-Z]\.?[\s-]*){1,4}$/.test(t.trim());
+
+/**
+ * Splits an author string into people.
+ *
+ * Accepts "Smith J, Patel R", "Smith, John; Patel, Rita" and the style
+ * reference managers export, "Smith, J., Patel, R.A." – in the last one the
+ * comma before the initials belongs to the name, not between two people, so
+ * an initials-only piece is put back onto the surname in front of it.
+ */
 export function parseAuthors(input?: string): Author[] {
   if (!input?.trim()) return [];
-  const parts = input.includes(';') ? input.split(';') : input.split(',');
+  const prepared = input.replace(/\s+(?:and|&)\s+/gi, input.includes(';') ? '; ' : ', ');
+  let parts = prepared.includes(';') ? prepared.split(';') : prepared.split(',');
+  if (!prepared.includes(';')) {
+    const merged: string[] = [];
+    for (const piece of parts) {
+      if (merged.length && looksLikeInitials(piece) && !looksLikeInitials(merged[merged.length - 1])) {
+        merged[merged.length - 1] = `${merged[merged.length - 1].trim()}, ${piece.trim()}`;
+      } else {
+        merged.push(piece);
+      }
+    }
+    parts = merged;
+  }
   const out: Author[] = [];
   for (const raw of parts) {
     const t = raw.trim().replace(/\s+/g, ' ');

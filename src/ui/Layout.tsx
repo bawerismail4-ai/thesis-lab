@@ -46,6 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
         analysis: 'Analysis',
         modelling: 'In-silico modelling',
         citations: 'Citations',
+        'import-references': 'Import references',
         qbd: 'Quality check',
         supervisor: 'Supervisor',
         figures: 'Figures and tables',
@@ -75,6 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/supervisor', '💬', 'Supervisor')}
         {link('#/qbd', '🎯', 'Quality check')}
         {link('#/citations', '📚', 'Citations')}
+        {link('#/import-references', '📥', 'Import references')}
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/calculators', '🧮', 'Calculators')}
         {link('#/export', '📄', 'Export PDF')}

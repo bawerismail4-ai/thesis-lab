@@ -501,6 +501,102 @@ const apa = await page.getByLabel('Reference list').inputValue();
 check(apa.includes('Smith, J., Patel, R., & Chen, L.') && apa.includes('https://doi.org/10.1016'), 'APA style formats the same entry');
 await shot(page, '15-citations');
 
+step = 'importing references';
+// Three entries: one that repeats the one typed above (so it should be filled
+// in, not duplicated), and two new ones.
+const ris = [
+  'TY  - JOUR',
+  'TI  - Thermoresponsive polymers for nasal drug delivery',
+  'AU  - Smith, Jane A.',
+  'AU  - Patel, Rajesh',
+  'AU  - Chen, Li',
+  'PY  - 2021',
+  'JO  - International Journal of Pharmaceutics',
+  'VL  - 602',
+  'IS  - 1',
+  'SP  - 120',
+  'EP  - 131',
+  'DO  - 10.1016/j.ijpharm.2021.120131',
+  'UR  - https://example.org/thermoresponsive',
+  'AB  - Poloxamer 407 blends gelled between 30 and 34 degrees Celsius.',
+  'KW  - in situ gel',
+  'ER  - ',
+  '',
+  'TY  - JOUR',
+  'TI  - Mucoadhesive gellan gum gels for sumatriptan',
+  'AU  - Okafor, N.',
+  'PY  - 2023',
+  'JO  - European Journal of Pharmaceutical Sciences',
+  'VL  - 180',
+  'SP  - 106331',
+  'DO  - 10.1016/j.ejps.2023.106331',
+  'ER  - ',
+  '',
+  'TY  - RPRT',
+  'TI  - Guideline on the pharmaceutical quality of inhalation and nasal products',
+  'PY  - 2006',
+  'PB  - European Medicines Agency',
+  'ER  - ',
+  '',
+].join('\n');
+await page.goto(URL0 + '#/import-references');
+await page.getByRole('heading', { name: 'Import references', exact: true }).waitFor();
+await page.setInputFiles('input[type=file]', { name: 'library.ris', mimeType: 'application/x-research-info-systems', buffer: Buffer.from(ris, 'utf8') });
+await page.getByText(/Read 3 references from an RIS export/).waitFor({ timeout: 15000 });
+check(true, 'RIS file read on the device, 3 entries found');
+const previewRows = page.locator('table.data tbody tr');
+check((await previewRows.count()) === 3, 'preview lists all three entries');
+check(
+  (await previewRows.filter({ hasText: 'Mucoadhesive gellan gum' }).innerText()).includes('Added'),
+  'a reference that is not in the library yet is marked as new',
+);
+const repeat = await previewRows.filter({ hasText: 'Thermoresponsive polymers' }).innerText();
+check(/Fills in/.test(repeat) && !/Added/.test(repeat), 'the entry already in the library will be filled in, not added again');
+check(
+  (await previewRows.filter({ hasText: 'inhalation and nasal products' }).innerText()).includes('European Medicines Agency'),
+  'a report entry keeps its publisher',
+);
+await shot(page, '15b-import-preview');
+await page.getByRole('button', { name: /Import 3 references/ }).click();
+await page.getByRole('heading', { name: /Library/ }).waitFor({ timeout: 15000 });
+const libText = await page.locator('main').innerText();
+check(libText.includes('Mucoadhesive gellan gum gels for sumatriptan'), 'the imported reference is in the Library');
+check(libText.includes('Guideline on the pharmaceutical quality'), 'the imported guideline is in the Library too');
+await page.goto(URL0 + '#/s/library');
+const typedRow = page.locator('main').getByRole('link', { name: /Thermoresponsive polymers/ }).first();
+await typedRow.click();
+await page.getByRole('heading', { name: /Thermoresponsive polymers/ }).waitFor();
+const detail = await page.locator('main').innerText();
+check(detail.includes('Poloxamer 407 blends gelled between 30 and 34'), 'the empty key-findings field was filled in from the file');
+check(detail.includes('Int J Pharm'), 'the journal typed by hand was kept, not replaced by the one in the file');
+check(detail.includes('Smith J, Patel R, Chen L'), 'the author list typed by hand was kept too');
+await page.goto(URL0 + '#/history');
+check((await page.locator('main').innerText()).includes('Imported 2 references and filled in 1'), 'the whole import is one undo step');
+
+step = 'importing the same file twice changes nothing';
+await page.goto(URL0 + '#/import-references');
+await page.setInputFiles('input[type=file]', { name: 'library.ris', mimeType: 'application/x-research-info-systems', buffer: Buffer.from(ris, 'utf8') });
+await page.getByText(/already here with nothing to add/).waitFor({ timeout: 15000 });
+check(
+  (await page.locator('main').innerText()).includes('3 already here with nothing to add'),
+  'a second import of the same file finds nothing left to do',
+);
+check(await page.getByRole('button', { name: /Import \d+ reference/ }).isDisabled(), 'the Import button is switched off when there is nothing to take');
+
+step = 'a pasted bibliography is read too';
+await page.getByLabel('Paste references').fill(
+  'Mehta, R. et al. (2019) \u2018Nasal in situ gel of zolmitriptan\u2019, Drug Delivery, 26(1), pp. 334\u2013342. doi: 10.1080/10717544.2019.1573862.',
+);
+await page.getByRole('button', { name: /See what is in it/ }).click();
+await page.getByText(/Read 1 reference from a finished bibliography/).waitFor({ timeout: 15000 });
+check(
+  (await page.locator('table.data tbody tr').first().innerText()).includes('et al.'),
+  'a pasted bibliography is read, and the shortened author list is pointed out',
+);
+await page.getByRole('button', { name: /Import 1 reference/ }).click();
+await page.getByRole('heading', { name: /Library/ }).waitFor({ timeout: 15000 });
+check((await page.locator('main').innerText()).includes('Nasal in situ gel of zolmitriptan'), 'the pasted reference is saved');
+
 step = 'expiry alerts';
 const iso = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
 await page.goto(URL0 + '#/s/materials/new');

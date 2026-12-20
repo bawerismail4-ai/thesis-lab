@@ -308,6 +308,48 @@ Menu → **Quality by Design** for the targets, **Quality check** for the result
 
 The app never decides what a good formulation is — it only applies the limits you typed in.
 
+## 📥 Import references (Zotero, Mendeley, EndNote, PubMed)
+
+Menu → **📥 Import references**. The file is read **on your device** — nothing is sent anywhere and
+nothing is looked up online.
+
+**Getting the file out of Zotero**
+
+1. Select the references you want, or right-click the whole collection.
+2. Choose **Export Items…**
+3. Pick **RIS**. That format carries every author, the abstract and the keywords.
+4. Save the file.
+
+Mendeley and EndNote export RIS the same way. PubMed gives a `.nbib` file under
+**Send to → Citation manager**. BibTeX (`.bib`) works too.
+
+**Bringing them in**
+
+1. Drag the file onto the page, or press **Choose file**.
+2. You get a table of everything found. Each line says what will happen:
+   - **Added** — not in the Library yet.
+   - **Fills in …** — already there, and these empty fields will be filled from the file.
+   - **Already there** — nothing to do.
+3. Untick anything you do not want.
+4. Press **📥 Import**.
+
+Everything goes in as **one step**, so a single **Undo** on the *Changes & undo* page puts it back.
+
+**What it will never do**
+
+- It never overwrites something you typed. An entry already in the Library only has its *empty*
+  fields filled in.
+- It never adds the same reference twice: entries are matched by DOI first, then by title and year.
+- It never silently repairs an entry. If the year is missing, the journal is missing, or a character
+  came through mangled (`Hus⊘y` instead of `Husøy`), the line is flagged with ⚠ and left for you to
+  fix — guessing is how a bibliography goes quietly wrong.
+
+**If all you have is the finished bibliography** (copied off the screen, or saved as a web page),
+paste it into the box and press **🔍 See what is in it**. It works, but a printed list has already
+thrown most of the authors away behind “et al.”, so the app tells you how many are affected. Export
+the same collection as RIS later and import it again — the missing authors are filled in rather than
+added a second time.
+
 ## 📚 Citation list (Vancouver, APA, Harvard)
 
 Menu → **Citations** (or the **📚 Citations** button in the Library).
@@ -519,6 +561,8 @@ when it comes back.
 src/core/       encryption, storage (vault), backup, records, preferences
 src/templates/  starting sections and the ready-made template library (all editable in the app)
 src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
+                references.ts     reads RIS, BibTeX, MEDLINE and finished bibliographies; matches
+                                  entries by DOI and merges without overwriting what you typed
                 distributions.ts  t, F, chi-squared, normal and studentized-range distributions
                 anova.ts          analysis of variance, PRESS, VIF, lack of fit, diagnostics
                 surface.ts        contour lines (marching squares) and the 3D projection
@@ -577,3 +621,6 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       every run can be kept in the notebook and goes into the PDF report
 - [x] Step 10b: partition coefficients for basic drugs by the Rodgers and Rowland method, with the
       binding to acidic phospholipid worked back from the measured blood-to-plasma ratio
+- [x] Step 11: importing references from Zotero, Mendeley, EndNote or PubMed — RIS, BibTeX, MEDLINE
+      and plain finished bibliographies read on the device, matched by DOI, merged without overwriting
+      anything typed by hand, flagged when an entry looks wrong, and taken in as one undoable step

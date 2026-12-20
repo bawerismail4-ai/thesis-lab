@@ -15,6 +15,7 @@ import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
 import { ModellingPage } from './pages/Modelling';
 import { CitationsPage } from './pages/Citations';
+import { ImportReferencesPage } from './pages/ImportReferences';
 import { WritingPage } from './pages/Writing';
 import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
@@ -102,6 +103,8 @@ function Page() {
       return <ModellingPage />;
     case 'citations':
       return <CitationsPage />;
+    case 'import-references':
+      return <ImportReferencesPage />;
     case 'figures':
       return <WritingPage />;
     case 'qbd':

@@ -56,6 +56,9 @@ export function CitationsPage() {
         <br />
         <span className="small">
           Add them in <a href={href('s', 'library')}>Library</a>: author, year, title, journal, volume, pages and DOI.
+          <br />
+          Already have them in Zotero, Mendeley, EndNote or PubMed?{' '}
+          <a href={href('import-references')}>Import references</a>.
         </span>
       </Empty>
     );
@@ -83,6 +86,11 @@ export function CitationsPage() {
       <p className="muted">
         Builds a reference list from the Library, on this device. Nothing is looked up online, so what you typed in is
         what comes out – check the details before handing in.
+      </p>
+      <p className="small">
+        <a className="btn" href={href('import-references')}>
+          📥 Import references
+        </a>
       </p>
       <div className="card">
         <div className="grid two">

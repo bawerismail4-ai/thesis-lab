@@ -27,6 +27,18 @@ describe('reading author names', () => {
   });
   it('copes with a full name and a single name', () => {
     expect(parseAuthors('John Smith')).toEqual([{ surname: 'Smith', initials: 'J' }]);
+    // The style reference managers export: the comma before the initials is
+    // part of the name, not a break between two people.
+    expect(parseAuthors('Alshraim, A.')).toEqual([{ surname: 'Alshraim', initials: 'A' }]);
+    expect(parseAuthors('Derry, C.J., Derry, S., Moore, R.A.')).toEqual([
+      { surname: 'Derry', initials: 'CJ' },
+      { surname: 'Derry', initials: 'S' },
+      { surname: 'Moore', initials: 'RA' },
+    ]);
+    expect(parseAuthors('Smith, J. and Patel, R.K.')).toEqual([
+      { surname: 'Smith', initials: 'J' },
+      { surname: 'Patel', initials: 'RK' },
+    ]);
     expect(parseAuthors('WHO')).toEqual([{ surname: 'WHO', initials: '' }]);
     expect(parseAuthors('')).toEqual([]);
     expect(parseAuthors(undefined)).toEqual([]);
