@@ -1057,12 +1057,78 @@ await page.getByRole('button', { name: /Add to the conversation/ }).click();
 await page.waitForTimeout(600);
 const reply = await page.locator('.bubble').nth(1).innerText();
 check(/needs a reply/.test(reply) && /Yes, but keep/.test(reply), 'their reply is flagged and corrected as it is typed');
-await page.locator('.bubble').nth(1).getByRole('button', { name: /Make a task/ }).click();
+// The composer sticks to the bottom of the screen, so bring the message to
+// the middle before tapping its menu, the way a reader would scroll to it.
+const intoView = (locator) => locator.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+await intoView(page.locator('.bubble').nth(1));
+await page.locator('.bubble').nth(1).getByRole('button', { name: 'More for this message' }).click();
+await page.getByRole('heading', { name: 'This message' }).waitFor();
+await page.getByRole('button', { name: /Make a task from it/ }).click();
 await page.waitForTimeout(600);
 await page.goto(URL0 + '#/s/meetings');
 check(/keep the mucosa in buffer/i.test(await page.locator('main').innerText()), 'a task was made from the message');
 await page.goto(URL0 + '#/supervisor');
 await shot(page, '21-supervisor');
+
+step = 'the conversation, searched and sorted out';
+check(!/\u{1F469}|\u{1F64B}/u.test(await page.locator('main').innerText()), 'no gendered icon stands in for either person');
+check(await page.getByText(/Not linked · kept on this device only/).isVisible(), 'the header says where the conversation stands');
+// A question of my own, with topics, answered by a decision.
+await page.locator('.composer').getByRole('button', { name: 'Me', exact: true }).click();
+await page.locator('.composer textarea').first().fill('Which buffer should I use for the release study?');
+await page.locator('.composer').getByLabel('What this message is').selectOption('Question');
+await page.locator('.composer').getByRole('button', { name: '# Topic' }).click();
+await page.locator('.composer').getByLabel('Topics').fill('release, buffer');
+await page.locator('.composer').getByRole('button', { name: /Add to the conversation/ }).click();
+await page.waitForTimeout(500);
+const question = page.locator('.bubble').filter({ hasText: 'Which buffer' }).first();
+check((await question.innerText()).includes('❓ Question'), 'a question is marked as one');
+check((await question.innerText()).includes('#release'), 'and carries its topics');
+await intoView(question);
+await question.getByRole('button', { name: '↩ Reply' }).click();
+check(await page.getByText(/Replying to Me: Which buffer/).isVisible(), 'the composer shows the message being answered');
+await page.locator('.composer').getByRole('button', { name: 'Supervisor', exact: true }).click();
+await page.locator('.composer textarea').first().fill('Simulated nasal fluid at pH 5.5');
+await page.locator('.composer').getByLabel('What this message is').selectOption('Decision');
+await page.locator('.composer').getByRole('button', { name: /Add to the conversation/ }).click();
+await page.waitForTimeout(500);
+const decision = page.locator('.bubble').filter({ hasText: 'Simulated nasal fluid' }).first();
+check((await decision.innerText()).includes('✔ Decision'), 'a decision is marked as one');
+check((await decision.locator('.quote').count()) === 1, 'and quotes the question it answers');
+await intoView(question);
+await question.getByRole('button', { name: /Star this message/ }).click();
+await page.waitForTimeout(400);
+await page.getByText('🔍 Search, filter and topics').click();
+await page.getByRole('button', { name: /^Decisions/ }).click();
+await page.waitForTimeout(300);
+check((await page.locator('.bubble').count()) === 1, 'the Decisions filter shows only the decision');
+await page.getByRole('button', { name: /^Starred/ }).click();
+await page.waitForTimeout(300);
+check((await page.locator('.bubble').first().innerText()).includes('Which buffer'), 'the Starred filter shows only the starred message');
+await page.getByRole('button', { name: 'Show everything' }).click();
+await page.getByLabel('Search the conversation').fill('pH 5.5');
+await page.waitForTimeout(400);
+check((await page.locator('.bubble').count()) === 1, 'the search box finds a message by its words');
+await page.getByLabel('Search the conversation').fill('');
+await page.waitForTimeout(300);
+await page.getByRole('button', { name: /#release/ }).click();
+await page.waitForTimeout(300);
+check((await page.locator('.bubble').count()) === 1, 'a topic chip narrows the conversation to that topic');
+await page.getByRole('button', { name: 'Show everything' }).click();
+await page.waitForTimeout(300);
+await intoView(decision);
+await decision.locator('.quote').click();
+await page.waitForTimeout(500);
+check((await page.locator('.bubble.found').count()) === 1, 'tapping the quote jumps to the message it answers');
+const waitingBefore = await page.locator('.chat').getByRole('button', { name: /needs a reply/ }).count();
+await intoView(page.locator('.chat').getByRole('button', { name: /needs a reply/ }).first());
+await page.locator('.chat').getByRole('button', { name: /needs a reply/ }).first().click();
+await page.waitForTimeout(500);
+check(
+  (await page.locator('.chat').getByRole('button', { name: /needs a reply/ }).count()) === waitingBefore - 1,
+  'a message waiting for an answer can be ticked off',
+);
+await shot(page, '21b-conversation');
 
 step = 'work is not lost when the app locks';
 await page.goto(URL0 + '#/s/notebook/new');

@@ -50,6 +50,10 @@ export interface ChatPayload {
   time?: string;
   text: string;
   topic?: string[];
+  /** Message, Question, Decision or Action. */
+  kind?: string;
+  /** The mid of the message this one answers, so a reply survives the trip. */
+  replyTo?: string;
   needsReply?: boolean;
   deleted?: boolean;
   files: ChatAttachment[];
@@ -165,6 +169,12 @@ export interface SendProblem {
   tooBig: string[]; // names of files that are too large
 }
 
+/** The id a message is known by on both devices. */
+function midOf(rec: Rec | undefined): string | undefined {
+  if (!rec) return undefined;
+  return str(rec.data._mid) || rec.id;
+}
+
 export async function payloadFor(
   v: Vault,
   rec: Rec,
@@ -197,6 +207,10 @@ export async function payloadFor(
     time: str(rec.data.time),
     text: str(rec.data.text),
     topic: Array.isArray(rec.data.topic) ? (rec.data.topic as string[]) : [],
+    kind: str(rec.data.kind) || undefined,
+    // A reply points at the other message by its conversation id, not by the
+    // record id, which is different on each device.
+    replyTo: midOf(v.get(str(rec.data.replyTo))),
     needsReply: rec.data.needsReply === true,
     files,
   };
@@ -356,6 +370,12 @@ export class ChatSync {
     return { relays: best, problem };
   }
 
+  /** The record id this device gave a message, found by its conversation id. */
+  private localIdFor(mid: string): string {
+    const r = this.v.list(this.col).find((x) => str(x.data._mid) === mid || x.id === mid);
+    return r?.id ?? '';
+  }
+
   private async remember(mid: string, at: number) {
     const seen = { ...(this.v.getSecret<Record<string, number>>(REMEMBERED) ?? {}) };
     if ((seen[mid] ?? 0) >= at) return;
@@ -450,6 +470,12 @@ export class ChatSync {
       date: when.date,
       time: when.time,
       topic: Array.isArray(payload.topic) ? payload.topic.map(String) : [],
+      kind: payload.kind ? String(payload.kind) : 'Message',
+      // Find the message this one answers, if it is already here. The id it
+      // came with is kept either way, so a reply that arrives before the
+      // message it answers still finds it later.
+      replyTo: payload.replyTo ? this.localIdFor(String(payload.replyTo)) : '',
+      _replyToMid: payload.replyTo ? String(payload.replyTo) : '',
       needsReply: payload.needsReply === true,
       photos: byField.photos ?? [],
       files: byField.files ?? [],

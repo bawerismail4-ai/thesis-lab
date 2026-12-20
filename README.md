@@ -350,9 +350,36 @@ measurement.
 
 Menu → **Supervisor** (add it once from **Add / edit sections → + Add a ready-made section → 💬 Supervisor**).
 
-It looks like a chat: tap **🙋 Me** or **👩‍🏫 Supervisor**, write the message, and add a **📷 picture**, a **📎 file** or a
-**🎤 voice note** recorded on the spot. Pictures can be rotated and drawn on before you send them (the original is
-kept). Any message can be edited, deleted (with undo), or turned into a task with **☑️ Make a task**.
+It looks like a chat: tap **Me** or your supervisor's name, write the message, and add a **📷 picture**, a **📎 file**
+or a **🎤 voice note** recorded on the spot. Pictures can be rotated and drawn on before you send them (the original
+is kept). Each message carries a small round badge with the writer's initials — the app knows nothing about either
+of you beyond the names you typed, so it does not put a face or a figure on anyone.
+
+### Keeping a long conversation usable
+
+Beside **Me** and their name there is a picker for **what the message is**:
+
+| Choice | What it does |
+|---|---|
+| Just a message | The ordinary case, no marking |
+| **Question** | Marked ❓, and counted as waiting for an answer |
+| **Decision** | Marked ✔, so what was agreed can be found again when you write the thesis up |
+| **Action** | Marked ☑, for something that has to be done |
+
+And the rest of it:
+
+- **↩ Reply** quotes the message you are answering. The quote shows at the top of your message, and tapping it
+  jumps to the original and flashes it — so a thread of twenty messages still makes sense a month later.
+  A reply survives the trip through the live chat: it points at the other message by its conversation id, not by
+  anything local, and it finds it even if the two arrive out of order.
+- **☆ / ★** stars a message. **The star is yours alone — it is never sent to the other person.**
+- **needs a reply ✓** on a message ticks it off once it has been answered.
+- **# Topic** tags a message (`gellan, HPLC`). Every topic you have used becomes a chip at the top.
+- **🔍 Search, filter and topics** opens a search box that looks through the words, the topics and the file names,
+  and chips for **Needs a reply · Questions · Decisions · Starred · Pictures and files**, each with its count. The
+  line underneath says `3 of 41 messages shown`.
+- **⋯** on any message opens the rest: edit it, make a task from it, open it as an ordinary record, or delete it
+  (with undo).
 
 ### Writing to each other for real (live chat)
 
@@ -888,3 +915,7 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       (simplex lattice and simplex centroid, with lower bounds as pseudo-components and axial check
       blends) fitted with Scheffé canonical models, read out as synergism or antagonism, drawn as a
       mixture triangle on screen and in the PDF, and searched over the simplex for the best blend
+- [x] Step 15: the supervisor conversation reworked — no stand-in figure for either person, initials
+      instead; messages marked as a question, a decision or an action; replies that quote what they
+      answer and survive the trip through the live chat; private stars; topics; a search box and
+      filters with counts; and the pop-up message moved clear of the Send button

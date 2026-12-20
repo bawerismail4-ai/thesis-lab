@@ -101,7 +101,8 @@ check(true, 'the student’s own message is ticked as sent');
 await supervisor.screenshot({ path: `${OUT}/03-received.png` });
 
 step = 'correcting a sent message';
-await student.locator('.bubble.mine').first().getByRole('button', { name: /Edit/ }).click();
+await student.locator('.bubble.mine').first().getByRole('button', { name: 'More for this message' }).click();
+await student.getByRole('button', { name: /Edit it/ }).click();
 await student.locator('.modal textarea').fill('Gelation starts at 32.1 °C for F3 — is that inside our target?');
 await student.locator('.modal').getByRole('button', { name: 'Save' }).click();
 await until(supervisor, async () => (await supervisor.locator('.chat').innerText()).includes('32.1'), 'the correction to arrive');

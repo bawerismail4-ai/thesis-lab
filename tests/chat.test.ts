@@ -154,6 +154,48 @@ describe('messages arriving on this device', () => {
     expect(v.list('supervisor')).toHaveLength(1);
   });
 
+  it('keeps what kind of message it is, and what it answers', async () => {
+    const { v, sync, keys } = await setup();
+    const first = { ...payload('Which buffer for the release study?'), mid: 'q1', device: 'device-theirs', kind: 'Question' };
+    for (const ev of partEvents(keys, first.mid, await seal(first, keys))) sync.receive(ev);
+    await sync.settled();
+    const answer = {
+      ...payload('Simulated nasal fluid at pH 5.5'),
+      mid: 'a1',
+      device: 'device-theirs',
+      kind: 'Decision',
+      replyTo: 'q1',
+    };
+    for (const ev of partEvents(keys, answer.mid, await seal(answer, keys))) sync.receive(ev);
+    await sync.settled();
+    const got = v.list('supervisor');
+    expect(got).toHaveLength(2);
+    const question = got.find((r) => r.data._mid === 'q1')!;
+    const decision = got.find((r) => r.data._mid === 'a1')!;
+    expect(question.data.kind).toBe('Question');
+    expect(decision.data.kind).toBe('Decision');
+    // The reply points at the record id this device gave the question.
+    expect(decision.data.replyTo).toBe(question.id);
+    expect(decision.data._replyToMid).toBe('q1');
+  });
+
+  it('remembers what a reply answers even when it arrives first', async () => {
+    const { v, sync, keys } = await setup();
+    const answer = { ...payload('Simulated nasal fluid'), mid: 'a2', device: 'device-theirs', replyTo: 'q2' };
+    for (const ev of partEvents(keys, answer.mid, await seal(answer, keys))) sync.receive(ev);
+    await sync.settled();
+    const early = v.list('supervisor')[0];
+    expect(early.data.replyTo).toBe(''); // nothing to point at yet
+    expect(early.data._replyToMid).toBe('q2'); // but the trail is kept
+    const question = { ...payload('Which buffer?'), mid: 'q2', device: 'device-theirs' };
+    for (const ev of partEvents(keys, question.mid, await seal(question, keys))) sync.receive(ev);
+    await sync.settled();
+    const { parentOf } = await import('../src/core/conversation');
+    const all = v.list('supervisor');
+    const found = parentOf(all.find((r) => r.data._mid === 'a2')!, all);
+    expect(found?.data._mid).toBe('q2');
+  });
+
   it('skips my own messages coming back from the relay', async () => {
     const { v, sync, keys } = await setup();
     const body = { ...payload('my own note'), device: 'device-mine' };

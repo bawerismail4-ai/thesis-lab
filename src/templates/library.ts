@@ -636,7 +636,16 @@ export const SUPERVISOR_SECTION: SectionSchema = {
     { id: 'files', label: 'Files', type: 'files' },
     { id: 'voice', label: 'Voice notes', type: 'files' },
     { id: 'topic', label: 'Topic', type: 'tags' },
+    {
+      id: 'kind',
+      label: 'What this message is',
+      type: 'select',
+      options: ['Message', 'Question', 'Decision', 'Action'],
+      help: 'Marking the decisions makes them easy to find again when you write the thesis up',
+    },
     { id: 'needsReply', label: 'Needs a reply', type: 'checkbox' },
+    { id: 'starred', label: 'Starred', type: 'checkbox', help: 'Your own marker; it is never sent to the other person' },
+    { id: 'replyTo', label: 'In reply to', type: 'link', linkTo: 'supervisor' },
   ],
 };
 
