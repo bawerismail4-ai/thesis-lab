@@ -24,10 +24,14 @@ describe('ready-made procedures', () => {
     expect(ids.indexOf('identity')).toBeLessThan(ids.indexOf('uv-assay'));
     // Make the triggering fluid before the gels that are tested with it.
     expect(ids.indexOf('snf')).toBeLessThan(ids.indexOf('gellan-gel'));
+    // Make the enhancer stock before the gel that contains it.
+    expect(ids.indexOf('ddm')).toBeLessThan(ids.indexOf('gellan-gel'));
     // Build the formulation before evaluating it.
-    expect(ids.indexOf('combined-gel')).toBeLessThan(ids.indexOf('release'));
-    // Stability last.
-    expect(ids[ids.length - 1]).toBe('stability');
+    expect(ids.indexOf('gellan-gel')).toBeLessThan(ids.indexOf('release'));
+    // Bench work before the animals.
+    expect(ids.indexOf('permeation')).toBeLessThan(ids.indexOf('invivo'));
+    // Stability after the evaluation work.
+    expect(ids.indexOf('invivo')).toBeLessThan(ids.indexOf('stability'));
   });
 
   it('fills in every field, with no empty sections', () => {
@@ -43,6 +47,7 @@ describe('ready-made procedures', () => {
         'safety',
         'troubleshooting',
         'otherRefs',
+        'basedOn',
         'notes',
         'summary',
       ] as const) {
@@ -71,6 +76,42 @@ describe('ready-made procedures', () => {
   it('names the references each one follows', () => {
     for (const p of all) {
       expect(p.otherRefs.split('\n').filter((l) => l.trim()).length, p.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('says beside every method which references it is built on, with years', () => {
+    for (const p of all) {
+      const lines = p.basedOn.split('\n').filter((l) => l.trim());
+      expect(lines.length, `${p.id} basedOn lines`).toBeGreaterThanOrEqual(3);
+      // Every line must be traceable: a year, or a DOI for the undated compendial monographs.
+      for (const line of lines) expect(line, `${p.id}: ${line}`).toMatch(/\((?:19|20)\d{2}[a-z]?\)|10\.\d{4,}/);
+    }
+  });
+
+  it('is built around gellan, DDM and mannitol, with no poloxamer anywhere', () => {
+    for (const p of all) {
+      const whole = [
+        p.name,
+        p.summary,
+        p.basedOn,
+        p.objective,
+        p.scope,
+        p.materials,
+        p.equipment,
+        p.critical,
+        p.acceptance,
+        p.calculations,
+        p.safety,
+        p.troubleshooting,
+        p.otherRefs,
+        p.notes,
+        ...p.steps.map((st) => `${st.text} ${st.detail ?? ''} ${st.gate ?? ''}`),
+      ].join('\n');
+      expect(whole.toLowerCase(), `${p.id} mentions poloxamer`).not.toContain('poloxamer');
+    }
+    const ids = all.map((p) => p.id);
+    for (const wanted of ['gellan-gel', 'ddm', 'hplc-assay', 'cast', 'invivo', 'rheology', 'qbd-risk']) {
+      expect(ids, `missing ${wanted}`).toContain(wanted);
     }
   });
 

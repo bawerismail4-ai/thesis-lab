@@ -23,7 +23,23 @@ const STAGE_ICON: Record<ProcedureStage, string> = {
   Formulation: '🧴',
   Evaluation: '📐',
   Stability: '⏳',
+  'Quality by Design': '🎯',
 };
+
+/** The first authors of the references a method is built on, for the browse list. */
+function basedOnShort(basedOn: string): string {
+  const lines = basedOn
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const names = lines.map((l) => {
+    const cut = l.split(/,\s*(?:[A-Z]\.|et al\.)/)[0];
+    const year = l.match(/\((\d{4}[a-z]?)\)/);
+    return year ? `${cut} ${year[1]}` : cut;
+  });
+  const shown = names.slice(0, 3).join('; ');
+  return names.length > 3 ? `${shown}; and ${names.length - 3} more` : shown;
+}
 
 function Block({ title, body }: { title: string; body: string }) {
   if (!body.trim()) return null;
@@ -46,6 +62,7 @@ function Block({ title, body }: { title: string; body: string }) {
 function Full({ t }: { t: ProcedureTemplate }) {
   return (
     <div className="card" style={{ marginTop: '0.6rem' }}>
+      <Block title="Based on these references" body={t.basedOn} />
       <Block title="Objective" body={t.objective} />
       <Block title="Scope" body={t.scope} />
       <Block title="Materials" body={t.materials} />
@@ -205,6 +222,10 @@ export function ProceduresPage() {
                         </>
                       )}
                       <div className="small muted">{t.summary}</div>
+                      <div className="small">
+                        <span className="muted">Based on: </span>
+                        {basedOnShort(t.basedOn)}
+                      </div>
                       <div className="small muted">
                         {t.steps.length} steps · {t.steps.filter((x) => x.critical).length} critical ·{' '}
                         {t.steps.filter((x) => (x.gate ?? '').trim()).length} decision points · {t.duration}

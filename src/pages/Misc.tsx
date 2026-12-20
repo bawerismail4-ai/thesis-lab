@@ -26,7 +26,7 @@ export function SearchPage() {
   return (
     <div>
       <h1>Search</h1>
-      <input type="search" autoFocus placeholder="Search everything (e.g. poloxamer, F3, viscosity)…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input type="search" autoFocus placeholder="Search everything (e.g. gellan, F3, viscosity)…" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="card" style={{ marginTop: '1rem' }}>
         {!q.trim() ? (
           <p className="muted small">Type a word. All sections, notes, references and results are searched on this device.</p>

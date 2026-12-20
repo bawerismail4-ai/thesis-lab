@@ -16,6 +16,7 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'design', label: 'Experimental design', hint: 'Factors, levels and a generated run table (Box-Behnken, central composite)' },
   { type: 'steps', label: 'Step-by-step procedure', hint: 'Numbered steps with settings, critical steps and decision gates' },
   { type: 'criteria', label: 'Quality targets (pass / fail)', hint: 'Limits your results are checked against, e.g. gelation 28–34 °C' },
+  { type: 'risk', label: 'Risk assessment (fishbone and FMEA)', hint: 'Causes of variation, scored and ranked, with the control that lowered each one' },
   { type: 'date', label: 'Date', hint: 'Pick a day' },
   { type: 'select', label: 'Choice list', hint: 'Pick one option from a list' },
   { type: 'tags', label: 'Tags', hint: 'Keywords separated by commas' },
@@ -74,6 +75,7 @@ function SectionsList() {
         Every section is a template you control: rename it, change its fields, add new sections or remove ones you don’t
         need. Every change can be undone.
       </p>
+      <NewFields />
       <div className="card">
         <ul className="list">
           {schemas.map((s, i) => (
@@ -111,6 +113,73 @@ function SectionsList() {
         <button onClick={add}>+ Add an empty section</button>
       </div>
       {showLibrary && <LibraryDialog onClose={() => setShowLibrary(false)} />}
+    </div>
+  );
+}
+
+/**
+ * Sections you already have, whose ready-made template has gained fields
+ * since you added it. Adding them only appends: nothing you have typed is
+ * touched, and nothing is renamed or removed.
+ */
+function NewFields() {
+  const v = useVault();
+  const [busy, setBusy] = useState(false);
+  const pending = v
+    .schemas()
+    .map((mine) => {
+      const template = templateLibrary().find((t) => t.id === mine.id);
+      if (!template) return null;
+      const have = new Set(mine.fields.map((f) => f.id));
+      const missing = template.fields.filter((f) => !have.has(f.id));
+      return missing.length ? { mine, missing } : null;
+    })
+    .filter((x): x is { mine: SectionSchema; missing: FieldDef[] } => x !== null);
+
+  if (!pending.length) return null;
+
+  const addAll = async () => {
+    setBusy(true);
+    try {
+      const total = pending.reduce((a, b) => a + b.missing.length, 0);
+      await v.apply(
+        pending.map(({ mine, missing }) => {
+          const rec = v.get(`schema:${mine.id}`)!;
+          return {
+            put: {
+              ...rec,
+              updatedAt: Date.now(),
+              data: { ...mine, fields: [...mine.fields, ...structuredClone(missing)] } as never,
+            },
+          };
+        }),
+        `${total} new field${total === 1 ? '' : 's'} added`,
+      );
+      toast(`${total} new field${total === 1 ? '' : 's'} added. Nothing you had was changed.`, { undo: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="banner info">
+      <div>
+        <strong>New fields are ready for sections you already use.</strong>
+        <ul className="list small" style={{ margin: '0.4rem 0' }}>
+          {pending.map(({ mine, missing }) => (
+            <li key={mine.id}>
+              {mine.icon} <strong>{mine.name}</strong>: {missing.map((f) => f.label).join(', ')}
+            </li>
+          ))}
+        </ul>
+        <p className="small" style={{ margin: '0 0 0.5rem' }}>
+          Adding them puts the new fields at the end of each section. Everything you have already typed stays exactly as
+          it is, and the change can be undone.
+        </p>
+        <button className="primary small" disabled={busy} onClick={addAll}>
+          {busy ? 'Adding…' : 'Add the new fields'}
+        </button>
+      </div>
     </div>
   );
 }

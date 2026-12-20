@@ -62,9 +62,18 @@ Each device keeps its **own** copy of the data. To bring data from one device to
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
-**Add all** (or add only the tests you need). You get ten panels: Appearance, pH, Gelation
-temperature, Gelation time, Viscosity, Mucoadhesion, Drug content, In vitro release, Ex vivo
-permeation and Stability.
+**Add all** (or add only the tests you need). You get sixteen panels: Appearance, pH, Gelation
+temperature, **Ion-triggered gelation**, Gelation time, Viscosity, **Rheology**, Mucoadhesion, Drug
+content, In vitro release, Ex vivo permeation, **Spray performance**, **Nasal cast deposition**,
+**Nasal mucosal safety**, **In vivo pharmacokinetics** and Stability.
+
+For a gellan gel, **Ion-triggered gelation** is the one to use rather than Gelation temperature:
+it records the critical cation concentration and the G′/G″ crossover instead of a temperature.
+Gelation temperature is still there for a thermosensitive system.
+
+**Already have the Evaluation sections, from before these were added?** Open **Add / edit sections**
+and you will see a note at the top listing the new fields; one button adds them to the end of each
+section without touching anything you have typed.
 
 Each one already has the right fields, links to the batch it belongs to, and works out
 **mean ± SD** for you. Release and permeation use a **measurement table**: one row per time point,
@@ -142,7 +151,20 @@ That last one is a prediction from your own data, not a measurement: prepare the
 
 The ANOVA table, the term table, the fit statistics and the contour map all go into the PDF.
 
-**Statistics.** The third tab is a bench of the tests a formulation thesis reports. Type the numbers
+**Rheology.** The third tab turns what the rheometer gave you into the numbers a thesis reports.
+Paste the readings (shear rate in 1/s, stress in Pa, moduli in Pa — divide centipoise by 1000 first)
+and it does the rest.
+
+| Bench | What it does |
+|---|---|
+| 🌊 Flow curve | Fits all five flow models at once — **Newtonian**, **power law**, **Bingham**, **Herschel-Bulkley** and **Casson** — and picks the best by corrected AIC, which rewards a close fit and penalises extra parameters, so a three-parameter model has to earn its place rather than winning on R² alone. You get the yield stress, the consistency index K, the flow behaviour index n, R², RMSE, the apparent-viscosity curve, the shear-thinning ratio across the measured range, and a **sprayability** reading at the two shear rates you set: thin enough to spray, thick enough to stay put |
+| 🔁 Thixotropy | The **hysteresis loop area** between the up and down ramps, as an absolute figure and as a percentage of the up curve, read as thixotropy or — honestly — as a sample that was still setting; and the **three-interval recovery test**: how much structure the shear took out, how much came back, and how long it took to reach the recovery target you set |
+| 〰️ Oscillation | **tan δ** at every point, the **G′/G″ crossover** by interpolation (the gel point — in cation concentration, temperature, strain or frequency, whichever you swept), and the end of the **linear viscoelastic region**, beyond which a modulus describes a structure the measurement itself has broken |
+
+Each one says in words what the numbers mean, and says plainly when the sample never gelled or was
+a gel throughout, rather than inventing a gel point.
+
+**Statistics.** The fourth tab is a bench of the tests a formulation thesis reports. Type the numbers
 in, or pick a set you have already saved, and each answer comes with a sentence written the way it
 would read in the discussion.
 
@@ -297,8 +319,19 @@ from the entry itself; the progress bar shows how far you are.
 
 ## 📋 Ready-made experimental procedures
 
-Menu → **📋 Ready-made procedures**. Eighteen full working drafts of the laboratory work for an
-intranasal in situ gel, from characterising the drug powder to the six-month stability study.
+Menu → **📋 Ready-made procedures**. Twenty-one full working drafts of the laboratory work for
+**this** formulation, from characterising the drug powder to the in vivo study and the six-month
+stability study.
+
+They are written for one formulation and nothing else:
+
+| | |
+| --- | --- |
+| Drug | Sumatriptan succinate |
+| Gelling polymer | Low-acyl (deacetylated) gellan gum — gels on the calcium already in nasal fluid |
+| Permeation enhancer | n-Dodecyl-β-D-maltopyranoside (DDM) — the enhancer in the marketed DFN-02 spray, and non-ionic, so it does not precipitate the anionic gellan |
+| Tonicity | Mannitol, where it is needed — a sugar alcohol, so it does not add the cations that would gel the product in the bottle |
+| Not used | No poloxamer, no thermosensitive polymer, and no benzalkonium chloride (it both complexes gellan and harms the cilia) |
 
 Each one gives you:
 
@@ -313,30 +346,39 @@ Each one gives you:
 - **Safety and waste.**
 - **When it goes wrong** — the real problems, in the order they usually happen, and what to do about
   each one.
-- **The references it follows**, from your own library.
+- **Based on these references** — printed beside the method itself: the papers the procedure was
+  built from, each with its year or DOI, so you can see at a glance where a method came from. Steps
+  that take a particular number from a particular paper name that paper in the step.
+- **Other references**, from your own library.
 
-### The eighteen
+### The twenty-one
 
-| Stage | Procedure |
-| --- | --- |
-| Preformulation | Identity and basic characterisation of the drug substance |
-| Preformulation | UV assay: calibration curve and ICH Q2(R2) validation |
-| Preformulation | pH–solubility profile of the drug substance |
-| Preformulation | Drug–excipient compatibility by FTIR and DSC |
-| Formulation | Simulated nasal fluid: preparation and use |
-| Formulation | Ion-activated in situ gel: gellan gum base (hot dissolution method) |
-| Formulation | Thermosensitive in situ gel: poloxamer 407 base (cold method) |
-| Formulation | Combined thermosensitive and ion-activated gel, with drug loading |
-| Evaluation | Routine batch checks: appearance, clarity, pH, osmolality, drug content |
-| Evaluation | Gelation temperature: tube inversion and rheological crossover |
-| Evaluation | Gelation time and in situ gelling capacity |
-| Evaluation | Viscosity and rheology: flow curves, sol–gel transition and thixotropy |
-| Evaluation | Mucoadhesive strength: detachment force and work of adhesion |
-| Evaluation | In vitro drug release through a dialysis membrane or Franz cell |
-| Evaluation | Ex vivo permeation across excised nasal mucosa |
-| Evaluation | Nasal mucosal safety: ciliary beat, histology and cell viability |
-| Evaluation | Spray performance: shot weight, droplet size, spray pattern and plume |
-| Stability | Stability study under ICH conditions |
+| Stage | Procedure | Mainly based on |
+| --- | --- | --- |
+| Preformulation | Identity and characterisation of sumatriptan succinate | USP-NF monographs; Nanaware 2021 |
+| Preformulation | UV assay for routine work: calibration and ICH Q2(R2) validation | ICH Q2(R2) 2023; USP-NF |
+| Preformulation | Stability-indicating HPLC assay for sumatriptan | USP-NF; ICH Q2(R2) 2023; ICH Q14 2023 |
+| Preformulation | pH–solubility profile of sumatriptan succinate | USP-NF; Hernandez 2025; Keller 2022 |
+| Preformulation | Compatibility of sumatriptan with gellan, DDM and mannitol | ICH Q8(R2); Gadziński 2022; Kirchmajer 2014 |
+| Formulation | Simulated nasal fluid: preparation and use | Mahdi 2015; Robinson 2021; Diryak 2018 |
+| Formulation | Dodecyl maltoside: handling, concentration and the micelle check | Krieter 2019; Lipton 2019; Li 2016 |
+| Formulation | Preparation of the sumatriptan / gellan / DDM in situ gel | Mahdi 2015; Robinson 2021; Fiorica 2021 |
+| Evaluation | Routine batch checks: appearance, clarity, pH, osmolality, drug content | USP-NF; Trows 2014 |
+| Evaluation | Ion-triggered sol–gel transition: critical cation concentration and rheological crossover | Picone & Cunha 2011; Tavagnacco 2023; Kirchmajer 2014 |
+| Evaluation | Gelation time and in situ gelling capacity | Mahdi 2015; Robinson 2021 |
+| Evaluation | Rheology: flow curves, shear thinning and structure recovery | Mahdi 2015; Robinson 2021; Tavagnacco 2023 |
+| Evaluation | Mucoadhesive strength: detachment force and work of adhesion | Fiorica 2021; Sipos 2025; Mardikasari 2024 |
+| Evaluation | In vitro drug release through a dialysis membrane or Franz cell | Galgatte 2014; Gadziński 2022; Paganini 2025 |
+| Evaluation | Ex vivo permeation across excised nasal mucosa, with thickness correction | Lobo 2025; Zhao 2025; Bartos 2021; Krieter 2019 |
+| Evaluation | Nasal mucosal safety: ciliary beat frequency, histology and cell viability | Tratnjek 2021; Jiao & Zhang 2019; Pandey 2019; Munjal 2017 |
+| Evaluation | Spray performance: shot weight, droplet size, spray pattern and plume | Doub 2023; Trows 2014; FDA 2020; EMA 2006 |
+| Evaluation | Deposition in a 3D nasal cast: where the spray actually lands | Williams & Suman 2022; Martin 2021; Perkušić 2023 |
+| Evaluation | In vivo study in rats: pharmacokinetics and nose-to-brain delivery | Galgatte 2014; Mikhel 2024; Krieter 2019; Pandey 2019 |
+| Stability | Stability study under ICH conditions | ICH Q1A(R2); ICH Q2(R2); Kopongpanich 2025 |
+| Quality by Design | QTPP, critical quality attributes and risk assessment | ICH Q8(R2); ICH Q9(R1); Yu 2014; Bakhrushina 2024 |
+
+Every one of these is built on references **from the library you imported**. The full list, with the
+part each paper supplies, is printed under **Based on these references** inside the procedure.
 
 ### How to use them
 
@@ -363,16 +405,54 @@ your own equipment requires, and have your supervisor read it. That is why each 
 
 ## 🎯 Quality by Design
 
-Menu → **Quality by Design** for the targets, **Quality check** for the result.
+Menu → **🎯 Quality by Design**. Two tabs: **Quality targets** and **Risk tools**.
+
+### Quality targets
 
 1. Make an entry (for example “Target product profile”) and fill in the **Quality targets** table: the attribute
-   (gelation temperature), the limit (28 to 34 °C), which section and field holds your result, and the reference the
+   (critical cation concentration), the limit, which section and field holds your result, and the reference the
    limit comes from.
 2. Enter your results as usual in the evaluation sections.
-3. Menu → **🎯 Quality check** compares the two: ✓ pass or ✗ fail for every target and for every batch, with critical
+3. The **Quality targets** tab compares the two: ✓ pass or ✗ fail for every target and for every batch, with critical
    failures flagged. Tap a row to see each batch and its value.
 
 The app never decides what a good formulation is — it only applies the limits you typed in.
+
+### Risk tools: the fishbone and the FMEA
+
+In a Quality by Design entry, the **Risk assessment (fishbone and FMEA)** table is where the whole
+development programme gets its justification. For each cause of variation you write:
+
+- **What could go wrong**, and which of the six fishbone groups it belongs to — Materials, Method,
+  Equipment, Measurement, Environment, People.
+- **Which quality attribute it threatens** and how it shows up.
+- **Severity, occurrence and detectability**, each 1 to 5. Every level has a written description
+  under the box, so a score can be defended rather than guessed.
+- **Why those scores**, and the **reference** that supports them.
+- **The control you put in place**, and then the scores again, once the control is working.
+
+Severity × occurrence × detectability is the **risk priority number**, from 1 to 125. It is worked
+out as you type, banded Low (≤ 20), Medium (≤ 50) or High, and shown before and after the control.
+
+The **Risk tools** tab then does the thinking across every entry you have:
+
+- **Where the risk is** — how many high, medium and low, and the overall reduction your controls
+  achieved.
+- **The ten worst, in order** — the ranking the design of experiments should follow.
+- **What the design of experiments should study** — the highest-ranked causes you can actually set a
+  level for, which is the sentence your design-of-experiments chapter opens with.
+- **The fishbone** — the same causes gathered under the six bones, with the total risk under each,
+  and a note saying which bones you have not thought about yet.
+- **Which attributes are most at risk**, so you can check each one has a target set.
+- **What to fix** — it tells you when a score has no reason written against it, when no row names a
+  reference, when a top severity is hiding behind a low risk number, when every row scores the same,
+  and when an after-score went up instead of down.
+
+The whole table, ranked, goes into the PDF reports.
+
+Do this **before** the design of experiments, not afterwards. A risk assessment written once the
+results are known fools nobody. The written procedure **Quality by Design: QTPP, critical quality
+attributes and risk assessment** walks you through it step by step.
 
 ## 📥 Import references (Zotero, Mendeley, EndNote, PubMed)
 
@@ -625,9 +705,15 @@ when it comes back.
 
 ```
 src/core/       encryption, storage (vault), backup, records, preferences
-src/templates/  starting sections, the ready-made template library, and eighteen written
+src/templates/  starting sections, the ready-made template library, and twenty-one written
                 experimental procedures (all editable in the app)
 src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
+                rheology.ts       five flow models chosen by corrected AIC, apparent viscosity,
+                                  hysteresis loop area, three-interval structure recovery, the
+                                  G'/G'' crossover, the linear viscoelastic limit and sprayability
+                risk.ts           the fishbone groups, the 1-to-5 scales with their descriptions,
+                                  risk priority numbers before and after control, the ranking and
+                                  the checks on what the assessment is still missing
                 references.ts     reads RIS, BibTeX, MEDLINE and finished bibliographies; matches
                                   entries by DOI and merges without overwriting what you typed
                 distributions.ts  t, F, chi-squared, normal and studentized-range distributions
@@ -695,3 +781,13 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       the full evaluation panel and the stability study — each with materials, equipment, critical
       parameters, numbered steps with decision points, acceptance criteria, calculations, safety and a
       real troubleshooting section, added to your own Experimental steps where every word is editable
+- [x] Step 13: rebuilt around one formulation — sumatriptan succinate, low-acyl gellan gum, dodecyl
+      maltoside and mannitol, with poloxamer and every thermosensitive step taken out. Twenty-one
+      procedures now, each naming beside it the references it was built on, with the new ones written
+      for the stability-indicating HPLC assay, the enhancer itself, the ion-triggered sol–gel
+      transition, deposition in a 3D nasal cast, the in vivo rat study with DTE and DTP, and the
+      Quality by Design risk assessment. Six new evaluation sections to record them in — ion-triggered
+      gelation, rheology, spray performance, nasal cast deposition, nasal mucosal safety and in vivo
+      pharmacokinetics — a rheology bench that fits the five flow models and reads the thixotropy and
+      the gel point, and QbD risk tools: a scored fishbone and FMEA with before-and-after risk
+      priority numbers that pick out the factors the design of experiments should study

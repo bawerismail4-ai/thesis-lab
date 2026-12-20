@@ -97,7 +97,7 @@ export function DesignInput({ value, onChange }: { field: FieldDef; value: Desig
           </button>
         </div>
         {k === 0 ? (
-          <p className="small muted">Add the ingredients or settings you will vary, e.g. Poloxamer 407 from 16 to 20 %.</p>
+          <p className="small muted">Add the ingredients or settings you will vary, e.g. gellan gum from 0.3 to 0.6 %.</p>
         ) : (
           <div className="table-wrap">
             <table className="data comp-table">

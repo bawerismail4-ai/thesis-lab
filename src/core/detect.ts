@@ -53,6 +53,16 @@ export function criteriaSections(v: Vault): { schema: SectionSchema; field: Fiel
   return out;
 }
 
+/** Sections that hold a scored risk assessment (a "risk" field). */
+export function riskSections(v: Vault): { schema: SectionSchema; field: FieldDef }[] {
+  const out: { schema: SectionSchema; field: FieldDef }[] = [];
+  for (const s of v.schemas()) {
+    const field = s.fields.find((f) => f.type === 'risk');
+    if (field) out.push({ schema: s, field });
+  }
+  return out;
+}
+
 /** Sections that hold step-by-step procedures. */
 export function procedureSections(v: Vault): { schema: SectionSchema; field: FieldDef }[] {
   const out: { schema: SectionSchema; field: FieldDef }[] = [];

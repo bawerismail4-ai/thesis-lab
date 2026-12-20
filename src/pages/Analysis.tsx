@@ -14,6 +14,7 @@ import {
   type ResponseGoal,
 } from '../calc/rsm';
 import { AnovaTable, Diagnostics } from '../ui/AnovaView';
+import { RheologyBench } from './Rheology';
 import { ContourPlot, SurfacePlot3D } from '../ui/SurfacePlots';
 import { recordTitle, sortRecords } from '../core/records';
 import type { FieldDef, Rec, SectionSchema } from '../core/types';
@@ -31,8 +32,14 @@ interface Holder {
 export function AnalysisPage() {
   const { query } = useRoute();
   const asked = query.get('tab');
-  const [tab, setTab] = useState<'kinetics' | 'surface' | 'stats'>(
-    asked === 'surface' ? 'surface' : asked === 'stats' ? 'stats' : 'kinetics',
+  const [tab, setTab] = useState<'kinetics' | 'surface' | 'stats' | 'rheology'>(
+    asked === 'surface'
+      ? 'surface'
+      : asked === 'stats'
+        ? 'stats'
+        : asked === 'rheology'
+          ? 'rheology'
+          : 'kinetics',
   );
   return (
     <div>
@@ -48,11 +55,22 @@ export function AnalysisPage() {
         <button className={tab === 'surface' ? 'primary' : ''} onClick={() => setTab('surface')}>
           🧮 Response surface
         </button>
+        <button className={tab === 'rheology' ? 'primary' : ''} onClick={() => setTab('rheology')}>
+          🌊 Rheology
+        </button>
         <button className={tab === 'stats' ? 'primary' : ''} onClick={() => setTab('stats')}>
           📐 Statistics
         </button>
       </div>
-      {tab === 'kinetics' ? <Kinetics /> : tab === 'surface' ? <Surface /> : <StatisticsBench />}
+      {tab === 'kinetics' ? (
+        <Kinetics />
+      ) : tab === 'surface' ? (
+        <Surface />
+      ) : tab === 'rheology' ? (
+        <RheologyBench />
+      ) : (
+        <StatisticsBench />
+      )}
     </div>
   );
 }

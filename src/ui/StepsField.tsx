@@ -47,7 +47,7 @@ export function StepsInput({ value, onChange }: { value: StepsValue | undefined;
               rows={2}
               value={row.text ?? ''}
               onChange={(t) => set(i, { text: t })}
-              placeholder="e.g. Disperse poloxamer 407 in cold purified water"
+              placeholder="e.g. Disperse the gellan gum in purified water at 90 °C"
             />
           </label>
           <label className="field">

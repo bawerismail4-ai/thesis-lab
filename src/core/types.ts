@@ -8,6 +8,7 @@ import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
 import type { StepsValue } from '../calc/steps';
 import type { CriteriaValue } from '../calc/qbd';
+import type { RiskValue } from '../calc/risk';
 
 export type FieldType =
   | 'text'
@@ -19,6 +20,7 @@ export type FieldType =
   | 'design'
   | 'steps'
   | 'criteria'
+  | 'risk'
   | 'date'
   | 'select'
   | 'tags'
@@ -74,6 +76,7 @@ export type FieldValue =
   | DesignValue
   | StepsValue
   | CriteriaValue
+  | RiskValue
   | null
   | undefined;
 

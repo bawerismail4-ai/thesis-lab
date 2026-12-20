@@ -17,7 +17,12 @@ export function emptyComposition(unit = 'g'): CompositionValue {
 }
 
 export function isComposition(v: unknown): v is CompositionValue {
-  return !!v && typeof v === 'object' && 'rows' in (v as object) && Array.isArray((v as CompositionValue).rows);
+  if (!v || typeof v !== 'object') return false;
+  // Steps, quality targets and the risk assessment also hold a `rows` array,
+  // and each of those marks itself with a `type`. A composition never has one,
+  // so anything tagged is somebody else's value.
+  if ('type' in (v as object) && (v as { type?: unknown }).type !== 'composition') return false;
+  return 'rows' in (v as object) && Array.isArray((v as CompositionValue).rows);
 }
 
 /** Rows that have a name or an amount. */

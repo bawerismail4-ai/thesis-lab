@@ -233,8 +233,8 @@ await page.goto(URL0 + '#/s/batches/new');
 await page.getByLabel('Batch code').fill('F3');
 await page.getByLabel('Batch size', { exact: true }).first().fill('50');
 const ing = [
-  ['Poloxamer 407', 'Gelling agent', '9'],
-  ['HPMC K4M', 'Mucoadhesive', '0.25'],
+  ['Gellan gum (low acyl)', 'Gelling agent', '0.3'],
+  ['Mannitol', 'Tonicity', '2.5'],
   ['Sumatriptan succinate', 'API', '0.5'],
 ];
 for (let i = 0; i < ing.length; i++) {
@@ -243,11 +243,11 @@ for (let i = 0; i < ing.length; i++) {
   await page.getByRole('textbox', { name: `Function ${i + 1}`, exact: true }).fill(ing[i][1]);
   await page.getByRole('textbox', { name: `Amount ${i + 1}`, exact: true }).fill(ing[i][2]);
 }
-check(await page.getByText('18 %', { exact: true }).isVisible(), '9 g in a 50 g batch shows as 18 %');
-check(await page.getByText('40.25 g').isVisible(), 'vehicle to make up is 40.25 g');
+check(await page.getByText('0.6 %', { exact: true }).isVisible(), '0.3 g in a 50 g batch shows as 0.6 %');
+check(await page.getByText('46.7 g').isVisible(), 'vehicle to make up is 46.7 g');
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'F3', exact: true }).waitFor();
-check(await page.getByText('0.5 %').first().isVisible(), 'saved batch shows % w/w of each ingredient');
+check(await page.getByText('0.6 %').first().isVisible(), 'saved batch shows % w/w of each ingredient');
 await shot(page, '11-composition');
 
 step = 'Box-Behnken design';
@@ -257,11 +257,11 @@ const designRow = page.locator('.field-row', { hasText: 'Experimental design' })
 if (await designRow.count()) await designRow.getByRole('button', { name: 'Add' }).click();
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 await page.goto(URL0 + '#/s/design/new');
-await page.getByLabel('Design name').fill('BBD for poloxamer gel');
+await page.getByLabel('Design name').fill('BBD for the gellan gel');
 const factors = [
-  ['Poloxamer 407', '%', '16', '20'],
-  ['HPMC K4M', '%', '0.2', '0.6'],
-  ['Drug', 'mg/mL', '5', '15'],
+  ['Gellan gum', '%', '0.2', '0.6'],
+  ['DDM', '%', '0.1', '0.5'],
+  ['Mannitol', '%', '2', '5'],
 ];
 for (let i = 0; i < factors.length; i++) {
   await page.getByRole('button', { name: '+ Factor' }).click();
@@ -277,12 +277,12 @@ await page.getByRole('button', { name: 'Generate run table' }).click();
 await page.getByText(/Box-Behnken design · 3 factors · 15 runs/).waitFor();
 check(true, 'Box-Behnken: 15 runs generated for 3 factors');
 const firstRun = page.locator('.series-view table.data tbody tr').first();
-check((await firstRun.innerText()).includes('16'), 'run 1 shows the real amount (16 %) for the low level');
+check((await firstRun.innerText()).includes('0.2'), 'run 1 shows the real amount (0.2 %) for the low level');
 await page.getByLabel('Run 1 Gelation temperature').fill('33.5');
 await page.getByLabel('Run 2 Gelation temperature').fill('31.2');
 await page.getByRole('button', { name: '🎲 Randomise order' }).click();
 await page.getByRole('button', { name: 'Save' }).click();
-await page.getByRole('heading', { name: 'BBD for poloxamer gel' }).waitFor();
+await page.getByRole('heading', { name: 'BBD for the gellan gel' }).waitFor();
 check(await page.getByText(/2 of 15 runs have results/).isVisible(), 'saved design keeps the results typed in');
 await shot(page, '12-design');
 
@@ -299,7 +299,7 @@ await shot(page, '13-kinetics');
 
 step = 'response surface';
 await page.goto(URL0 + '#/s/design');
-await page.getByText('BBD for poloxamer gel').click();
+await page.getByText('BBD for the gellan gel').click();
 await page.getByRole('link', { name: /Edit/ }).click();
 // fill every run so a quadratic model can be fitted (the run table is the one
 // with a Run column; the other table on the page only lists the factor levels)
@@ -314,7 +314,7 @@ const filled = await runRows.evaluateAll(
 );
 check(filled === runCount && runCount === 15, `all ${runCount} runs have a result typed in (${filled})`);
 await page.getByRole('button', { name: 'Save' }).click();
-await page.getByRole('heading', { name: 'BBD for poloxamer gel' }).waitFor();
+await page.getByRole('heading', { name: 'BBD for the gellan gel' }).waitFor();
 await page.goto(URL0 + '#/analysis?tab=surface');
 await page.getByRole('button', { name: /Response surface/ }).click();
 try {
@@ -353,7 +353,7 @@ await page.getByLabel('Goal for Gelation temperature').selectOption('target');
 await page.getByLabel('Target for Gelation temperature').fill('32');
 await page.getByText('Suggested formulation').waitFor();
 const suggestion = await page.locator('.banner', { hasText: 'Suggested formulation' }).innerText();
-check(/Poloxamer 407: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
+check(/Gellan gum: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
 await shot(page, '14-surface');
 
 step = 'statistics bench';
@@ -518,7 +518,7 @@ const ris = [
   'EP  - 131',
   'DO  - 10.1016/j.ijpharm.2021.120131',
   'UR  - https://example.org/thermoresponsive',
-  'AB  - Poloxamer 407 blends gelled between 30 and 34 degrees Celsius.',
+  'AB  - Low-acyl gellan gels on the calcium already present in nasal fluid.',
   'KW  - in situ gel',
   'ER  - ',
   '',
@@ -567,7 +567,7 @@ const typedRow = page.locator('main').getByRole('link', { name: /Thermoresponsiv
 await typedRow.click();
 await page.getByRole('heading', { name: /Thermoresponsive polymers/ }).waitFor();
 const detail = await page.locator('main').innerText();
-check(detail.includes('Poloxamer 407 blends gelled between 30 and 34'), 'the empty key-findings field was filled in from the file');
+check(detail.includes('Low-acyl gellan gels on the calcium'), 'the empty key-findings field was filled in from the file');
 check(detail.includes('Int J Pharm'), 'the journal typed by hand was kept, not replaced by the one in the file');
 check(detail.includes('Smith J, Patel R, Chen L'), 'the author list typed by hand was kept too');
 await page.goto(URL0 + '#/history');
@@ -601,7 +601,7 @@ step = 'ready-made experimental procedures';
 await page.goto(URL0 + '#/procedures');
 await page.getByRole('heading', { name: 'Ready-made procedures', exact: true }).waitFor();
 const procRows = page.locator('ul.list > li');
-check((await procRows.count()) >= 18, `${await procRows.count()} written procedures offered`);
+check((await procRows.count()) >= 21, `${await procRows.count()} written procedures offered`);
 check(
   (await page.locator('.banner.warn').first().innerText()).includes('not validated for your drug'),
   'the page says plainly that these are drafts to be checked against the references',
@@ -612,10 +612,20 @@ check(firstFull.includes('critical'), 'a procedure marks its critical steps');
 const detailText = await page.locator('.card').filter({ hasText: 'When it goes wrong' }).first().innerText();
 check(detailText.includes('When it goes wrong'), 'every procedure says what to do when it goes wrong');
 check(detailText.includes('References this follows'), 'and names the references it follows');
+check(detailText.includes('Based on these references'), 'and says which references the method itself is built on');
+const browseText = await page.locator('ul.list > li').first().innerText();
+check(/Based on: .+\((?:19|20)\d{2}/.test(browseText), 'the references show beside the method in the browse list too');
+const wholePage = await page.locator('main').innerText();
+check(!/poloxamer/i.test(wholePage), 'no procedure mentions poloxamer any more');
+check(wholePage.includes('Dodecyl maltoside'), 'the enhancer has a procedure of its own');
+check(wholePage.includes('Deposition in a 3D nasal cast'), 'so does nasal cast deposition');
+check(wholePage.includes('Stability-indicating HPLC assay'), 'and the HPLC assay');
+check(wholePage.includes('In vivo study in rats'), 'and the in vivo study');
+check(wholePage.includes('Quality by Design'), 'and the QbD risk assessment');
 await shot(page, '15c-procedures');
 await page.getByRole('button', { name: 'Tick all', exact: true }).click();
 const addBtn = page.getByRole('button', { name: /Add \d+ to Experimental steps/ });
-check(/Add 18 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
+check(/Add 21 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
 await addBtn.click();
 await page.getByRole('heading', { name: /Experimental steps/ }).waitFor({ timeout: 20000 });
 const procSection = await page.locator('main').innerText();
@@ -624,25 +634,26 @@ check(procSection.includes('Ex vivo permeation across excised nasal mucosa'), 'a
 check((await page.locator('main').innerText()).includes('Draft'), 'they arrive marked as drafts');
 await page.goto(URL0 + '#/history');
 check(
-  (await page.locator('main').innerText()).includes('Added 18 ready-made procedures'),
+  (await page.locator('main').innerText()).includes('Added 21 ready-made procedures'),
   'adding them all is one undo step',
 );
 await page.goto(URL0 + '#/s/procedures');
-await page.locator('main').getByRole('link', { name: /Ion-activated in situ gel/ }).first().click();
-await page.getByRole('heading', { name: /Ion-activated in situ gel/ }).waitFor();
+await page.locator('main').getByRole('link', { name: /sumatriptan \/ gellan \/ DDM in situ gel/ }).first().click();
+await page.getByRole('heading', { name: /sumatriptan \/ gellan \/ DDM in situ gel/ }).waitFor();
 const oneProc = await page.locator('main').innerText();
 check(oneProc.includes('Disperse the gellan gum'), 'the steps came across into the record');
 check(oneProc.includes('Fish-eyes'), 'so did the troubleshooting');
 check(oneProc.includes('Check every amount, time and temperature'), 'and the warning to check it against the references');
+check(/Mahdi|Robinson|Fiorica|Kirchmajer/.test(oneProc), 'and the references the method was built on');
 await shot(page, '15d-procedure-record');
 
 step = 'expiry alerts';
 const iso = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
 await page.goto(URL0 + '#/s/materials/new');
-await page.getByLabel('Material').fill('Poloxamer 407');
+await page.getByLabel('Material').fill('Gellan gum (low acyl)');
 await page.getByLabel('Expiry date').fill(iso(-5));
 await page.getByRole('button', { name: 'Save' }).click();
-await page.getByRole('heading', { name: 'Poloxamer 407' }).waitFor();
+await page.getByRole('heading', { name: 'Gellan gum (low acyl)' }).waitFor();
 await page.goto(URL0 + '#/s/materials/new');
 await page.getByLabel('Material').fill('Benzalkonium chloride');
 await page.getByLabel('Expiry date').fill(iso(12));
@@ -687,17 +698,17 @@ await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
 await page.locator('.field-row', { hasText: 'Quality by Design' }).getByRole('button', { name: 'Add' }).click();
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 await page.goto(URL0 + '#/s/procedures/new');
-await page.locator('#f-name').fill('Preparation of the poloxamer in situ gel (cold method)');
+await page.locator('#f-name').fill('Preparation of the gellan in situ gel (hot hydration)');
 await page.getByLabel('Stage').selectOption('Formulation');
 await page.getByRole('button', { name: '📋 Paste a list' }).click();
-await page.getByLabel('One step per line').fill('1. Disperse poloxamer 407 in cold purified water\n2) Keep at 4 °C overnight\n- Add HPMC K4M slowly\n- Add the drug solution and make up to weight');
+await page.getByLabel('One step per line').fill('1. Disperse the gellan gum in purified water at 90 °C\n2) Stir for 30 min and cool below 45 °C\n- Add the dodecyl maltoside solution slowly\n- Add the drug solution and make up to weight');
 await page.getByRole('button', { name: 'Add these steps' }).click();
 await page.waitForTimeout(300);
 check((await page.locator('.step-row').count()) === 4, '4 steps imported from a pasted list');
 await page.locator('.step-row').nth(0).getByText('Critical step').click();
 await page.locator('.step-row').nth(1).getByLabel(/Decision gate/).fill('Solution must be clear; if hazy, keep at 4 °C and check again');
 await page.getByRole('button', { name: 'Save' }).click();
-await page.getByRole('heading', { name: /Preparation of the poloxamer/ }).waitFor();
+await page.getByRole('heading', { name: /Preparation of the gellan in situ gel/ }).waitFor();
 const procedure = await page.locator('.steps-view').innerText();
 check(/1 decision gate/.test(procedure) && /critical/.test(procedure), 'procedure shows its decision gate and critical step');
 await page.locator('.steps input[type=checkbox]').first().click();
@@ -727,7 +738,7 @@ check((await page.locator('.step-row').first().innerText()).includes('28 to 34 �
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'Target product profile' }).waitFor();
 await page.goto(URL0 + '#/qbd');
-await page.getByRole('heading', { name: 'Quality check' }).waitFor();
+await page.getByRole('heading', { name: 'Quality by Design', exact: true }).waitFor();
 const quality = await page.locator('.card').first().innerText();
 check(/0 of 1 met/.test(quality) && /✗ fail/.test(quality), 'results tested against the target: F1 fails the 28–34 °C range');
 await page.locator('table.data tbody tr').first().click();
@@ -735,6 +746,131 @@ await page.waitForTimeout(200);
 const perBatch = await page.locator('.card').first().innerText();
 check(/pass.+F2/s.test(perBatch) && /fail.+F1/s.test(perBatch), 'each batch judged separately');
 await shot(page, '19-quality');
+
+step = 'risk tools: fishbone and FMEA';
+await page.goto(URL0 + '#/s/qbd/new');
+await page.locator('#f-name').fill('Risk assessment of the gellan / DDM gel');
+await page.getByLabel('Element').selectOption('Risk assessment');
+const risks = [
+  {
+    cause: 'Gellan gum grade varies between batches',
+    group: 'Materials',
+    affects: 'Gel strength',
+    effect: 'The gel is too weak to stay on the mucosa',
+    severity: '5',
+    occurrence: '4',
+    detection: '4',
+    why: 'Low-acyl gellan grades differ in molecular weight and acyl content.',
+    ref: 'Kirchmajer et al. (2014)',
+    control: 'One lot for the whole study, certificate of analysis checked on receipt',
+    after: '2',
+  },
+  {
+    cause: 'Hydration temperature too low',
+    group: 'Method',
+    affects: 'Viscosity',
+    effect: 'The gellan never fully hydrates and the viscosity is low',
+    severity: '4',
+    occurrence: '3',
+    detection: '2',
+    why: 'Gellan needs 90 degrees Celsius to hydrate fully.',
+    ref: 'Mahdi et al. (2015)',
+    control: '',
+    after: '',
+  },
+  {
+    cause: 'Room humidity changes the weighing of the drug',
+    group: 'Environment',
+    affects: 'Drug content',
+    effect: 'The assay comes out low',
+    severity: '2',
+    occurrence: '2',
+    detection: '1',
+    why: 'Small hygroscopic effect only.',
+    ref: 'USP-NF monograph (DOI 10.31003/USPNF_M80104_05_01)',
+    control: 'Weigh in the balance room, which is air conditioned',
+    after: '1',
+  },
+];
+for (let i = 0; i < risks.length; i++) {
+  const r = risks[i];
+  await page.getByRole('button', { name: '+ Add a cause' }).click();
+  const row = page.locator('.step-row').nth(i);
+  await row.locator('input[type=text]').first().fill(r.cause);
+  await page.getByLabel(`Group for cause ${i + 1}`).selectOption(r.group);
+  await row.locator('input[type=text]').nth(1).fill(r.affects);
+  await row.locator('input[type=text]').nth(2).fill(r.effect);
+  await page.getByLabel(`Severity for cause ${i + 1}`, { exact: true }).selectOption(r.severity);
+  await page.getByLabel(`Occurrence for cause ${i + 1}`, { exact: true }).selectOption(r.occurrence);
+  await page.getByLabel(`Detectability for cause ${i + 1}`, { exact: true }).selectOption(r.detection);
+  await row.locator('textarea').first().fill(r.why);
+  await row.locator('input[type=text]').nth(3).fill(r.ref);
+  if (r.control) await row.locator('textarea').nth(1).fill(r.control);
+  if (r.after) await page.getByLabel(`Occurrence after control for cause ${i + 1}`).selectOption(r.after);
+}
+const firstRisk = await page.locator('.step-row').first().innerText();
+check(/RPN 80/.test(firstRisk), 'the risk priority number is worked out as you type');
+check(/High/.test(firstRisk), 'and banded, so you can see at a glance which ones matter');
+check(/40 after control/.test(firstRisk), 'the after-control score is shown beside it');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Risk assessment of the gellan / DDM gel' }).waitFor();
+const savedRisk = await page.locator('main').innerText();
+check(savedRisk.includes('Gellan gum grade varies'), 'the risk table saved');
+check(/S\s*O\s*D/.test(savedRisk.replace(/\n/g, ' ')) || savedRisk.includes('severity'), 'with the scores explained');
+await shot(page, '19b-risk-entry');
+
+await page.goto(URL0 + '#/qbd?tab=risk');
+await page.getByRole('heading', { name: 'Where the risk is' }).waitFor();
+const riskPage = await page.locator('main').innerText();
+check(/1 high/.test(riskPage), 'the gellan grade comes out as the one high risk');
+check(riskPage.includes('The ten worst, in order'), 'the causes are ranked worst first');
+check(
+  riskPage.includes('What the design of experiments should study'),
+  'and the controllable ones are picked out as the factors to study',
+);
+check(
+  /Gellan gum grade varies[\s\S]{0,200}Hydration temperature too low/.test(riskPage),
+  'the two highest controllable causes are suggested, in order',
+);
+check(riskPage.includes('The fishbone'), 'the fishbone grouping is there');
+check(/Materials[\s\S]{0,40}1[\s\S]{0,40}80/.test(riskPage), 'with the total risk under each bone');
+check(riskPage.includes('Nothing listed under'), 'and it says which bones have nothing under them yet');
+check(/reduction of \d+ %/.test(riskPage), 'the before-and-after reduction is worked out');
+check(riskPage.includes('Gel strength'), 'and the attributes most at risk are named');
+await shot(page, '19c-risk-tools');
+
+step = 'rheology bench';
+await page.goto(URL0 + '#/analysis?tab=rheology');
+await page.getByRole('button', { name: /Flow curve/ }).waitFor();
+await page.getByRole('button', { name: 'Fill in an example' }).first().click();
+await page.getByText('Best fit:').waitFor();
+const flow = await page.locator('main').innerText();
+check(/Best fit: (Power law|Herschel-Bulkley|Casson|Bingham)/.test(flow), `a flow model was fitted: ${(flow.match(/Best fit: [^\n]+/) ?? [''])[0]}`);
+check(/shear thinning/i.test(flow), 'and it says in plain words that the sample is shear thinning');
+check(/Flow behaviour index n/.test(flow), 'the flow behaviour index is reported');
+check((await page.locator('svg.surface-plot').count()) >= 2, 'the flow curve and the viscosity curve are drawn');
+check(/-fold drop/.test(flow), 'the shear-thinning ratio across the measured range is given');
+await shot(page, '20a-rheology-flow');
+
+await page.getByRole('button', { name: /Thixotropy/ }).click();
+await page.getByLabel('Up curve: shear rate and stress').fill('0.1\t0.9\n1\t2.4\n10\t6.2\n100\t16');
+await page.getByLabel('Down curve: shear rate and stress').fill('0.1\t0.6\n1\t1.7\n10\t4.6\n100\t13');
+await page.getByText(/Loop area/).waitFor();
+const thixo = await page.locator('main').innerText();
+check(/Thixotropic/.test(thixo), 'the hysteresis loop is read as thixotropy');
+await page.getByLabel('Recovery: seconds and viscosity').fill('0\t2\n10\t5\n20\t8\n30\t9');
+await page.getByText(/Broken down by/).waitFor();
+check(/Recovered to 90 %/.test(await page.locator('main').innerText()), 'and the structure recovery is worked out');
+await shot(page, '20b-rheology-thixotropy');
+
+await page.getByRole('button', { name: /Oscillation/ }).click();
+await page.getByRole('button', { name: 'Fill in an example' }).first().click();
+await page.getByText(/Crossover at/).waitFor();
+const osc = await page.locator('main').innerText();
+check(/Crossover at/.test(osc), 'the gel point is found from the G prime and G double prime sweep');
+check(/liquid-like/.test(osc) && /gel-like/.test(osc), 'and each point is called liquid-like or gel-like');
+check(/tan/.test(osc), 'tan delta is reported');
+await shot(page, '20c-rheology-oscillation');
 
 step = 'automatic correction';
 await page.goto(URL0 + '#/s/notebook/new');
@@ -859,8 +995,12 @@ check(
 );
 check(pdfBytes.includes('Brain-to-plasma exposure ratio'), 'the modelling results are written out in the PDF');
 check(
-  pdfBytes.includes('Experimental steps') && pdfBytes.includes('Ion-activated in situ gel'),
+  pdfBytes.includes('Experimental steps') && pdfBytes.includes('gellan / DDM in situ gel'),
   'whole-thesis PDF contains the experimental procedures',
+);
+check(
+  pdfBytes.includes('Risk assessment') && pdfBytes.includes('Gellan gum grade varies'),
+  'and the risk assessment, ranked',
 );
 check(pdfBytes.includes('Disperse the gellan gum'), 'with each procedure printed step by step');
 await page.goto(URL0 + '#/export?section=eval-release');

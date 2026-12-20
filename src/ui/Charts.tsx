@@ -19,6 +19,7 @@ export function LineChart({
   xLabel,
   yLabel,
   logY = false,
+  logX = false,
   height = 230,
   label,
 }: {
@@ -26,6 +27,7 @@ export function LineChart({
   xLabel: string;
   yLabel: string;
   logY?: boolean;
+  logX?: boolean;
   height?: number;
   label?: string;
 }) {
@@ -36,9 +38,9 @@ export function LineChart({
   const padT = 10;
   const padR = 10;
   const all = series.flatMap((s) => s.points).filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
-  const usable = logY ? all.filter((p) => p.y > 0) : all;
+  const usable = all.filter((p) => (!logY || p.y > 0) && (!logX || p.x > 0));
   if (usable.length < 2) return <p className="small muted">Not enough points to draw yet.</p>;
-  const xs = usable.map((p) => p.x);
+  const xs = usable.map((p) => (logX ? Math.log10(p.x) : p.x));
   const ys = usable.map((p) => (logY ? Math.log10(p.y) : p.y));
   const xMin = Math.min(...xs);
   const xMax = Math.max(...xs);
@@ -46,10 +48,11 @@ export function LineChart({
   let yMax = Math.max(...ys);
   if (!logY) yMin = Math.min(0, yMin);
   if (yMax === yMin) yMax = yMin + 1;
-  const sx = (x: number) => padL + ((x - xMin) / (xMax - xMin || 1)) * (W - padL - padR);
+  const sx = (x: number) => padL + (((logX ? Math.log10(x) : x) - xMin) / (xMax - xMin || 1)) * (W - padL - padR);
   const sy = (y: number) => H - padB - (((logY ? Math.log10(y) : y) - yMin) / (yMax - yMin || 1)) * (H - padB - padT);
   const ticksY = [0, 0.25, 0.5, 0.75, 1].map((f) => yMin + f * (yMax - yMin));
   const ticksX = [0, 0.5, 1].map((f) => xMin + f * (xMax - xMin));
+  const showX = (v: number) => fmt(logX ? 10 ** v : v, 4);
   const show = (v: number) => fmt(logY ? 10 ** v : v, 4);
 
   return (
@@ -69,7 +72,9 @@ export function LineChart({
       ))}
       {series.map((s, i) => {
         const colour = s.colour ?? COLOURS[i % COLOURS.length];
-        const pts = s.points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && (!logY || p.y > 0));
+        const pts = s.points.filter(
+          (p) => Number.isFinite(p.x) && Number.isFinite(p.y) && (!logY || p.y > 0) && (!logX || p.x > 0),
+        );
         if (s.markers) {
           return (
             <g key={s.name}>
@@ -93,8 +98,15 @@ export function LineChart({
       <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} stroke="var(--border)" />
       <line x1={padL} x2={padL} y1={padT} y2={H - padB} stroke="var(--border)" />
       {ticksX.map((t, i) => (
-        <text key={i} x={sx(t)} y={H - padB + 11} textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'} fontSize="7.5" fill="var(--muted)">
-          {fmt(t, 4)}
+        <text
+          key={i}
+          x={sx(logX ? 10 ** t : t)}
+          y={H - padB + 11}
+          textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}
+          fontSize="7.5"
+          fill="var(--muted)"
+        >
+          {showX(t)}
         </text>
       ))}
       <text x={(W + padL) / 2} y={H - 4} textAnchor="middle" fontSize="8.5" fill="var(--muted)">

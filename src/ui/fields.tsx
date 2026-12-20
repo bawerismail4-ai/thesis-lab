@@ -8,8 +8,10 @@ import { CompositionDisplay, CompositionInput } from './CompositionField';
 import { DesignDisplay, DesignInput } from './DesignField';
 import { StepsDisplay, StepsInput } from './StepsField';
 import { CriteriaDisplay, CriteriaInput } from './CriteriaField';
+import { RiskInput, RiskDisplay } from './RiskField';
 import type { StepsValue } from '../calc/steps';
 import type { CriteriaValue } from '../calc/qbd';
+import type { RiskValue } from '../calc/risk';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
 import { explainError } from './components';
@@ -140,6 +142,14 @@ export function FieldInput({ field, value, onChange }: InputProps) {
         <div className="field">
           {label}
           <CriteriaInput value={value as CriteriaValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
+          {help}
+        </div>
+      );
+    case 'risk':
+      return (
+        <div className="field">
+          {label}
+          <RiskInput value={value as RiskValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );
@@ -448,6 +458,8 @@ export function FieldDisplay({ field, value, onChange }: { field: FieldDef; valu
       return <StepsDisplay value={value as StepsValue} onChange={onChange ? (v) => onChange(v as FieldValue) : undefined} />;
     case 'criteria':
       return <CriteriaDisplay value={value as CriteriaValue} />;
+    case 'risk':
+      return <RiskDisplay value={value as RiskValue} />;
     case 'replicates': {
       const nums = value as number[];
       return (

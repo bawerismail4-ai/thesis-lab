@@ -19,6 +19,7 @@ import { listItems, type ChapterLines } from '../calc/lists';
 import { referenceSections, writingSections } from '../core/detect';
 import { stepsProgress, stepsRows, type StepsValue } from '../calc/steps';
 import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
+import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
 
 export interface PdfOptions {
   photos: boolean;
@@ -517,6 +518,37 @@ class Report {
     this.text('* must pass', 8, { color: MUTED });
   }
 
+  /** The risk assessment, ranked worst first, with the before and after scores. */
+  riskTable(field: FieldDef, value: RiskValue) {
+    const rows = rankRisks(value);
+    if (!rows.length) return;
+    this.ensure(20);
+    this.text(field.label, 10, { bold: true, gap: 1 });
+    const usable = this.W - 2 * M;
+    this.table(
+      ['#', 'What could go wrong', 'Group', 'Threatens', 'S', 'O', 'D', 'RPN', 'After'],
+      rows.map((r, i) => [
+        String(i + 1),
+        r.cause + (r.effect ? `\n${r.effect}` : '') + (r.control ? `\nControl: ${r.control}` : ''),
+        r.group,
+        r.affects,
+        String(r.severity),
+        String(r.occurrence),
+        String(r.detection),
+        `${r.rpn} (${bandLabel(r.band)})`,
+        r.afterRpn === null ? '-' : String(r.afterRpn),
+      ]),
+      { widths: { 0: 7, 1: (usable - 7) * 0.42, 2: (usable - 7) * 0.13, 3: (usable - 7) * 0.17 } },
+    );
+    const s2 = summariseRisk(rows);
+    this.text(
+      `S = severity, O = occurrence, D = detectability, each 1 to ${SCALE_MAX}; RPN = S x O x D. ${s2.reading}`,
+      8,
+      { color: MUTED },
+    );
+    for (const w of riskWarnings(rows)) this.text(w, 8, { color: MUTED });
+  }
+
   /** The measured values a target is checked against. */
   private samplesFor(sectionId?: string, fieldId?: string) {
     const schema = sectionId ? this.vault.schema(sectionId) : undefined;
@@ -544,6 +576,7 @@ class Report {
     const designs: { f: FieldDef; v: DesignValue }[] = [];
     const procedures: { f: FieldDef; v: StepsValue }[] = [];
     const targets: { f: FieldDef; v: CriteriaValue }[] = [];
+    const risks: { f: FieldDef; v: RiskValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
@@ -564,6 +597,10 @@ class Report {
         targets.push({ f, v: v as CriteriaValue });
         continue;
       }
+      if (f.type === 'risk') {
+        risks.push({ f, v: v as RiskValue });
+        continue;
+      }
       if (f.type === 'series') {
         const stats = seriesStats(v as SeriesValue);
         if (!stats.length) continue;
@@ -578,10 +615,18 @@ class Report {
       rows.push([f.label + (f.type === 'number' && f.unit ? ` (${f.unit})` : ''), valueText(f, v, this.vault)]);
     }
     if (rows.length) this.table([], rows, { kv: true });
-    else if (!profiles.length && !compositions.length && !designs.length && !procedures.length && !targets.length)
+    else if (
+      !profiles.length &&
+      !compositions.length &&
+      !designs.length &&
+      !procedures.length &&
+      !targets.length &&
+      !risks.length
+    )
       this.text('(no details entered)', 9, { color: MUTED });
     for (const { f, v } of procedures) this.stepsTable(f, v);
     for (const { f, v } of targets) this.criteriaTable(f, v);
+    for (const { f, v } of risks) this.riskTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);
     for (const { f, v } of designs) {
       this.designTables(f, v);
