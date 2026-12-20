@@ -15,7 +15,11 @@ import {
   type ProcedureStage,
   type ProcedureTemplate,
 } from '../templates/procedures';
+import { isSteps } from '../calc/steps';
+import { fillCaptures } from '../core/capture';
+import type { Rec } from '../core/types';
 import { explainError } from '../ui/components';
+import { StepsDisplay } from '../ui/StepsField';
 import { go, href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 
@@ -31,7 +35,7 @@ function Block({ title, body }: { title: string; body: string }) {
   if (!body.trim()) return null;
   return (
     <div style={{ marginTop: '0.9rem' }}>
-      <h4 style={{ margin: '0 0 0.2rem' }}>{title}</h4>
+      {title && <h4 style={{ margin: '0 0 0.2rem' }}>{title}</h4>}
       {body.split('\n').map((line, i) =>
         line.trim() ? (
           <p key={i} className="small" style={{ margin: '0 0 0.3rem' }}>
@@ -45,50 +49,51 @@ function Block({ title, body }: { title: string; body: string }) {
   );
 }
 
+/** A group of background sections, folded away so the steps stay in view. */
+function Folded({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details className="fold" open={open}>
+      <summary>{title}</summary>
+      <div>{children}</div>
+    </details>
+  );
+}
+
 function Full({ t }: { t: ProcedureTemplate }) {
+  const results = t.steps.filter((s) => s.capture);
   return (
     <div className="card" style={{ marginTop: '0.6rem' }}>
-      <Block title="Based on these references" body={t.basedOn} />
-      <Block title="Objective" body={t.objective} />
-      <Block title="Scope" body={t.scope} />
-      <Block title="Materials" body={t.materials} />
-      <Block title="Equipment" body={t.equipment} />
-      <Block title="What must be controlled" body={t.critical} />
+      <Folded title="📋 Before you start — what it is for and what you need">
+        <Block title="Objective" body={t.objective} />
+        <Block title="Scope" body={t.scope} />
+        <Block title="Materials" body={t.materials} />
+        <Block title="Equipment" body={t.equipment} />
+        <Block title="What must be controlled" body={t.critical} />
+        <Block title="Safety and waste" body={t.safety} />
+      </Folded>
+
       <h4 style={{ margin: '0.9rem 0 0.2rem' }}>Step by step</h4>
-      <table className="data small">
-        <thead>
-          <tr>
-            <th style={{ width: '2rem' }}>#</th>
-            <th>What to do</th>
-            <th>Detail</th>
-            <th>Before going on</th>
-          </tr>
-        </thead>
-        <tbody>
-          {t.steps.map((st, i) => (
-            <tr key={i}>
-              <td>{i + 1}</td>
-              <td>
-                {st.text}
-                {st.critical && (
-                  <>
-                    {' '}
-                    <span className="chip warn">critical</span>
-                  </>
-                )}
-              </td>
-              <td className="muted">{st.detail ?? ''}</td>
-              <td className="muted">{st.gate ?? ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Block title="What a good run looks like" body={t.acceptance} />
-      <Block title="Calculations" body={t.calculations} />
-      <Block title="Safety and waste" body={t.safety} />
-      <Block title="When it goes wrong" body={t.troubleshooting} />
-      <Block title="References this follows" body={t.otherRefs} />
-      <Block title="Notes" body={t.notes} />
+      <p className="small muted" style={{ margin: 0 }}>
+        {t.steps.length} steps · {t.steps.filter((s) => s.critical).length} critical ·{' '}
+        {t.steps.filter((s) => (s.gate ?? '').trim()).length} decision points
+        {results.length ? ` · ${results.length} place${results.length === 1 ? '' : 's'} to write a result` : ''}
+      </p>
+      <StepsDisplay value={{ type: 'steps', rows: t.steps }} showProgress={false} />
+
+      <Folded title="✔ What a good run looks like, and the sums">
+        <Block title="What a good run looks like" body={t.acceptance} />
+        <Block title="Calculations" body={t.calculations} />
+      </Folded>
+      <Folded title="🛠 When it goes wrong">
+        <Block title="" body={t.troubleshooting} />
+      </Folded>
+      <Folded title="📚 References">
+        <Block title="Based on these references" body={t.basedOn} />
+        <Block title="References this follows" body={t.otherRefs} />
+      </Folded>
+      <Folded title="📝 Notes">
+        <Block title="" body={t.notes} />
+      </Folded>
     </div>
   );
 }
@@ -109,6 +114,41 @@ export function ProceduresPage() {
     return names;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, v.getVersion()]);
+
+  /**
+   * Procedures added before the result boxes existed do not have them. This
+   * puts them on the steps that still read the same, and leaves every word you
+   * have changed alone.
+   */
+  const withBoxes = (rec: Rec, t: ProcedureTemplate): { rec: Rec; added: number } | null => {
+    if (!isSteps(rec.data.steps)) return null;
+    const { steps, added } = fillCaptures(rec.data.steps, t.steps);
+    if (!added) return null;
+    return { rec: { ...rec, data: { ...rec.data, steps }, updatedAt: Date.now() }, added };
+  };
+
+  const toBring = useMemo(() => {
+    const out: { rec: Rec; added: number }[] = [];
+    for (const rec of v.list(PROCEDURE_SECTION.id)) {
+      const name = String(rec.data.name ?? '').trim().toLowerCase();
+      const t = all.find((x) => x.name.trim().toLowerCase() === name);
+      const next = t ? withBoxes(rec, t) : null;
+      if (next) out.push(next);
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v, v.getVersion(), all]);
+
+  const bringBoxes = async () => {
+    const total = toBring.reduce((n, x) => n + x.added, 0);
+    await v.apply(
+      toBring.map((x) => ({ put: x.rec })),
+      `Result boxes added to ${toBring.length} procedure${toBring.length === 1 ? '' : 's'}`,
+    );
+    toast(`${total} place${total === 1 ? '' : 's'} to write a result added to the procedures you already have`, {
+      undo: true,
+    });
+  };
 
   const toggle = (id: string) => {
     const next = new Set(picked);
@@ -161,6 +201,23 @@ export function ProceduresPage() {
           </p>
         </div>
       </div>
+
+      {toBring.length > 0 && (
+        <div className="banner info">
+          <div>
+            <strong>Write results under the steps of the procedures you already have.</strong>
+            <p className="small" style={{ margin: '0.3rem 0 0.5rem' }}>
+              {toBring.reduce((n, x) => n + x.added, 0)} steps in {toBring.length} procedure
+              {toBring.length === 1 ? '' : 's'} you added earlier can take result boxes: you write the reading under the
+              step that produced it, and it is copied into the section it belongs to. Nothing you have written is
+              changed, and a step you have reworded is left alone.
+            </p>
+            <button className="primary" onClick={() => void bringBoxes()}>
+              📝 Add the result boxes
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <p className="small muted" style={{ margin: 0 }}>

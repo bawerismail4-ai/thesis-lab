@@ -80,10 +80,16 @@ back.
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
-**Add all** (or add only the tests you need). You get sixteen panels: Appearance, pH, Gelation
-temperature, **Ion-triggered gelation**, Gelation time, Viscosity, **Rheology**, Mucoadhesion, Drug
-content, In vitro release, Ex vivo permeation, **Spray performance**, **Nasal cast deposition**,
-**Nasal mucosal safety**, **In vivo pharmacokinetics** and Stability.
+**Add all** (or add only the tests you need). You get eighteen panels: **Gellan solutions**,
+**Incorporation trials**, Appearance, pH, Gelation temperature, **Ion-triggered gelation**, Gelation
+time, Viscosity, **Rheology**, Mucoadhesion, Drug content, In vitro release, Ex vivo permeation,
+**Spray performance**, **Nasal cast deposition**, **Nasal mucosal safety**, **In vivo
+pharmacokinetics** and Stability.
+
+The first two are for the work that comes before the first real batch: **Gellan solutions** for the
+polymer on its own (how each concentration hydrated, how it pours, whether it sets on nasal fluid)
+and **Incorporation trials** for putting the drug, the enhancer and the mannitol in (what dissolved,
+what clouded, how much drug was recovered, what was decided).
 
 For a gellan gel, **Ion-triggered gelation** is the one to use rather than Gelation temperature:
 it records the critical cation concentration and the G′/G″ crossover instead of a temperature.
@@ -429,11 +435,56 @@ objective, materials, equipment, critical parameters, acceptance criteria, safet
 You can paste a list of steps (one per line) and the app numbers them. While you work in the lab, tick the steps off
 from the entry itself; the progress bar shows how far you are.
 
+### Writing the results under the step that produced them
+
+Most steps that measure something now have a **📝 result panel** right underneath them. You do not go
+looking for the right section in the middle of an experiment: you read the step, do it, and write the
+number into the boxes below it.
+
+- The panel says **what is being measured** and, where it is known, **what a good result looks like**
+  (`Expect: under 30 s at 34 °C`).
+- Press **+ Write a result**, type the sample name (F3, F4 …) and fill the boxes. Several readings go
+  in a **replicates** box, and the mean, SD and RSD appear as you type.
+- **Nothing has to be pressed to save.** A moment after you stop typing it is saved, and the line
+  under the boxes says `Saved · also in Gelation time`.
+- **+ Another sample** adds a second set of boxes under the same step, so a whole row of formulations
+  can be done in one pass.
+
+### The same number also appears in its own section
+
+This is the point of the panel. A gelation time written under a step **also becomes a record in the
+Gelation time section**, so it reaches the dashboard, the charts, the analysis, the PDF and the
+statistics without being typed twice.
+
+- Boxes whose name matches a field of that section go straight into that field (gelation time →
+  Gelation time, temperature → Test temperature).
+- Anything with no field of its own is written into that record's **notes**, so nothing is lost.
+- Every copied record carries the line *Written at step 4 of "…"*, so you can always see where a
+  number came from.
+- **Open it ↗** beside the boxes jumps to that record; the section name at the top of the panel jumps
+  to the whole section.
+- If the section is not in your app yet, it is **added for you** the first time you write a result.
+- Deleting a result from a step asks whether the record in the section should go too.
+
+Your own steps can do this as well: when you edit a procedure, each step has **+ Write results under
+this step**, where you name the measurement, choose the section it belongs to, and add the boxes
+(several readings, one number, a note, a choice from a list, yes/no, a date or photos). A box whose
+name matches a field of that section lands in that field.
+
+Everything written down this way is printed in the PDF too, under
+**Results written down while working through it**.
+
 ## 📋 Ready-made experimental procedures
 
-Menu → **📋 Ready-made procedures**. Twenty-one full working drafts of the laboratory work for
-**this** formulation, from characterising the drug powder to the in vivo study and the six-month
-stability study.
+Menu → **📋 Ready-made procedures**. Twenty-five full working drafts of the laboratory work for
+**this** formulation, from characterising the drug powder and looking at the polymer on its own,
+through the screening and feasibility work that decides the formulation, to the in vivo study and the
+six-month stability study.
+
+They are shown as **plain numbered step cards** — one card per step, with the settings and the
+decision point written underneath it in words. Everything else (what you need, how to judge the run,
+what to do when it goes wrong, the references) is folded away into named groups, so the steps stay in
+view and you open only what you need.
 
 They are written for one formulation and nothing else:
 
@@ -463,7 +514,7 @@ Each one gives you:
   that take a particular number from a particular paper name that paper in the step.
 - **Other references**, from your own library.
 
-### The twenty-one
+### The twenty-five
 
 | Stage | Procedure | Mainly based on |
 | --- | --- | --- |
@@ -472,8 +523,12 @@ Each one gives you:
 | Preformulation | Stability-indicating HPLC assay for sumatriptan | USP-NF; ICH Q2(R2) 2023; ICH Q14 2023 |
 | Preformulation | pH–solubility profile of sumatriptan succinate | USP-NF; Hernandez 2025; Keller 2022 |
 | Preformulation | Compatibility of sumatriptan with gellan, DDM and mannitol | ICH Q8(R2); Gadziński 2022; Kirchmajer 2014 |
+| Preformulation | Low-acyl gellan on its own: hydration, clarity, flow and whether it sets | Kirchmajer 2014; Tavagnacco 2023; Robinson 2021 |
 | Formulation | Simulated nasal fluid: preparation and use | Mahdi 2015; Robinson 2021; Diryak 2018 |
 | Formulation | Dodecyl maltoside: handling, concentration and the micelle check | Krieter 2019; Lipton 2019; Li 2016 |
+| Formulation | Gelation screening: which gellan concentration sets on nasal fluid, and how fast | Mahdi 2015; Diryak 2018; Zhao 2025 |
+| Formulation | Incorporation feasibility: drug, enhancer and mannitol into the gellan solution | Lipton 2019; Krieter 2019; Picone & Cunha 2011 |
+| Formulation | Deciding the drug loading | USP-NF; Munjal 2017; Lipton 2019; ICH Q8(R2) |
 | Formulation | Preparation of the sumatriptan / gellan / DDM in situ gel | Mahdi 2015; Robinson 2021; Fiorica 2021 |
 | Evaluation | Routine batch checks: appearance, clarity, pH, osmolality, drug content | USP-NF; Trows 2014 |
 | Evaluation | Ion-triggered sol–gel transition: critical cation concentration and rheological crossover | Picone & Cunha 2011; Tavagnacco 2023; Kirchmajer 2014 |
@@ -499,8 +554,9 @@ part each paper supplies, is printed under **Based on these references** inside 
 3. Tick the ones you want and press **📋 Add to Experimental steps**.
 4. They land in your **🧾 Experimental steps** section as **Drafts**, where every word is editable
    and every change is kept in the version history.
-5. Work through a procedure by ticking the steps off as you do them; the section shows how far
-   through you are.
+5. Work through a procedure by ticking the steps off as you do them, and **write each result into the
+   boxes under the step that produced it**; it is saved on its own and also lands in the section it
+   belongs to. The section shows how far through you are and how many results you have written down.
 
 Everything you add goes in as **one step**, so a single **Undo** takes it all back out.
 
@@ -919,3 +975,13 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       instead; messages marked as a question, a decision or an action; replies that quote what they
       answer and survive the trip through the live chat; private stars; topics; a search box and
       filters with counts; and the pop-up message moved clear of the Send button
+- [x] Step 16: results written down under the step that produced them — every measuring step of the
+      ready-made procedures now carries its own result panel, saved on its own as you type and copied
+      into the section it belongs to (a gelation time typed under the step also becomes a record in
+      Gelation time, with the line saying which step it came from), with several samples under one
+      step, a link both ways, and the section added for you if you do not have it yet; your own steps
+      can be given result boxes the same way, with no code. The procedures themselves made simpler to
+      read — plain numbered step cards instead of a four-column table, with everything else folded
+      away into named groups. Four new procedures: the polymer on its own, gelation screening,
+      incorporation feasibility and deciding the drug loading, with the Gellan solutions and
+      Incorporation trials sections to record them in

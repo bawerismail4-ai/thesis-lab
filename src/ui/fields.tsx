@@ -420,7 +420,18 @@ export function Files({ value, onChange, editable }: { value: FileRef[]; onChang
 }
 
 /** Read-only display of a value. */
-export function FieldDisplay({ field, value, onChange }: { field: FieldDef; value: FieldValue; onChange?: (v: FieldValue) => void }) {
+export function FieldDisplay({
+  field,
+  value,
+  onChange,
+  recordName,
+}: {
+  field: FieldDef;
+  value: FieldValue;
+  onChange?: (v: FieldValue) => void;
+  /** The record this field belongs to, named when a result is copied elsewhere. */
+  recordName?: string;
+}) {
   const v = useVault();
   if (isEmpty(value)) return <span className="muted">—</span>;
   switch (field.type) {
@@ -455,7 +466,13 @@ export function FieldDisplay({ field, value, onChange }: { field: FieldDef; valu
     case 'design':
       return <DesignDisplay value={value as DesignValue} />;
     case 'steps':
-      return <StepsDisplay value={value as StepsValue} onChange={onChange ? (v) => onChange(v as FieldValue) : undefined} />;
+      return (
+        <StepsDisplay
+          value={value as StepsValue}
+          procedure={recordName}
+          onChange={onChange ? (v) => onChange(v as FieldValue) : undefined}
+        />
+      );
     case 'criteria':
       return <CriteriaDisplay value={value as CriteriaValue} />;
     case 'risk':

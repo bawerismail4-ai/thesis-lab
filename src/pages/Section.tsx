@@ -228,10 +228,11 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
                 <FieldDisplay
                   field={f}
                   value={rec.data[f.id]}
+                  recordName={recordTitle(rec, schema)}
                   onChange={
                     f.type === 'steps'
                       ? (val) => {
-                          void v.update(rec, { ...rec.data, [f.id]: val }, `Ticked a step in “${recordTitle(rec, schema)}”`);
+                          void v.update(rec, { ...rec.data, [f.id]: val }, `Step updated in “${recordTitle(rec, schema)}”`);
                         }
                       : undefined
                   }

@@ -319,16 +319,65 @@ button.small, .btn.small { font-size: 0.85rem; padding: 0.3rem 0.55rem; }
 /* Procedures and quality targets */
 .step-row { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.7rem; margin-bottom: 0.6rem; background: var(--surface); }
 .step-no { color: var(--primary-strong); }
-.steps { padding-left: 0; list-style: none; margin: 0.5rem 0 0; counter-reset: step; }
-.steps > li { counter-increment: step; border-bottom: 1px solid var(--border); padding: 0.5rem 0 0.5rem 1.8rem; position: relative; }
-.steps > li::before { content: counter(step) "."; position: absolute; left: 0; top: 0.55rem; font-weight: 700; color: var(--primary-strong); }
-.steps > li:last-child { border-bottom: 0; }
-.steps > li.critical { background: var(--warn-soft); border-radius: 8px; padding-left: 1.8rem; }
+/* One airy card per step, with a big number, instead of a dense table. */
+.steps { padding-left: 0; list-style: none; margin: 0.75rem 0 0; counter-reset: step; }
+.steps > li {
+  counter-increment: step;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.7rem 0.8rem 0.7rem 3rem;
+  margin-bottom: 0.6rem;
+}
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0.6rem;
+  top: 0.6rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+.steps > li.critical { border-left: 4px solid var(--warn); padding-left: calc(3rem - 3px); }
+.step-head { display: flex; align-items: flex-start; gap: 0.5rem; }
+.step-head .tick { margin: 0; }
+.step-head .tick input { margin-top: 0.15rem; }
+.step-text { margin: 0; font-size: 1.02rem; line-height: 1.45; }
+.step-text.done { text-decoration: line-through; color: var(--muted); }
+.step-detail { margin: 0.35rem 0 0 1.6rem; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.step-gate { margin: 0.4rem 0 0 1.6rem; font-size: 0.92rem; color: var(--primary-strong); }
 .steps .done { text-decoration: line-through; color: var(--muted); }
 .steps .gate { color: var(--primary-strong); }
+
+/* Writing results down under the step that produced them */
+.capture { margin: 0.6rem 0 0 1.6rem; padding: 0.55rem 0.65rem; border: 1px dashed var(--primary); border-radius: 10px; background: var(--surface-2); }
+.capture > .spread { align-items: baseline; }
+.reading { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 0.5rem 0.6rem; margin: 0.5rem 0; }
+.reading .field { margin-bottom: 0.5rem; }
+.reading .spread { align-items: center; gap: 0.5rem; }
+.capture-edit { margin-top: 0.5rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.6rem; background: var(--surface-2); }
+.capture-edit > summary { cursor: pointer; font-weight: 600; }
+.capture-edit table.data input, .capture-edit table.data select { width: 100%; }
+@media (max-width: 480px) {
+  .steps > li { padding-left: 2.6rem; }
+  .step-detail, .step-gate, .capture { margin-left: 0; }
+}
 .verdict-pass { color: var(--ok); font-weight: 700; }
 .verdict-fail { color: var(--danger); font-weight: 700; }
 .verdict-unknown { color: var(--muted); }
+
+.fold { border-top: 1px solid var(--border); padding: 0.4rem 0; }
+.fold > summary { cursor: pointer; font-weight: 600; padding: 0.2rem 0; }
+.fold > summary::marker { color: var(--primary-strong); }
+.fold > div { padding-left: 0.2rem; }
 
 /* Picture editing */
 canvas.img-edit { width: 100%; max-height: 50vh; object-fit: contain; border: 1px solid var(--border); border-radius: 8px; touch-action: none; background: var(--surface-2); }

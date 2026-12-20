@@ -730,14 +730,25 @@ step = 'ready-made experimental procedures';
 await page.goto(URL0 + '#/procedures');
 await page.getByRole('heading', { name: 'Ready-made procedures', exact: true }).waitFor();
 const procRows = page.locator('ul.list > li');
-check((await procRows.count()) >= 21, `${await procRows.count()} written procedures offered`);
+check((await procRows.count()) >= 25, `${await procRows.count()} written procedures offered`);
+const procNames = await page.locator('ul.list > li').allInnerTexts();
+for (const wanted of ['Low-acyl gellan on its own', 'Gelation screening', 'Incorporation feasibility', 'Deciding the drug loading']) {
+  check(procNames.some((n) => n.includes(wanted)), `the written procedures include "${wanted}"`);
+}
 check(
   (await page.locator('.banner.warn').first().innerText()).includes('not validated for your drug'),
   'the page says plainly that these are drafts to be checked against the references',
 );
 await page.getByRole('button', { name: 'Read it' }).first().click();
-const firstFull = await page.locator('table.data').first().innerText();
+const stepCards = page.locator('.steps > li');
+check((await stepCards.count()) >= 7, `the steps read as ${await stepCards.count()} plain numbered cards, not as a dense table`);
+const firstFull = await page.locator('.steps').first().innerText();
 check(firstFull.includes('critical'), 'a procedure marks its critical steps');
+check(firstFull.includes('Before going on'), 'and says in words what must be true before going on');
+const folds = page.locator('details.fold');
+check((await folds.count()) >= 5, `the background detail is folded into ${await folds.count()} named groups`);
+check((await page.locator('details.fold[open]').count()) === 0, 'all folded away until you want them, so the steps stay in view');
+for (const f of await folds.all()) await f.locator('summary').click();
 const detailText = await page.locator('.card').filter({ hasText: 'When it goes wrong' }).first().innerText();
 check(detailText.includes('When it goes wrong'), 'every procedure says what to do when it goes wrong');
 check(detailText.includes('References this follows'), 'and names the references it follows');
@@ -754,7 +765,7 @@ check(wholePage.includes('Quality by Design'), 'and the QbD risk assessment');
 await shot(page, '15c-procedures');
 await page.getByRole('button', { name: 'Tick all', exact: true }).click();
 const addBtn = page.getByRole('button', { name: /Add \d+ to Experimental steps/ });
-check(/Add 21 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
+check(/Add 25 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
 await addBtn.click();
 await page.getByRole('heading', { name: /Experimental steps/ }).waitFor({ timeout: 20000 });
 const procSection = await page.locator('main').innerText();
@@ -763,7 +774,7 @@ check(procSection.includes('Ex vivo permeation across excised nasal mucosa'), 'a
 check((await page.locator('main').innerText()).includes('Draft'), 'they arrive marked as drafts');
 await page.goto(URL0 + '#/history');
 check(
-  (await page.locator('main').innerText()).includes('Added 21 ready-made procedures'),
+  (await page.locator('main').innerText()).includes('Added 25 ready-made procedures'),
   'adding them all is one undo step',
 );
 await page.goto(URL0 + '#/s/procedures');
@@ -775,6 +786,68 @@ check(oneProc.includes('Fish-eyes'), 'so did the troubleshooting');
 check(oneProc.includes('Check every amount, time and temperature'), 'and the warning to check it against the references');
 check(/Mahdi|Robinson|Fiorica|Kirchmajer/.test(oneProc), 'and the references the method was built on');
 await shot(page, '15d-procedure-record');
+
+step = 'procedures added earlier can be given the result boxes';
+await page.goto(URL0 + '#/procedures');
+await page.getByRole('heading', { name: 'Ready-made procedures', exact: true }).waitFor();
+check(
+  (await page.locator('.banner.info').count()) === 0,
+  'nothing is offered when every procedure you have already has its result boxes',
+);
+
+step = 'writing results under the step that produced them';
+await page.goto(URL0 + '#/s/procedures');
+await page.locator('main').getByRole('link', { name: /Gelation screening/ }).first().click();
+await page.getByRole('heading', { name: /Gelation screening/ }).waitFor();
+const panels = page.locator('.capture');
+check((await panels.count()) >= 3, `${await panels.count()} steps of this procedure have result boxes under them`);
+const timePanel = page.locator('.capture', { hasText: 'Gelation time' }).first();
+await timePanel.scrollIntoViewIfNeeded();
+check(
+  (await timePanel.innerText()).includes('Expect:'),
+  'the boxes say what a good result looks like',
+);
+await timePanel.getByRole('button', { name: /Write a result/ }).click();
+await timePanel.getByLabel('Sample', { exact: true }).fill('F3');
+const timeBoxes = timePanel.locator('.reading input');
+await timeBoxes.nth(1).fill('24');
+await timeBoxes.nth(2).fill('26');
+await timeBoxes.nth(3).fill('25');
+await timePanel.getByLabel('Test temperature (°C)').fill('34');
+await page.waitForTimeout(2500);
+check((await timePanel.innerText()).includes('Saved'), 'what you type is saved on its own, with nothing to press');
+check((await timePanel.innerText()).includes('also in Gelation time'), 'and it says which section it also went to');
+await shot(page, '15e-step-results');
+// A second sample under the same step.
+await timePanel.getByRole('button', { name: /Another sample/ }).click();
+const second = timePanel.locator('.reading').nth(1);
+await second.getByLabel('Sample', { exact: true }).fill('F4');
+const moreBoxes = second.locator('input');
+await moreBoxes.nth(1).fill('48');
+await moreBoxes.nth(2).fill('51');
+await moreBoxes.nth(3).fill('46');
+await page.waitForTimeout(2500);
+check((await page.locator('main').innerText()).includes('2 results written down'), 'the procedure counts what has been written down');
+
+step = 'the reading reaches the section it belongs to';
+await page.goto(URL0 + '#/s/eval-gel-time');
+await page.getByRole('heading', { name: 'Gelation time' }).waitFor({ timeout: 10000 });
+const gelList = await page.locator('ul.list').innerText();
+check(gelList.includes('F3') && gelList.includes('F4'), 'both samples are now records in the Gelation time section');
+await page.locator('main').getByRole('link', { name: /F3/ }).first().click();
+await page.getByRole('heading', { name: 'F3', exact: true }).waitFor({ timeout: 10000 });
+const gelRec = await page.locator('.card').first().innerText();
+if (process.env.APP_DEBUG) console.log('GELREC:', gelRec.replace(/\n+/g, ' | '));
+check(gelRec.includes('25 ± 1 s'), 'the mean and SD were worked out from what was typed at the bench');
+check(gelRec.includes('34 °C'), 'the temperature came across into its own field');
+check(/Written at step \d+ of/.test(gelRec), 'and the record says which step of which procedure it came from');
+await shot(page, '15f-result-in-section');
+// And back the other way: the step still shows it and links to it.
+await page.goto(URL0 + '#/s/procedures');
+await page.locator('main').getByRole('link', { name: /Gelation screening/ }).first().click();
+const back = page.locator('.capture', { hasText: 'Gelation time' }).first();
+await back.scrollIntoViewIfNeeded();
+check((await back.innerText()).includes('Open it'), 'the step keeps a link to the record it made');
 
 step = 'expiry alerts';
 const iso = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
@@ -1204,6 +1277,10 @@ check(
   'and the risk assessment, ranked',
 );
 check(pdfBytes.includes('Disperse the gellan gum'), 'with each procedure printed step by step');
+check(
+  pdfBytes.includes('Results written down while working through it'),
+  'and what was written down under the steps, as a table of its own',
+);
 await page.goto(URL0 + '#/export?section=eval-release');
 await page.getByText('One section').click();
 await page.getByRole('button', { name: '1. Create PDF' }).click();

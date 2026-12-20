@@ -32,7 +32,32 @@
 // supervisor read the procedure before the first run. Every field is editable
 // once a procedure is in your Experimental steps section.
 
-import type { Step } from '../calc/steps';
+import type { Step, StepCapture } from '../calc/steps';
+import {
+  APPEARANCE,
+  CATION_THRESHOLD,
+  CILIA,
+  CONTENT,
+  DEPOSITION,
+  DOSE_CHECK,
+  DROPLETS,
+  GELLAN_FLOW,
+  GELLAN_HYDRATION,
+  GELLAN_SETS,
+  GEL_GRADE,
+  GEL_TIME,
+  INCORPORATION,
+  LOADING_TRIAL,
+  MUCOADHESION,
+  NEXT_DAY,
+  OSMOLALITY,
+  PH,
+  RHEOLOGY,
+  SHOT_WEIGHT,
+  STABILITY_POINT,
+  STILL_GELS,
+  VISCOSITY,
+} from './captures';
 import { newId } from '../core/id';
 import type { Rec } from '../core/types';
 import { PROCEDURE_SECTION } from './library';
@@ -81,6 +106,9 @@ const s = (text: string, detail?: string, gate?: string, critical?: boolean): St
   ...(gate ? { gate } : {}),
   ...(critical ? { critical: true } : {}),
 });
+
+/** Put result boxes under a step, so the reading is written down where it is made. */
+const logs = (step: Step, capture: StepCapture): Step => ({ ...step, capture });
 
 /**
  * A short form of the reference list, for the line beside the method in the
@@ -581,6 +609,103 @@ export const PREFORMULATION: ProcedureTemplate[] = [
     notes:
       'Do the forced degradation before the validation, not after. There is no point validating a method that turns out not to separate a degradation product.\n\nIf you have no HPLC, say so plainly and use the validated UV method for assay, with the limitation stated: the stability data are then total-chromophore data, not stability-indicating. That is an honest limitation; a silent one is not.',
   },
+  {
+    id: 'gellan-only',
+    name: 'Low-acyl gellan on its own: hydration, clarity, flow and whether it sets',
+    stage: 'Preformulation',
+    summary: 'The polymer before any drug is near it. Every later result is read against these numbers.',
+    basedOn:
+      'Kirchmajer, D. et al. (2014), Enhanced gelation properties of purified gellan gum — the hot hydration step, and why an under-heated solution never gels properly\nTavagnacco, L. et al. (2023), Molecular origin of the two-step mechanism of gellan aggregation — why a fresh solution keeps changing for hours and must stand overnight\nRobinson, T.E., Moakes, R.J.A. and Grover, L.M. (2021), Low acyl gellan as an excipient to improve sprayability and mucoadhesion — the concentration range worth looking at for a nasal spray\nMahdi, M.H., Conway, B.R. and Smith, A.M. (2015), Development of mucoadhesive sprayable gellan gum fluid gels — what "sprayable" means in numbers\nPicone, C.S.F. and Cunha, R.L. (2011), Influence of pH on formation and properties of gellan gels — the pH window the solutions are held in',
+    duration: 'Two days per ladder: one to make the solutions, one to read them after standing',
+    objective:
+      'To find out what low-acyl gellan gum does on its own, across a ladder of concentrations, before any drug or enhancer is added: how it hydrates, what it looks like, how it pours, whether it will leave a spray pump, and whether it sets when simulated nasal fluid is added. These are the baseline observations every later formulation result is compared against.',
+    scope:
+      'Low-acyl (deacetylated) gellan gum in distilled water, usually 0.1 to 0.8 % w/v, with no drug, no enhancer, no mannitol and no buffer. One lot of polymer at a time.\n\nDo this before the first real formulation batch. If the polymer behaves differently from what is written here, every formulation built on it will behave differently too, and you will not know why unless you have this baseline. It also tells you which concentrations are worth putting into the design of experiments, which saves a whole round of batches.',
+    materials:
+      'Low-acyl (deacetylated) gellan gum — supplier, grade, lot number and certificate of analysis recorded\nWater, freshly distilled or 18.2 MΩ — never tap water, which carries calcium and will gel the solution as you make it\nSimulated nasal fluid, freshly made, for the setting check\nCalcium chloride dihydrate, for the calcium ladder if you run one\nDilute hydrochloric acid and sodium hydroxide, for the pH check only\n\nDeliberately not present: any divalent cation, any buffer salt, any preservative. The point of this procedure is the polymer and nothing else.',
+    equipment:
+      'Hot plate stirrer with a thermometer or thermocouple in the liquid itself\nWater bath at 90 °C as a gentler alternative\nBeakers 100–250 mL, watch glasses to cover them\nAnalytical balance 0.1 mg\npH meter, calibrated that day\nViscometer or rheometer with a small-sample adapter\nGlass test tubes with caps, water bath at 34 °C, stopwatch\nThe spray device you intend to use, or a syringe with a needle of comparable bore\nCamera or phone, for the photographs',
+    critical:
+      'Hydration temperature. Low-acyl gellan needs about 90 °C held for 30–45 min (Kirchmajer et al. 2014). The hot plate setting is not the liquid temperature; put the thermometer in the liquid.\nHow the powder goes in. Sprinkled slowly onto the shoulder of a vortex, never tipped in. A lump with a gelled skin and a dry centre never dissolves.\nWater quality. Distilled water only. Tap water has enough calcium to start gelling the solution in the beaker.\nStanding overnight. Gellan keeps ordering for hours after it is made (Tavagnacco et al. 2023). A viscosity read on a fresh solution will not reproduce tomorrow.\nEvaporation. Keep the beaker covered and make up to volume at the end, or your concentrations are wrong.\nOne lot at a time, named in every record. Two lots of "0.4 % gellan" are not the same solution.',
+    steps: [
+      s(
+        'Write down exactly what polymer you have',
+        'Supplier, product name, grade (low-acyl / deacetylated), lot number, the certificate of analysis figures, and the loss on drying if you can measure it. Put it in Materials so every batch can point back to it.',
+        'If the label does not say low-acyl or deacetylated, stop and find out. High-acyl gellan makes soft, elastic gels and behaves completely differently; nothing in this project is written for it.',
+        true,
+      ),
+      s(
+        'Decide the ladder of concentrations',
+        'A sensible start is 0.1, 0.2, 0.3, 0.4, 0.5, 0.6 and 0.8 % w/v, 50 mL of each. Robinson et al. (2021) and Mahdi et al. (2015) work around the low end of this range for sprayable systems.',
+        'Seven solutions is a long day. If time is short, run 0.2, 0.4 and 0.6 first and fill the gaps once you know roughly where the change happens.',
+      ),
+      s(
+        'Hydrate each concentration at 90 °C',
+        'Distilled water to about 80 % of final volume, covered, heated to 90 ± 2 °C. Sprinkle the weighed gellan onto the shoulder of the vortex over two to three minutes, then hold at 90 °C for 30–45 min with stirring.',
+        'Hold a sample to the light before you take it off the heat: clear, with no fibres and no fish-eyes. Still hazy after 45 min, give it another 15. Persistent haze after an hour means either the temperature never reached 90 °C or the grade is not what the label says.',
+        true,
+      ),
+      s(
+        'Cool, make to volume, and let it stand overnight',
+        'Cool with gentle stirring to room temperature, make up to the final volume with distilled water, transfer to a capped container, and leave it undisturbed overnight at room temperature out of the light.',
+        'Nothing is measured today. A solution read on the day it was made gives a number you cannot reproduce (Tavagnacco et al. 2023).',
+        true,
+      ),
+      logs(
+        s(
+          'Look at each solution and write down what you see',
+          'The next morning, before touching anything: colour, clarity against a black and a white background, bubbles, anything floating or settled, and whether it looks the same as it did last night. Photograph each one against the same background with the same lighting. Then measure the pH.',
+          'A clear, faintly straw-coloured solution with no visible fibres. Haze, specks or a skin means the hydration step failed and that concentration has to be remade. A gel in the bottle means a cation got in: check your water.',
+        ),
+        GELLAN_HYDRATION,
+      ),
+      logs(
+        s(
+          'Measure how it pours and how thick it is',
+          'Viscosity at 25 °C, three readings per solution, same spindle and speed throughout so the ladder is comparable. Record the spindle and the speed. Then pour each solution from one beaker to another and write down in plain words what it looked like — thin like water, syrupy, stringy, stays as a lump.',
+          'Report the ladder as a curve of viscosity against concentration. The curve usually turns sharply upward somewhere in the middle; that bend is the most useful single thing this procedure produces, because the concentration just below it is where a sprayable formulation lives.',
+          true,
+        ),
+        GELLAN_FLOW,
+      ),
+      s(
+        'Put each one through the actual device',
+        'Load the spray pump you intend to use, prime it, and fire several actuations. Note whether it sprays as a plume, comes out as a stream, or does not come out at all. If you do not have the device yet, use a syringe with a needle of similar bore and say so in the record.',
+        'A solution that will not leave the pump is not a candidate, however good its gelation looks. Mark it as out and say why. Keep the record anyway: the upper limit of the usable range is a result in its own right.',
+      ),
+      logs(
+        s(
+          'See whether it sets when nasal fluid is added',
+          'In a test tube at 34 °C, add simulated nasal fluid to the solution at the ratio you intend to test — start at 1 part solution to 0.2 parts fluid, which is nearer what the nose can actually supply than the 1:1 used in much of the literature. Mix once, gently, then leave it. Turn the tube over after 30 s and again after 2 min.',
+          'Grade what you see: no change, thickened, soft gel, firm gel that holds when inverted. Photograph the inverted tube. A concentration that will not set at a realistic ratio is not usable, no matter how well it sets at 1:1.',
+          true,
+        ),
+        GELLAN_SETS,
+      ),
+      s(
+        'Repeat the key concentrations on a second lot',
+        'Take the two or three concentrations you are interested in and make them again from a different lot of polymer, or at least on a different day from a fresh weighing.',
+        'If the two runs disagree by more than a little, you have a polymer or a technique problem, and you must find out which before any formulation work starts. Lot-to-lot variation in a natural polysaccharide is normal and is worth a paragraph in the thesis.',
+      ),
+      s(
+        'Choose the working range and write down why',
+        'From the viscosity curve, the spray test and the setting test, state the range of gellan concentrations that both sprays and sets, and name the concentration you will take forward as the centre point of the design of experiments.',
+        'Write the reasoning in the notes while it is fresh: which concentration failed on which test, and what the deciding observation was. This paragraph goes almost unchanged into the thesis.',
+      ),
+    ],
+    acceptance:
+      'Every concentration made is clear, with no fibres and no fish-eyes, or is recorded as a failed preparation and remade.\nViscosity measured after overnight standing, three readings each, relative SD under 10 %.\nA viscosity-against-concentration curve with an identifiable bend.\nAt least one concentration that both leaves the spray device and forms a gel at a realistic formulation-to-fluid ratio.\npH of every solution recorded, and all within about half a unit of each other.\nPhotographs of every solution and of every inverted tube, taken the same way.\nA stated working range with the reasoning written down.',
+    calculations:
+      'Concentration: % w/v = grams of gellan per 100 mL of final solution. Weigh the polymer, make to volume; do not weigh the water.\n\nMean and SD of the viscosity readings are worked out for you in the Gellan solutions section.\n\nIf you run a calcium ladder, the critical cation concentration is the lowest calcium concentration at which the tube holds when inverted. Report it in mM, and compare it with the roughly 2 mM calcium of nasal fluid: the formulation must set below that figure.\n\nCorrect the weighed mass for loss on drying if it is more than about 1 %: mass to weigh = target mass ÷ (1 − loss on drying as a fraction).',
+    safety:
+      'Hot liquid at 90 °C on a stirrer: heat-resistant gloves, and never carry an uncovered beaker across the laboratory.\nGellan powder is a fine dust that is slippery when wet. Clean spills immediately; a gellan film on a floor is genuinely dangerous.\nCalcium chloride is an irritant and gives off heat when it dissolves.\nGellan solutions go down the drain with plenty of water. Do not pour a thick solution into a sink without flushing: it sets in the trap.',
+    troubleshooting:
+      'Lumps with a dry centre (fish-eyes) — the powder went in too fast or the vortex was too slow. They never dissolve. Discard and remake, sprinkling over three minutes.\n\nThe solution is hazy after an hour at 90 °C — check the thermometer is in the liquid, not the hot plate display. If the temperature was right, the grade may be partly acylated; check the certificate of analysis and the lot.\n\nIt gelled in the beaker while cooling — a divalent cation got in. Distilled water only, clean glassware rinsed with distilled water, no calcium-containing anything on the bench.\n\nThe viscosity drifts while you measure — the solution is still ordering, or the spindle is shearing it. Let the reading settle, use the same spindle and speed for everything, and if the numbers keep falling, say so: gellan solutions are shear-thinning and partly thixotropic.\n\nToday’s numbers do not match yesterday’s on the same solution — the first set was measured too soon after preparation, or the sample has lost water. Cover everything and read at a fixed time after making.\n\nIt sets at 1:1 with nasal fluid but not at 1:0.2 — that is the real answer, and it means this concentration is too low. Go up the ladder rather than changing the ratio to something flattering.\n\nThe pH of the solutions drifts upward over days — gellan solutions are weakly acidic and unbuffered. Record it, and remember that the formulation will be pH-adjusted anyway.',
+    otherRefs:
+      'Diryak, R. et al. (2018), Behavior of in situ cross-linked hydrogels with rapid gelation kinetics\nQian, L., Cook, M.T. and Dreiss, C.A. (2025), Rheological characterisation of in situ gelling systems\nBakhrushina, E.O. et al. (2024), In situ gels as nasal drug delivery systems',
+    notes:
+      'This is the cheapest procedure in the whole project and the one that saves the most time later. Two days of work here removes a round of failed formulation batches.\n\nThe figure to aim for: viscosity against gellan concentration, with the points that sprayed marked one way and the points that did not marked another, and the setting result beside each. One graph that answers "which concentrations are even possible".\n\nKeep every photograph. A reader who has never seen a gellan solution will understand the sol-to-gel change from one picture of an inverted tube far better than from a paragraph.',
+  },
 ];
 
 export const FORMULATION: ProcedureTemplate[] = [
@@ -748,6 +873,315 @@ export const FORMULATION: ProcedureTemplate[] = [
       'The concentration you fix here should be a factor in the design of experiments, not a constant, unless you have a reason to fix it. Gellan concentration, DDM concentration and pH are a natural three-factor design, with gel strength, viscosity, permeation flux and ciliary beat frequency as the responses — efficacy and safety together, which is a stronger design than efficacy alone.\n\nThe tolerability evidence from Munjal et al. (2017) is the reason an enhancer is acceptable here at all. Cite it when you justify including one; an enhancer with no safety argument is the weakest part of many formulation theses.',
   },
   {
+    id: 'gel-screening',
+    name: 'Gelation screening: which gellan concentration sets on nasal fluid, and how fast',
+    stage: 'Formulation',
+    summary: 'A grid of concentrations against realistic amounts of nasal fluid, graded, timed and photographed.',
+    basedOn:
+      'Mahdi, M.H., Conway, B.R. and Smith, A.M. (2015), Development of mucoadhesive sprayable gellan gum fluid gels — the sol-to-gel screening approach\nDiryak, R. et al. (2018), Behavior of in situ cross-linked hydrogels with rapid gelation kinetics — the timing of the transition and what counts as fast\nZhao, S., Le, T.S. et al. (2025), Development of a physiologically relevant simulated nasal fluid for in vitro dissolution studies — the triggering fluid and its calcium content\nRobinson, T.E., Moakes, R.J.A. and Grover, L.M. (2021), Low acyl gellan as an excipient to improve sprayability and mucoadhesion — the balance between spraying and setting\nPicone, C.S.F. and Cunha, R.L. (2011), Influence of pH on formation and properties of gellan gels — holding the pH constant across the grid',
+    duration: 'One long day for the grid, plus a second day if you add the calcium ladder',
+    objective:
+      'To find, for each gellan concentration, whether the solution gels when it meets simulated nasal fluid, at what ratio of formulation to fluid, how quickly, how firm the gel is, and the lowest cation concentration that will trigger it — so that the formulation can be designed to stay liquid in the bottle and set where it lands.',
+    scope:
+      'Gellan solutions from the concentration ladder, with no drug and no enhancer, tested against freshly made simulated nasal fluid and against a calcium chloride ladder, at 34 °C.\n\nThe whole point is the pair of opposite requirements: it must not gel in the container, and it must gel on the mucosa. A screening grid answers both at once, which a single 1:1 gelation test does not. Much of the published work mixes formulation and fluid 1:1; the nose cannot supply that much liquid, so the useful column of the grid is the one with far less fluid.',
+    materials:
+      'Gellan solutions across the concentration ladder, made and stood overnight as in the polymer procedure\nSimulated nasal fluid, made that morning: 7.45 g/L sodium chloride, 1.29 g/L potassium chloride, 0.32 g/L calcium chloride dihydrate, pH 6.4 (Zhao, Le et al. 2025)\nCalcium chloride dihydrate, for a separate ladder of 0.5 to 10 mM\nDistilled water\nDye for photography, only if it does not interfere — note it if you use one',
+    equipment:
+      'Water bath or incubator at 34 ± 1 °C, with a thermometer in it\nGlass test tubes with caps, in a rack that fits the bath\nStopwatch, and a second one if you are timing more than one tube\nPositive-displacement pipettes for the viscous solutions\npH meter, calibrated that day\nRheometer with a temperature-controlled plate, if you have access to one\nCamera on a stand, with a fixed background and fixed lighting',
+    critical:
+      'The ratio of formulation to fluid. This is the variable most often got wrong. Test a realistic one, not only the convenient 1:1.\nTemperature. 34 °C is nasal mucosal temperature, not 37 °C. Equilibrate the tubes before mixing, not after.\nFresh simulated nasal fluid. Calcium comes out of solution on standing; fluid made last week has less calcium than the label says and will under-trigger the gel.\nMixing. One gentle inversion. Vigorous mixing breaks the forming network and the timing becomes meaningless.\nWhen the stopwatch starts. At the moment the fluid touches the solution, not when mixing stops. Say in the record which you did.\nThe same grader for the whole grid. Visual grading is subjective; one person grading everything is more consistent than three people with a written scale.',
+    steps: [
+      s(
+        'Make the simulated nasal fluid fresh and check it',
+        'Dissolve the salts in distilled water in the order given, make to volume, adjust to pH 6.4 and record the figure. Label it with the time it was made.',
+        'Any haze or precipitate means the calcium has come out and the fluid will not trigger properly. Remake it. Do not filter it clear and use it anyway: the calcium is the active ingredient here.',
+        true,
+      ),
+      s(
+        'Lay the grid out on paper first',
+        'Concentrations down the side (0.2, 0.3, 0.4, 0.5, 0.6 % w/v), ratios across the top (1:1, 1:0.5, 1:0.2 formulation to fluid). Decide how many tubes that is, label every tube before you start, and plan the order so the tubes you most care about are not the last ones done.',
+        'Fifteen tubes is a long session. If that is too many, cut the ratios rather than the concentrations: the concentration ladder is what you need for the design of experiments.',
+      ),
+      s(
+        'Equilibrate everything at 34 °C',
+        'Tubes of gellan solution and the bottle of nasal fluid both in the bath for 20 min before the first mixing, with a thermometer in the bath, not the room.',
+        'Check with the thermometer that the bath is at 34 ± 1 °C and that the liquid inside a tube has reached it. A cold tube gels differently and will spoil the whole column.',
+        true,
+      ),
+      logs(
+        s(
+          'Time the transition by tube inversion',
+          'Add the fluid down the side of the tube, start the stopwatch as it touches, invert the tube once gently, then stand it up. From then on, turn the tube over briefly every 10 s and record the time at which the contents no longer flow.',
+          'Under 30 s is the target for a nasal spray (Diryak et al. 2018 for why fast matters). Anything over about two minutes will have been cleared from the nose before it sets. Three tubes per cell of the grid; one tube is an anecdote.',
+          true,
+        ),
+        GEL_TIME,
+      ),
+      logs(
+        s(
+          'Grade how strong the gel is, and photograph it',
+          'With the same person grading throughout: no gel / thickened / soft gel / firm gel that holds when inverted / very firm and brittle. Photograph every tube inverted, against the same background, with the tube label in shot.',
+          'A very firm, brittle gel is not a better result than a firm one. A gel that cracks will not stay spread over the mucosa. Note anything brittle or crumbly as a warning rather than a success.',
+        ),
+        GEL_GRADE,
+      ),
+      logs(
+        s(
+          'Find the lowest calcium concentration that triggers it',
+          'A separate ladder: calcium chloride solutions from 0.5 to 10 mM, added to each gellan concentration at a fixed ratio at 34 °C. The lowest concentration at which the tube holds when inverted is the critical cation concentration.',
+          'Compare it with the roughly 2 mM calcium of nasal fluid. The formulation must set below that figure, with a margin. A concentration that needs 6 mM will not set reliably in a nose, whatever the 1:1 test with nasal fluid suggested.',
+          true,
+        ),
+        CATION_THRESHOLD,
+      ),
+      s(
+        'Check the solutions do not set on their own',
+        'Keep one capped tube of each concentration at 25 °C and one at 40 °C, with no fluid added, and look at them at 24 h and at 7 days.',
+        'Any thickening or gelling with no trigger means the solution will thicken in the bottle. That concentration is not usable as it stands, and you should find out whether it is the water, the glassware or the polymer before going on.',
+        true,
+      ),
+      s(
+        'Repeat the two most promising cells on the real device',
+        'Spray onto a glass slide or a membrane held at 34 °C, then drop nasal fluid onto the sprayed film and watch. A tube is not a nose, and a sprayed film has a much larger surface for the fluid to reach.',
+        'The sprayed film should set visibly within seconds. If it sets in the tube but not as a film, say so: it means the test geometry was flattering the formulation.',
+      ),
+      s(
+        'Plot the grid and choose the concentration to take forward',
+        'Gelation time against gellan concentration, one line per ratio. Mark the cells that did not gel and the cells that gelled in the bottle. The usable window is between the two.',
+        'State the chosen concentration and the two either side of it: those three become the low, centre and high levels of the gellan factor in the design of experiments. Write the reasoning down now, while the tubes are still in front of you.',
+      ),
+    ],
+    acceptance:
+      'Simulated nasal fluid made that morning, clear, at pH 6.4 ± 0.1.\nEvery cell of the grid run in triplicate, with the relative SD of the gelation time under 20 %.\nAt least one gellan concentration that gels within 30 s at a realistic formulation-to-fluid ratio.\nNo concentration taken forward that thickened on its own at 25 or 40 °C over 7 days.\nA critical cation concentration below the calcium of nasal fluid, with a margin.\nEvery tube photographed inverted, with its label in shot.\nA plotted grid and a stated choice of concentration with the reasoning recorded.',
+    calculations:
+      'Gelation time: mean and SD of the three tubes per cell, worked out for you in the Gelation time section.\n\nCritical cation concentration: the lowest calcium concentration at which the tube holds when inverted. Report in mM. If you want it as a percentage, 1 mM calcium chloride dihydrate is 0.0147 % w/v.\n\nRatio: write it as parts, e.g. 1:0.2, and give the actual volumes beside it, e.g. 1.0 mL of formulation and 0.2 mL of fluid. "A few drops" is not a ratio.\n\nIf you run the rheometer, the gelation point is the crossover of G′ and G″, which is a less arguable figure than tube inversion and worth quoting beside it.\n\nUse DoE → Screening designs if you want to vary more than two things at once; a full grid becomes unaffordable quickly.',
+    safety:
+      'Calcium chloride is an irritant and warms as it dissolves. Add it to water, not water to it.\nA water bath at 34 °C is not hot, but the glass tubes are slippery. Use a rack and carry the rack.\nGellan gels block drains. Collect set gels in a waste container rather than washing them down the sink.\nIf you add a dye for photography, record it and check it does not change the gelation before you rely on those tubes.',
+    troubleshooting:
+      'Nothing gels, at any concentration — the nasal fluid has lost its calcium, or the gellan was never properly hydrated. Make fresh fluid, and check a solution from the ladder against a straight calcium chloride solution to tell the two causes apart.\n\nEverything gels instantly, even the lowest concentration — your fluid is stronger than you think, or the glassware carries calcium residue. Check the fluid against a fresh preparation and rinse the glassware with distilled water.\n\nThe triplicates disagree wildly — mixing is inconsistent. One gentle inversion, the same way, every time, and start the stopwatch at the same moment.\n\nIt gels at 1:1 but not at 1:0.2 — the concentration is too low. That is the result; go up the ladder rather than redefining the ratio.\n\nThe gel is firm but cracks — too much polymer or too much calcium. Drop the concentration a step and note the brittleness, because a cracked gel will not stay on the mucosa.\n\nThe tubes gel at the top but not the bottom — the fluid was added too fast and never reached the lower part. Add it down the side of the tube and invert once.\n\nThe solution thickened in the bottle overnight — a cation is getting in somewhere. Check the water, the glassware and whether anyone has stored calcium salts in the same cupboard.',
+    otherRefs:
+      'Qian, L., Cook, M.T. and Dreiss, C.A. (2025), Rheological characterisation of in situ gelling systems\nBakhrushina, E.O. et al. (2024), In situ gels as nasal drug delivery systems\nKirchmajer, D. et al. (2014), Enhanced gelation properties of purified gellan gum',
+    notes:
+      'This is the procedure that decides the formulation. Do it carefully once and the design of experiments has sensible levels; do it carelessly and you will run the whole design in the wrong range.\n\nThe figure to aim for: gelation time against gellan concentration, one line per formulation-to-fluid ratio, with the "gelled in the bottle" and "did not gel" cells marked. It is the clearest single picture of the formulation window in the whole thesis.\n\nA note on the ratio: if you quote a 1:1 gelation result, say so plainly and explain why you also tested a lower one. An examiner who knows nasal delivery will ask.',
+  },
+  {
+    id: 'incorporation',
+    name: 'Incorporation feasibility: drug, enhancer and mannitol into the gellan solution',
+    stage: 'Formulation',
+    summary: 'One component at a time, then all together, then again the next morning. What dissolves, what clouds, what falls out.',
+    basedOn:
+      'Lipton, R.B. et al. (2019), Efficacy and safety of DFN-02, an intranasal sumatriptan spray with a permeation enhancer — the enhancer and the level it is used at in a marketed product\nKrieter, P. et al. (2019), Pharmacokinetics of DFN-02, an intranasal sumatriptan with dodecyl maltoside — the composition the enhancer sits in\nPicone, C.S.F. and Cunha, R.L. (2011), Influence of pH on formation and properties of gellan gels — why the pH at which things are added matters\nRobinson, T.E., Moakes, R.J.A. and Grover, L.M. (2021), Low acyl gellan as an excipient to improve sprayability and mucoadhesion — what the polymer tolerates\nBassi da Silva, J. et al. (2018), A critical review about methodologies for the analysis of mucoadhesive properties — for the comparisons made after incorporation',
+    duration: 'Two days of bench work, then checks at 24 h, 7 days and 14 days',
+    objective:
+      'To establish whether sumatriptan succinate, dodecyl maltoside and mannitol can be put into a low-acyl gellan solution at the intended concentrations without clouding it, precipitating anything, gelling it in the vessel or destroying its ability to set on nasal fluid — and to find the order of addition that works.',
+    scope:
+      'The gellan concentration chosen from the screening grid, with each component added alone and then all three together, at the concentrations intended for the formulation. Observations at the bench, at 24 h, and at 7 and 14 days, at 4, 25 and 40 °C.\n\nThis sits between the screening work and the first real batch. It is cheap, it is fast, and it catches the problems that would otherwise appear in the middle of a design of experiments, where they cost a whole block of batches. Anything that goes wrong here is a formulation finding, not a failure: record it and say what you changed.',
+    materials:
+      'Gellan solution at the chosen concentration, made and stood overnight, no additives\nSumatriptan succinate, characterised, loss on drying known\nDodecyl maltoside\nMannitol\nDistilled water\nDilute hydrochloric acid and sodium hydroxide for pH adjustment\nSimulated nasal fluid, fresh, for the gelation check afterwards\n\nDeliberately not used: sodium chloride for tonicity (it adds cations), citrate or phosphate buffers (one sequesters the trigger, the other can precipitate with it), any cationic preservative.',
+    equipment:
+      'Magnetic stirrer with a small flea, and the patience to run it slowly\nAnalytical balance 0.1 mg\npH meter, calibrated that day\nStability cabinets or a fridge and an oven at 4, 25 and 40 °C\nGlass vials, type I, with inert closures\nViscometer\nCamera with a fixed background\nUV spectrophotometer or HPLC for the recovery check',
+    critical:
+      'Order of addition. Fix it, write it down, and keep to it. Adding the enhancer before or after the drug can give different results, and if you change the order halfway through you will not know which change caused what.\nTemperature when things go in. Below about 45 °C. There is no reason to cook the drug, and the enhancer foams less when cool.\nStirring speed once the enhancer is in. Slow. A surfactant solution foams, and foam carries drug to the surface.\nLooking again the next morning. Most incompatibilities in this system appear on standing, not at the bench.\nOne component at a time first. If you add all three at once and it clouds, you have learnt nothing about which one did it.\nThe gelation check afterwards. A solution that no longer sets is a failure even if it looks perfect.',
+    steps: [
+      s(
+        'Write the order of addition down before you start',
+        'The order this work assumes: mannitol first, then the enhancer, then the drug, all below 45 °C, with the pH adjusted last. Write it in the record with the concentration of each component and the batch size.',
+        'If you have a reason to use a different order, say what it is. The order is a process parameter and belongs in the quality-by-design risk assessment, not in your memory.',
+        true,
+      ),
+      logs(
+        s(
+          'Add the mannitol alone and watch',
+          'Dissolve the weighed mannitol in a small volume of distilled water and add it slowly to the stirred gellan solution below 45 °C. Watch as it goes in, then look again after 30 min.',
+          'The solution should stay exactly as clear as it was. Mannitol is there precisely because it raises osmolality without adding the cations that sodium chloride would; if it clouds the solution, something else is wrong.',
+        ),
+        INCORPORATION,
+      ),
+      logs(
+        s(
+          'Add the enhancer alone and watch',
+          'Dodecyl maltoside dissolved in a small volume of water, added slowly to a separate portion of the stirred gellan solution below 45 °C, at the concentration fixed in the enhancer procedure. Stir slowly from the moment it goes in.',
+          'No haze, no stringiness and as little foam as you can manage. Dodecyl maltoside is non-ionic, so it should not complex the anionic polymer (Lipton et al. 2019; Krieter et al. 2019 for the composition it is used in). Haze here means the polymer lot or the enhancer is not what you think it is.',
+          true,
+        ),
+        INCORPORATION,
+      ),
+      logs(
+        s(
+          'Add the drug alone and watch',
+          'Sumatriptan succinate dissolved in a small volume of water, added to a third portion below 45 °C, at the intended loading, with the weighed mass corrected for loss on drying. Rinse the vessel and add the rinsings.',
+          'It must stay clear. Cloudiness or crystals mean the drug is above its solubility at this pH — go back to the pH–solubility profile before changing anything else. Note the pH before and after: sumatriptan succinate is acidic and will move it.',
+          true,
+        ),
+        INCORPORATION,
+      ),
+      logs(
+        s(
+          'Now put all three in together',
+          'A fresh portion of gellan solution, all three components in the agreed order, below 45 °C, slow stirring, then the pH adjusted to the target with dilute acid or alkali, then made to volume.',
+          'Clear, uniform, no foam layer carrying drug on top, pH on target. If the combination clouds when none of the single additions did, you have an interaction — that is a real finding and belongs in the thesis.',
+          true,
+        ),
+        INCORPORATION,
+      ),
+      logs(
+        s(
+          'Look again after standing, at three temperatures',
+          'Split each solution between vials at 4, 25 and 40 °C. Look at 24 h, 7 days and 14 days, against the same background with the same lighting, and photograph anything that has changed.',
+          'Cold is the hard test: a solution that is clear on the bench often throws crystals in a fridge. Anything that changes at 4 °C needs a decision about the storage statement, and anything that changes at 25 °C needs a formulation change.',
+          true,
+        ),
+        NEXT_DAY,
+      ),
+      logs(
+        s(
+          'Check it still sets on nasal fluid',
+          'Take the complete formulation and repeat the tube-inversion test at 34 °C at the same ratio used in the screening grid, alongside a tube of the plain gellan solution as the comparison.',
+          'It must still set, and it should set at a similar speed to the plain polymer. Appreciably slower means something in the formulation is interfering with the calcium, and the formulation has to change, not the test.',
+          true,
+        ),
+        STILL_GELS,
+      ),
+      logs(
+        s(
+          'Measure what the additions did to the viscosity and the pH',
+          'Viscosity at 25 °C of the plain solution and of the complete formulation, same spindle and speed, three readings each. pH of both.',
+          'A large rise in viscosity means it may no longer spray; a large fall means the polymer network has been disrupted. Either way, run the spray device before you accept it.',
+        ),
+        VISCOSITY,
+      ),
+      logs(
+        s(
+          'Assay the drug to see how much is really there',
+          'Assay the complete formulation against the validated method, in triplicate, and work out the recovery as a percentage of what was weighed in.',
+          'Between 98 and 102 % of what went in. Lower means drug is bound, adsorbed to the vessel or sitting in foam. Investigate before accepting the formulation: a loading figure you cannot recover is not a loading figure.',
+          true,
+        ),
+        CONTENT,
+      ),
+      s(
+        'Write down what was decided and why',
+        'One paragraph: what went in, in what order, what happened, what changed, and what the formulation will be as a result.',
+        'This paragraph is the bridge between the screening work and the batch records. Write it now; a fortnight later you will remember the conclusion but not the observation that led to it.',
+      ),
+    ],
+    acceptance:
+      'Each component added alone leaves the solution as clear as it was.\nThe complete formulation is clear and uniform, with no foam layer and no sediment.\nNo change after 14 days at 4, 25 and 40 °C, or any change recorded, photographed and explained.\nThe complete formulation still gels on simulated nasal fluid at the screening ratio, at a comparable speed to the plain polymer.\nDrug recovery between 98 and 102 % of the amount weighed in, relative SD under 2 %.\npH within 0.2 units of the target.\nThe order of addition fixed in writing and followed throughout.',
+    calculations:
+      'Recovery (%) = measured concentration ÷ concentration weighed in × 100. Correct the weighed mass for loss on drying first.\n\nState clearly whether every figure is as sumatriptan base or as the succinate salt, and keep to it. The conversion is the ratio of the molar masses; do it once, write it in the notes and refer back to it.\n\nOsmolality is measured, not calculated, but as a check: each mmol/L of a non-dissociating solute such as mannitol contributes about 1 mOsm/kg. Nasal → Tonicity in the calculators works out the mannitol needed.\n\nViscosity: mean and SD of three readings, worked out for you in the Viscosity section. Quote the spindle and the speed with every figure.',
+    safety:
+      'Dodecyl maltoside is a surfactant: avoid raising dust, and wash spills off the skin with water.\nSumatriptan succinate is a potent drug substance. Weigh it in a draught-free enclosure, wear gloves, and clean the balance afterwards.\nSolutions containing drug go into the labelled pharmaceutical waste container, not the sink.\nLabel every vial fully, including the three temperature arms. An unlabelled vial of clear liquid is worthless and has to be discarded.',
+    troubleshooting:
+      'It clouds when the drug goes in — the drug is over its solubility at this pH. Check the pH–solubility profile, and consider adjusting the vehicle pH within the nasal range before changing the loading.\n\nIt clouds only when all three are present — a genuine interaction. Repeat with pairs to find which two, and report it. This is a result worth a figure.\n\nIt gels in the beaker during the additions — a cation has come in with one of the components, or the mannitol was added too fast as a concentrated slug. Add everything slowly and dilute, and check the components for calcium.\n\nFoam that will not go down — the stirring is too fast with the enhancer present. Slow it right down, and let the solution stand covered until the foam breaks before making to volume.\n\nRecovery is low, around 90 % — drug in the foam, adsorbed on the vessel, or lost in a transfer. Rinse everything and add the rinsings, and assay a sample taken from mid-depth rather than the surface.\n\nIt no longer gels on nasal fluid — something is sequestering the calcium, or the polymer has been diluted more than you think. Check the final volume, then test the plain polymer from the same lot side by side.\n\nCrystals in the fridge only — record it and either state refrigerated storage is unsuitable or lower the loading. Do not resuspend them and carry on.\n\nThe pH will not hold at the target — gellan solutions are poorly buffered on purpose. Adjust slowly, let it equilibrate for ten minutes, and accept a small drift rather than adding a buffer that would add ions.',
+    otherRefs:
+      'Munjal, S. et al. (2017), Safety and tolerability of DFN-02, an intranasal sumatriptan with permeation enhancer\nLi, Y. et al. (2016), Intranasal drug delivery with permeation enhancers\nMikhel, I.B. et al. (2024), Development of nasal in situ gel formulations',
+    notes:
+      'Two days here can save a month. Every incompatibility this procedure finds would otherwise have appeared halfway through the design of experiments, where you would have had to throw a block of batches away.\n\nThe table to aim for: component added down the side, observation at the bench, at 24 h and at 14 days across the top, with photographs beside it. Examiners read that table closely, because it shows you tested the formulation rather than assuming it.\n\nIf nothing goes wrong at all, say so plainly and move on. A clean compatibility table is a result.',
+  },
+  {
+    id: 'drug-loading',
+    name: 'Deciding the drug loading',
+    stage: 'Formulation',
+    summary: 'Work back from the dose and the volume the nose will take, then prove the solution can carry it.',
+    basedOn:
+      'USP-NF monograph, Sumatriptan Nasal Spray (DOI 10.31003/USPNF_M80107_07_01) — the concentrations and the delivered-dose expectations of a marketed nasal spray\nMunjal, S. et al. (2017), Safety and tolerability of DFN-02, an intranasal sumatriptan with permeation enhancer — the dose that has been given intranasally with an enhancer\nLipton, R.B. et al. (2019), Efficacy and safety of DFN-02 — the clinical dose the formulation has to deliver\nMardikasari, S.A. et al. (2024), Nasal in situ gel formulations for systemic delivery — loading and volume in comparable systems\nICH Q8(R2) (2009), Pharmaceutical development — the drug loading is a formulation variable that needs a justification, not a guess',
+    duration: 'Half a day of arithmetic and solubility checks, then two days of loading trials',
+    objective:
+      'To decide, and to justify in writing, how much sumatriptan the formulation will carry per millilitre: worked back from the dose to be delivered, the volume a nostril will accept and the number of actuations, then checked against the drug’s solubility at the formulation pH, against what the polymer tolerates, and against the osmolality the nose will put up with.',
+    scope:
+      'The loading decision for the intranasal in situ gel, taken before the design of experiments and recorded as a fixed formulation attribute with its justification. Covers the arithmetic, the solubility check, a ladder of trial loadings, the assay recovery at each, and the effect of loading on gelation and osmolality.\n\nThe loading is not a free variable to be optimised later. It follows from the dose, and the dose follows from the clinical literature. What this procedure establishes is whether the formulation can carry that loading at all, and with how much margin.',
+    materials:
+      'Sumatriptan succinate, characterised, loss on drying known\nGellan solution at the chosen concentration\nDodecyl maltoside and mannitol at the intended levels\nDistilled water\nSimulated nasal fluid, fresh\nThe pH–solubility data from the preformulation work\nThe validated assay and its calibration curve',
+    equipment:
+      'Analytical balance 0.1 mg\nOsmometer, freezing-point depression\npH meter, calibrated\nUV spectrophotometer or HPLC\nThe spray device, with the metered volume stated by the manufacturer\nWater bath at 34 °C, test tubes, stopwatch\nVolumetric glassware, class A',
+    critical:
+      'Salt or base. Decide at the start whether every figure is as sumatriptan base or as the succinate salt, write it in the notes, and never mix the two. This is the most common arithmetic error in the whole project.\nThe volume the nose will take. 100–140 µL per nostril is the usual working figure; more than that runs out of the nose or down the throat. Use the device’s metered volume, not a round number.\nSolubility at the formulation pH, not in water. The drug is ionisable and the vehicle is held between about pH 5.5 and 6.5.\nA margin below saturation. A solution at 90 % of saturation will crystallise in a cold car. Aim well below it.\nOsmolality. Every milligram of drug contributes, so the mannitol has to be recalculated for each trial loading.\nThe gelation check at the top of the ladder. High loading can interfere with the trigger, and a formulation that no longer sets is no use however much drug it carries.',
+    steps: [
+      logs(
+        s(
+          'Work back from the dose',
+          'Start from the dose to be delivered, the metered volume of the device, and how many actuations per administration. Concentration needed = dose ÷ (volume per actuation × number of actuations). Nasal → Dose per actuation in the calculators does this for you; do it by hand once as well and compare.',
+          'Write the figure down with its units and with "as base" or "as the succinate salt" beside it. If the number comes out above about 40 mg/mL you should expect trouble and check the solubility before going any further.',
+          true,
+        ),
+        DOSE_CHECK,
+      ),
+      s(
+        'Check it against the solubility at the formulation pH',
+        'Take the solubility at pH 5.5–6.5 from the pH–solubility profile. Express the required loading as a percentage of that solubility.',
+        'Aim for no more than about half of the saturation solubility at the lowest temperature the product will see. Above 70 % you are relying on luck, and a refrigerated sample will crystallise. If the required loading is above that, the dose has to be delivered in more actuations or the pH reconsidered.',
+        true,
+      ),
+      s(
+        'Set out a ladder of trial loadings',
+        'The required loading, one step below it and one or two steps above: for example 10, 20, 30 and 40 mg/mL if the target is 20. Make 20 mL of each in the complete vehicle, with the mannitol recalculated for each so they are all at tonicity.',
+        'Four loadings is enough. The point is not to optimise but to see where the system breaks, so include at least one you expect to fail.',
+      ),
+      logs(
+        s(
+          'Assay each loading to see how much is actually in solution',
+          'Filter a sample, discarding the first millilitre, and assay in triplicate against the validated method. Work out the recovery against the amount weighed in.',
+          'Between 98 and 102 % at every loading you intend to use. A recovery that falls away as the loading rises is the clearest sign you have reached the limit of the system, whatever the solution looks like.',
+          true,
+        ),
+        LOADING_TRIAL,
+      ),
+      logs(
+        s(
+          'Check the gelation has not been lost at the top of the ladder',
+          'Tube inversion at 34 °C with fresh simulated nasal fluid, at the screening ratio, for every loading, with the drug-free vehicle alongside as the comparison.',
+          'The gelation time should be close to the drug-free vehicle. If the highest loading sets appreciably more slowly, or not at all, that loading is out — the drug or its counter-ion is interfering with the trigger.',
+          true,
+        ),
+        GEL_TIME,
+      ),
+      logs(
+        s(
+          'Measure the osmolality at each loading',
+          'Freezing-point osmometer, each trial loading with its recalculated mannitol. Record what mannitol was needed in each case.',
+          '280–320 mOsm/kg. Outside that range the formulation stings and clears faster. If the high loading cannot be brought into range with mannitol alone, it is not usable: do not reach for sodium chloride, which would gel the formulation in the bottle.',
+          true,
+        ),
+        OSMOLALITY,
+      ),
+      logs(
+        s(
+          'Stand the ladder for a week and look again',
+          'Vials of each loading at 4, 25 and 40 °C, examined at 24 h, 7 days and 14 days, with photographs of anything that changes, and the assay repeated at 14 days.',
+          'The cold arm decides this. Crystals at 4 °C at the required loading means either the loading comes down or the product carries a "do not refrigerate" statement — and the second of those needs evidence, not a hope.',
+          true,
+        ),
+        NEXT_DAY,
+      ),
+      s(
+        'Check what the device actually delivers at the chosen loading',
+        'Prime the pump, then weigh ten actuations individually and assay the collected spray to find the delivered dose per actuation, rather than the dose you calculated.',
+        'The delivered dose should be within 10 % of the calculation. A viscous solution often delivers less than the nominal metered volume, and the loading has to be corrected upward for that, with the correction recorded.',
+        true,
+      ),
+      logs(
+        s(
+          'State the loading and write the justification',
+          'One short paragraph: the dose, the volume, the actuations, the resulting concentration, the solubility margin, the recovery, the osmolality, the gelation result and the final decision.',
+          'This paragraph is what an examiner reads when they ask why the formulation contains what it contains. It belongs in the development section of the thesis and in the quality-by-design documentation, and it must be dated before the design of experiments was run.',
+        ),
+        LOADING_TRIAL,
+      ),
+    ],
+    acceptance:
+      'The required concentration calculated from dose, volume and actuations, with the salt-or-base basis stated.\nThe loading no more than about half the saturation solubility at the formulation pH and the lowest storage temperature.\nAssay recovery between 98 and 102 % at the chosen loading, relative SD under 2 %.\nGelation time at the chosen loading within about 20 % of the drug-free vehicle.\nOsmolality 280–320 mOsm/kg, reached with mannitol alone.\nNo crystallisation at 4, 25 or 40 °C over 14 days.\nDelivered dose per actuation within 10 % of the calculated figure.\nA dated written justification of the loading, before the design of experiments.',
+    calculations:
+      'Concentration needed (mg/mL) = dose (mg) ÷ [volume per actuation (mL) × actuations]. For a 10 mg dose in two 100 µL actuations: 10 ÷ 0.2 = 50 mg/mL.\n\nSalt to base: mass of salt = mass of base × (molar mass of the salt ÷ molar mass of the base). Do this once, write both numbers down, and quote which one every figure refers to.\n\nSolubility margin (%) = required loading ÷ solubility at the formulation pH × 100.\n\nRecovery (%) = measured ÷ weighed in × 100, after correcting the weighed mass for loss on drying.\n\nDelivered dose = concentration × the mass of one actuation ÷ the density. Weigh the actuations; do not assume the metered volume.\n\nMannitol for tonicity: Nasal → Tonicity in the calculators, recalculated for each loading because the drug itself contributes.',
+    safety:
+      'Sumatriptan succinate is a potent drug substance: weigh it in a draught-free enclosure, wear gloves, clean the balance and the bench afterwards.\nNever test a spray device by firing it into the air near a face, your own included. Fire into a collection vessel or a sealed bag.\nAll drug-containing solutions and rinsings go into the labelled pharmaceutical waste.\nThe trial loadings above the intended one are not for anything but the bench. Label them clearly so they cannot be mistaken for the formulation.',
+    troubleshooting:
+      'The required concentration comes out impossibly high — the dose, the volume or the number of actuations is wrong. Check the metered volume of the actual device, and whether the dose is per nostril or in total.\n\nRecovery falls as the loading rises — you have passed the limit of the system. Drop to the loading where recovery is still full and report the ladder; it is good evidence.\n\nIt is clear at the bench but crystallises in the fridge — too close to saturation. Lower the loading, or reconsider the vehicle pH within the nasal range to raise the solubility.\n\nThe osmolality will not come down to range — the drug itself is contributing most of it. The loading is too high for an isotonic product; say so rather than accepting a hypertonic formulation that stings.\n\nThe gelation slows at high loading — the counter-ion is competing for the polymer. Test the free base if you can obtain it, and in any case cap the loading below the point where gelation changes.\n\nThe device delivers less than the metered volume — normal for a viscous solution. Weigh the actuations, correct the loading, and record the correction; do not quote the nominal volume.\n\nThe figures mix salt and base halfway through — start again with one basis, restate every number, and put the conversion in the notes where anyone can find it.',
+    otherRefs:
+      'Galgatte, U.C., Kumbhar, A.B. and Chaudhari, P.D. (2014), Development of in situ gel for nasal delivery\nKeller, L.-A., Merkel, O. and Popp, A. (2022), Intranasal drug delivery: opportunities and toxicologic challenges\nFDA guidance (2020), Nasal spray and inhalation solution, suspension and spray drug products',
+    notes:
+      'Do the arithmetic before the laboratory work, and have someone else check it. A tenfold error here is invisible until the in vivo study.\n\nThe table to aim for: trial loading down the side; recovery, osmolality, gelation time and the 14-day appearance across the top. One table that justifies the loading completely.\n\nState the loading as a fixed formulation attribute in the quality-by-design section, with this justification attached and dated. It is not one of the factors in the design of experiments, and an examiner will want to see that you knew the difference.',
+  },
+  {
     id: 'gellan-gel',
     name: 'Preparation of the sumatriptan / gellan / DDM in situ gel',
     stage: 'Formulation',
@@ -830,11 +1264,14 @@ export const FORMULATION: ProcedureTemplate[] = [
         'Do not measure viscosity or gelation on a freshly made batch. The result will be wrong and it will not reproduce tomorrow.',
         true,
       ),
-      s(
-        'Check the batch before accepting it',
-        'Appearance and clarity, pH, osmolality, viscosity at 25 °C, drug content, and a gelation check: 1 mL of formulation into 1 mL of simulated nasal fluid at 34 °C.',
-        'The formulation must flow freely from a pipette at 25 °C and form a visible gel within seconds of meeting the fluid. Already thick in the vial: gellan too high, or a cation has got in. Will not gel: gellan too low, or something is sequestering the calcium. Record the batch as released or rejected, and why.',
-        true,
+      logs(
+        s(
+          'Check the batch before accepting it',
+          'Appearance and clarity, pH, osmolality, viscosity at 25 °C, drug content, and a gelation check: 1 mL of formulation into 1 mL of simulated nasal fluid at 34 °C.',
+          'The formulation must flow freely from a pipette at 25 °C and form a visible gel within seconds of meeting the fluid. Already thick in the vial: gellan too high, or a cation has got in. Will not gel: gellan too low, or something is sequestering the calcium. Record the batch as released or rejected, and why.',
+          true,
+        ),
+        APPEARANCE,
       ),
     ],
     acceptance:
@@ -1098,11 +1535,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         'Look down the microscope first. If nothing is beating, the tissue is no good and nothing after this point is worth doing. Beating shows at the cut edges as a shimmer.',
         true,
       ),
-      s(
-        'Record the baseline beat frequency',
-        'Film at least 200 frames per second for a few seconds at three fields per piece. Count beats per second by frame counting or by the frequency analysis in your software.',
-        'Record a baseline for every piece. Values near 8–15 Hz at 34 °C are typical (Jiao and Zhang 2019), but use your own untreated controls as the reference, not a literature number.',
-        true,
+      logs(
+        s(
+          'Record the baseline beat frequency',
+          'Film at least 200 frames per second for a few seconds at three fields per piece. Count beats per second by frame counting or by the frequency analysis in your software.',
+          'Record a baseline for every piece. Values near 8–15 Hz at 34 °C are typical (Jiao and Zhang 2019), but use your own untreated controls as the reference, not a literature number.',
+          true,
+        ),
+        CILIA,
       ),
       s(
         'Expose, with all arms in parallel on tissue from the same animal',
@@ -1194,11 +1634,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         undefined,
         true,
       ),
-      s(
-        'Shot weight uniformity',
-        'Weigh the device, actuate once into a tissue, reweigh. Ten actuations at the beginning, ten in the middle and ten at the end of the container.',
-        'Relative standard deviation under 5 % within a group, and beginning, middle and end in agreement. A viscous formulation often delivers less than nominal — a real finding that changes your dose.',
-        true,
+      logs(
+        s(
+          'Shot weight uniformity',
+          'Weigh the device, actuate once into a tissue, reweigh. Ten actuations at the beginning, ten in the middle and ten at the end of the container.',
+          'Relative standard deviation under 5 % within a group, and beginning, middle and end in agreement. A viscous formulation often delivers less than nominal — a real finding that changes your dose.',
+          true,
+        ),
+        SHOT_WEIGHT,
       ),
       s(
         'Spray pattern',
@@ -1212,11 +1655,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         'A wide plume (typically 30–70°) deposits at the front of the nose; a narrow one travels further back. Which you want depends on where you are targeting — see the nasal cast procedure and Martin et al. (2021) on the upper versus lower nasal space.',
         true,
       ),
-      s(
-        'Droplet size distribution',
-        'Laser diffraction at 3 cm and 6 cm, five actuations at each, reporting Dv10, Dv50, Dv90, span and the volume fraction below 10 µm, following Doub et al. (2023).',
-        'Dv50 in the 30–70 µm range is a typical nasal target. The fraction below 10 µm must be small — this is what could reach the lung and regulators look at it specifically. If your laboratory has no sizer, ask a contract laboratory or a device supplier; this measurement is worth paying for.',
-        true,
+      logs(
+        s(
+          'Droplet size distribution',
+          'Laser diffraction at 3 cm and 6 cm, five actuations at each, reporting Dv10, Dv50, Dv90, span and the volume fraction below 10 µm, following Doub et al. (2023).',
+          'Dv50 in the 30–70 µm range is a typical nasal target. The fraction below 10 µm must be small — this is what could reach the lung and regulators look at it specifically. If your laboratory has no sizer, ask a contract laboratory or a device supplier; this measurement is worth paying for.',
+          true,
+        ),
+        DROPLETS,
       ),
       s(
         'Compare with water and placebo',
@@ -1310,11 +1756,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         'Prove the extraction is complete: spike a known amount onto a clean section and recover it. Recovery below 95 % per section means you are losing drug somewhere and the regional percentages are wrong.',
         true,
       ),
-      s(
-        'Assay and compute the regional distribution',
-        'Assay each wash. Express each region as a percentage of the total recovered, and separately as a percentage of the dose delivered.',
-        'Report both. Percentage of recovered tells you the distribution; percentage of dose delivered tells you how much was lost before it got in.',
-        true,
+      logs(
+        s(
+          'Assay and compute the regional distribution',
+          'Assay each wash. Express each region as a percentage of the total recovered, and separately as a percentage of the dose delivered.',
+          'Report both. Percentage of recovered tells you the distribution; percentage of dose delivered tells you how much was lost before it got in.',
+          true,
+        ),
+        DEPOSITION,
       ),
       s(
         'Check the mass balance',
@@ -1420,10 +1869,13 @@ export const EVALUATION: ProcedureTemplate[] = [
         'A surfactant can soften a polymer network. If the low-shear viscosity falls with DDM in, you have a real interaction to design around — raise the gellan and report the compensation.',
         true,
       ),
-      s(
-        'Record everything with its conditions',
-        'Geometry, gap, temperature, strain, frequency, rest time, solvent trap, and the model fits with their parameters. Attach the raw data files.',
-        'Rheology results without their conditions cannot be compared with anything. State them in the thesis table, not only in the text.',
+      logs(
+        s(
+          'Record everything with its conditions',
+          'Geometry, gap, temperature, strain, frequency, rest time, solvent trap, and the model fits with their parameters. Attach the raw data files.',
+          'Rheology results without their conditions cannot be compared with anything. State them in the thesis table, not only in the text.',
+        ),
+        RHEOLOGY,
       ),
     ],
     acceptance:
@@ -1494,11 +1946,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         'The trace should rise as the probe descends, plateau during contact, then show a negative peak on withdrawal. No negative peak means no adhesion — check the formulation actually gelled.',
         true,
       ),
-      s(
-        'Read both numbers off the trace',
-        'Maximum detachment force (the depth of the negative peak) and work of adhesion (the area under the negative part of the curve).',
-        'Report both. Peak force is what most papers quote; work of adhesion is the better measure because it accounts for how far the gel stretches before letting go.',
-        true,
+      logs(
+        s(
+          'Read both numbers off the trace',
+          'Maximum detachment force (the depth of the negative peak) and work of adhesion (the area under the negative part of the curve).',
+          'Report both. Peak force is what most papers quote; work of adhesion is the better measure because it accounts for how far the gel stretches before letting go.',
+          true,
+        ),
+        MUCOADHESION,
       ),
       s(
         'Replicate properly',
@@ -1652,17 +2107,23 @@ export const EVALUATION: ProcedureTemplate[] = [
     critical:
       'Calibrate the pH meter the same day with buffers that bracket your sample.\nA viscous sample takes time to give a stable pH reading — wait, up to two minutes, rather than taking the first number.\nComplete extraction for the content assay. A gel holds the drug; incomplete dispersion gives a low result that looks like a formulation failure.\nSample from top, middle and bottom. If they differ, the batch is not homogeneous and nothing measured on it means anything.\nDDM foams. Vortex gently and let the foam settle before taking a volume.',
     steps: [
-      s(
-        'Appearance and clarity',
-        'Hold the vial against a black background and then a white one under a bright diffuse light, rotating slowly. Record colour, clarity and any particles, fibres or bubbles.',
-        'Fibres mean the gellan did not hydrate. Particles mean undissolved drug or polymer. Either rejects the batch.',
-        true,
+      logs(
+        s(
+          'Appearance and clarity',
+          'Hold the vial against a black background and then a white one under a bright diffuse light, rotating slowly. Record colour, clarity and any particles, fibres or bubbles.',
+          'Fibres mean the gellan did not hydrate. Particles mean undissolved drug or polymer. Either rejects the batch.',
+          true,
+        ),
+        APPEARANCE,
       ),
-      s(
-        'pH',
-        'Calibrate with two buffers. Rinse the electrode with water then with a little sample. Immerse in about 10 mL of undiluted formulation at 25 °C, stir gently, wait for a stable reading.',
-        'Record the temperature with the pH. Three readings on separate portions agreeing within 0.05 units. Must be 5.5–6.5 — outside that the nose will not tolerate it (Hernandez et al. 2025; Keller et al. 2022).',
-        true,
+      logs(
+        s(
+          'pH',
+          'Calibrate with two buffers. Rinse the electrode with water then with a little sample. Immerse in about 10 mL of undiluted formulation at 25 °C, stir gently, wait for a stable reading.',
+          'Record the temperature with the pH. Three readings on separate portions agreeing within 0.05 units. Must be 5.5–6.5 — outside that the nose will not tolerate it (Hernandez et al. 2025; Keller et al. 2022).',
+          true,
+        ),
+        PH,
       ),
       s(
         'Osmolality',
@@ -1682,11 +2143,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         'Prove this is complete: spike a placebo with a known amount and take it through the same procedure. Below 98 % recovery, extend the sonication or warm gently, and revalidate. DDM helps the gel disperse, which is convenient, but confirm it rather than assume it.',
         true,
       ),
-      s(
-        'Assay',
-        'Dilute into the validated working range and read against the medium. Each of the three samples in duplicate.',
-        'Content 95–105 % of label claim, relative standard deviation across the three positions not more than 3 %.',
-        true,
+      logs(
+        s(
+          'Assay',
+          'Dilute into the validated working range and read against the medium. Each of the three samples in duplicate.',
+          'Content 95–105 % of label claim, relative standard deviation across the three positions not more than 3 %.',
+          true,
+        ),
+        CONTENT,
       ),
       s(
         'Record and release or reject the batch',
@@ -1731,11 +2195,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         'Use the same criterion every time and have one person do a whole series.',
         true,
       ),
-      s(
-        'Titrate with calcium, by tube inversion',
-        '2 mL of formulation at 34 °C with a stirrer bar. Add calcium chloride solution in small increments — steps of about 0.2 mmol/L of final calcium — mixing fully and allowing 2 min between additions. Test by inversion after each.',
-        'Record the first calcium concentration at which the sample does not flow. The stirrer bar slowing and stopping is a useful objective second signal. Triplicate, from independent samples.',
-        true,
+      logs(
+        s(
+          'Titrate with calcium, by tube inversion',
+          '2 mL of formulation at 34 °C with a stirrer bar. Add calcium chloride solution in small increments — steps of about 0.2 mmol/L of final calcium — mixing fully and allowing 2 min between additions. Test by inversion after each.',
+          'Record the first calcium concentration at which the sample does not flow. The stirrer bar slowing and stopping is a useful objective second signal. Triplicate, from independent samples.',
+          true,
+        ),
+        CATION_THRESHOLD,
       ),
       s(
         'Compare against whole simulated nasal fluid',
@@ -1761,11 +2228,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         'A true gel shows G′ above G″ with both nearly independent of frequency. A concentrated solution shows G″ above G′ at low frequency with a crossover as frequency rises. Which you have is a real structural conclusion and belongs in the discussion — it is the difference between a gel and a thick liquid, and examiners ask.',
         true,
       ),
-      s(
-        'Measure the gel strength at nasal calcium',
-        'G′ at 1 Hz of a sample mixed with simulated nasal fluid in the ratio the nose would give.',
-        'This is the number to quote as "the gel strength in use". Compare it across formulations; it is a response for the design of experiments.',
-        true,
+      logs(
+        s(
+          'Measure the gel strength at nasal calcium',
+          'G′ at 1 Hz of a sample mixed with simulated nasal fluid in the ratio the nose would give.',
+          'This is the number to quote as "the gel strength in use". Compare it across formulations; it is a response for the design of experiments.',
+          true,
+        ),
+        GEL_GRADE,
       ),
       s(
         'Check the margin',
@@ -1828,11 +2298,14 @@ export const EVALUATION: ProcedureTemplate[] = [
         undefined,
         true,
       ),
-      s(
-        'Record the gelation time',
-        'Tilt gently every 5 s. Gelation time is when the contents no longer flow at 45°. Record to the nearest second for the first minute, then every 15 s. Photograph at 10, 30 and 60 s.',
-        'Under 30 s is the target. Diryak et al. (2018) show a well-designed ion-triggered system sets in seconds, so a slow result points at the formulation, not at the method.',
-        true,
+      logs(
+        s(
+          'Record the gelation time',
+          'Tilt gently every 5 s. Gelation time is when the contents no longer flow at 45°. Record to the nearest second for the first minute, then every 15 s. Photograph at 10, 30 and 60 s.',
+          'Under 30 s is the target. Diryak et al. (2018) show a well-designed ion-triggered system sets in seconds, so a slow result points at the formulation, not at the method.',
+          true,
+        ),
+        GEL_TIME,
       ),
       s(
         'Watch what the gel does over time',
@@ -1851,9 +2324,12 @@ export const EVALUATION: ProcedureTemplate[] = [
         'Formulation with water is the key control. Your gel is ion-triggered, so with water it should barely gel at all. If it gels as readily with water as with nasal fluid, the gellan is not doing what you think and something else is thickening the sample. This control will be asked about in the viva if you leave it out.',
         true,
       ),
-      s(
-        'Grade, record and attach the photographs',
-        'Grade, gelation time in seconds, duration the gel held, and the photographs.',
+      logs(
+        s(
+          'Grade, record and attach the photographs',
+          'Grade, gelation time in seconds, duration the gel held, and the photographs.',
+        ),
+        GEL_GRADE,
       ),
     ],
     acceptance:
@@ -1920,11 +2396,14 @@ export const STABILITY: ProcedureTemplate[] = [
         'Record the date and time of placement for every unit. Note the orientation; an inverted unit is the one that reveals a leaching or leaking closure.',
         true,
       ),
-      s(
-        'Pull and test on schedule',
-        'Accelerated at 0, 1, 2, 3 and 6 months; long term at 0, 3, 6, 9 and 12 months, continuing beyond the thesis if the project allows.',
-        'Pull within a few days of the nominal date and record the actual date. A point tested a month late is not that point.',
-        true,
+      logs(
+        s(
+          'Pull and test on schedule',
+          'Accelerated at 0, 1, 2, 3 and 6 months; long term at 0, 3, 6, 9 and 12 months, continuing beyond the thesis if the project allows.',
+          'Pull within a few days of the nominal date and record the actual date. A point tested a month late is not that point.',
+          true,
+        ),
+        STABILITY_POINT,
       ),
       s(
         'Watch the gelling behaviour, not only the assay',
@@ -2080,6 +2559,10 @@ const ORDER = [
   'compatibility',
   'snf',
   'ddm',
+  'gellan-only',
+  'gel-screening',
+  'incorporation',
+  'drug-loading',
   'gellan-gel',
   'physical-checks',
   'sol-gel',

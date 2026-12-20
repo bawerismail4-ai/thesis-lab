@@ -1,6 +1,40 @@
 // A step-by-step procedure: numbered steps, the settings that matter, and
 // decision gates ("if the gel does not form at 32 °C, …"). Written by you
 // from the literature; the app only keeps and numbers them.
+//
+// A step can also carry its own result boxes (a "capture"), so the reading is
+// written down at the bench, under the step that produced it, and copied into
+// the evaluation section it belongs to.
+
+import type { FieldDef, FieldValue } from '../core/types';
+
+/** The result boxes that sit under a step. */
+export interface StepCapture {
+  /** A short name for the reading, e.g. "Gelation time". */
+  label: string;
+  /**
+   * The section the reading also belongs in, e.g. "eval-gel-time". Anything
+   * written here is copied into a record of that section, so it shows up in
+   * the section, on the dashboard and in the analysis as well as here.
+   */
+  into?: string;
+  /** What a good reading looks like, shown above the boxes. */
+  expect?: string;
+  /** The boxes themselves. Their ids match the fields of the section above. */
+  fields: FieldDef[];
+}
+
+/** One filled-in set of result boxes: one sample, one occasion. */
+export interface StepReading {
+  /** Which sample this is about, e.g. "F3". */
+  sample: string;
+  /** What was written in the boxes, keyed by field id. */
+  values: Record<string, FieldValue>;
+  /** The record it was copied into, in the section named by the capture. */
+  recordId?: string;
+  /** When it was last copied there. */
+  at?: number;
+}
 
 export interface Step {
   /** What to do. */
@@ -11,8 +45,12 @@ export interface Step {
   critical?: boolean;
   /** What must be true before going on, and what to do if it is not. */
   gate?: string;
-  /** Ticked while you work through the procedure. */
+  /** Ticked while you work through it. */
   done?: boolean;
+  /** Result boxes for this step. */
+  capture?: StepCapture;
+  /** What has been written in them, one entry per sample. */
+  readings?: StepReading[];
 }
 
 export interface StepsValue {
@@ -78,4 +116,49 @@ export function stepsFromText(text: string): StepsValue {
     .filter(Boolean)
     .map((text) => ({ text }));
   return { type: 'steps', rows: rows.length ? rows : [{ text: '' }] };
+}
+
+// ---------- result boxes ----------
+
+/** The steps that carry result boxes. */
+export function captureSteps(v?: StepsValue | null): { step: number; capture: StepCapture; readings: StepReading[] }[] {
+  return usedSteps(v)
+    .map((s, i) => ({ step: i + 1, capture: s.capture, readings: readingsOf(s) }))
+    .filter((x): x is { step: number; capture: StepCapture; readings: StepReading[] } => !!x.capture);
+}
+
+const filled = (x: FieldValue): boolean => {
+  if (x === null || x === undefined || x === '' || x === false) return false;
+  if (Array.isArray(x)) return x.length > 0;
+  return true;
+};
+
+/** Readings with something written in them. */
+export function readingsOf(step: Step): StepReading[] {
+  return (step.readings ?? []).filter(
+    (r) => (r.sample ?? '').trim() !== '' || Object.values(r.values ?? {}).some(filled),
+  );
+}
+
+export const emptyReading = (): StepReading => ({ sample: '', values: {} });
+
+/** How many results have been written down across the whole procedure. */
+export function readingCount(v?: StepsValue | null): number {
+  return captureSteps(v).reduce((n, c) => n + c.readings.length, 0);
+}
+
+/** Steps that ask for a result and have none yet. */
+export function missingReadings(v?: StepsValue | null): number[] {
+  return captureSteps(v)
+    .filter((c) => c.readings.length === 0)
+    .map((c) => c.step);
+}
+
+/** One line for a reading, e.g. "F3 — Gelation time 12, 13, 11 s". */
+export function readingText(capture: StepCapture, r: StepReading, format: (f: FieldDef, v: FieldValue) => string): string {
+  const bits = capture.fields
+    .filter((f) => filled(r.values[f.id]))
+    .map((f) => `${f.label} ${format(f, r.values[f.id])}`);
+  const head = (r.sample ?? '').trim();
+  return [head, bits.join('; ')].filter(Boolean).join(' \u2014 ');
 }

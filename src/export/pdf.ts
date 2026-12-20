@@ -20,6 +20,7 @@ import { buildReferenceList, type CitationStyle } from '../calc/citations';
 import { listItems, type ChapterLines } from '../calc/lists';
 import { referenceSections, writingSections } from '../core/detect';
 import { stepsProgress, stepsRows, type StepsValue } from '../calc/steps';
+import { readingRows } from '../core/capture';
 import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
 
@@ -627,6 +628,19 @@ class Report {
     this.table(['#', 'What to do', 'Settings', 'Decision gate'], rows, {
       widths: { 0: 7, 1: (usable - 7) * 0.3, 2: (usable - 7) * 0.4, 3: (usable - 7) * 0.3 },
     });
+    // What was written down under the steps, as it was recorded at the bench.
+    const results = readingRows(value);
+    if (results.length) {
+      this.ensure(20);
+      this.text('Results written down while working through it', 10, { bold: true, gap: 1 });
+      this.table(['Step', 'Measurement', 'Sample', 'What was recorded'], results, {
+        widths: { 0: 11, 1: (usable - 11) * 0.3, 2: (usable - 11) * 0.18, 3: (usable - 11) * 0.52 },
+      });
+      this.text(
+        'Each of these is also kept in the section it belongs to, where it reaches the dashboard and the analysis.',
+        8,
+      );
+    }
   }
 
   /** Quality targets, with the verdict when results are available. */
