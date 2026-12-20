@@ -356,6 +356,94 @@ const suggestion = await page.locator('.banner', { hasText: 'Suggested formulati
 check(/Gellan gum: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
 await shot(page, '14-surface');
 
+step = 'screening designs';
+await page.goto(URL0 + '#/s/design/new');
+await page.getByLabel('Design name').fill('Screening the gel process');
+await page.locator('select').first().selectOption('fractional');
+const screenFactors = ['Gellan gum', 'DDM', 'Mannitol', 'Hydration temperature', 'Stirring time'];
+for (let i = 0; i < screenFactors.length; i++) {
+  await page.getByRole('button', { name: '+ Factor' }).click();
+  await page.getByRole('textbox', { name: `Factor ${i + 1} name`, exact: true }).fill(screenFactors[i]);
+  await page.getByRole('textbox', { name: `Factor ${i + 1} low`, exact: true }).fill('1');
+  await page.getByRole('textbox', { name: `Factor ${i + 1} high`, exact: true }).fill('5');
+}
+const fractionPicker = page.getByLabel('How much of the full factorial to run');
+check(/Half – 16 runs, resolution V/.test(await fractionPicker.innerText()), 'the half fraction of five factors is offered as resolution V');
+await fractionPicker.selectOption('2');
+await page.getByRole('button', { name: '+ Response' }).click();
+await page.getByLabel('Response 1 name').fill('Gelation temperature');
+await page.getByRole('button', { name: 'Generate run table' }).click();
+await page.getByText(/Fractional factorial 2\^\(5−2\)/).waitFor();
+const fracRuns = await page.locator('.series-view table.data tbody tr').count();
+check(fracRuns === 11, `quarter fraction of five factors: 8 runs plus 3 centres (${fracRuns})`);
+await page.getByText(/What this design cannot tell apart/).click();
+const aliasText = await page.locator('details', { hasText: 'What this design cannot tell apart' }).innerText();
+check(/Resolution III/.test(aliasText), 'the alias panel explains what the resolution means');
+check(/Gellan gum × DDM/.test(aliasText), 'the alias table names the factors, not just letters');
+await shot(page, '14e-aliases');
+await page.locator('select').first().selectOption('pb');
+await page.getByRole('button', { name: 'Rebuild run table' }).click();
+await page.getByText(/Plackett-Burman design · 5 factors/).waitFor();
+const pbRuns = await page.locator('.series-view table.data tbody tr').count();
+check(pbRuns === 15, `Plackett-Burman: 12 runs plus 3 centres (${pbRuns})`);
+check(await page.getByText(/6 of the 11 columns are unused/).isVisible(), 'spare Plackett-Burman columns are offered as dummy factors');
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Screening the gel process' }).waitFor();
+check(true, 'screening design saved');
+
+step = 'mixture design';
+await page.goto(URL0 + '#/s/design/new');
+await page.getByLabel('Design name').fill('Simplex for the gellan gel');
+await page.locator('select').first().selectOption('centroid');
+const blendParts = ['Gellan gum', 'DDM', 'Mannitol'];
+for (let i = 0; i < blendParts.length; i++) {
+  await page.getByRole('button', { name: '+ Component' }).click();
+  await page.getByRole('textbox', { name: `Factor ${i + 1} name`, exact: true }).fill(blendParts[i]);
+}
+await page.getByRole('textbox', { name: 'Factor 1 low', exact: true }).fill('0.2');
+await page.getByRole('textbox', { name: 'Mixture total', exact: true }).fill('10');
+await page.getByRole('textbox', { name: 'Mixture total unit' }).fill('g');
+await page.getByText('Add the axial check blends').click();
+await page.getByRole('button', { name: '+ Response' }).click();
+await page.getByLabel('Response 1 name').fill('Viscosity');
+await page.getByLabel('Response 1 unit').fill('Pa·s');
+await page.getByRole('button', { name: 'Generate run table' }).click();
+await page.getByText(/Simplex centroid design · 3 components/).waitFor();
+const blendRows = page.locator('.series-view table.data tbody tr');
+const blendCount = await blendRows.count();
+check(blendCount === 13, `simplex centroid: 7 blends, 3 axial checks and 3 centroid repeats (${blendCount})`);
+const firstBlend = await blendRows.first().innerText();
+check(/10/.test(firstBlend) && /100\.0 %/.test(firstBlend), `the first blend is all gellan: ${firstBlend.replace(/\s+/g, ' ')}`);
+const secondBlend = await blendRows.nth(1).innerText();
+check(/0\.2\s*\(2\.0 %\)/.test(secondBlend), 'a component on its lower bound still shows its real amount');
+for (let i = 0; i < blendCount; i++) {
+  const amounts = (await blendRows.nth(i).innerText()).split('\t');
+  const gellan = parseFloat(amounts[1]) || 0;
+  const ddm = parseFloat(amounts[2]) || 0;
+  await blendRows.nth(i).locator('input').first().fill(String(Math.round((4 + gellan * 1.8 + gellan * ddm * 0.4) * 100) / 100));
+}
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'Simplex for the gellan gel' }).waitFor();
+check(await page.getByText(/13 of 13 blends have results|13 of 13 runs have results/).isVisible(), 'every blend has a result');
+await shot(page, '14f-mixture');
+
+step = 'mixture analysis';
+await page.goto(URL0 + '#/analysis?tab=surface');
+await page.getByLabel('Design to analyse').selectOption({ label: 'Simplex for the gellan gel (Experimental design)' });
+await page.getByText(/The mixture triangle/).waitFor({ timeout: 10000 });
+check(/Scheffé quadratic/.test(await page.getByLabel('Model to fit').innerText()), 'the Scheffé models are offered for a mixture');
+check(await page.getByText(/There is no constant/).isVisible(), 'it explains why a mixture model has no constant');
+check(await page.getByText(/Linear mixture/).first().isVisible(), 'the ANOVA groups the components into one linear row');
+check(await page.getByText(/synergism|antagonism|additively/).first().isVisible(), 'each blending coefficient is read out in words');
+const triangles = await page.locator('svg.surface-plot polygon').count();
+check(triangles > 100, `the mixture triangle is drawn (${triangles} patches)`);
+await page.getByRole('heading', { name: 'The mixture triangle' }).scrollIntoViewIfNeeded();
+await shot(page, '14g-triangle');
+await page.getByLabel('Goal for Viscosity').selectOption('max');
+await page.getByText('Suggested formulation').waitFor();
+const blendPick = await page.locator('.banner', { hasText: 'Suggested formulation' }).innerText();
+check(/% of the batch/.test(blendPick), `the best blend comes back in real amounts: ${blendPick.split('\n').slice(1, 4).join(' | ')}`);
+
 step = 'statistics bench';
 await page.goto(URL0 + '#/analysis?tab=stats');
 await page.getByRole('button', { name: /Compare two/ }).click();
@@ -596,6 +684,47 @@ check(
 await page.getByRole('button', { name: /Import 1 reference/ }).click();
 await page.getByRole('heading', { name: /Library/ }).waitFor({ timeout: 15000 });
 check((await page.locator('main').innerText()).includes('Nasal in situ gel of zolmitriptan'), 'the pasted reference is saved');
+
+step = 'sorting the library';
+await page.goto(URL0 + '#/s/library');
+const libList = page.locator('main ul.list > li');
+const titlesNow = async () => (await libList.allInnerTexts()).map((t) => t.split('\n')[0].trim());
+await page.getByLabel('Sort by').selectOption('f:authors');
+await page.waitForTimeout(150);
+const byAuthor = await titlesNow();
+check(
+  // Mehta, then Okafor, then Smith — on the surname, not on the whole string.
+  byAuthor[0].includes('Nasal in situ gel of zolmitriptan') &&
+    byAuthor[1].includes('Mucoadhesive gellan gum') &&
+    byAuthor[2].includes('Thermoresponsive polymers'),
+  `sorted by first author's surname: ${byAuthor.map((t) => t.slice(0, 22)).join(' | ')}`,
+);
+check(byAuthor[byAuthor.length - 1].includes('Guideline on the pharmaceutical'), 'the entry with no author is put last');
+check(
+  (await page.locator('main').innerText()).includes('1 with no authors shown last'),
+  'and the list says how many entries have nothing in that field',
+);
+await page.getByRole('button', { name: /Sort direction/ }).click();
+await page.waitForTimeout(150);
+const reversed = await titlesNow();
+check(reversed[0].includes('Thermoresponsive polymers'), 'the arrow reverses the order');
+check(reversed[reversed.length - 1].includes('Guideline on the pharmaceutical'), 'blanks stay last in both directions');
+await page.getByLabel('Sort by').selectOption('f:year');
+await page.waitForTimeout(150);
+const byYear = await titlesNow();
+check(byYear[0].includes('Mucoadhesive gellan gum'), `sorted by year, newest first: ${byYear.map((t) => t.slice(0, 22)).join(' | ')}`);
+await page.getByLabel('Sort by').selectOption('title');
+await page.waitForTimeout(150);
+const byTitle = await titlesNow();
+check(byTitle[0].includes('Guideline on the pharmaceutical'), `sorted by title from A to Z: ${byTitle[0].slice(0, 40)}`);
+check((await page.locator('main').innerText()).includes('sorted by title'), 'the footer line says what the list is sorted by');
+await shot(page, '15c-sorting');
+await page.goto(URL0 + '#/citations');
+await page.getByRole('heading', { name: 'Citations', exact: true }).waitFor();
+await page.getByLabel('Sort references by').selectOption('title');
+await page.waitForTimeout(200);
+const sortedList = await page.getByLabel('Reference list').inputValue();
+check(/^1\. European Medicines Agency|^1\. Guideline/.test(sortedList), `the citation list is numbered in the order chosen: ${sortedList.slice(0, 60)}…`);
 
 step = 'ready-made experimental procedures';
 await page.goto(URL0 + '#/procedures');
@@ -989,6 +1118,12 @@ check(
   'whole-thesis PDF contains the ANOVA table for the design',
 );
 check(pdfBytes.includes('Contour map of'), 'whole-thesis PDF contains the contour map');
+check(pdfBytes.includes('Mixture contour of'), 'whole-thesis PDF contains the mixture triangle');
+check(
+  pdfBytes.includes('Plackett-Burman design') && pdfBytes.includes('resolution III'),
+  'whole-thesis PDF says what the screening design cannot tell apart',
+);
+check(pdfBytes.includes('Simplex centroid design'), 'whole-thesis PDF names the mixture design');
 check(
   pdfBytes.includes('In-silico runs') && pdfBytes.includes('Physiologically based model'),
   'whole-thesis PDF contains the in-silico run that was kept',

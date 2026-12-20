@@ -3,7 +3,9 @@ import autoTable from 'jspdf-autotable';
 import { summarize, fmt } from '../calc/stats';
 import { seriesStats, maxReplicates, type SeriesValue } from '../calc/series';
 import { percentOf, remainder, sumAmounts, usedRows, type CompositionValue } from '../calc/composition';
-import { actualValue, designSummary, orderedRuns, type DesignValue } from '../calc/doe';
+import { actualValue, designSummary, isMixtureDesign, mixtureRow, mixtureTotal, optionsOf, orderedRuns, type DesignValue } from '../calc/doe';
+import { aliasStructure, generatorsFor, LETTERS, pbNote, pbSizeFor, resolutionMeaning, resolutionOf, ROMAN, word } from '../calc/screening';
+import { ternaryBest, ternaryContours, ternaryGrid, ternaryXY } from '../calc/ternary';
 import { fitKinetics, profileToPoints } from '../calc/kinetics';
 import { fitResponse, type ResponseFit } from '../calc/rsm';
 import { contourLevels, contourSegments, heatRgb, surfaceGrid } from '../calc/surface';
@@ -242,44 +244,92 @@ class Report {
   /** Factors, levels and the run table of an experimental design. */
   designTables(field: FieldDef, d: DesignValue) {
     if (!d.factors.length && !d.runs.length) return;
+    const mix = isMixtureDesign(d.type);
+    const total = mixtureTotal(d);
+    const unit = d.totalUnit?.trim() || (total === 100 ? '%' : '');
     this.text(field.label, 10, { bold: true, gap: 1 });
     if (d.factors.length) {
-      this.text(designSummary(d.type, d.factors.length, d.runs, { alpha: d.alpha }), 9, { color: MUTED });
+      this.text(designSummary(d.type, d.factors.length, d.runs, optionsOf(d)), 9, { color: MUTED });
       this.table(
-        ['Factor', 'Low (-1)', 'Centre (0)', 'High (+1)'],
-        d.factors.map((f) => [
-          `${f.name}${f.unit ? ` (${f.unit})` : ''}`,
-          f.low == null ? '-' : fmt(f.low),
-          actualValue(f, 0) == null ? '-' : fmt(actualValue(f, 0) as number),
-          f.high == null ? '-' : fmt(f.high),
-        ]),
+        mix ? ['Component', `Least (${unit || 'of batch'})`, 'Most'] : ['Factor', 'Low (-1)', 'Centre (0)', 'High (+1)'],
+        d.factors.map((f) =>
+          mix
+            ? [f.name, f.low == null ? '0' : fmt(f.low), f.high == null ? '-' : fmt(f.high)]
+            : [
+                `${f.name}${f.unit ? ` (${f.unit})` : ''}`,
+                f.low == null ? '-' : fmt(f.low),
+                actualValue(f, 0) == null ? '-' : fmt(actualValue(f, 0) as number),
+                f.high == null ? '-' : fmt(f.high),
+              ],
+        ),
       );
     }
     if (!d.runs.length) return;
     const head = [
       ...(d.order ? ['Order'] : []),
-      'Run',
-      ...d.factors.map((f) => `${f.name}${f.unit ? ` (${f.unit})` : ''}`),
+      mix ? 'Blend' : 'Run',
+      ...d.factors.map((f) => `${f.name}${mix ? (unit ? ` (${unit})` : '') : f.unit ? ` (${f.unit})` : ''}`),
       ...d.responses.map((r) => `${r.name}${r.unit ? ` (${r.unit})` : ''}`),
     ];
-    const body = orderedRuns(d).map((r, idx) => [
-      ...(d.order ? [String(idx + 1)] : []),
-      `${r.std}${r.kind === 'center' ? ' C' : r.kind === 'axial' ? ' *' : ''}`,
-      ...d.factors.map((f, i) => {
-        const a = actualValue(f, r.coded[i]);
-        return a === null ? `(${r.coded[i]})` : fmt(a, 5);
-      }),
-      ...d.responses.map((_, i) => (r.values[i] == null ? '' : fmt(r.values[i] as number))),
-    ]);
+    const body = orderedRuns(d).map((r, idx) => {
+      const amounts = mix ? mixtureRow(d, r) : null;
+      return [
+        ...(d.order ? [String(idx + 1)] : []),
+        `${r.std}${r.kind === 'center' ? ' C' : r.kind === 'axial' ? ' *' : r.kind === 'centroid' ? ' Z' : r.kind === 'check' ? ' +' : ''}`,
+        ...d.factors.map((f, i) => {
+          if (amounts) return fmt(amounts[i], 5);
+          const a = actualValue(f, r.coded[i]);
+          return a === null ? `(${r.coded[i]})` : fmt(a, 5);
+        }),
+        ...d.responses.map((_, i) => (r.values[i] == null ? '' : fmt(r.values[i] as number))),
+      ];
+    });
     this.table(head, body);
-    this.text('C = centre run, * = star (axial) run. Values are the real amounts for each run.', 8, { color: MUTED });
+    this.text(
+      mix
+        ? `Z = centroid, + = axial check blend. The components of every blend add up to ${fmt(total)} ${unit}.`
+        : 'C = centre run, * = star (axial) run. Values are the real amounts for each run.',
+      8,
+      { color: MUTED },
+    );
+    this.confoundingTable(d);
+  }
+
+  /**
+   * What a screening design cannot tell apart. A methods section has to say
+   * this, because an effect a fractional design reports is the sum of itself
+   * and of everything it is tangled with.
+   */
+  confoundingTable(d: DesignValue) {
+    const k = d.factors.length;
+    if (!k) return;
+    if (d.type === 'pb') {
+      this.text(pbNote(k, d.pbRuns ?? pbSizeFor(k) ?? 12), 8.5, { color: MUTED });
+      return;
+    }
+    if (d.type !== 'fractional') return;
+    const gens = generatorsFor(k, d.fraction ?? 1);
+    if (!gens) return;
+    const resolution = resolutionOf(k, gens);
+    const name = (effect: string) => [...effect].map((ch) => d.factors[LETTERS.indexOf(ch)]?.name ?? ch).join(' x ');
+    this.ensure(30);
+    this.text(`Confounding - resolution ${ROMAN[resolution] ?? resolution}`, 10, { bold: true, gap: 1 });
+    this.text(`Generators: ${gens.map((g) => `${word([g.factor])} = ${word(g.from)}`).join(', ')}.`, 9, { color: MUTED });
+    this.text(resolutionMeaning(resolution), 8.5, { color: MUTED });
+    this.table(
+      ['You measure', 'You are really measuring'],
+      aliasStructure(k, gens).map((c) => [name(c.effect), [c.effect, ...c.with].map(name).join(' + ')]),
+      { widths: [0.3, 0.7] },
+    );
   }
 
   /** The analysis of variance for every response of a design, plus a contour map. */
   anovaTables(field: FieldDef, d: DesignValue) {
     if (d.factors.length < 2 || !d.responses.length) return;
     for (let i = 0; i < d.responses.length; i++) {
-      const fit = fitResponse(d, i, 'quadratic') ?? fitResponse(d, i, '2fi') ?? fitResponse(d, i, 'linear');
+      const fit = isMixtureDesign(d.type)
+        ? fitResponse(d, i, 'mix-cubic') ?? fitResponse(d, i, 'mix-quadratic') ?? fitResponse(d, i, 'mix-linear')
+        : fitResponse(d, i, 'quadratic') ?? fitResponse(d, i, '2fi') ?? fitResponse(d, i, 'linear');
       if (!fit?.anova) continue;
       const a = fit.anova;
       const unit = d.responses[i].unit ? ` (${d.responses[i].unit})` : '';
@@ -324,7 +374,13 @@ class Report {
       );
       this.text(a.verdict, 9, { color: MUTED });
       this.text('*** p < 0.001, ** p < 0.01, * p < 0.05.', 8, { color: MUTED });
-      if (this.opts.charts) this.contourFigure(fit, d, 0, 1);
+      if (this.opts.charts) {
+        if (isMixtureDesign(d.type)) {
+          if (d.factors.length >= 3) this.ternaryFigure(fit, d, [0, 1, 2]);
+        } else {
+          this.contourFigure(fit, d, 0, 1);
+        }
+      }
     }
   }
 
@@ -381,6 +437,82 @@ class Report {
     this.text(
       `Contour map of ${fit.responseName} over ${d.factors[xIndex].name} and ${d.factors[yIndex].name}` +
         (d.factors.length > 2 ? ', the other factors held at their centre.' : '.'),
+      8.5,
+      { color: MUTED },
+    );
+  }
+
+  /** The mixture triangle, drawn straight into the PDF. */
+  ternaryFigure(fit: ResponseFit, d: DesignValue, idx: [number, number, number]) {
+    const grid = ternaryGrid(fit, d.factors.length, idx, {}, 22);
+    const size = 72; // mm across the base
+    const height = (size * Math.sqrt(3)) / 2;
+    this.ensure(height + 24);
+    const x0 = M + 10;
+    const y0 = this.y + 4;
+    const corners = [
+      { x: x0 + size / 2, y: y0 },
+      { x: x0, y: y0 + height },
+      { x: x0 + size, y: y0 + height },
+    ];
+    const doc = this.doc;
+    const span = grid.max - grid.min || 1;
+    for (const t of grid.triangles) {
+      const p = t.corners.map((b) => ternaryXY(b, corners));
+      const rgb = heatRgb((t.value - grid.min) / span);
+      doc.setFillColor(...rgb);
+      doc.setDrawColor(...rgb);
+      doc.setLineWidth(0.08);
+      doc.triangle(p[0].x, p[0].y, p[1].x, p[1].y, p[2].x, p[2].y, 'FD');
+    }
+    doc.setDrawColor(40, 55, 80);
+    doc.setLineWidth(0.18);
+    for (const s2 of ternaryContours(grid, contourLevels(grid.min, grid.max, 6))) {
+      const a = ternaryXY(s2.from, corners);
+      const b = ternaryXY(s2.to, corners);
+      doc.line(a.x, a.y, b.x, b.y);
+    }
+    doc.setDrawColor(150, 165, 185);
+    doc.setLineWidth(0.3);
+    doc.triangle(corners[0].x, corners[0].y, corners[1].x, corners[1].y, corners[2].x, corners[2].y, 'D');
+    // the blends that were actually made
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(40, 55, 80);
+    doc.setLineWidth(0.2);
+    for (const r of d.runs) {
+      if (typeof r.values[fit.responseIndex] !== 'number') continue;
+      const p = ternaryXY([r.coded[idx[0]] ?? 0, r.coded[idx[1]] ?? 0, r.coded[idx[2]] ?? 0], corners);
+      doc.circle(p.x, p.y, 0.9, 'FD');
+    }
+    // the colour key
+    for (let i = 0; i < 32; i++) {
+      doc.setFillColor(...heatRgb(i / 31));
+      doc.rect(x0 + size + 5, y0 + height - ((i + 1) * height) / 32, 4, height / 32 + 0.05, 'F');
+    }
+    doc.setDrawColor(150, 165, 185);
+    doc.rect(x0 + size + 5, y0, 4, height);
+    doc.setFont('times', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...MUTED);
+    doc.text(pdfText(fmt(grid.max, 4)), x0 + size + 10, y0 + 2.5);
+    doc.text(pdfText(fmt(grid.min, 4)), x0 + size + 10, y0 + height);
+    doc.setFontSize(8.5);
+    doc.setTextColor(...TEXT);
+    doc.text(pdfText(d.factors[idx[0]].name), corners[0].x, y0 - 1.5, { align: 'center' });
+    doc.text(pdfText(d.factors[idx[1]].name), corners[1].x, y0 + height + 4, { align: 'left' });
+    doc.text(pdfText(d.factors[idx[2]].name), corners[2].x, y0 + height + 4, { align: 'right' });
+    this.y = y0 + height + 7;
+    const best = ternaryBest(grid);
+    const total = mixtureTotal(d);
+    const unit = d.totalUnit?.trim() || (total === 100 ? '%' : '');
+    this.text(
+      `Mixture contour of ${fit.responseName} over ${idx.map((i) => d.factors[i].name).join(', ')}. ` +
+        `Each corner is that component at the most the bounds allow; the circles are the blends made.` +
+        (best
+          ? ` Highest predicted value ${fmt(best.value, 4)} at ${idx
+              .map((i, j) => `${d.factors[i].name} ${fmt(best.blend[j] * grid.span * total, 3)} ${unit}`)
+              .join(', ')}.`
+          : ''),
       8.5,
       { color: MUTED },
     );

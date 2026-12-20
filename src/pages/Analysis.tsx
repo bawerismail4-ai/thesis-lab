@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { fitKinetics, profileToPoints, type KineticFit } from '../calc/kinetics';
 import { seriesStats, type SeriesValue } from '../calc/series';
 import { fmt } from '../calc/stats';
-import { isDesign, type DesignValue } from '../calc/doe';
+import { isDesign, isMixtureDesign, isScreeningDesign, mixtureRow, mixtureTotal, type DesignValue } from '../calc/doe';
 import {
   effectSizes,
   fitResponse,
+  isMixtureModel,
   observedVsPredicted,
   optimize,
   reduceModel,
@@ -13,9 +14,10 @@ import {
   type ModelType,
   type ResponseGoal,
 } from '../calc/rsm';
+import { blendingReading } from '../calc/mixture';
 import { AnovaTable, Diagnostics } from '../ui/AnovaView';
 import { RheologyBench } from './Rheology';
-import { ContourPlot, SurfacePlot3D } from '../ui/SurfacePlots';
+import { ContourPlot, SurfacePlot3D, TernaryPlot } from '../ui/SurfacePlots';
 import { recordTitle, sortRecords } from '../core/records';
 import type { FieldDef, Rec, SectionSchema } from '../core/types';
 import { Empty } from '../ui/components';
@@ -278,13 +280,25 @@ function Surface() {
   const [xIndex, setXIndex] = useState(0);
   const [yIndex, setYIndex] = useState(1);
   const [view, setView] = useState<'contour' | 'surface'>('contour');
+  const [corner, setCorner] = useState<[number, number, number]>([0, 1, 2]);
+
+  const mix = design ? isMixtureDesign(design.type) : false;
+  // A mixture needs a Scheffé model and an ordinary design needs a polynomial
+  // one, so switching between designs never leaves the wrong model selected.
+  const effModel: ModelType = mix
+    ? isMixtureModel(model)
+      ? model
+      : 'mix-quadratic'
+    : isMixtureModel(model)
+      ? 'quadratic'
+      : model;
 
   const fits = useMemo(() => {
     if (!design) return [];
     return design.responses
-      .map((_, i) => (reduced ? reduceModel(design, i, model) : fitResponse(design, i, model)))
+      .map((_, i) => (reduced ? reduceModel(design, i, effModel) : fitResponse(design, i, effModel)))
       .filter((f): f is NonNullable<typeof f> => !!f);
-  }, [design, model, reduced]);
+  }, [design, effModel, reduced]);
 
   const goalList: ResponseGoal[] = design ? design.responses.map((_, i) => goals[i] ?? { responseIndex: i, goal: 'none' }) : [];
   const best = useMemo(() => (design && fits.length ? optimize(design, fits, goalList) : null), [design, fits, goalList]);
@@ -317,12 +331,26 @@ function Surface() {
         </label>
         <label className="field">
           <span className="lbl">Model</span>
-          <select value={model} onChange={(e) => setModel(e.target.value as ModelType)}>
-            <option value="linear">Linear (main effects only)</option>
-            <option value="2fi">Linear + interactions</option>
-            <option value="quadratic">Quadratic (full response surface)</option>
+          <select aria-label="Model to fit" value={effModel} onChange={(e) => setModel(e.target.value as ModelType)}>
+            {mix ? (
+              <>
+                <option value="mix-linear">Scheffé linear (each component on its own)</option>
+                <option value="mix-quadratic">Scheffé quadratic (adds every pair)</option>
+                <option value="mix-cubic">Scheffé special cubic (adds every triple)</option>
+              </>
+            ) : (
+              <>
+                <option value="linear">Linear (main effects only)</option>
+                <option value="2fi">Linear + interactions</option>
+                <option value="quadratic">Quadratic (full response surface)</option>
+              </>
+            )}
           </select>
-          <span className="help">A quadratic model needs more runs with results than it has terms.</span>
+          <span className="help">
+            {mix
+              ? 'A mixture model has no constant: each component’s coefficient is the predicted response for that component on its own.'
+              : 'A quadratic model needs more runs with results than it has terms.'}
+          </span>
         </label>
         <label className="row" style={{ gap: '0.5rem', alignItems: 'center' }}>
           <input type="checkbox" checked={reduced} onChange={(e) => setReduced(e.target.checked)} />
@@ -335,6 +363,12 @@ function Surface() {
             </span>
           </span>
         </label>
+        {design && isScreeningDesign(design.type) && (
+          <p className="small muted">
+            This is a screening design: it is built to find out which factors matter, not to find the best settings. Read the size of each effect
+            here, then take the two or three that matter into a Box-Behnken or central composite design to optimise them.
+          </p>
+        )}
         {chosen && (
           <p className="small">
             <a href={href('s', chosen.rec.col, 'r', chosen.rec.id)}>Open this design</a>
@@ -365,7 +399,11 @@ function Surface() {
                 {fit.terms.length} terms
               </p>
               <p className="small equation">{fit.equation}</p>
-              <p className="small muted">In coded levels (−1 = low, 0 = centre, +1 = high).</p>
+              <p className="small muted">
+                {mix
+                  ? 'In proportions of the batch, which add up to one. There is no constant: a single component’s coefficient is the response predicted for that component on its own.'
+                  : 'In coded levels (−1 = low, 0 = centre, +1 = high).'}
+              </p>
               {fit.reducedFrom && fit.reducedFrom.length > 0 && (
                 <p className="small muted">Terms dropped as not significant: {fit.reducedFrom.join(', ')}.</p>
               )}
@@ -376,7 +414,62 @@ function Surface() {
                   Not enough runs left over to test the terms. Add more runs, or choose a simpler model.
                 </p>
               )}
-              {design.factors.length >= 2 && (
+              {mix && design.factors.length >= 3 && (
+                <>
+                  <h3>The mixture triangle</h3>
+                  {design.factors.length > 3 && (
+                    <div className="row" style={{ gap: '0.6rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                      {[0, 1, 2].map((slot) => (
+                        <label className="field" style={{ margin: 0 }} key={slot}>
+                          <span className="lbl">{slot === 0 ? 'Top corner' : slot === 1 ? 'Bottom left' : 'Bottom right'}</span>
+                          <select
+                            aria-label={`Component at corner ${slot + 1}`}
+                            value={corner[slot]}
+                            onChange={(e) => {
+                              const i = Number(e.target.value);
+                              const next: [number, number, number] = [...corner] as [number, number, number];
+                              const clash = next.indexOf(i);
+                              if (clash >= 0) next[clash] = next[slot];
+                              next[slot] = i;
+                              setCorner(next);
+                            }}
+                          >
+                            {design.factors.map((f, i) => (
+                              <option key={f.id} value={i}>
+                                {f.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <TernaryPlot
+                    fit={fit}
+                    factors={design.factors}
+                    idx={corner.map((i) => Math.min(i, design.factors.length - 1)) as [number, number, number]}
+                    unit={design.responses[fit.responseIndex]?.unit}
+                    total={mixtureTotal(design)}
+                    totalUnit={design.totalUnit}
+                    points={design.runs
+                      .filter((r) => typeof r.values[fit.responseIndex] === 'number')
+                      .map((r) => ({
+                        blend: corner.map((i) => r.coded[i] ?? 0) as [number, number, number],
+                        label: `Blend ${r.std}: ${design.factors
+                          .map((f, i) => `${f.name} ${fmt(mixtureRow(design, r)[i], 3)}`)
+                          .join(', ')}`,
+                      }))}
+                  />
+                  <p className="small muted">
+                    Each corner is that component at the most the bounds allow, each edge is a blend of two with none of the third, and the middle is
+                    all three together. The circles are the blends you ran; the ring is the best blend the model predicts.
+                    {design.factors.length > 3
+                      ? ' The components not on show are held at equal shares of the batch, so the corners are not pure.'
+                      : ''}
+                  </p>
+                </>
+              )}
+              {!mix && design.factors.length >= 2 && (
                 <>
                   <h3>Response surface</h3>
                   <div className="row" style={{ gap: '0.6rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -444,7 +537,7 @@ function Surface() {
                 </>
               )}
               <Diagnostics fit={fit} />
-              <h3>Which terms matter most</h3>
+              <h3>{mix ? 'What each component and each blend does' : 'Which terms matter most'}</h3>
               <div className="table-wrap series-view">
                 <table className="data">
                   <thead>
@@ -467,6 +560,15 @@ function Surface() {
                   </tbody>
                 </table>
               </div>
+              {mix && (
+                <ul className="small" style={{ paddingLeft: '1.1rem' }}>
+                  {effects.map((e) => (
+                    <li key={e.label} style={{ marginBottom: '0.3rem' }}>
+                      {blendingReading(e.label, e.coefficient, e.label.includes('×'))}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <details>
                 <summary className="small muted">Measured against predicted ({rows.length} runs)</summary>
                 <div className="table-wrap series-view">
@@ -498,8 +600,12 @@ function Surface() {
 
       {design && fits.length > 0 && (
         <div className="card">
-          <h2>🎯 Find the best combination</h2>
-          <p className="small muted">Say what you want from each response, then read off the amounts.</p>
+          <h2>🎯 Find the best {mix ? 'blend' : 'combination'}</h2>
+          <p className="small muted">
+            {mix
+              ? 'Say what you want from each response and the search walks the whole triangle, keeping the parts adding up to the batch.'
+              : 'Say what you want from each response, then read off the amounts.'}
+          </p>
           {design.responses.map((r, i) => {
             const g = goals[i] ?? { responseIndex: i, goal: 'none' as Goal };
             const hasFit = fits.some((f) => f.responseIndex === i);
@@ -543,7 +649,10 @@ function Surface() {
                   {design.factors.map((f, i) => (
                     <li key={f.id}>
                       {f.name}: <strong>{best.actual[i] === null ? `coded ${fmt(best.coded[i], 3)}` : fmt(best.actual[i] as number, 4)}</strong>
-                      {f.unit ? ` ${f.unit}` : ''} <span className="muted">(coded {fmt(best.coded[i], 2)})</span>
+                      {mix ? (design.totalUnit ? ` ${design.totalUnit}` : mixtureTotal(design) === 100 ? ' %' : '') : f.unit ? ` ${f.unit}` : ''}{' '}
+                      <span className="muted">
+                        {mix ? `(${fmt(best.coded[i] * 100, 3)} % of the batch)` : `(coded ${fmt(best.coded[i], 2)})`}
+                      </span>
                     </li>
                   ))}
                 </ul>

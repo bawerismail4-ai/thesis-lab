@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatDate, isEmpty, recordDate, recordTitle, searchText, sortRecords, valueText } from '../core/records';
+import { formatDate, isEmpty, recordDate, recordTitle, searchText, valueText } from '../core/records';
+import { blankCount, findSortOption, sortBy, sortOptions } from '../core/sorting';
 import type { FieldValue, Rec, SectionSchema } from '../core/types';
 import { applyUpdate } from '../core/types';
 import { Empty, explainError, Modal, timeAgo } from '../ui/components';
@@ -44,17 +45,30 @@ export function SectionPage() {
 
 function SectionList({ schema }: { schema: SectionSchema }) {
   const v = useVault();
+  const { query } = useRoute();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  const choices = useMemo(() => sortOptions(schema), [schema]);
+  const asked = findSortOption(schema, query.get('sort'));
+  const [sortId, setSortId] = useState(asked.id);
+  const [desc, setDesc] = useState(asked.defaultDescending);
+  const sort = findSortOption(schema, sortId);
   const sf = statusField(schema);
   const all = v.list(schema.id);
   const items = useMemo(() => {
     const ql = q.trim().toLowerCase();
-    return sortRecords(all, schema).filter(
+    const filtered = all.filter(
       (r) => (!ql || searchText(r, schema, v).includes(ql)) && (!status || !sf || r.data[sf.id] === status),
     );
-  }, [all, schema, q, status, sf, v]);
+    return sortBy(filtered, schema, sort, desc, v);
+  }, [all, schema, q, status, sf, v, sort, desc]);
+  const missing = useMemo(() => blankCount(items, schema, sort, v), [items, schema, sort, v]);
   const tagField = schema.fields.find((f) => f.type === 'tags');
+
+  const pickSort = (id: string) => {
+    setSortId(id);
+    setDesc(findSortOption(schema, id).defaultDescending);
+  };
 
   return (
     <div>
@@ -91,6 +105,27 @@ function SectionList({ schema }: { schema: SectionSchema }) {
               {sf.options?.map((o) => <option key={o}>{o}</option>)}
             </select>
           )}
+          <select
+            style={{ width: 'auto' }}
+            aria-label="Sort by"
+            value={sortId}
+            onChange={(e) => pickSort(e.target.value)}
+            title="What to sort by"
+          >
+            {choices.map((o) => (
+              <option key={o.id} value={o.id}>
+                Sort by {o.label.toLowerCase()}
+              </option>
+            ))}
+          </select>
+          <button
+            className="ghost"
+            aria-label={`Sort direction: ${desc ? sort.descLabel : sort.ascLabel}`}
+            title={desc ? sort.descLabel : sort.ascLabel}
+            onClick={() => setDesc(!desc)}
+          >
+            {desc ? '↓' : '↑'} <span className="small">{desc ? sort.descLabel : sort.ascLabel}</span>
+          </button>
         </div>
       )}
       <div className="card">
@@ -132,7 +167,12 @@ function SectionList({ schema }: { schema: SectionSchema }) {
           </ul>
         )}
       </div>
-      {all.length > 0 && <p className="small muted">{items.length} of {all.length} shown</p>}
+      {all.length > 0 && (
+        <p className="small muted">
+          {items.length} of {all.length} shown · sorted by {sort.label.toLowerCase()}, {desc ? sort.descLabel : sort.ascLabel}
+          {missing > 0 && ` · ${missing} with no ${sort.label.toLowerCase()} shown last`}
+        </p>
+      )}
     </div>
   );
 }

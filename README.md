@@ -59,6 +59,24 @@ Each device keeps its **own** copy of the data. To bring data from one device to
   back. On any entry, **Versions** brings back an older version.
 - **🔒** (top right) locks the app immediately.
 
+### Sorting any list
+
+Every section's list has a **Sort by…** picker and an arrow button for the direction.
+
+- The choices are built from the section's own fields, so the Library offers *first author*, *year of
+  publication*, *title*, *journal* and anything else you have added, while Batches offers batch code,
+  date and status.
+- **Authors** sorts on the **first author's surname**, not on the whole typed string, so `Patel R,
+  Smith J` files under P.
+- *Last edited* and *Added* are always offered at the end of the list.
+- Entries with nothing in the field you sorted by are always put **last**, whichever direction you
+  choose, and the line under the list says how many there are — so an empty field looks like an empty
+  field rather than like a zero.
+- The footer line also says what you are looking at: `12 of 40 shown · sorted by year, newest first`.
+
+The sort is remembered in the page address, so a bookmark or a back button brings the same order
+back.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
@@ -92,7 +110,7 @@ recipe to another batch size and keeps the percentages the same.
 If your Formulation batches section does not have the table yet: **☰ → Add / edit sections →
 Formulation batches → + Add ready-made fields → Save changes**.
 
-## 🧮 Experimental design (Box-Behnken, central composite)
+## 🧮 Experimental design (screening, optimisation, mixtures)
 
 Add the section (**Add / edit sections → + Add a ready-made section → Experimental design**), then
 make a new entry:
@@ -100,12 +118,73 @@ make a new entry:
 1. Add your **factors** (what you change), each with a unit and its low (−1) and high (+1) level.
    The centre is the midpoint unless you type your own.
 2. Add your **responses** (what you measure), e.g. gelation temperature, viscosity.
-3. Choose **Box-Behnken** (3–5 factors, no extreme corners) or **Central composite** (2–5 factors,
-   with star points), set how many centre runs you want, and press **Generate run table**.
+3. Choose the design, set how many centre runs you want, and press **Generate run table**.
 4. The table shows every run with the **real amounts to weigh out** (the coded level is in small
    brackets). Press **🎲 Randomise order** to get a run order, then type each result in as you go.
 
 Rebuilding the table keeps the results you have already entered. The whole table goes into the PDF.
+
+### Which design to choose
+
+The picker groups them by the question they answer.
+
+| Group | Design | What it is for |
+|---|---|---|
+| Screening | **Full factorial** | 2–6 factors at two levels, every combination. Nothing is confounded, but the runs double with each factor. |
+| Screening | **Fractional factorial** | 3–8 factors in half, a quarter or an eighth of the runs. Published minimum-aberration generators, so the confounding is the least bad there is for that size. |
+| Screening | **Plackett-Burman** | Up to 11, 19 or 23 factors in 12, 20 or 24 runs. The cheapest way to ask *which of these matter at all?* |
+| Optimisation | **Box-Behnken** | 3–5 factors, three levels, no extreme corner runs. The usual choice for formulation work. |
+| Optimisation | **Central composite** | 2–5 factors with star points outside the range, for curvature. |
+| Mixture | **Simplex lattice {q, m}** | The components are proportions of one batch. Points on the edges of the triangle, plus the centre. |
+| Mixture | **Simplex centroid** | Each component alone, every pair 50:50, every triple in thirds… 2^q − 1 blends. |
+
+**A screening design is for finding out which factors matter, not for finding the best settings.**
+Run it, see which two or three factors move the response, then take those into a Box-Behnken or
+central composite design. The Analysis page says this on the screen when you open one.
+
+### What a fractional design cannot tell apart
+
+A fractional factorial buys its runs by **confounding**: each effect you measure is the sum of itself
+and of others you cannot separate from it. The app never hides this.
+
+- The run-count picker shows the **resolution** of each choice (III, IV, V…) before you commit.
+- Under the run table, **What this design cannot tell apart** opens a table that names, in your own
+  factor names rather than letters, every effect you can estimate and everything it is tangled with.
+  Rows where the tangle is another main effect or a two-factor interaction are marked.
+- The generators (`D = AB`, `E = AC`…) and the plain-English meaning of the resolution are printed
+  with it, and the whole thing goes into the PDF under **Confounding** — which is exactly what a
+  methods section has to state.
+
+For a Plackett-Burman design the app says how many columns you left unused and suggests the standard
+trick: assign them as **dummy factors** and the spread of their estimates becomes your error
+estimate, with no extra runs.
+
+### Mixture designs
+
+A mixture is different from an ordinary design and the app treats it differently throughout. The
+components are proportions of **one** batch, so they are not independent — raise the gellan and
+something else has to come down. The space is a triangle (a simplex), not a cube.
+
+- Give each component the **least** you would ever put in. The design is built in the smaller
+  triangle left above those lower bounds (L-pseudocomponents) and mapped back, so every blend
+  respects them. The app says how much of the batch the bounds use up and how much is left to move.
+- Set the **batch size and its unit** (10 g, 100 %, …). The run table is then in real amounts you can
+  weigh, with each component's share of the batch beside it.
+- **Axial check blends** sit inside the triangle rather than on its edges, which is where a model
+  fitted to the edges is least tested. Tick them if you want to be able to check the fit rather than
+  only report it.
+- The model is **Scheffé canonical** — no constant, because the components carry it between them.
+  A single component's coefficient is the response predicted for that component on its own; a
+  coefficient on a pair says whether the two together beat the straight line between them
+  (**synergism**) or fall below it (**antagonism**). The app writes that reading out in words under
+  the coefficient table.
+- The analysis of variance reports the components as one grouped **Linear mixture** row with q − 1
+  degrees of freedom, which is what mixture software prints and what the maths supports.
+- Instead of a contour map you get the **mixture triangle**: the surface in colour, contour lines, the
+  blends you ran as circles, and a ring on the best blend the model predicts. It is drawn in the PDF
+  too, as vectors, so it prints sharply.
+- **Find the best blend** searches the whole triangle, keeping the parts adding up to the batch, and
+  answers in grams.
 
 ## 📊 Analysis (no AI, no internet)
 
@@ -139,7 +218,7 @@ interactions, or full quadratic) to each response:
 - a tick box that **drops the terms that do not matter** (p ≥ 0.05) and fits the reduced model, keeping
   any main effect that its own square or interaction still needs — this is the model a thesis reports;
 - a **contour map** and a **3D response surface** for any two factors you pick, with the others held at
-  their middle setting;
+  their middle setting — or, for a mixture design, the **mixture triangle** (see above);
 - **diagnostic plots**: residuals against predicted, a normal probability plot, and Cook's distance,
   so an odd run shows up before it misleads you;
 - measured against predicted for every run;
@@ -149,7 +228,13 @@ interactions, or full quadratic) to each response:
 
 That last one is a prediction from your own data, not a measurement: prepare the batch and check it.
 
-The ANOVA table, the term table, the fit statistics and the contour map all go into the PDF.
+For a mixture design the model picker offers the **Scheffé** models instead, and the page switches to
+mixture language throughout: proportions rather than coded levels, no constant in the equation, a
+grouped *Linear mixture* row in the ANOVA, the blending reading in words, and the best **blend** in
+grams.
+
+The ANOVA table, the term table, the fit statistics, the contour map or mixture triangle, and the
+confounding table of a screening design all go into the PDF.
 
 **Rheology.** The third tab turns what the rheometer gave you into the numbers a thesis reports.
 Paste the readings (shear rate in 1/s, stress in Pa, moduli in Pa — divide centipoise by 1000 first)
@@ -502,8 +587,11 @@ Menu → **Citations** (or the **📚 Citations** button in the Library).
 
 1. Fill in the Library entry: authors (`Smith J, Patel R`), year, title, journal, volume, pages, DOI.
 2. Pick a style: **Vancouver** (numbered, “et al” after six authors), **APA 7th** or **Harvard**.
-3. Tick only the entries you want, or leave them all ticked.
-4. **📋 Copy** puts the list on the clipboard, **💾 Save as text** makes a .txt file, and
+3. Choose **the order the list comes out in** — by first author's surname, by year, by title, or by
+   any other field you have. In Vancouver the order you pick *is* the numbering, so set it before you
+   copy the list.
+4. Tick only the entries you want, or leave them all ticked.
+5. **📋 Copy** puts the list on the clipboard, **💾 Save as text** makes a .txt file, and
    **💾 Save as RIS** makes the file EndNote, Mendeley and Zotero import.
 
 The whole-thesis PDF can also end with the reference list — choose the style under **Export PDF**.
@@ -749,7 +837,8 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       drug content, in vitro release, ex vivo permeation, stability), measurement tables with charts, and
       calculators (dilutions, % w/w, buffers, drug content, flux)
 - [x] Step 3: batch composition tables with % w/w and scaling; experimental design with generated
-      Box-Behnken, central composite and factorial run tables
+      Box-Behnken, central composite, full and fractional factorial, Plackett-Burman and mixture
+      (simplex lattice and centroid) run tables, with alias tables and pseudo-component bounds
 - [x] Step 4: analysis – release kinetics (zero order, first order, Higuchi, Korsmeyer-Peppas,
       Hixson-Crowell) with R² and the release exponent, response-surface fitting and optimum finding
 - [x] Step 5: citation lists (Vancouver, APA, Harvard, RIS export), expiry alerts for materials, and
@@ -762,7 +851,7 @@ scripts/        icon generator, browser click-through test, two-device live-chat
 - [x] Step 8: a full review of every part of the app — encryption, storage, the live chat, the calculations, the
       pages and the PDF — with the problems found fixed and covered by tests
 - [x] Step 9: proper statistics — ANOVA with p-values, lack of fit, predicted R², adequate precision, model
-      reduction, contour and 3D surface plots and diagnostic plots for the design of experiments; a bench of
+      reduction, contour, 3D surface, mixture-triangle and diagnostic plots for the design of experiments; a bench of
       t-tests, one-way ANOVA with Tukey, calibration with LOD/LOQ, f1/f2, Grubbs, Anderson-Darling, ICH Q1E
       shelf life and Arrhenius; and the nasal calculators (isotonicity and osmolarity, dose per actuation,
       mucoadhesive force, entrapment efficiency, absorbance to corrected cumulative release, diffusion cell,
@@ -791,3 +880,11 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       pharmacokinetics — a rheology bench that fits the five flow models and reads the thixotropy and
       the gel point, and QbD risk tools: a scored fishbone and FMEA with before-and-after risk
       priority numbers that pick out the factors the design of experiments should study
+- [x] Step 14: sorting in every section — by first author's surname, year, title or any field you
+      have, in either direction, with blanks always last and the count of them under the list; and the
+      citation list numbered in the order you pick. Screening designs (fractional factorial with
+      published minimum-aberration generators, and Plackett-Burman) with the resolution, the
+      generators and a named alias table saying what the design cannot tell apart; and mixture designs
+      (simplex lattice and simplex centroid, with lower bounds as pseudo-components and axial check
+      blends) fitted with Scheffé canonical models, read out as synergism or antagonism, drawn as a
+      mixture triangle on screen and in the PDF, and searched over the simplex for the best blend

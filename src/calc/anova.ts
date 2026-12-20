@@ -165,11 +165,23 @@ export interface AnovaInput {
   xtxInv: number[][];
   /** Factor settings of each run, for the lack-of-fit test. */
   coded: number[][];
+  /**
+   * False for a Scheffé mixture model, which has no constant: the components
+   * always add up to the whole, so the linear terms carry the mean between
+   * them. When it is false the linear terms are reported as one grouped row,
+   * "Linear mixture", with q − 1 degrees of freedom, which is what mixture
+   * software prints and what the maths actually supports.
+   */
+  hasConstant?: boolean;
+  /** How many of the leading terms are the linear (blending) ones. */
+  linearTerms?: number;
 }
 
 /** Builds the whole ANOVA table from a fitted model. */
 export function anovaOf(input: AnovaInput, refitSS: (cols: number[]) => number | null): Anova | null {
   const { X, y, terms, coefficients, predicted, residuals, leverage, xtxInv, coded } = input;
+  const hasConstant = input.hasConstant !== false;
+  const linearTerms = input.linearTerms ?? 0;
   const n = y.length;
   const p = terms.length;
   const dfResidual = n - p;
@@ -188,7 +200,7 @@ export function anovaOf(input: AnovaInput, refitSS: (cols: number[]) => number |
 
   // Variance inflation, from the correlation between the model's columns.
   const vifs = terms.map((_, j) => {
-    if (j === 0) return NaN;
+    if (j === 0 && hasConstant) return NaN;
     const col = X.map((r) => r[j]);
     const others = X.map((r) => r.filter((_, k) => k !== j));
     const fit = refitColumn(others, col);
@@ -199,7 +211,10 @@ export function anovaOf(input: AnovaInput, refitSS: (cols: number[]) => number |
     const seI = se[i];
     const tStat = seI === 0 ? Infinity : coefficients[i] / seI;
     const pi = tTwoSided(tStat, dfResidual);
-    const ss = i === 0 ? NaN : termSS(X, i, ssRes, refitSS);
+    // The first column of a model with a constant has no sum of squares of its
+    // own, and neither does any single linear term of a mixture model: they
+    // are only meaningful together.
+    const ss = (i === 0 && hasConstant) || (!hasConstant && i < linearTerms) ? NaN : termSS(X, i, ssRes, refitSS);
     return {
       label: t.label,
       coefficient: coefficients[i],
@@ -231,11 +246,25 @@ export function anovaOf(input: AnovaInput, refitSS: (cols: number[]) => number |
   const sd = Math.sqrt(msRes);
   const cv = meanY === 0 ? NaN : (sd / Math.abs(meanY)) * 100;
 
-  const rows: AnovaRow[] = [
-    { label: 'Model', ss: ssModel, df: dfModel, ms: msModel, f, p: pValue },
-    ...termRows.slice(1).map((t) => ({ label: `  ${t.label}`, ss: t.ss, df: 1, ms: t.ss, f: t.f, p: t.p })),
-    { label: 'Residual', ss: ssRes, df: dfResidual, ms: msRes },
-  ];
+  const detail = hasConstant
+    ? termRows.slice(1).map((t) => ({ label: `  ${t.label}`, ss: t.ss, df: 1, ms: t.ss, f: t.f, p: t.p }))
+    : termRows.slice(linearTerms).map((t) => ({ label: `  ${t.label}`, ss: t.ss, df: 1, ms: t.ss, f: t.f, p: t.p }));
+  const rows: AnovaRow[] = [{ label: 'Model', ss: ssModel, df: dfModel, ms: msModel, f, p: pValue }];
+  if (!hasConstant && linearTerms > 1) {
+    // What the blending terms do not explain is what the linear part explains.
+    const restSS = detail.reduce((a, b) => a + (Number.isFinite(b.ss) ? b.ss : 0), 0);
+    const linSS = Math.max(0, ssModel - restSS);
+    const linDf = linearTerms - 1;
+    rows.push({
+      label: '  Linear mixture',
+      ss: linSS,
+      df: linDf,
+      ms: linSS / linDf,
+      f: msRes === 0 ? Infinity : linSS / linDf / msRes,
+      p: fTail(msRes === 0 ? Infinity : linSS / linDf / msRes, linDf, dfResidual),
+    });
+  }
+  rows.push(...detail, { label: 'Residual', ss: ssRes, df: dfResidual, ms: msRes });
   if (lof.possible) {
     rows.push({ label: '  Lack of fit', ss: lof.lofSS, df: lof.lofDf, ms: lof.lofSS / lof.lofDf, f: lof.f, p: lof.p });
     rows.push({ label: '  Pure error', ss: lof.pureSS, df: lof.pureDf, ms: lof.pureSS / lof.pureDf });
@@ -243,7 +272,7 @@ export function anovaOf(input: AnovaInput, refitSS: (cols: number[]) => number |
   rows.push({ label: 'Total', ss: ssTotal, df: n - 1, ms: NaN });
 
   const significant = pValue < 0.05;
-  const names = termRows.slice(1).filter((t) => t.significant).map((t) => t.label);
+  const names = termRows.slice(hasConstant ? 1 : linearTerms).filter((t) => t.significant).map((t) => t.label);
   const verdict =
     (significant
       ? `The model is significant (F = ${f.toFixed(2)}, p ${pValue < 0.0001 ? '< 0.0001' : '= ' + pValue.toFixed(4)}).`

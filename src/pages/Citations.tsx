@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { buildReferenceList, formatReference, sortReferences, toRis, STYLE_NAMES, type CitationStyle, type Reference } from '../calc/citations';
 import { referenceSections } from '../core/detect';
-import { recordTitle, sortRecords } from '../core/records';
+import { recordTitle } from '../core/records';
+import { findSortOption, sortBy, sortOptions } from '../core/sorting';
 import type { Rec, SectionSchema } from '../core/types';
 import { Empty } from '../ui/components';
 import { saveFile } from '../ui/files';
@@ -33,18 +34,30 @@ export function CitationsPage() {
   const [style, setStyle] = useState<CitationStyle>('vancouver');
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [onlyRead, setOnlyRead] = useState(false);
+  const main = sections[0];
+  const choices = useMemo(() => (main ? sortOptions(main) : []), [main]);
+  const [sortId, setSortId] = useState('f:authors');
+  const sort = main ? findSortOption(main, sortId) : null;
+  const [desc, setDesc] = useState(false);
 
   const items = useMemo(() => {
     const out: { rec: Rec; schema: SectionSchema; ref: Reference }[] = [];
     for (const schema of sections) {
-      for (const rec of sortRecords(v.list(schema.id), schema)) {
+      const recs = sort && schema.id === main?.id ? sortBy(v.list(schema.id), schema, sort, desc, v) : v.list(schema.id);
+      for (const rec of recs) {
         if (onlyRead && schema.fields.some((f) => f.id === 'read') && rec.data.read !== 'Read') continue;
         out.push({ rec, schema, ref: toReference(rec, schema) });
       }
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sections, v, onlyRead, v.getVersion()]);
+  }, [sections, v, onlyRead, sort, desc, main, v.getVersion()]);
+
+  const pickSort = (id: string) => {
+    if (!main) return;
+    setSortId(id);
+    setDesc(findSortOption(main, id).defaultDescending);
+  };
 
   const selected = chosen.size ? items.filter((i) => chosen.has(i.rec.id)) : items;
   const text = buildReferenceList(selected.map((i) => i.ref), style);
@@ -104,10 +117,40 @@ export function CitationsPage() {
               ))}
             </select>
             <span className="help">
-              {style === 'vancouver' ? 'Numbered in the order below.' : 'Sorted by the first author’s surname.'}
+              {style === 'vancouver'
+                ? 'Numbered in the order of the list below, so the sort you choose is the numbering you get.'
+                : 'The finished list is sorted by the first author’s surname, whatever order you pick below.'}
             </span>
           </label>
           <div>
+            {sort && (
+              <label className="field">
+                <span className="lbl">Order the list below</span>
+                <div className="row">
+                  <select
+                    className="grow"
+                    aria-label="Sort references by"
+                    value={sortId}
+                    onChange={(e) => pickSort(e.target.value)}
+                  >
+                    {choices.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        Sort by {o.label.toLowerCase()}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className="ghost"
+                    aria-label={`Sort direction: ${desc ? sort.descLabel : sort.ascLabel}`}
+                    title={desc ? sort.descLabel : sort.ascLabel}
+                    onClick={() => setDesc(!desc)}
+                  >
+                    {desc ? '↓' : '↑'}
+                  </button>
+                </div>
+                <span className="help">{desc ? sort.descLabel : sort.ascLabel}</span>
+              </label>
+            )}
             <label className="check">
               <input type="checkbox" checked={onlyRead} onChange={(e) => setOnlyRead(e.target.checked)} />
               <span>Only references marked “Read”</span>

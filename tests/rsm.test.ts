@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { boxBehnken, type DesignValue, type Factor } from '../src/calc/doe';
-import { effectSizes, fitResponse, modelTerms, observedVsPredicted, optimize, predict, termValue } from '../src/calc/rsm';
+import { boxBehnken, mixtureDesign, type DesignValue, type Factor } from '../src/calc/doe';
+import {
+  effectSizes,
+  fitResponse,
+  hasConstantTerm,
+  isMixtureModel,
+  linearTermCount,
+  mixtureModelOf,
+  MODEL_NAMES,
+  modelTerms,
+  observedVsPredicted,
+  optimize,
+  predict,
+  reduceModel,
+  simplexGrid,
+  simplexSteps,
+  termValue,
+} from '../src/calc/rsm';
 
 const factors: Factor[] = [
   { id: 'a', name: 'Poloxamer', unit: '%', low: 16, high: 20 },
@@ -166,5 +182,123 @@ describe('the search stays quick', () => {
       expect(gridSteps(k)).toBeGreaterThanOrEqual(3);
     }
     expect(gridSteps(2)).toBe(21);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Mixture models (Scheffé)
+// ---------------------------------------------------------------------------
+
+describe('Scheffé mixture models', () => {
+  const components: Factor[] = [
+    { id: 'g', name: 'Gellan', unit: '%', low: 0 , high: null },
+    { id: 'd', name: 'DDM', unit: '%', low: 0 , high: null },
+    { id: 'm', name: 'Mannitol', unit: '%', low: 0 , high: null },
+  ];
+
+  // y = 10·G + 4·D + 2·M + 12·G·D, so G and D blend better than either alone.
+  const truth = (x: number[]) => 10 * x[0] + 4 * x[1] + 2 * x[2] + 12 * x[0] * x[1];
+
+  function blendDesign(fn: (x: number[]) => number, axial = true): DesignValue {
+    const runs = mixtureDesign('centroid', 3, { axial }).map((r) => ({ ...r, values: [fn(r.coded)] }));
+    return {
+      type: 'centroid',
+      centerPoints: 0,
+      alpha: 'rotatable',
+      total: 100,
+      totalUnit: 'g',
+      factors: components,
+      responses: [{ id: 'y', name: 'Viscosity', unit: 'Pa·s' }],
+      runs,
+    };
+  }
+
+  it('knows a mixture model when it sees one', () => {
+    expect(isMixtureModel('mix-quadratic')).toBe(true);
+    expect(isMixtureModel('quadratic')).toBe(false);
+    expect(mixtureModelOf('mix-cubic')).toBe('special-cubic');
+    expect(MODEL_NAMES['mix-quadratic']).toBe('Scheffé quadratic');
+  });
+
+  it('builds its terms with no constant in front', () => {
+    const terms = modelTerms(3, 'mix-linear', ['Gellan', 'DDM', 'Mannitol']);
+    expect(terms.map((t) => t.label)).toEqual(['Gellan', 'DDM', 'Mannitol']);
+    expect(hasConstantTerm(terms)).toBe(false);
+    expect(hasConstantTerm(modelTerms(3, 'quadratic'))).toBe(true);
+    expect(linearTermCount(modelTerms(3, 'mix-quadratic'))).toBe(3);
+  });
+
+  it('recovers the coefficients it was given', () => {
+    const fit = fitResponse(blendDesign(truth), 0, 'mix-quadratic')!;
+    expect(fit).not.toBeNull();
+    const byLabel = Object.fromEntries(fit.terms.map((t, i) => [t.label, fit.coefficients[i]]));
+    expect(byLabel['Gellan']).toBeCloseTo(10, 6);
+    expect(byLabel['DDM']).toBeCloseTo(4, 6);
+    expect(byLabel['Mannitol']).toBeCloseTo(2, 6);
+    expect(byLabel['Gellan × DDM']).toBeCloseTo(12, 6);
+    expect(byLabel['Gellan × Mannitol']).toBeCloseTo(0, 6);
+    expect(fit.r2).toBeCloseTo(1, 6);
+  });
+
+  it('writes the equation without a constant', () => {
+    const fit = fitResponse(blendDesign(truth), 0, 'mix-quadratic')!;
+    expect(fit.equation.startsWith('Viscosity = 10·Gellan')).toBe(true);
+    expect(fit.equation).not.toMatch(/Constant/);
+  });
+
+  it('reports the linear part as one grouped row in the ANOVA', () => {
+    // A little noise, so there is a residual to test against.
+    let seed = 7;
+    const noisy = (x: number[]) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return truth(x) + ((seed / 2147483648) - 0.5) * 0.4;
+    };
+    const fit = fitResponse(blendDesign(noisy), 0, 'mix-quadratic')!;
+    const labels = fit.anova!.rows.map((r) => r.label.trim());
+    expect(labels[0]).toBe('Model');
+    expect(labels).toContain('Linear mixture');
+    expect(labels).toContain('Gellan × DDM');
+    expect(labels).not.toContain('Gellan'); // no single-component row of its own
+    const linear = fit.anova!.rows.find((r) => r.label.trim() === 'Linear mixture')!;
+    expect(linear.df).toBe(2); // q − 1
+    // Five degrees of freedom for the model: two for the linear part and one
+    // for each of the three blending terms. The sixth is spent on the mean,
+    // which the components carry between them.
+    expect(fit.anova!.rows[0].df).toBe(5);
+    const detail = fit.anova!.rows.filter((r) => r.label.startsWith('  '));
+    expect(detail.reduce((a, r) => a + r.df, 0)).toBe(5);
+    expect(detail.reduce((a, r) => a + r.ss, 0)).toBeCloseTo(fit.anova!.rows[0].ss, 6);
+    const blend = fit.anova!.terms.find((t) => t.label === 'Gellan × DDM')!;
+    expect(blend.significant).toBe(true);
+    expect(Number.isFinite(blend.vif)).toBe(true);
+  });
+
+  it('never drops a single component when it reduces the model', () => {
+    const fit = reduceModel(blendDesign(truth), 0, 'mix-quadratic')!;
+    const labels = fit.terms.map((t) => t.label);
+    expect(labels).toContain('Gellan');
+    expect(labels).toContain('DDM');
+    expect(labels).toContain('Mannitol');
+  });
+
+  it('searches the simplex, not the cube, for the best blend', () => {
+    const design = blendDesign(truth);
+    const fit = fitResponse(design, 0, 'mix-quadratic')!;
+    const best = optimize(design, [fit], [{ responseIndex: 0, goal: 'max' }], { steps: 40 })!;
+    expect(best).not.toBeNull();
+    expect(best.coded.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+    expect(best.coded.every((x) => x >= 0)).toBe(true);
+    // The maximum of 10G + 4D + 12GD on the G-D edge sits a little above half gellan.
+    expect(best.coded[0]).toBeGreaterThan(0.5);
+    expect(best.coded[2]).toBeCloseTo(0, 6);
+    // And the answer comes back as real amounts of a 100 g batch.
+    expect((best.actual as number[]).reduce((a, b) => a + (b ?? 0), 0)).toBeCloseTo(100, 6);
+  });
+
+  it('counts the right number of grid points on the simplex', () => {
+    expect(simplexGrid(3, 2)).toHaveLength(6); // C(4, 2)
+    expect(simplexGrid(2, 4)).toHaveLength(5);
+    for (const p of simplexGrid(4, 6)) expect(p.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+    expect(simplexSteps(3)).toBeGreaterThan(10);
   });
 });
