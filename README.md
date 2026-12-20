@@ -158,6 +158,74 @@ would read in the discussion.
 Every one of these is checked in the automated tests against SciPy, statsmodels and published
 statistical tables, so the numbers are the same ones Design-Expert or Minitab would give.
 
+## 🫀 In-silico modelling
+
+Menu → **In-silico modelling**. Four benches that work out what the blood and the organs would do.
+None of this replaces an animal or a clinical study — it is a prediction, and the app says so on
+every screen. What it is good for is planning a study, sanity-checking a result, and giving the
+discussion chapter something quantitative to argue with.
+
+Every bench has a **💾 Keep this run in the notebook** button. Pressing it saves the run — what you
+put in, what came out, and the predicted curve — as an entry in a section called **In-silico runs**.
+From there it is encrypted like everything else, it turns up in the search, it keeps a version
+history, and it goes into the PDF report with the rest of the thesis.
+
+**📈 Curve summary (non-compartmental analysis).** Type the times and the concentrations you
+measured, or pick a profile you have already saved, and you get Cmax and Tmax, the terminal rate
+constant λz (chosen automatically as the window with the best adjusted R², never starting before
+Cmax), half-life, AUC to the last point and to infinity by the linear-up/log-down rule with the
+percentage extrapolated, AUMC, mean residence time, and — if you give the dose — clearance and
+volume of distribution. For an extravascular dose these are reported honestly as CL/F and Vz/F.
+Below it there is a **nose-to-brain targeting** calculator: give the brain and plasma AUCs from a
+nasal study and from an intravenous one and it works out **drug targeting efficiency (DTE %)** and
+**direct transport percentage (DTP %)**.
+
+**🧩 Model fitting.** Fits one- and two-compartment models (with or without first-order absorption,
+with an optional lag time) by weighted least squares, and ranks them by the **Akaike information
+criterion** — because a richer model always fits more closely, so a smaller sum of squares proves
+nothing on its own. You get the fitted equation written out, every parameter, the quantities derived
+from them, the fitted curve over your points, and a residual plot. Where the data are from a
+first-order absorption model the app also shows the **flip-flop** reading: plasma data alone cannot
+tell absorption from elimination, so both answers are given, with a note that only an intravenous
+reference settles it.
+
+**🔗 In vitro / in vivo.** Works out how much drug entered the blood over time — by **Wagner-Nelson**
+(one compartment) or by **numerical point-area deconvolution** against a fitted unit response — and
+lines it up against the percentage released in the beaker. You get the **Level A** correlation with
+its slope, intercept and R², an optional search for a **time scaling** (`in-vivo time = a × in-vitro
+time + b`) when the beaker runs on a different clock, both profiles drawn together, the scatter with
+its fitted line, and the **prediction error** against the usual internal-validation limits of 10 % on
+average and 15 % for Cmax or AUC on its own.
+
+**🫀 Whole-body model (PBPK).** A perfusion-limited physiologically based model: twelve organs, each
+with its own volume, blood flow and tissue-to-plasma partition coefficient, with the gut and spleen
+draining into the liver and the lung sitting between the venous and arterial blood.
+
+- Elimination in the **liver** by intrinsic clearance of unbound drug (the well-stirred model) and in
+  the **kidney** by renal clearance of plasma, each capped by the blood the organ actually receives.
+- Dosing **into a vein** all at once, **infused** over any number of hours, or **into the nose** —
+  with absorption into the blood, **mucociliary clearance** carrying drug away to be swallowed, an
+  optional **direct nose-to-brain** route, and an optional pick-up of the swallowed drug from the gut.
+- Human and rat physiology, and any body weight you like (the cardiac output is scaled by the
+  three-quarter power, as is usual).
+- Partition coefficients either **predicted from log P and pKa** (Poulin and Theil), **typed in** if
+  you have measured or published values, or **all set to 1** for checking the model.
+- Out of it: the plasma curve and the curve in every organ, Cmax, Tmax and AUC per organ, the
+  **brain-to-plasma exposure ratio**, systemic clearance, the fraction of the dose that reached the
+  blood, and a **one-at-a-time sensitivity analysis** showing which parameters the answer really
+  depends on — the ones worth measuring properly.
+
+Because every term in a perfusion-limited model is first order, the whole system is linear, so the
+app solves it with a **matrix exponential** instead of stepping through it. That is exact at any step
+length: the areas under the curves are right however coarse the output grid is, and the model does
+not fall apart when one organ is much faster than the rest. The report includes the worst drift in
+the total amount of drug, which should sit around 10⁻¹² % of the dose.
+
+**The organ volumes and blood flows are the commonly quoted literature values.** Check them against
+the source you actually cite, change anything that differs, and say in the thesis which values you
+used. The same goes for the predicted partition coefficients: they are a starting point, not a
+measurement.
+
 ## 💬 Supervisor conversation
 
 Menu → **Supervisor** (add it once from **Add / edit sections → + Add a ready-made section → 💬 Supervisor**).
@@ -445,6 +513,14 @@ src/calc/       statistics, profiles, calculators, designs, kinetics, regression
                                   normality, correlation, ICH Q1E shelf life, Arrhenius
                 nasal.ts          tonicity, spray dosing, entrapment, mucoadhesion, release
                                   correction, diffusion cell, dilution plans, unit conversions
+                optimise.ts       Nelder-Mead simplex search, run from several starting points
+                pk.ts             non-compartmental analysis, one- and two-compartment fitting
+                                  with AIC, flip-flop detection, nose-to-brain targeting
+                ivivc.ts          convolution, point-area deconvolution, Wagner-Nelson,
+                                  Loo-Riegelman, Level A correlation, prediction error
+                physiology.ts     organ volumes, blood flows and tissue composition
+                pbpk.ts           the whole-body model: partition coefficients, well-stirred
+                                  clearance, nasal input, matrix-exponential solver, sensitivity
 src/ui/         layout, theme, shared components, field editors
 src/pages/      dashboard, sections, search, backup, export, settings
 src/net/        the live supervisor chat: pairing link, relay client, locked message sync
@@ -479,3 +555,8 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       shelf life and Arrhenius; and the nasal calculators (isotonicity and osmolarity, dose per actuation,
       mucoadhesive force, entrapment efficiency, absorbance to corrected cumulative release, diffusion cell,
       dilution planner and unit conversions)
+- [x] Step 10: in-silico modelling — non-compartmental analysis of a measured curve, one- and
+      two-compartment fitting ranked by AIC, in vitro / in vivo correlation by Wagner-Nelson or
+      numerical deconvolution with its prediction error, and a whole-body physiologically based model
+      with nasal dosing, a direct nose-to-brain route, per-organ exposure and a sensitivity analysis;
+      every run can be kept in the notebook and goes into the PDF report

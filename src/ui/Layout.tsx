@@ -44,6 +44,7 @@ export function Layout({ children }: { children: ReactNode }) {
         sections: 'Sections & fields',
         calculators: 'Calculators',
         analysis: 'Analysis',
+        modelling: 'In-silico modelling',
         citations: 'Citations',
         qbd: 'Quality check',
         supervisor: 'Supervisor',
@@ -70,6 +71,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/sections', '➕', 'Add / edit sections')}
         <div className="group">Tools</div>
         {link('#/analysis', '📊', 'Analysis')}
+        {link('#/modelling', '🫀', 'In-silico modelling')}
         {link('#/supervisor', '💬', 'Supervisor')}
         {link('#/qbd', '🎯', 'Quality check')}
         {link('#/citations', '📚', 'Citations')}

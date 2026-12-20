@@ -37,7 +37,7 @@ const BENCHES: { id: Bench; icon: string; name: string; blurb: string }[] = [
 ];
 
 /** A box of numbers, typed or pulled from a record. */
-function Numbers({
+export function Numbers({
   label,
   value,
   onChange,

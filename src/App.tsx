@@ -13,6 +13,7 @@ import { SettingsPage } from './pages/Settings';
 import { HistoryPage, SearchPage } from './pages/Misc';
 import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
+import { ModellingPage } from './pages/Modelling';
 import { CitationsPage } from './pages/Citations';
 import { WritingPage } from './pages/Writing';
 import { QbdPage } from './pages/Qbd';
@@ -97,6 +98,8 @@ function Page() {
       return <CalculatorsPage />;
     case 'analysis':
       return <AnalysisPage />;
+    case 'modelling':
+      return <ModellingPage />;
     case 'citations':
       return <CitationsPage />;
     case 'figures':

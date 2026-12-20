@@ -412,6 +412,61 @@ const arrB = await page.locator('.banner', { hasText: 'Activation energy' }).inn
 check(/71\.7/.test(arrB), `Arrhenius activation energy: ${arrB.split('\n')[0]}`);
 await shot(page, '22-statistics');
 
+step = 'in-silico modelling';
+await page.goto(URL0 + '#/modelling');
+await page.getByRole('heading', { name: 'In-silico modelling' }).waitFor();
+const ncaTable = await page.locator('table.data').first().innerText();
+check(/78/.test(ncaTable), `Cmax read off the curve: ${ncaTable.split('\n')[0]}`);
+check(/3\.492/.test(ncaTable), 'half life from the terminal slope');
+check(/451\.56/.test(ncaTable), 'AUC to infinity');
+check(/5\.285/.test(ncaTable), 'mean residence time');
+await page.getByLabel('Brain AUC, nasal').fill('480');
+await page.getByLabel('Plasma AUC, nasal').fill('400');
+await page.getByLabel('Brain AUC, intravenous').fill('150');
+await page.getByLabel('Plasma AUC, intravenous').fill('500');
+const dte = await page.locator('.banner', { hasText: 'Drug targeting efficiency' }).innerText();
+check(/400/.test(dte), `nose-to-brain targeting worked out: ${dte.split('\n')[1]?.slice(0, 70)}`);
+await shot(page, '25-nca');
+
+await page.getByRole('button', { name: /Model fitting/ }).click();
+await page.getByRole('row', { name: /One compartment, first-order absorption/ }).waitFor();
+const fitTable = await page.locator('table.data').first().innerText();
+check(/-54\.3/.test(fitTable), `models ranked by AIC: ${fitTable.split('\n')[1]?.slice(0, 70)}`);
+check(/-26\.227/.test(fitTable), 'the simpler model is scored too');
+const twoComp = await page.locator('.banner', { hasText: 'Two compartments' }).innerText();
+check(/e\^/.test(twoComp), 'the fitted equation is written out');
+check((await page.locator('svg.surface-plot').count()) >= 2, 'fitted curve and residuals both drawn');
+await shot(page, '26-model-fit');
+
+await page.getByRole('button', { name: /In vitro \/ in vivo/ }).click();
+const levelA = await page.locator('.banner', { hasText: 'Level A correlation' }).innerText();
+check(/1\.010/.test(levelA), `Level A correlation found: ${levelA.split('\n')[1]?.slice(0, 80)}`);
+const laRows = await page.locator('table.data', { hasText: 'Pairs used' }).innerText();
+check(/1\.0099/.test(laRows), `slope and R² of the correlation reported: ${laRows.replace(/\s+/g, ' ').slice(0, 70)}`);
+await page.getByLabel('Predicted Cmax').fill('50');
+await page.getByLabel('Predicted AUC').fill('440');
+const pe = await page.locator('.banner', { hasText: 'prediction error' }).innerText();
+check(/predicts this formulation/.test(pe), `prediction error inside the limits: ${pe.split('\n')[0]?.slice(0, 80)}`);
+await shot(page, '27-ivivc');
+
+await page.getByRole('button', { name: /Whole-body model/ }).click();
+await page.getByRole('rowheader', { name: 'Brain' }).first().waitFor();
+const organTable = await page.locator('table.data', { hasText: 'Blood flow' }).innerText();
+check(/Cardiac|Brain/.test(organTable), 'every organ listed with its volume and blood flow');
+const pbpkRows = await page.locator('table.data').nth(1).innerText();
+check(/Brain-to-plasma/.test(pbpkRows), `whole-body model ran: ${pbpkRows.split('\n').find((l) => /Plasma Cmax/.test(l))}`);
+const drift = pbpkRows.split('\n').find((l) => /drift/.test(l)) ?? '';
+check(/e-1[0-9]/.test(drift), `the amounts stay accounted for: ${drift}`);
+const sens = await page.locator('table.data', { hasText: '20 % higher' }).innerText();
+check(/Brain partition coefficient/.test(sens), 'sensitivity analysis ranks the parameters');
+await shot(page, '28-pbpk');
+
+await page.getByRole('button', { name: /Keep this run in the notebook/ }).click();
+await page.getByText('Physiologically based model (perfusion limited)').waitFor({ timeout: 20000 });
+const kept = await page.locator('body').innerText();
+check(/Physiologically based model/.test(kept), 'the run is kept in the notebook as an entry');
+check(/Brain AUC/.test(kept), 'the numbers that came out are kept with it');
+
 step = 'library and citation export';
 await page.goto(URL0 + '#/s/library/new');
 await page.getByLabel('Title', { exact: true }).fill('Thermoresponsive polymers for nasal drug delivery');
@@ -650,6 +705,11 @@ check(
   'whole-thesis PDF contains the ANOVA table for the design',
 );
 check(pdfBytes.includes('Contour map of'), 'whole-thesis PDF contains the contour map');
+check(
+  pdfBytes.includes('In-silico runs') && pdfBytes.includes('Physiologically based model'),
+  'whole-thesis PDF contains the in-silico run that was kept',
+);
+check(pdfBytes.includes('Brain-to-plasma exposure ratio'), 'the modelling results are written out in the PDF');
 await page.goto(URL0 + '#/export?section=eval-release');
 await page.getByText('One section').click();
 await page.getByRole('button', { name: '1. Create PDF' }).click();
