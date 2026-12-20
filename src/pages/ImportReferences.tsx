@@ -310,11 +310,6 @@ export function ImportReferencesPage() {
                 if (f) void openFile(f);
               }}
             />
-            {fileName && (
-              <p className="small muted" style={{ margin: '0.4rem 0 0' }}>
-                {fileName}
-              </p>
-            )}
           </div>
         </div>
         <label className="field">
@@ -354,7 +349,7 @@ export function ImportReferencesPage() {
 
       {result && (
         <div className="card">
-          <h2>3. What was found</h2>
+          <h2>3. What was found{fileName ? ` in ${fileName}` : ''}</h2>
           <div className={result.references.length ? 'banner info' : 'banner warn'}>
             <p style={{ margin: 0 }}>{result.note}</p>
           </div>
