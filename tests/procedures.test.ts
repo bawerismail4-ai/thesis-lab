@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROCEDURE_SECTION } from '../src/templates/library';
-import { allProcedures, procedureRecord, STAGE_ORDER } from '../src/templates/procedures';
+import { allProcedures, basedOnShort, procedureRecord, STAGE_ORDER } from '../src/templates/procedures';
 import { usedSteps, gates, criticalSteps, isSteps } from '../src/calc/steps';
 
 const all = allProcedures();
@@ -112,6 +112,31 @@ describe('ready-made procedures', () => {
     const ids = all.map((p) => p.id);
     for (const wanted of ['gellan-gel', 'ddm', 'hplc-assay', 'cast', 'invivo', 'rheology', 'qbd-risk']) {
       expect(ids, `missing ${wanted}`).toContain(wanted);
+    }
+  });
+
+  it('shortens the reference list to fit beside the method in the list', () => {
+    expect(basedOnShort('Lobo, S. et al. (2025), Improving ex vivo nasal mucosa experimental design')).toBe('Lobo 2025');
+    expect(basedOnShort('Williams, G. and Suman, J.D. (2022), In vitro anatomical models')).toBe('Williams 2022');
+    expect(basedOnShort('ICH Q2(R2) (2023), Validation of analytical procedures \u2014 the standard')).toBe('ICH Q2(R2) 2023');
+    // The long compendial line is cut, not printed whole.
+    const usp = basedOnShort(
+      'USP-NF monograph, Sumatriptan Succinate (DOI 10.31003/USPNF_M80104_05_01) \u2014 identity, description and limits',
+    );
+    expect(usp.length).toBeLessThanOrEqual(36);
+    expect(usp).toContain('USP-NF');
+    // Four or more references are summarised.
+    expect(basedOnShort('A, B. (2001)\nC, D. (2002)\nE, F. (2003)\nG, H. (2004)\nI, J. (2005)')).toBe(
+      'A 2001; C 2002; E 2003; and 2 more',
+    );
+    expect(basedOnShort('')).toBe('');
+  });
+
+  it('shows a short reference line for every procedure', () => {
+    for (const p of all) {
+      const short = basedOnShort(p.basedOn);
+      expect(short.length, `${p.id}: ${short}`).toBeGreaterThan(3);
+      expect(short.length, `${p.id}: ${short}`).toBeLessThanOrEqual(140);
     }
   });
 

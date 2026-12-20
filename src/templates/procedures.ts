@@ -82,6 +82,30 @@ const s = (text: string, detail?: string, gate?: string, critical?: boolean): St
   ...(critical ? { critical: true } : {}),
 });
 
+/**
+ * A short form of the reference list, for the line beside the method in the
+ * browse list: the first author or the body, and the year.
+ */
+export function basedOnShort(basedOn: string): string {
+  const names = basedOn
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const year = line.match(/\((?:19|20)\d{2}[a-z]?\)/);
+      // Everything before the year, or before the dash that says what the
+      // paper supplies, then the first name in it.
+      const head = (year ? line.slice(0, year.index) : line.split(/\s[\u2014-]\s/)[0]).split(',')[0].trim();
+      const name = head.length > 34 ? `${head.slice(0, 32).trimEnd()}\u2026` : head;
+      return year ? `${name} ${year[0].slice(1, -1)}` : name;
+    })
+    .filter(Boolean);
+  // Two monographs from the same body read as a repeat; say it once.
+  const unique = [...new Set(names)];
+  const shown = unique.slice(0, 3).join('; ');
+  return unique.length > 3 ? `${shown}; and ${unique.length - 3} more` : shown;
+}
+
 export const PREFORMULATION: ProcedureTemplate[] = [
   {
     id: 'uv-assay',

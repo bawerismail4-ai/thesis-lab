@@ -10,6 +10,7 @@ import { PROCEDURE_SECTION } from '../templates/library';
 import {
   STAGE_ORDER,
   allProcedures,
+  basedOnShort,
   procedureRecord,
   type ProcedureStage,
   type ProcedureTemplate,
@@ -25,21 +26,6 @@ const STAGE_ICON: Record<ProcedureStage, string> = {
   Stability: '⏳',
   'Quality by Design': '🎯',
 };
-
-/** The first authors of the references a method is built on, for the browse list. */
-function basedOnShort(basedOn: string): string {
-  const lines = basedOn
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const names = lines.map((l) => {
-    const cut = l.split(/,\s*(?:[A-Z]\.|et al\.)/)[0];
-    const year = l.match(/\((\d{4}[a-z]?)\)/);
-    return year ? `${cut} ${year[1]}` : cut;
-  });
-  const shown = names.slice(0, 3).join('; ');
-  return names.length > 3 ? `${shown}; and ${names.length - 3} more` : shown;
-}
 
 function Block({ title, body }: { title: string; body: string }) {
   if (!body.trim()) return null;

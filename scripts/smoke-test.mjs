@@ -614,7 +614,7 @@ check(detailText.includes('When it goes wrong'), 'every procedure says what to d
 check(detailText.includes('References this follows'), 'and names the references it follows');
 check(detailText.includes('Based on these references'), 'and says which references the method itself is built on');
 const browseText = await page.locator('ul.list > li').first().innerText();
-check(/Based on: .+\((?:19|20)\d{2}/.test(browseText), 'the references show beside the method in the browse list too');
+check(/Based on: .*(?:19|20)\d{2}/.test(browseText), `the references show beside the method in the browse list too: ${(browseText.match(/Based on: [^\n]+/) ?? [''])[0].slice(0, 80)}`);
 const wholePage = await page.locator('main').innerText();
 check(!/poloxamer/i.test(wholePage), 'no procedure mentions poloxamer any more');
 check(wholePage.includes('Dodecyl maltoside'), 'the enhancer has a procedure of its own');
