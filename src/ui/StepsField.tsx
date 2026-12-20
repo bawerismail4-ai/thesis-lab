@@ -81,11 +81,57 @@ export function StepsInput({ value, onChange }: { value: StepsValue | undefined;
             />
           </label>
           <label className="field">
+            <span className="lbl">What to have in front of you (one per line)</span>
+            <CorrectingText
+              multiline
+              rows={3}
+              value={(row.needs ?? []).join('\n')}
+              onChange={(t) => set(i, { needs: t.split('\n').filter((x) => x.trim() !== '') })}
+              placeholder={'250 mL glass beaker\nHot plate stirrer with a thermometer\n0.30 g low-acyl gellan gum, weighed'}
+            />
+          </label>
+          <label className="field">
+            <span className="lbl">Do this, in order (one per line)</span>
+            <CorrectingText
+              multiline
+              rows={4}
+              value={(row.how ?? []).join('\n')}
+              onChange={(t) => set(i, { how: t.split('\n').filter((x) => x.trim() !== '') })}
+              placeholder={'Pour 80 mL of distilled water into the beaker.\nSet the stirrer to 90 °C and 500 rpm.'}
+            />
+          </label>
+          <label className="field">
             <span className="lbl">Settings and amounts</span>
             <CorrectingText
               value={row.detail ?? ''}
               onChange={(t) => set(i, { detail: t })}
               placeholder="e.g. 4 °C, 500 rpm, 30 min"
+            />
+          </label>
+          <div className="row">
+            <label className="field grow">
+              <span className="lbl">⚠ Watch out – the mistake or the hazard</span>
+              <CorrectingText
+                value={row.watch ?? ''}
+                onChange={(t) => set(i, { watch: t })}
+                placeholder="e.g. tipping the powder in makes lumps that never dissolve"
+              />
+            </label>
+            <label className="field" style={{ width: '9rem' }}>
+              <span className="lbl">⏱ How long</span>
+              <input
+                value={row.time ?? ''}
+                onChange={(e) => set(i, { time: e.target.value })}
+                placeholder="e.g. 45 min"
+              />
+            </label>
+          </div>
+          <label className="field">
+            <span className="lbl">💡 Tip – the trick that is not in the paper</span>
+            <CorrectingText
+              value={row.tip ?? ''}
+              onChange={(t) => set(i, { tip: t })}
+              placeholder="e.g. warm the pipette tip first so the gel does not stick in it"
             />
           </label>
           <label className="field">
@@ -384,12 +430,40 @@ export function StepsDisplay({
               <p className={`step-text${r.done ? ' done' : ''}`}>
                 {r.text}
                 {r.critical && <span className="chip warn"> critical</span>}
+                {r.time && <span className="chip"> ⏱ {r.time}</span>}
               </p>
             </div>
+            {r.needs && r.needs.length > 0 && (
+              <div className="step-needs">
+                <strong className="small">🧰 Have these in front of you</strong>
+                <ul>
+                  {r.needs.map((n, k) => (
+                    <li key={k}>{n}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {r.how && r.how.length > 0 && (
+              <ol className="step-how">
+                {r.how.map((h, k) => (
+                  <li key={k}>{h}</li>
+                ))}
+              </ol>
+            )}
             {r.detail && <p className="step-detail">{r.detail}</p>}
+            {r.watch && (
+              <p className="step-watch">
+                <strong>⚠ Watch out:</strong> {r.watch}
+              </p>
+            )}
+            {r.tip && (
+              <p className="step-tip">
+                <strong>💡 Tip:</strong> {r.tip}
+              </p>
+            )}
             {r.gate && (
               <p className="step-gate">
-                <strong>Before going on:</strong> {r.gate}
+                <strong>✔ Before going on:</strong> {r.gate}
               </p>
             )}
             {r.capture && (

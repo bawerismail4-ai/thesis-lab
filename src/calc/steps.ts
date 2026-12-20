@@ -37,10 +37,24 @@ export interface StepReading {
 }
 
 export interface Step {
-  /** What to do. */
+  /** What to do, in one line. */
   text: string;
   /** Settings, amounts, times – the detail that makes it repeatable. */
   detail?: string;
+  /**
+   * Everything to have in front of you before you start this step: the
+   * glassware with its size, the equipment with its setting, the materials
+   * with their amounts. One thing per line, so nothing has to be looked up.
+   */
+  needs?: string[];
+  /** What to actually do, in order, with the amounts and the vessels named. */
+  how?: string[];
+  /** The mistake that is usually made here, or the hazard, and what it costs. */
+  watch?: string;
+  /** The trick that is not written in the paper. */
+  tip?: string;
+  /** Roughly how long this step takes, so the day can be planned. */
+  time?: string;
   /** A critical step: small changes here change the result. */
   critical?: boolean;
   /** What must be true before going on, and what to do if it is not. */
@@ -90,22 +104,37 @@ export function stepsText(v?: StepsValue | null): string {
   return usedSteps(v)
     .map((s, i) => {
       const bits = [`${i + 1}. ${s.text.trim()}`];
+      if (s.needs?.length) bits.push(`[need: ${s.needs.join('; ')}]`);
+      if (s.how?.length) bits.push(`— ${s.how.join(' ')}`);
       if (s.detail?.trim()) bits.push(`— ${s.detail.trim()}`);
       if (s.critical) bits.push('[critical]');
+      if (s.watch?.trim()) bits.push(`[watch out: ${s.watch.trim()}]`);
+      if (s.tip?.trim()) bits.push(`[tip: ${s.tip.trim()}]`);
       if (s.gate?.trim()) bits.push(`[gate: ${s.gate.trim()}]`);
       return bits.join(' ');
     })
     .join('\n');
 }
 
-/** Rows for a printed table. */
+/** Rows for a printed table: everything you would need at the bench. */
 export function stepsRows(v?: StepsValue | null): string[][] {
-  return usedSteps(v).map((s, i) => [
-    String(i + 1),
-    s.text.trim() + (s.critical ? ' (critical)' : ''),
-    (s.detail ?? '').trim(),
-    (s.gate ?? '').trim(),
-  ]);
+  return usedSteps(v).map((s, i) => {
+    const doing = [
+      ...(s.how ?? []).map((h, k) => `${k + 1}. ${h}`),
+      (s.detail ?? '').trim(),
+      s.watch ? `Watch out: ${s.watch.trim()}` : '',
+      s.tip ? `Tip: ${s.tip.trim()}` : '',
+    ].filter(Boolean);
+    const head = [s.text.trim() + (s.critical ? ' (critical)' : ''), s.time ? `Takes ${s.time.trim()}` : ''].filter(
+      Boolean,
+    );
+    return [
+      String(i + 1),
+      head.join('\n'),
+      [(s.needs ?? []).map((n) => `\u2022 ${n}`).join('\n'), doing.join('\n')].filter(Boolean).join('\n\n'),
+      (s.gate ?? '').trim(),
+    ];
+  });
 }
 
 /** Turns pasted text (one step per line) into steps. */

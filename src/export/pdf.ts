@@ -625,8 +625,8 @@ class Report {
     // A written-out procedure has long step names, so give that column real
     // room instead of letting it wrap to one word a line.
     const usable = this.W - 2 * M;
-    this.table(['#', 'What to do', 'Settings', 'Decision gate'], rows, {
-      widths: { 0: 7, 1: (usable - 7) * 0.3, 2: (usable - 7) * 0.4, 3: (usable - 7) * 0.3 },
+    this.table(['#', 'Step', 'What you need, and what to do', 'Before going on'], rows, {
+      widths: { 0: 7, 1: (usable - 7) * 0.26, 2: (usable - 7) * 0.46, 3: (usable - 7) * 0.28 },
     });
     // What was written down under the steps, as it was recorded at the bench.
     const results = readingRows(value);

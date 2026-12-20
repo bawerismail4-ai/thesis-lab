@@ -428,12 +428,29 @@ This section is empty on purpose: it is where the procedures you take from the l
 objective, materials, equipment, critical parameters, acceptance criteria, safety and troubleshooting — and a
 **step-by-step procedure** box where each step has:
 
-- what to do, and the settings that matter (temperature, speed, time),
+- what to do, in one line,
+- **🧰 Have these in front of you** — the glassware with its size, the equipment with its setting and the
+  materials with their weights, so nothing has to be looked up while your hands are busy,
+- **what to actually do**, numbered, with the amounts and the vessels named (“add 0.4 mL of nasal fluid down the
+  inside wall of the tube”, not “add the fluid”),
+- **⚠ Watch out** — the mistake usually made at that point, or the hazard, and what it costs,
+- **💡 Tip** — the trick that is not written in the paper,
+- **⏱ how long it takes**, so the day can be planned,
 - a **critical step** tick for the steps that change the result,
 - a **decision gate**: what must be true before going on, and what to do if it is not.
 
-You can paste a list of steps (one per line) and the app numbers them. While you work in the lab, tick the steps off
-from the entry itself; the progress bar shows how far you are.
+All twenty-five ready-made procedures are written this way: **257 steps**, every one of them with its materials,
+its numbered actions, its timing and its decision gate; four fifths also carry a warning and a tip. If you went
+to the laboratory tomorrow with nothing but this app, every step would tell you what to take out of the cupboard,
+how much of it to weigh, what to put it in, what to do next, and what would go wrong if you did it the usual way.
+
+You can also paste a list of steps (one per line) and the app numbers them, and fill in the needs, actions,
+warning and tip for any step yourself — all of it is editable, with no code. While you work in the lab, tick the
+steps off from the entry itself; the progress bar shows how far you are.
+
+> The amounts are a worked starting point from the ranges in the references listed with each procedure — they are
+> not transcribed from one paper and not validated for your drug batch, your gellan grade or your equipment.
+> Check them, change what your equipment needs, and have your supervisor read the procedure before the first run.
 
 ### Writing the results under the step that produced them
 
@@ -985,3 +1002,10 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       away into named groups. Four new procedures: the polymer on its own, gelation screening,
       incorporation feasibility and deciding the drug loading, with the Gellan solutions and
       Incorporation trials sections to record them in
+- [x] Step 17: every procedure rewritten as a bench walkthrough — all 25 procedures, 257 steps, each one
+      naming the glassware with its size, the equipment with its setting and the materials with their weights
+      (“250 mL beaker”, “0.200 g of gellan”, “40 mL of water at 90 ± 2 °C”), then the numbered actions in
+      order, a warning about the mistake usually made there, a tip that is not in the paper, how long it takes
+      and what must be true before going on. Worked arithmetic where it is needed (the salt factor, the batch
+      weights for 50 mL, the calcium ladder from a 100 mM stock). The result panels stay where they were, under
+      the step that produces the reading. Shown the same way on screen and in the PDF, and all of it editable.

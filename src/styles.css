@@ -354,6 +354,22 @@ button.small, .btn.small { font-size: 0.85rem; padding: 0.3rem 0.55rem; }
 .step-text.done { text-decoration: line-through; color: var(--muted); }
 .step-detail { margin: 0.35rem 0 0 1.6rem; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
 .step-gate { margin: 0.4rem 0 0 1.6rem; font-size: 0.92rem; color: var(--primary-strong); }
+
+/* What to have in front of you, and exactly what to do with it */
+.step-needs { margin: 0.5rem 0 0 1.6rem; background: var(--surface-2); border-radius: 8px; padding: 0.45rem 0.6rem; }
+.step-needs > strong { display: block; margin-bottom: 0.2rem; }
+.step-needs ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; line-height: 1.5; }
+.step-needs li { margin-bottom: 0.1rem; }
+.step-how { margin: 0.5rem 0 0 1.6rem; padding-left: 1.3rem; line-height: 1.55; }
+.step-how > li { margin-bottom: 0.35rem; }
+.step-how > li::marker { color: var(--primary-strong); font-weight: 700; }
+.step-watch { margin: 0.5rem 0 0 1.6rem; font-size: 0.92rem; line-height: 1.5; background: var(--warn-soft); border-radius: 8px; padding: 0.4rem 0.6rem; }
+.step-tip { margin: 0.4rem 0 0 1.6rem; font-size: 0.92rem; line-height: 1.5; color: var(--muted); }
+.steps .chip { font-weight: 400; }
+@media (max-width: 480px) {
+  .step-needs, .step-how, .step-watch, .step-tip { margin-left: 0; }
+  .step-how { padding-left: 1.2rem; }
+}
 .steps .done { text-decoration: line-through; color: var(--muted); }
 .steps .gate { color: var(--primary-strong); }
 
