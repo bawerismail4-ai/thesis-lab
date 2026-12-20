@@ -3,6 +3,7 @@ import { formatBytes } from '../ui/files';
 import { toast, usePrefs, useVault, vault } from '../ui/store';
 import { addMyFix, myFixes, myWords, removeMyFix } from '../ui/spell';
 import { BackupStatusText } from './Backup';
+import { RecoveryKeyCard } from './Recovery';
 
 export function SettingsPage() {
   const { prefs, setPrefs } = usePrefs();
@@ -57,6 +58,7 @@ export function SettingsPage() {
           <span className="help">The app also locks when it has been in the background for that long.</span>
         </label>
         <ChangePasscode />
+        <RecoveryKeyCard />
       </div>
 
       <div className="card">

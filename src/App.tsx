@@ -10,6 +10,7 @@ import { SectionsPage } from './pages/Sections';
 import { BackupPage } from './pages/Backup';
 import { ExportPage } from './pages/Export';
 import { SettingsPage } from './pages/Settings';
+import { RecoveryPage } from './pages/Recovery';
 import { HistoryPage, SearchPage } from './pages/Misc';
 import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
@@ -24,6 +25,7 @@ import { applyPrefs } from './core/prefs';
 import { live } from './net/live';
 import { moveWordsIntoVault } from './ui/spell';
 import { chatSectionId } from './core/detect';
+import { runAutoBackup } from './ui/autoBackup';
 
 export function App() {
   const prefsState = usePrefsState();
@@ -46,11 +48,29 @@ export function App() {
 function Shell() {
   const v = useVault();
   const route = useRoute();
+  const { prefs } = usePrefs();
   useAutoLock();
   useEffect(() => {
     // Ask the browser not to clean up our storage (helps on Android/desktop).
     if (v.unlocked) navigator.storage?.persist?.().catch(() => undefined);
   }, [v.unlocked]);
+  useEffect(() => {
+    // The automatic backup: a quiet check every ten minutes while unlocked.
+    // It writes nothing unless something has changed and enough time has
+    // passed, so this costs nothing on a normal day.
+    if (!v.unlocked) return;
+    let stop = false;
+    const tick = () => {
+      if (!stop) void runAutoBackup(vault, prefs);
+    };
+    const t = window.setTimeout(tick, 20_000);
+    const i = window.setInterval(tick, 600_000);
+    return () => {
+      stop = true;
+      clearTimeout(t);
+      clearInterval(i);
+    };
+  }, [v.unlocked, prefs]);
   useEffect(() => {
     // The live chat with the supervisor runs while the app is unlocked, so
     // messages arrive on any page. Locking stops it.
@@ -116,6 +136,8 @@ function Page() {
       return <SupervisorPage />;
     case 'history':
       return <HistoryPage />;
+    case 'recovery':
+      return <RecoveryPage />;
     case 'settings':
       return <SettingsPage />;
     default:

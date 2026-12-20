@@ -496,3 +496,159 @@ button.chip { cursor: pointer; font: inherit; font-size: 0.78rem; }
   cursor: pointer;
   color: inherit;
 }
+
+/* Merge restore: the side-by-side comparison of a backup and this device */
+.merge-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+.merge-item {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  margin: 0.6rem 0;
+}
+.merge-item.takes-backup {
+  border-left-color: var(--primary);
+}
+.merge-item.keeps-device {
+  border-left-color: var(--ok);
+}
+.merge-item .merge-head {
+  margin-bottom: 0.15rem;
+}
+.merge-item p {
+  margin: 0.2rem 0 0.4rem;
+}
+.merge-choice {
+  margin-top: 0.5rem;
+}
+table.merge-diff {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  margin: 0.35rem 0;
+}
+table.merge-diff th,
+table.merge-diff td {
+  border: 1px solid var(--border);
+  padding: 0.25rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+  word-break: break-word;
+}
+table.merge-diff th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+table.merge-diff th:first-child,
+table.merge-diff td:first-child {
+  white-space: nowrap;
+  width: 1%;
+}
+.merge-list {
+  margin-top: 0.75rem;
+}
+.merge-list ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+@media (max-width: 520px) {
+  table.merge-diff {
+    font-size: 0.8rem;
+  }
+  .merge-choice button {
+    flex: 1 1 45%;
+  }
+}
+
+/* The printable recovery sheet */
+.sheet {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1rem;
+  max-width: 44rem;
+}
+.sheet h2 {
+  margin: 0;
+}
+.sheet h3 {
+  margin: 1.1rem 0 0.3rem;
+  font-size: 1rem;
+}
+.sheet p,
+.sheet li {
+  margin: 0.35rem 0;
+  line-height: 1.5;
+}
+.sheet .sheet-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.1rem;
+}
+.sheet-fill {
+  margin: 0.5rem 0 0.25rem;
+}
+.sheet-fill span {
+  display: block;
+  border-bottom: 1px solid var(--border);
+  height: 1.6rem;
+}
+.sheet-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+.sheet-key-group {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  background: var(--surface-2);
+  user-select: all;
+}
+
+@media print {
+  .no-print,
+  .nav,
+  .topbar,
+  .scrim,
+  .toast,
+  .toasts {
+    display: none !important;
+  }
+  body,
+  .main,
+  main {
+    background: #fff !important;
+    color: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .sheet {
+    border: 0;
+    padding: 0;
+    max-width: none;
+    background: #fff;
+    color: #000;
+    font-size: 10.5pt;
+  }
+  .sheet-key-group {
+    background: #fff;
+    border: 1px solid #000;
+  }
+  .sheet-fill span {
+    border-bottom: 1px solid #000;
+  }
+  @page {
+    margin: 14mm;
+  }
+}

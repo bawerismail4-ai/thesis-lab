@@ -21,11 +21,30 @@ export interface MetaRow {
   value: unknown;
 }
 
+/**
+ * One kept backup. `bytes` is the finished backup file, which is already
+ * encrypted with the passcode that was in use when it was made, so nothing
+ * here is readable without that passcode.
+ */
+export interface BackupRow {
+  id: string;
+  createdAt: number;
+  bytes: ArrayBuffer;
+  size: number;
+  records: number;
+  files: number;
+  /** How it was made: by hand, or by the automatic backup. */
+  how: 'manual' | 'auto';
+  /** Where a copy of it also went, if anywhere. */
+  savedTo?: string;
+}
+
 export class ThesisDB extends Dexie {
   records!: Table<SealedRow, string>;
   files!: Table<SealedRow, string>;
   history!: Table<HistoryRow, number>;
   meta!: Table<MetaRow, string>;
+  backups!: Table<BackupRow, string>;
 
   constructor(name = 'thesis-lab') {
     super(name);
@@ -34,6 +53,11 @@ export class ThesisDB extends Dexie {
       files: 'id',
       history: '++seq',
       meta: 'key',
+    });
+    // Version 2 only adds the kept-backups table. Dexie upgrades an existing
+    // database in place; nothing already stored is touched or re-encrypted.
+    this.version(2).stores({
+      backups: 'id, createdAt',
     });
   }
 }

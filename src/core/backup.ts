@@ -2,6 +2,7 @@ import { checkVerifier, deriveKey, encryptBytes, decryptBytes, fromB64, toB64 } 
 import type { VaultMeta } from './db';
 import type { Change, Rec } from './types';
 import type { Snapshot, Vault } from './vault';
+import { openRecovery, type RecoveryBlob } from './recovery';
 
 // Backup file layout (one binary file, fully encrypted):
 //   "TLBACKUP" (8 bytes) | header length (4 bytes) | header (JSON, readable)
@@ -10,11 +11,17 @@ import type { Snapshot, Vault } from './vault';
 // the key. Everything else is inside the encrypted payload.
 
 const MAGIC = 'TLBACKUP';
-export const BACKUP_FORMAT_VERSION = 1;
+/**
+ * 1 - the original layout.
+ * 2 - the same, plus an optional `recovery` block in the readable header, so a
+ *     backup can also be opened with the paper recovery key. Version 1 files
+ *     still restore exactly as before; nothing was re-encrypted.
+ */
+export const BACKUP_FORMAT_VERSION = 2;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-interface Header {
+export interface BackupHeader {
   format: 'thesis-lab-backup';
   version: number;
   createdAt: number;
@@ -22,6 +29,8 @@ interface Header {
   iterations: number;
   verifier: { iv: string; ct: string };
   iv: string;
+  /** Only in version 2 and later, and only when a recovery key exists. */
+  recovery?: RecoveryBlob;
 }
 
 interface PayloadIndex {
@@ -82,7 +91,7 @@ export async function createBackup(vault: Vault, now = Date.now()): Promise<{ by
   const snap = await vault.snapshot();
   const payload = packSnapshot(snap);
   const sealed = await encryptBytes(vault.currentKey(), payload);
-  const header: Header = {
+  const header: BackupHeader = {
     format: 'thesis-lab-backup',
     version: BACKUP_FORMAT_VERSION,
     createdAt: now,
@@ -91,6 +100,10 @@ export async function createBackup(vault: Vault, now = Date.now()): Promise<{ by
     verifier: { iv: toB64(meta.verifier.iv), ct: toB64(meta.verifier.ct) },
     iv: toB64(sealed.iv),
   };
+  // If a paper recovery key exists, the backup carries it too: a backup file
+  // whose passcode has been forgotten is no better than no backup at all.
+  const rec = await vault.recovery();
+  if (rec) header.recovery = rec;
   const h = enc.encode(JSON.stringify(header));
   const bytes = concat([enc.encode(MAGIC), u32(h.byteLength), h, new Uint8Array(sealed.ct)]);
   return {
@@ -101,12 +114,13 @@ export async function createBackup(vault: Vault, now = Date.now()): Promise<{ by
 
 export class BackupError extends Error {}
 
-function readHeader(bytes: Uint8Array): { header: Header; body: Uint8Array } {
+/** Read and check the readable part of a backup file. Throws BackupError if it is not one. */
+export function readBackupHeader(bytes: Uint8Array): { header: BackupHeader; body: Uint8Array } {
   if (bytes.byteLength < 12 || dec.decode(bytes.subarray(0, 8)) !== MAGIC) {
     throw new BackupError('This is not a Thesis Lab backup file.');
   }
   const len = new DataView(bytes.buffer, bytes.byteOffset).getUint32(8);
-  let header: Header;
+  let header: BackupHeader;
   try {
     header = JSON.parse(dec.decode(bytes.subarray(12, 12 + len)));
   } catch {
@@ -123,17 +137,24 @@ function readHeader(bytes: Uint8Array): { header: Header; body: Uint8Array } {
 }
 
 export function backupDate(bytes: Uint8Array): number {
-  return readHeader(bytes).header.createdAt;
+  return readBackupHeader(bytes).header.createdAt;
 }
 
 /**
  * Open a backup with its passcode and replace all data on this device.
  * Afterwards the passcode of this device is the backup's passcode.
  */
-export async function restoreBackup(vault: Vault, bytes: Uint8Array, passcode: string): Promise<BackupInfo> {
-  const { header, body } = readHeader(bytes);
-  const salt = fromB64(header.salt);
-  const key = await deriveKey(passcode, salt, header.iterations);
+/**
+ * Open a backup file with its passcode and hand back what is inside, without
+ * touching anything on this device. Used by restore, by "Verify backup" and
+ * by the merge restore.
+ */
+export async function openBackup(
+  bytes: Uint8Array,
+  passcode: string,
+): Promise<{ header: BackupHeader; key: CryptoKey; snapshot: Snapshot }> {
+  const { header, body } = readBackupHeader(bytes);
+  const key = await deriveKey(passcode, fromB64(header.salt), header.iterations);
   const verifier = { iv: fromB64(header.verifier.iv), ct: fromB64(header.verifier.ct).slice().buffer };
   if (!(await checkVerifier(key, verifier))) {
     throw new BackupError('Wrong passcode for this backup. Use the passcode that was active when the backup was made.');
@@ -144,15 +165,49 @@ export async function restoreBackup(vault: Vault, bytes: Uint8Array, passcode: s
   } catch {
     throw new BackupError('The backup file is damaged or incomplete.');
   }
-  const snap = unpackSnapshot(new Uint8Array(payload));
-  const meta: VaultMeta = { salt, iterations: header.iterations, verifier };
-  await vault.replaceAll(snap, key, meta);
-  await vault.setMeta('lastBackupAt', header.createdAt);
-  return {
-    createdAt: header.createdAt,
-    records: snap.records.filter((r) => !r.col.startsWith('_')).length,
-    files: snap.files.length,
+  let snapshot: Snapshot;
+  try {
+    snapshot = unpackSnapshot(new Uint8Array(payload));
+  } catch {
+    throw new BackupError('The backup file is damaged: the contents could not be read.');
+  }
+  return { header, key, snapshot };
+}
+
+/**
+ * The passcode a backup file's paper recovery key unlocks, or null when the
+ * file has no recovery block or the code is wrong. Nothing is written.
+ */
+export async function passcodeFromBackupRecovery(bytes: Uint8Array, code: string): Promise<string | null> {
+  const { header } = readBackupHeader(bytes);
+  if (!header.recovery) return null;
+  return openRecovery(header.recovery, code);
+}
+
+/** Whether this backup file can also be opened with a paper recovery key. */
+export function backupHasRecovery(bytes: Uint8Array): boolean {
+  return readBackupHeader(bytes).header.recovery !== undefined;
+}
+
+/** How many of a snapshot's records and files a person would recognise. */
+export function countSnapshot(snap: Snapshot): { records: number; files: number } {
+  return { records: snap.records.filter((r) => !r.col.startsWith('_')).length, files: snap.files.length };
+}
+
+/**
+ * Open a backup with its passcode and replace all data on this device.
+ * Afterwards the passcode of this device is the backup's passcode.
+ */
+export async function restoreBackup(vault: Vault, bytes: Uint8Array, passcode: string): Promise<BackupInfo> {
+  const { header, key, snapshot } = await openBackup(bytes, passcode);
+  const meta: VaultMeta = {
+    salt: fromB64(header.salt),
+    iterations: header.iterations,
+    verifier: { iv: fromB64(header.verifier.iv), ct: fromB64(header.verifier.ct).slice().buffer },
   };
+  await vault.replaceAll(snapshot, key, meta);
+  await vault.setMeta('lastBackupAt', header.createdAt);
+  return { createdAt: header.createdAt, ...countSnapshot(snapshot) };
 }
 
 export function backupFileName(t = Date.now()): string {

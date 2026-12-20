@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { restoreBackup, BackupError } from '../core/backup';
+import { backupHasRecovery, passcodeFromBackupRecovery, restoreBackup, BackupError } from '../core/backup';
+import { looksLikeRecoveryCode } from '../core/recovery';
 import { dropAllDrafts } from '../ui/drafts';
 import { pickFile } from '../ui/files';
 import { vault } from '../ui/store';
@@ -57,6 +58,13 @@ function Unlock({ onErased }: { onErased: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [fails, setFails] = useState(() => readTries().fails);
+  const [hasRecovery, setHasRecovery] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeErr, setCodeErr] = useState('');
+  const [codeBusy, setCodeBusy] = useState(false);
+  useEffect(() => {
+    vault.hasRecovery().then(setHasRecovery);
+  }, []);
   const [waitUntil, setWaitUntil] = useState(() => readTries().waitUntil);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -94,6 +102,24 @@ function Unlock({ onErased }: { onErased: () => void }) {
     setErr('Wrong passcode.');
   };
 
+  const useRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCodeBusy(true);
+    setCodeErr('');
+    try {
+      const found = await vault.unlockWithRecovery(code);
+      if (found === null) {
+        setCodeErr('That recovery key does not match this device. Check it letter by letter.');
+      } else {
+        saveTries({ fails: 0, waitUntil: 0 });
+      }
+    } catch (x) {
+      setCodeErr(`Could not open: ${(x as Error).message}`);
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
   const erase = async () => {
     const typed = window.prompt(
       'This deletes ALL data on this device. It cannot be undone.\nYou can then restore a backup file.\n\nType ERASE to confirm.',
@@ -129,9 +155,42 @@ function Unlock({ onErased }: { onErased: () => void }) {
       </button>
       <details style={{ marginTop: '1.25rem' }}>
         <summary className="muted small">Forgot the passcode?</summary>
-        <p className="small" style={{ marginTop: '0.5rem' }}>
-          The passcode cannot be recovered: that is what keeps your data safe. You can erase this device and restore your
-          latest backup file (you will need the passcode that was used for that backup).
+        {hasRecovery ? (
+          <>
+            <p className="small" style={{ marginTop: '0.5rem' }}>
+              You made a recovery key and wrote it on paper. Type it here — capital letters, dashes and spaces do not
+              matter.
+            </p>
+            <label className="field">
+              <span className="lbl">Recovery key</span>
+              <input
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                value={code}
+                onChange={(ev) => setCode(ev.target.value)}
+              />
+            </label>
+            {codeErr && <p style={{ color: 'var(--danger)' }}>{codeErr}</p>}
+            <button
+              type="button"
+              className="primary full"
+              disabled={codeBusy || !looksLikeRecoveryCode(code)}
+              onClick={useRecovery}
+            >
+              {codeBusy ? 'Checking…' : 'Unlock with the recovery key'}
+            </button>
+          </>
+        ) : (
+          <p className="small" style={{ marginTop: '0.5rem' }}>
+            The passcode cannot be recovered: that is what keeps your data safe. You can erase this device and restore
+            your latest backup file (you will need the passcode that was used for that backup).
+          </p>
+        )}
+        <p className="small muted" style={{ marginTop: '0.75rem' }}>
+          Last resort: erase this device and start again from a backup file.
         </p>
         <button type="button" className="danger" onClick={erase}>
           Erase this device…
@@ -206,6 +265,30 @@ function RestoreOnNewDevice({ bytes, onCancel }: { bytes: Uint8Array; onCancel: 
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [code, setCode] = useState('');
+  const [codeErr, setCodeErr] = useState('');
+  const hasRecovery = (() => {
+    try {
+      return backupHasRecovery(bytes);
+    } catch {
+      return false;
+    }
+  })();
+
+  const useRecovery = async () => {
+    setCodeErr('');
+    setBusy(true);
+    try {
+      const found = await passcodeFromBackupRecovery(bytes, code);
+      if (found === null) setCodeErr('That recovery key does not match this backup file.');
+      else {
+        setPass(found);
+        setCodeErr('');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
   const go = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -234,6 +317,31 @@ function RestoreOnNewDevice({ bytes, onCancel }: { bytes: Uint8Array; onCancel: 
           Back
         </button>
       </div>
+      {hasRecovery && (
+        <details style={{ marginTop: '1.25rem' }}>
+          <summary className="muted small">Forgot that passcode?</summary>
+          <p className="small" style={{ marginTop: '0.5rem' }}>
+            This backup was made while a recovery key existed. Type the key from your paper sheet and the passcode is
+            filled in for you.
+          </p>
+          <label className="field">
+            <span className="lbl">Recovery key</span>
+            <input
+              type="text"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </label>
+          {codeErr && <p style={{ color: 'var(--danger)' }}>{codeErr}</p>}
+          <button type="button" disabled={busy || !looksLikeRecoveryCode(code)} onClick={useRecovery}>
+            Use the recovery key
+          </button>
+        </details>
+      )}
     </form>
   );
 }

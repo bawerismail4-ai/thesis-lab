@@ -12,10 +12,14 @@ export interface Prefs {
   autocorrect: boolean;
   /** Warn this many days before a material expires. */
   expiryWarnDays: number;
+  /** Write a backup to the chosen folder by itself, when the browser allows it. */
+  autoBackup: boolean;
+  /** How many of the most recent backups to keep on the device. */
+  keepBackups: number;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5 };
 
 export function loadPrefs(): Prefs {
   try {

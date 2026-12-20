@@ -7,6 +7,7 @@ import { href } from '../ui/router';
 import { toast, usePrefs, useVault } from '../ui/store';
 import { daysUntil, inventorySections } from '../core/detect';
 import { BackupStatusText, useBackupStatus } from './Backup';
+import { ProtectionBadge } from '../ui/ProtectionCard';
 import { newId } from '../core/id';
 
 export function Dashboard() {
@@ -195,6 +196,7 @@ export function Dashboard() {
 
         <section className="card">
           <h2>💾 Backup</h2>
+          <ProtectionBadge />
           <p className="small">
             <BackupStatusText />
           </p>

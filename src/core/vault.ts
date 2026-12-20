@@ -23,6 +23,7 @@ import {
   type SectionSchema,
 } from './types';
 import { defaultRecords } from '../templates/defaults';
+import { makeRecovery, openRecovery, type RecoveryBlob } from './recovery';
 
 const MAX_HISTORY = 3000;
 
@@ -163,8 +164,23 @@ export class Vault {
     return out;
   }
 
+  /** Every record, the app's own setup records included. Used by the merge. */
+  allRecords(): Rec[] {
+    return [...this.records.values()];
+  }
+
   allUserRecords(): Rec[] {
     return [...this.records.values()].filter((r) => !r.col.startsWith('_'));
+  }
+
+  /**
+   * When anything was last written, or null when the notebook is empty.
+   * Used to decide whether an automatic backup would hold anything new.
+   */
+  lastChangeAt(): number | null {
+    let t = 0;
+    for (const r of this.records.values()) if (r.updatedAt > t) t = r.updatedAt;
+    return t || null;
   }
 
   schemas(): SectionSchema[] {
@@ -350,10 +366,31 @@ export class Vault {
     return { fileId: id, name, mime, size: bytes.byteLength };
   }
 
+  /**
+   * Store a file under an id it already has, encrypted with this device's key.
+   * Used by the merge restore, where records coming from a backup still point
+   * at the file ids the other device gave them.
+   */
+  async putFileWithId(id: string, bytes: ArrayBuffer | Uint8Array): Promise<void> {
+    const key = this.requireKey();
+    const s = await encryptBytes(key, bytes);
+    await this.db.files.put({ id, ...s });
+  }
+
+  /** Whether a file with this id is already stored here. */
+  async hasFile(id: string): Promise<boolean> {
+    return (await this.db.files.get(id)) !== undefined;
+  }
+
   async getFileBytes(fileId: string): Promise<ArrayBuffer | null> {
     const key = this.requireKey();
     const row = await this.db.files.get(fileId);
     return row ? decryptBytes(key, row) : null;
+  }
+
+  /** The ids of every file stored here. */
+  async fileIds(): Promise<string[]> {
+    return this.db.files.toCollection().primaryKeys() as Promise<string[]>;
   }
 
   /** A temporary in-memory link to show a decrypted file (forgotten on lock). */
@@ -428,6 +465,50 @@ export class Vault {
     });
   }
 
+  // ---------- the paper recovery key ----------
+
+  /** The stored recovery blob, if a recovery key was ever made. Readable while locked. */
+  async recovery(): Promise<RecoveryBlob | null> {
+    return ((await this.db.meta.get('recovery'))?.value as RecoveryBlob | undefined) ?? null;
+  }
+
+  async hasRecovery(): Promise<boolean> {
+    return (await this.recovery()) !== null;
+  }
+
+  /**
+   * Make a recovery key for the passcode in use. The code is shown once and
+   * written on paper; only its encrypted form is kept here.
+   */
+  async createRecovery(passcode: string, code: string, iterations = DEFAULT_ITERATIONS): Promise<boolean> {
+    if (!(await this.verifyPasscode(passcode))) return false;
+    await this.db.meta.put({ key: 'recovery', value: await makeRecovery(passcode, code, iterations) });
+    this.emit();
+    return true;
+  }
+
+  /** Throw the recovery key away, so only the passcode opens the notebook. */
+  async clearRecovery(): Promise<void> {
+    await this.db.meta.delete('recovery');
+    this.emit();
+  }
+
+  /** The passcode this recovery code unlocks, or null. Works while locked. */
+  async passcodeFromRecovery(code: string): Promise<string | null> {
+    const blob = await this.recovery();
+    if (!blob) return null;
+    const pass = await openRecovery(blob, code);
+    if (pass === null) return null;
+    return (await this.verifyPasscode(pass)) ? pass : null;
+  }
+
+  /** Open the notebook with the paper code instead of the passcode. */
+  async unlockWithRecovery(code: string): Promise<string | null> {
+    const pass = await this.passcodeFromRecovery(code);
+    if (pass === null) return null;
+    return (await this.unlock(pass)) ? pass : null;
+  }
+
   async changePasscode(oldPass: string, newPass: string, iterations = DEFAULT_ITERATIONS): Promise<boolean> {
     if (!(await this.verifyPasscode(oldPass))) return false;
     const snap = await this.snapshot();
@@ -435,6 +516,9 @@ export class Vault {
     const key = await deriveKey(newPass, salt, iterations);
     const verifier = await makeVerifier(key);
     await this.replaceAll(snap, key, { salt, iterations, verifier });
+    // The paper key still holds the old passcode, which no longer opens
+    // anything, so it is thrown away rather than left there to mislead.
+    await this.db.meta.delete('recovery');
     return true;
   }
 

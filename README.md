@@ -18,7 +18,9 @@ app, and works with **no internet connection**.
 - **A passcode locks the app** every time it opens, and again after a few minutes without use.
 - **Everything saved is encrypted** with the passcode (AES-GCM, 256-bit). Without the passcode the
   stored data is unreadable.
-- ⚠️ **If I forget the passcode, nobody can recover the data.** My backup file is the safety net.
+- ⚠️ **If I forget the passcode, nobody can recover the data** — unless I made a
+  [recovery key on paper](#-forgot-the-passcode) first, which is worth five minutes. My backup file is the
+  other safety net.
 - **Nothing I type is lost** if the app locks while I am writing: it is held in memory and offered back when
   I open that entry again (never written to the device unencrypted).
 - After five wrong passcodes the app pauses, for longer each time, even if it is closed and reopened.
@@ -807,16 +809,72 @@ passcode. Keep it somewhere outside the device. The app reminds you when your la
 > Why it matters: phones (especially iPhones) can delete website data that has not been used for weeks,
 > and a lost or broken phone takes its data with it. The backup file is your only copy elsewhere.
 
+### How safe your data is (the card at the top)
+
+The dashboard and the Backup page both show one line that tells you where you stand:
+
+| What it says | What it means |
+| --- | --- |
+| **Protected** | The browser has been asked to keep this app’s data and agreed, and your last backup is recent. |
+| **Storage not pinned** | Your backups are fine, but the browser has not promised to keep the on-device copy. Adding the app to the Home Screen usually fixes it. |
+| **At risk, back up now** | There is work here that exists nowhere else, or the last backup is older than your reminder setting. |
+
+The app asks the browser for permanent storage by itself (`navigator.storage.persist()`); it also shows how
+much space is in use.
+
+### Backups kept on this device
+
+Every backup you make — by hand or automatically — is also kept inside the app, with its date. The last
+five are kept (change the number in the Backup page), plus one from each of the last few days, so a mistake
+made on Tuesday can still be undone on Friday. They are already encrypted files, so keeping them adds no risk.
+
+For each one you can:
+
+- **Verify…** — type the passcode and the app decrypts the file and checks it is complete, **without
+  changing anything**. It tells you how many entries, sections, photos and files it found, and lists anything
+  that looks damaged.
+- **Save a copy out** — write it to Files, a cloud drive or a USB stick.
+- **Use for restore** — bring it into the restore box below.
+- **Delete**.
+
+### Automatic backups to a folder (laptop)
+
+On a laptop (Chrome, Edge, or any browser with the File System Access API) choose a folder once —
+Documents, a Dropbox or OneDrive folder, a USB stick — and the app writes an encrypted backup there by
+itself: at most once every six hours, and only when something has changed. Nothing goes over the internet;
+the file is written straight to that folder. Old automatic files are tidied up, and files that are not ours
+are never touched.
+
+On an iPhone the browser is not allowed to write to a folder, so the app instead keeps the copies on the
+device and reminds you, prominently, to do the two-tap save.
+
+## 🔀 Putting two devices together (merge restore)
+
+Working on the phone at the bench and on the laptop at home used to be a problem: restoring replaces
+everything, so one side’s work was always lost. Now there are two ways to use a backup file:
+
+- **Add what is missing (recommended)** — the app compares the backup with this device, entry by entry,
+  and shows four plain piles: *new in the backup*, *only on this device*, *different on both*, *identical*.
+  Entries that are only in the backup are added. Entries that are only here are left alone. **Nothing is
+  ever deleted**, and the passcode of this device does not change.
+- **Replace everything** — the old behaviour, for a new or emptied device.
+
+Where an entry differs on both sides, you see the fields side by side (“on this device” vs “in the
+backup”) and choose, one by one. The newer one is chosen for you, and there are *Keep all of mine* and
+*Take all from the backup* buttons. The whole merge goes into **Changes & undo**, so it can be undone.
+
 ## 🔁 Move data to another device (or restore)
 
 On the **new** device, open the app:
 
 - **Not set up yet:** tap **📂 Restore from backup file** on the welcome screen, choose the file and
   enter the passcode that was used when the backup was made.
-- **Already set up:** Menu → **Backup** → **Choose backup file…** → enter its passcode → **Restore and
-  replace**.
+- **Already set up:** Menu → **Backup** → **Choose backup file…**, then choose **Add what is missing**
+  (merge, nothing is deleted) or **Replace everything…**.
 
-⚠️ Restoring **replaces** all data on that device. Afterwards that device uses the backup’s passcode.
+⚠️ *Replace everything* wipes all data on that device. Afterwards that device uses the backup’s passcode.
+*Add what is missing* deletes nothing and leaves the passcode alone — see
+[Putting two devices together](#-putting-two-devices-together-merge-restore) above.
 
 ## 📄 PDF reports
 
@@ -836,8 +894,39 @@ backup first is a good habit.)
 
 ## 🙈 Forgot the passcode?
 
-It cannot be recovered. On the lock screen tap **Forgot the passcode? → Erase this device…**, type
-`ERASE`, then restore your latest backup (it needs the passcode that was active when that backup was made).
+Without help, it cannot be recovered — that is what keeps the data private. So the app offers a
+**recovery key on paper**, and it is worth five minutes.
+
+### Making one
+
+Menu → **Settings** → **Security** → **🔑 Recovery key (on paper)** → *Make a recovery key…* →
+type your current passcode. A code of eight groups appears, like
+`K4P1-PA94-6R1A-EZQ5-N73Q-9MHH-R519-XTKB`. **Write it on paper.** It is shown once: the app keeps only a
+locked copy of your passcode and cannot show the code again. You are asked to type it back, to prove it was
+copied correctly.
+
+Then Menu → **🔑 Recovery sheet** → **Print this sheet**: one page explaining the whole thing, with
+boxes for the key and a line for where your backups live. Keep it with your thesis papers — not next to the
+laptop.
+
+### Using one
+
+- **On this device:** lock screen → *Forgot the passcode?* → type the key → **Unlock with the recovery key**.
+- **On a new device, from a backup file:** choose the file, then *Forgot that passcode?* → type the key, and
+  the passcode is filled in for you. (This works for backups made *after* you created the key: the backup
+  file carries the locked copy with it.)
+
+### What it costs
+
+The data is now as safe as that piece of paper: anyone holding it can open your notebook on a device that has
+your data, or from one of your backup files. Keep it somewhere the computer is not. The key itself is 160
+random bits, so guessing it is out of the question.
+
+Changing your passcode cancels the recovery key, because it would still hold the old one. Make a new key
+afterwards — the Settings card says so too.
+
+**Last resort, with no key:** lock screen → *Forgot the passcode?* → **Erase this device…**, type `ERASE`,
+then restore your latest backup (it needs the passcode that was active when that backup was made).
 
 ---
 
@@ -1009,3 +1098,17 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       and what must be true before going on. Worked arithmetic where it is needed (the salt factor, the batch
       weights for 50 mL, the calcium ladder from a 100 mM stock). The result panels stay where they were, under
       the step that produces the reading. Shown the same way on screen and in the PDF, and all of it editable.
+- [x] Step 18: data safety, in five parts.
+      **1.** The app asks the browser for permanent storage, and the dashboard says in one line whether the
+      data is *Protected* or *At risk, back up now*, with how much space is in use.
+      **2.** Automatic encrypted backups to a folder you choose on a laptop (at most every six hours, only
+      when something changed, nothing over the internet); on a phone, where browsers may not write to folders,
+      a prominent reminder and the two-tap save.
+      **3.** The last few backups are kept inside the app with their dates — newest five plus one a day —
+      and a **Verify** button decrypts one and checks it is complete without touching anything.
+      **4.** **Merge restore**: a backup is compared with the device entry by entry and shown as four plain
+      piles (new in the backup / only here / different on both / identical); differences are decided one by
+      one with the two versions side by side; nothing is ever deleted and the passcode does not change.
+      **5.** A printable one-page **recovery sheet**, and an optional **recovery key** of eight groups written
+      on paper that opens the app, or a backup file, when the passcode has been forgotten. The backup format
+      moved to version 2 to carry that key; version 1 files still restore, which the tests check.
