@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { HUMAN, RAT, scaleSpecies } from '../src/calc/physiology';
+import { BLOOD_CELLS, HUMAN, RAT, scaleSpecies } from '../src/calc/physiology';
 import {
   anatomy,
   flatKp,
   logD,
   predictKp,
+  predictKpRodgers,
+  predictPartitioning,
   sensitivity,
+  suggestedKpMethod,
   simulate,
   type DrugParameters,
 } from '../src/calc/pbpk';
@@ -279,5 +282,100 @@ describe('the rat', () => {
     expect(rat.massBalanceError).toBeLessThan(1e-5);
     expect(rat.plasmaCmax).toBeGreaterThan(0);
     expect(rat.tissues.length).toBe(RAT.tissues.length);
+  });
+});
+
+describe('Rodgers and Rowland partitioning', () => {
+  // a triptan-like amine: strongly basic, but barely taken up by red cells
+  const triptan = { logP: 0.9, pKa: 9.6, kind: 'base' as const, fuP: 0.85, bloodPlasma: 1.1 };
+  // a base that really does concentrate in the cells
+  const strongBase = { logP: 2, pKa: 9.6, kind: 'base' as const, fuP: 0.5, bloodPlasma: 2 };
+
+  it('is the method suggested for a basic drug', () => {
+    expect(suggestedKpMethod(triptan)).toBe('rodgers');
+    expect(suggestedKpMethod({ logP: 2, pKa: 4.2, kind: 'acid', fuP: 0.1 })).toBe('poulin');
+    expect(suggestedKpMethod({ logP: 2, kind: 'neutral', fuP: 0.1 })).toBe('poulin');
+    // a very weak base is not trapped inside cells, so the simpler method stands
+    expect(suggestedKpMethod({ logP: 2, pKa: 4, kind: 'base', fuP: 0.5 })).toBe('poulin');
+  });
+
+  it('works the binding constant back from the blood-to-plasma ratio', () => {
+    const out = predictKpRodgers(HUMAN, strongBase);
+    const ht = HUMAN.haematocrit;
+    expect(out.bloodCellPartition).toBeCloseTo((2 - (1 - ht)) / (ht * 0.5), 9);
+    expect(out.acidicPhospholipidBinding).toBeGreaterThan(0);
+    // putting the constant back must reproduce exactly that red-cell partition
+    const inCell = 1 + 10 ** (9.6 - 7.0);
+    const inPlasma = 1 + 10 ** (9.6 - 7.4);
+    const p = 10 ** 2;
+    const rebuilt =
+      (inCell / inPlasma) * BLOOD_CELLS.intracellularWater +
+      (p * BLOOD_CELLS.neutralLipid + (0.3 * p + 0.7) * BLOOD_CELLS.phospholipid) / inPlasma +
+      (out.acidicPhospholipidBinding! * BLOOD_CELLS.acidicPhospholipid * 10 ** (9.6 - 7.0)) / inPlasma;
+    expect(rebuilt).toBeCloseTo(out.bloodCellPartition!, 8);
+    expect(out.note).toMatch(/Binding constant to acidic phospholipid/);
+  });
+
+  it('puts more drug where there is more acidic phospholipid', () => {
+    const out = predictKpRodgers(HUMAN, strongBase);
+    const ap = (id: string) => HUMAN.tissues.find((t) => t.id === id)!.acidicPhospholipid;
+    expect(ap('kidney')).toBeGreaterThan(ap('brain'));
+    expect(out.kp.kidney).toBeGreaterThan(out.kp.brain);
+    expect(out.kp.liver).toBeGreaterThan(out.kp.muscle);
+    for (const t of HUMAN.tissues) expect(out.kp[t.id]).toBeGreaterThan(0);
+  });
+
+  it('predicts more tissue uptake for a strong base than Poulin and Theil does', () => {
+    const poulin = predictKp(HUMAN, strongBase);
+    const rodgers = predictKpRodgers(HUMAN, strongBase);
+    expect(poulin.kidney).toBeLessThan(1); // fat and water alone say almost none
+    expect(rodgers.kp.kidney).toBeGreaterThan(poulin.kidney * 5);
+    // and even for the weakly bound triptan it is the larger of the two
+    expect(predictKpRodgers(HUMAN, triptan).kp.kidney).toBeGreaterThan(predictKp(HUMAN, triptan).kidney);
+  });
+
+  it('assumes no phospholipid binding when the blood says there is none', () => {
+    // pH trapping alone already explains a red-cell partition of 1.44, so the
+    // measured ratio leaves nothing for phospholipid binding to account for
+    const out = predictKpRodgers(HUMAN, triptan);
+    expect(out.acidicPhospholipidBinding).toBe(0);
+    expect(out.note).toMatch(/no binding to acidic phospholipid/);
+    for (const t of HUMAN.tissues) expect(out.kp[t.id]).toBeGreaterThan(0);
+  });
+
+  it('rises with the blood-to-plasma ratio and with log P', () => {
+    const low = predictKpRodgers(HUMAN, strongBase);
+    const high = predictKpRodgers(HUMAN, { ...strongBase, bloodPlasma: 3 });
+    expect(high.kp.kidney).toBeGreaterThan(low.kp.kidney);
+    const greasy = predictKpRodgers(HUMAN, { ...strongBase, logP: 3.5 });
+    expect(greasy.kp.adipose).toBeGreaterThan(low.kp.adipose);
+  });
+
+  it('hands a neutral or acidic drug to Poulin and Theil', () => {
+    const neutral = { logP: 2, kind: 'neutral' as const, fuP: 0.3 };
+    const out = predictPartitioning(HUMAN, neutral, 'rodgers');
+    expect(out.method).toBe('poulin');
+    expect(out.kp).toEqual(predictKp(HUMAN, neutral));
+    expect(out.note).toMatch(/Poulin and Theil/);
+  });
+
+  it('drives the whole-body model when it is chosen', () => {
+    const out = predictPartitioning(HUMAN, strongBase, 'rodgers');
+    expect(out.method).toBe('rodgers');
+    const sim = simulate(
+      HUMAN,
+      { name: 'base', fuP: 0.5, bloodPlasma: 2, intrinsicClearance: 150, renalClearance: 8, kp: out.kp },
+      { nasalDose: 5, nasalKa: 1.2, mucociliaryK: 0.6 },
+      { hours: 48, outputPoints: 241 },
+    );
+    expect(sim).not.toBeNull();
+    expect(sim!.massBalanceError).toBeLessThan(1e-6);
+    expect(sim!.brainAuc).toBeGreaterThan(0);
+  });
+
+  it('also works for the rat, with its own haematocrit', () => {
+    const out = predictKpRodgers(RAT, strongBase);
+    expect(out.bloodCellPartition).toBeCloseTo((2 - (1 - RAT.haematocrit)) / (RAT.haematocrit * 0.5), 9);
+    expect(Object.keys(out.kp).length).toBe(RAT.tissues.length);
   });
 });

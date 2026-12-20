@@ -208,8 +208,21 @@ draining into the liver and the lung sitting between the venous and arterial blo
   optional **direct nose-to-brain** route, and an optional pick-up of the swallowed drug from the gut.
 - Human and rat physiology, and any body weight you like (the cardiac output is scaled by the
   three-quarter power, as is usual).
-- Partition coefficients either **predicted from log P and pKa** (Poulin and Theil), **typed in** if
-  you have measured or published values, or **all set to 1** for checking the model.
+- Partition coefficients either **predicted from log P and pKa**, **typed in** if you have measured or
+  published values, or **all set to 1** for checking the model. Two prediction methods, and the app
+  picks the right one from the chemistry unless you override it:
+  - **Rodgers and Rowland** for a base with a pKa of about 7 or more — which is what a 5-HT1 agonist
+    is. A base is protonated inside the cell, where the pH is lower, so more of it is held there than
+    the pH of plasma would suggest, and the cation sticks to the acidic phospholipid of the
+    membranes. How strongly it sticks is not guessed: it is worked backwards from the
+    **blood-to-plasma ratio** you measured, because red cells are a tissue whose partitioning really
+    can be measured. So that ratio is worth getting from your own data.
+  - **Poulin and Theil** for acids, neutrals and weak bases: the drug divides between the fat, the
+    phospholipid and the water of each tissue.
+
+  The difference is not small. For the worked example on the page — a base with log P 1.9 and pKa 9.7
+  — Poulin and Theil predicts a kidney-to-plasma ratio of 0.83, and Rodgers and Rowland predicts 1.72.
+  Counting only fat and water badly under-predicts how far a basic amine spreads into tissue.
 - Out of it: the plasma curve and the curve in every organ, Cmax, Tmax and AUC per organ, the
   **brain-to-plasma exposure ratio**, systemic clearance, the fraction of the dose that reached the
   blood, and a **one-at-a-time sensitivity analysis** showing which parameters the answer really
@@ -518,9 +531,11 @@ src/calc/       statistics, profiles, calculators, designs, kinetics, regression
                                   with AIC, flip-flop detection, nose-to-brain targeting
                 ivivc.ts          convolution, point-area deconvolution, Wagner-Nelson,
                                   Loo-Riegelman, Level A correlation, prediction error
-                physiology.ts     organ volumes, blood flows and tissue composition
-                pbpk.ts           the whole-body model: partition coefficients, well-stirred
-                                  clearance, nasal input, matrix-exponential solver, sensitivity
+                physiology.ts     organ volumes, blood flows, tissue composition, acidic
+                                  phospholipid content, haematocrit
+                pbpk.ts           the whole-body model: partition coefficients by Poulin & Theil
+                                  and by Rodgers & Rowland, well-stirred clearance, nasal input,
+                                  matrix-exponential solver, sensitivity analysis
 src/ui/         layout, theme, shared components, field editors
 src/pages/      dashboard, sections, search, backup, export, settings
 src/net/        the live supervisor chat: pairing link, relay client, locked message sync
@@ -560,3 +575,5 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       numerical deconvolution with its prediction error, and a whole-body physiologically based model
       with nasal dosing, a direct nose-to-brain route, per-organ exposure and a sensitivity analysis;
       every run can be kept in the notebook and goes into the PDF report
+- [x] Step 10b: partition coefficients for basic drugs by the Rodgers and Rowland method, with the
+      binding to acidic phospholipid worked back from the measured blood-to-plasma ratio

@@ -9,7 +9,14 @@
 // A model is only as good as the numbers put into it. Everything here is a
 // prediction to be checked against measurement, never a replacement for it.
 
-import { PLASMA_COMPOSITION, type Species, type TissueSpec } from './physiology';
+import {
+  BLOOD_CELLS,
+  PH_INTRACELLULAR,
+  PH_PLASMA,
+  PLASMA_COMPOSITION,
+  type Species,
+  type TissueSpec,
+} from './physiology';
 
 export interface DrugParameters {
   name: string;
@@ -153,6 +160,103 @@ export function predictKp(
     out[t.id] = (tissueSide / plasmaSide(p)) * binding * neutralFraction + (1 - neutralFraction) * (t.water / PLASMA_COMPOSITION.water);
   }
   return out;
+}
+
+export type KpMethod = 'poulin' | 'rodgers';
+
+export interface KpPrediction {
+  kp: Record<string, number>;
+  method: KpMethod;
+  /** Only for Rodgers and Rowland: how strongly the cation binds. */
+  acidicPhospholipidBinding?: number;
+  bloodCellPartition?: number;
+  note: string;
+}
+
+export interface DrugChemistry {
+  logP: number;
+  pKa?: number;
+  kind: 'acid' | 'base' | 'neutral';
+  fuP: number;
+  /** Needed by the Rodgers and Rowland method. */
+  bloodPlasma?: number;
+}
+
+/**
+ * Rodgers and Rowland, for a moderate-to-strong base (pKa about 7 or more).
+ *
+ * The idea: a base is protonated inside the cell, where the pH is lower, so
+ * more of it is trapped there than the pH of plasma would suggest; and the
+ * cation sticks to the acidic phospholipid of the membranes. How strongly it
+ * sticks is not guessed — it is worked backwards from the measured
+ * blood-to-plasma ratio, because red cells are a tissue whose partitioning
+ * you can actually measure. The same binding constant is then used for every
+ * organ, scaled by that organ's acidic phospholipid content.
+ *
+ * This matters for a drug like a 5-HT1 agonist: Poulin and Theil, which only
+ * counts fat and water, predicts almost no tissue uptake for a strongly basic
+ * amine, while this method accounts for the binding that actually drives it.
+ */
+export function predictKpRodgers(species: Species, drug: DrugChemistry): KpPrediction {
+  const pKa = drug.pKa ?? 0;
+  const fuP = Math.min(1, Math.max(1e-6, drug.fuP));
+  const bp = drug.bloodPlasma && drug.bloodPlasma > 0 ? drug.bloodPlasma : 1;
+  const ht = species.haematocrit;
+  // how far the base is protonated inside a cell and in plasma
+  const inCell = 1 + 10 ** (pKa - PH_INTRACELLULAR);
+  const inPlasma = 1 + 10 ** (pKa - PH_PLASMA);
+  const p = 10 ** drug.logP;
+  // olive oil fits fat better than octanol does
+  const oil = 10 ** (1.115 * drug.logP - 1.35);
+  const lipid = (neutralLipid: number, phospholipid: number, partition: number) =>
+    (partition * neutralLipid + (0.3 * partition + 0.7) * phospholipid) / inPlasma;
+
+  // what the red cells tell us
+  const bloodCellPartition = (bp - (1 - ht)) / (ht * fuP);
+  const explained =
+    (inCell / inPlasma) * BLOOD_CELLS.intracellularWater +
+    lipid(BLOOD_CELLS.neutralLipid, BLOOD_CELLS.phospholipid, p);
+  const binding =
+    (bloodCellPartition - explained) * (inPlasma / (BLOOD_CELLS.acidicPhospholipid * 10 ** (pKa - PH_INTRACELLULAR)));
+  const used = Math.max(0, binding);
+
+  const kp: Record<string, number> = {};
+  for (const t of species.tissues) {
+    const partition = t.id === 'adipose' ? oil : p;
+    const kpu =
+      t.extracellularWater +
+      (inCell / inPlasma) * t.intracellularWater +
+      (used * t.acidicPhospholipid * 10 ** (pKa - PH_INTRACELLULAR)) / inPlasma +
+      lipid(t.neutralLipid, t.phospholipid, partition);
+    kp[t.id] = kpu * fuP;
+  }
+  const note =
+    binding < 0
+      ? `A blood-to-plasma ratio of ${bp} is lower than the water and fat alone would give, so no binding to acidic phospholipid is assumed. Check the ratio and the unbound fraction.`
+      : `Binding constant to acidic phospholipid worked back from a blood-to-plasma ratio of ${bp}: ${binding.toPrecision(4)} (red-cell to unbound-plasma partition ${bloodCellPartition.toPrecision(4)}).`;
+  return { kp, method: 'rodgers', acidicPhospholipidBinding: used, bloodCellPartition, note };
+}
+
+/**
+ * Picks the method that suits the drug: Rodgers and Rowland for a base with a
+ * pKa of 7 or more, Poulin and Theil for everything else, which is what those
+ * papers themselves recommend.
+ */
+export function suggestedKpMethod(drug: DrugChemistry): KpMethod {
+  return drug.kind === 'base' && (drug.pKa ?? 0) >= 7 ? 'rodgers' : 'poulin';
+}
+
+/** Runs whichever method was asked for, and says what it did. */
+export function predictPartitioning(species: Species, drug: DrugChemistry, method: KpMethod): KpPrediction {
+  if (method === 'rodgers' && drug.kind === 'base' && (drug.pKa ?? 0) > 0) return predictKpRodgers(species, drug);
+  return {
+    kp: predictKp(species, drug),
+    method: 'poulin',
+    note:
+      method === 'rodgers'
+        ? 'The Rodgers and Rowland method here covers bases with a pKa, so this drug was done by Poulin and Theil instead.'
+        : 'Partition coefficients by Poulin and Theil: how the drug divides between the fat, the phospholipid and the water of each tissue.',
+  };
 }
 
 /** Everything the same: a body with no preference for any tissue. */

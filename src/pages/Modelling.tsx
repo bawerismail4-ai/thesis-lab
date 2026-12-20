@@ -30,10 +30,12 @@ import { HUMAN, RAT, SPECIES, scaleSpecies, type Species } from '../calc/physiol
 import {
   anatomy,
   flatKp,
-  predictKp,
+  predictPartitioning,
   sensitivity,
   simulate,
+  suggestedKpMethod,
   type DrugParameters,
+  type KpMethod,
   type Simulation,
 } from '../calc/pbpk';
 import { LineChart, Legend, type Series } from '../ui/Charts';
@@ -756,6 +758,7 @@ function PbpkBench() {
   const [clint, setClint] = useState('120');
   const [clr, setClr] = useState('6');
   const [kpMode, setKpMode] = useState<KpMode>('predict');
+  const [kpMethod, setKpMethod] = useState<KpMethod | 'auto'>('auto');
   const [manualKp, setManualKp] = useState<Record<string, string>>({});
   const [route, setRoute] = useState<'iv' | 'infusion' | 'nasal'>('nasal');
   const [dose, setDose] = useState('5');
@@ -776,17 +779,19 @@ function PbpkBench() {
     return Number.isFinite(n) ? n : fallback;
   };
 
-  const predicted = useMemo(
-    () =>
-      predictKp(species, {
-        logP: num(logP),
-        pKa: kind === 'neutral' ? undefined : num(pKa, 7.4),
-        kind,
-        fuP: Math.min(1, Math.max(1e-4, num(fuP, 1))),
-      }),
+  const chemistry = {
+    logP: num(logP),
+    pKa: kind === 'neutral' ? undefined : num(pKa, 7.4),
+    kind,
+    fuP: Math.min(1, Math.max(1e-4, num(fuP, 1))),
+    bloodPlasma: Math.max(0.05, num(bp, 1)),
+  };
+  const prediction = useMemo(
+    () => predictPartitioning(species, chemistry, kpMethod === 'auto' ? suggestedKpMethod(chemistry) : kpMethod),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [speciesId, weight, logP, pKa, kind, fuP],
+    [speciesId, weight, logP, pKa, kind, fuP, bp, kpMethod],
   );
+  const predicted = prediction.kp;
 
   const kp = useMemo(() => {
     if (kpMode === 'flat') return flatKp(species, 1);
@@ -911,13 +916,31 @@ function PbpkBench() {
           All equal to 1
         </button>
       </div>
+      {kpMode === 'predict' && (
+        <label className="field">
+          <span className="lbl">Which method</span>
+          <select aria-label="Partition coefficient method" value={kpMethod} onChange={(e) => setKpMethod(e.target.value as KpMethod | 'auto')}>
+            <option value="auto">Let the app choose from the chemistry</option>
+            <option value="rodgers">Rodgers and Rowland — for bases, uses the blood-to-plasma ratio</option>
+            <option value="poulin">Poulin and Theil — fat, phospholipid and water only</option>
+          </select>
+        </label>
+      )}
       <p className="small muted">
         {kpMode === 'predict'
-          ? 'Partition coefficients worked out by the Poulin and Theil method, from how the drug divides between fat, phospholipid and water in each tissue.'
+          ? prediction.note
           : kpMode === 'manual'
             ? 'Measured partition coefficients, if you have them. Anything left blank falls back to the prediction.'
             : 'Every tissue the same as the plasma: useful for checking the model, not for a real drug.'}
       </p>
+      {kpMode === 'predict' && prediction.method === 'rodgers' && (
+        <p className="small muted">
+          A base is protonated inside the cell, where the pH is lower, so more of it is held there than the pH of plasma
+          would suggest, and the cation sticks to the acidic phospholipid of the membranes. How strongly it sticks is not
+          guessed: it is worked backwards from the blood-to-plasma ratio you measured, because red cells are a tissue
+          whose partitioning can actually be measured. So that ratio matters here — get it from your own data if you can.
+        </p>
+      )}
       <table className="data small">
         <thead>
           <tr>
@@ -1068,7 +1091,11 @@ function PbpkBench() {
                 {
                   label: 'Partition coefficients',
                   value:
-                    (kpMode === 'predict' ? 'predicted (Poulin and Theil): ' : kpMode === 'manual' ? 'entered by hand: ' : 'all equal to 1: ') +
+                    (kpMode === 'predict'
+                      ? `predicted (${prediction.method === 'rodgers' ? 'Rodgers and Rowland' : 'Poulin and Theil'}): `
+                      : kpMode === 'manual'
+                        ? 'entered by hand: '
+                        : 'all equal to 1: ') +
                     species.tissues.map((t) => `${t.name} ${fmt(kp[t.id], 4)}`).join(', '),
                 },
                 { label: 'Dose', value: `${dose} mg, ${route === 'nasal' ? 'into the nose' : route === 'iv' ? 'intravenous bolus' : `infused over ${infusionHours} h`}` },

@@ -459,6 +459,19 @@ const drift = pbpkRows.split('\n').find((l) => /drift/.test(l)) ?? '';
 check(/e-1[0-9]/.test(drift), `the amounts stay accounted for: ${drift}`);
 const sens = await page.locator('table.data', { hasText: '20 % higher' }).innerText();
 check(/Brain partition coefficient/.test(sens), 'sensitivity analysis ranks the parameters');
+// the worked example is a base, so the app should pick Rodgers and Rowland
+const method = await page.getByLabel('Partition coefficient method').inputValue();
+check(method === 'auto', 'the partition method is chosen from the chemistry by default');
+check(
+  /worked back from a blood-to-plasma ratio/.test(await page.locator('body').innerText()),
+  'Rodgers and Rowland used for the basic drug, with the binding taken from the blood',
+);
+const organs = page.locator('table.data', { hasText: 'Blood flow' });
+const beforeKidney = (await organs.getByRole('row', { name: /^Kidney/ }).innerText()).split('\t').pop();
+await page.getByLabel('Partition coefficient method').selectOption('poulin');
+const afterKidney = (await organs.getByRole('row', { name: /^Kidney/ }).innerText()).split('\t').pop();
+check(Number(beforeKidney) > Number(afterKidney), `the base partitions further by Rodgers (${beforeKidney}) than by Poulin (${afterKidney})`);
+await page.getByLabel('Partition coefficient method').selectOption('auto');
 await shot(page, '28-pbpk');
 
 await page.getByRole('button', { name: /Keep this run in the notebook/ }).click();
