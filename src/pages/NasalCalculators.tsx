@@ -26,6 +26,7 @@ import { fmt } from '../calc/stats';
 import { parseNum } from '../ui/fields';
 import { parseNumbers } from '../ui/numbers';
 import { Answer, Num } from './Calculators';
+import { WorkedExampleBox } from '../ui/WorkedExampleBox';
 
 const n = (s: string) => parseNum(s);
 
@@ -140,6 +141,7 @@ export function TonicityCalc() {
         )}
         <EValueHelper />
       </details>
+      <WorkedExampleBox id="tonicity-evalue" />
       <OsmolarityCalc />
     </div>
   );
@@ -181,6 +183,7 @@ function EValueHelper() {
       <p className="small muted">
         Published tables differ a little, and E changes with concentration. Quote the value from the reference you cite.
       </p>
+      <WorkedExampleBox id="evalue-from-liso" />
     </div>
   );
 }
@@ -240,6 +243,7 @@ function OsmolarityCalc() {
           Total <strong>{fmt(result.total, 5)} mOsm/L</strong> <span className="small">{result.note}</span>
         </Answer>
       )}
+      <WorkedExampleBox id="osmolarity" />
     </div>
   );
 }
@@ -301,6 +305,7 @@ export function SprayDoseCalc() {
           )}
         </>
       )}
+      <WorkedExampleBox id="spray-dose" />
     </div>
   );
 }
@@ -551,6 +556,7 @@ export function DiffusionCellCalc() {
           </p>
         </>
       )}
+      <WorkedExampleBox id="flux-papp" />
     </div>
   );
 }
@@ -612,6 +618,7 @@ export function SerialDilutionCalc() {
           <p className="small muted">{r.note}</p>
         </>
       )}
+      <WorkedExampleBox id="dilution" />
     </div>
   );
 }

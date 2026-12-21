@@ -265,6 +265,12 @@ step = 'what the app says about automatic clean-up';
 await page.goto(URL0 + '#/settings');
 await page.getByText('Storage on this device').waitFor();
 {
+  // The answer arrives from the browser's storage manager, which can take a
+  // moment in WebKit; until then the line shows an ellipsis.
+  await page
+    .locator('main')
+    .getByText(/Kept safe from automatic clean-up: (Yes|No|This browser)/)
+    .waitFor({ timeout: 15000 });
   const txt = await page.locator('main').innerText();
   check(/Kept safe from automatic clean-up:/.test(txt), 'Settings says whether the browser promised to keep the data');
   check(/Yes — the browser has promised|No — the browser has not promised|This browser will not say/.test(txt), `and gives a straight answer: ${(txt.match(/Kept safe from automatic clean-up: ?(.*)/) || [])[1] || '?'}`);
@@ -395,6 +401,37 @@ await page.getByLabel('Free drug in the supernatant (mg)').fill('8.5');
 await page.getByLabel('Polymer / lipid used (mg)').fill('200');
 const ee = await page.locator('.calc-answer', { hasText: 'EE =' }).innerText();
 check(/83 %/.test(ee) && /17\.18/.test(ee), `entrapment: ${ee.replace(/\s+/g, ' ').slice(0, 70)}`);
+const worked = page.locator('details.worked', { hasText: 'mannitol' }).first();
+await worked.scrollIntoViewIfNeeded();
+check((await page.locator('details.worked').count()) >= 4, `${await page.locator('details.worked').count()} calculators carry a worked example`);
+await worked.locator('summary').click();
+const workedText = await worked.innerText();
+check(/What goes in/.test(workedText), 'the worked example lists what goes in');
+check(/0\.85 g of sodium chloride/.test(workedText), 'it shows the arithmetic line by line');
+check(/Answer:/.test(workedText) && /0\.05 g of sodium chloride/.test(workedText), 'it gives the answer');
+check(/Unit check:/.test(workedText) && /\u2714/.test(workedText), 'it follows the units through to the end');
+check(/Source:/.test(workedText) && /E value/.test(workedText), 'and it names where the method comes from');
+check(/Watch out:/.test(workedText), 'and what to be careful of');
+await shot(page, '23b-worked-example');
+
+step = 'shot weight uniformity';
+await page.getByRole('textbox', { name: 'Weight of each actuation' }).fill('101.2, 99.4, 100.1, 98.7, 102.3, 99.8');
+await page.getByLabel('Drug concentration in the formulation (mg/mL)').fill('200');
+const shotW = await page.locator('.calc-answer', { hasText: 'Mean' }).innerText();
+check(/100\.25 mg/.test(shotW), `shot weight mean: ${shotW.replace(/\s+/g, ' ').slice(0, 70)}`);
+check(/1\.3 mg|1\.300 mg/.test(shotW), 'standard deviation of the shots');
+check(/1\.3 %|1\.297 %/.test(shotW), 'relative standard deviation of the shots');
+check(/20\.05 mg/.test(shotW), 'and the drug each actuation carries');
+check(
+  (await page.locator('.ok-text', { hasText: 'uniform' }).count()) >= 1,
+  'a set inside the band is called uniform',
+);
+await page.getByRole('textbox', { name: 'Weight of each actuation' }).fill('101.2, 99.4, 100.1, 70.0, 102.3, 99.8');
+check(
+  (await page.locator('.danger-text', { hasText: 'outside' }).count()) >= 1,
+  'and one bad shot fails the set, with what to do about it',
+);
+await page.getByRole('textbox', { name: 'Weight of each actuation' }).fill('101.2, 99.4, 100.1, 98.7, 102.3, 99.8');
 await shot(page, '23-nasal-calculators');
 
 step = 'release and permeation calculators';
@@ -659,6 +696,16 @@ check(/t = 12\.09/.test(tTest), `Welch t-test computed: ${tTest.split('\n')[1]}`
 check(/p < 0\.0001/.test(tTest), 'p-value written the way a thesis does');
 check((await page.getByText(/Spread check/).isVisible()), 'the spread check is offered too');
 check((await page.getByText(/Normality:/).isVisible()), 'normality of each group is checked');
+const prov = page.locator('.stat-report').first();
+const provHead = await prov.innerText();
+check(/Test: Two-sample t-test/.test(provHead), 'every statistical answer names the test it used');
+check(/n = 12 in all: Group 1 6, Group 2 6/.test(provHead), 'and how many readings went into it');
+await prov.locator('summary').click();
+const provOpen = await prov.innerText();
+check(/follow a normal distribution/.test(provOpen), 'the assumptions are listed');
+check(/Anderson-Darling/.test(provOpen), 'and each one says how it was checked');
+check(/cannot be checked from the numbers/.test(provOpen), 'and says plainly when an assumption cannot be checked');
+check(/Worked out by: Thesis Lab \d/.test(provOpen), 'and the version of the app that worked it out');
 await shot(page, '22a-compare');
 
 await page.getByRole('button', { name: /Compare several/ }).click();
@@ -998,7 +1045,38 @@ check(oneProc.includes('Sprinkle the gellan onto the vortex'), 'the steps came a
 check(oneProc.includes('Fish-eyes'), 'so did the troubleshooting');
 check(oneProc.includes('Check every amount, time and temperature'), 'and the warning to check it against the references');
 check(/Mahdi|Robinson|Fiorica|Kirchmajer/.test(oneProc), 'and the references the method was built on');
+check(oneProc.includes('DRAFT'), 'a procedure nobody has validated is marked as a draft');
+check(
+  oneProc.includes('not validated by supervisor'),
+  'and the badge says in full that no supervisor has validated it',
+);
+check(
+  oneProc.includes('Do not follow it at the bench'),
+  'the draft badge says what that means for the bench',
+);
 await shot(page, '15d-procedure-record');
+
+step = 'recording that a supervisor went through a procedure';
+await page.getByRole('button', { name: /Record a supervisor review/ }).click();
+await page.getByLabel('Who went through it').fill('Dr A. Supervisor');
+await page.getByLabel('Anything worth saying (optional)').fill('Agreed the gellan concentration range');
+check(
+  (await page.locator('.review-card').innerText()).includes('not a signature the app can check'),
+  'the form is honest that your own record is not a signature',
+);
+await page.getByRole('button', { name: 'Record it', exact: true }).click();
+await page.getByRole('heading', { name: /Reviewed by Dr A\. Supervisor/ }).waitFor();
+const reviewed = await page.locator('.review-card').innerText();
+check(!reviewed.includes('DRAFT'), 'the draft badge goes once a review is recorded');
+check(
+  reviewed.includes('Agreed the gellan concentration range') && /\d+ \w+ 20\d\d/.test(reviewed),
+  'the badge carries the reviewer, the date and the note',
+);
+check(
+  reviewed.includes('not a signature the app can check'),
+  'and it still says this is your own record, not a checked signature',
+);
+await shot(page, '15e-review-recorded');
 
 step = 'procedures added earlier can be given the result boxes';
 await page.goto(URL0 + '#/procedures');
@@ -1721,6 +1799,18 @@ check(
   'and the risk assessment, ranked',
 );
 check(pdfBytes.includes('Disperse the gellan gum'), 'with each procedure printed step by step');
+check(
+  pdfBytes.includes('NOT VALIDATED BY SUPERVISOR'),
+  'and every procedure nobody has validated is stamped as a draft in the PDF',
+);
+check(
+  pdfBytes.includes('REVIEWED BY DR A. SUPERVISOR'),
+  'while the one that was reviewed carries the reviewer in the PDF',
+);
+check(
+  pdfBytes.includes('Assumptions checked') && pdfBytes.includes('Worked out by: Thesis Lab'),
+  'statistics in the PDF carry the assumptions and the version that produced them',
+);
 check(
   pdfBytes.includes('Results written down while working through it'),
   'and what was written down under the steps, as a table of its own',

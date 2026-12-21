@@ -8,6 +8,7 @@ import { FieldDisplay, FieldInput } from '../ui/fields';
 import { RecordIntegrity } from '../ui/LedgerCheck';
 import { SignOffBadge, SignOffCard } from '../ui/SignOffCard';
 import { VerifyBadge, VerifyCard } from '../ui/VerifyCard';
+import { ReviewBadge, ReviewCard } from '../ui/ReviewBadge';
 import { procedureSections, referenceSections, writingSections } from '../core/detect';
 import { MethodsDraftCard } from '../ui/MethodsDraftCard';
 import { go, href, useRoute } from '../ui/router';
@@ -54,6 +55,9 @@ export function SectionPage() {
 
 function SectionList({ schema }: { schema: SectionSchema }) {
   const v = useVault();
+  // Procedures carry their draft badge in the list too, so a draft is visible
+  // without opening it.
+  const listIsProcedure = procedureSections(v).some((p) => p.schema.id === schema.id);
   const { query } = useRoute();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
@@ -172,6 +176,7 @@ function SectionList({ schema }: { schema: SectionSchema }) {
                     <div className="spread">
                       <span className="item-title">{recordTitle(r, schema)}</span>
                       <span className="row" style={{ gap: '0.3rem' }}>
+                        {listIsProcedure && <ReviewBadge rec={r} />}
                         <VerifyBadge rec={r} />
                         <SignOffBadge rec={r} />
                         {sf && statusChip(r.data[sf.id])}
@@ -219,6 +224,9 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
   const [showEmpty, setShowEmpty] = useState(false);
   const sf = statusField(schema);
   const emptyCount = schema.fields.filter((f) => f.id !== schema.titleField && isEmpty(rec.data[f.id])).length;
+  // A procedure is anything with written steps in it, and every one of those
+  // carries a badge saying whether a supervisor has been through it.
+  const isProcedure = procedureSections(v).some((p) => p.schema.id === schema.id);
 
   const del = async () => {
     if (!window.confirm(`Delete “${recordTitle(rec, schema)}”? (You can undo this.)`)) return;
@@ -255,9 +263,10 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
           🗑 Delete
         </button>
       </div>
+      {isProcedure && <ReviewCard rec={rec} schema={schema} />}
       <VerifyCard rec={rec} />
       <SignOffCard rec={rec} />
-      {procedureSections(v).some((p) => p.schema.id === schema.id) && <MethodsDraftCard rec={rec} schema={schema} />}
+      {isProcedure && <MethodsDraftCard rec={rec} schema={schema} />}
       <div className="card">
         <RecordIntegrity recordId={rec.id} />
         <dl className="kv">

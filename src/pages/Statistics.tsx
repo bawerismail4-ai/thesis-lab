@@ -36,7 +36,9 @@ import {
   fromTwoSample,
 } from '../calc/analyses';
 import { CrossCheckButton } from '../ui/CrossCheck';
+import { residualsOf } from '../calc/reporting';
 import { dataSources, parseNumbers, type DataSource } from '../ui/numbers';
+import { StatReportBox } from '../ui/StatReportBox';
 import { useVault } from '../ui/store';
 
 type Bench = 'compare' | 'groups' | 'calibration' | 'profiles' | 'quality' | 'stability';
@@ -227,6 +229,21 @@ function Compare({ sources }: { sources: DataSource[] }) {
         </label>
       )}
       <Answer result={result} />
+      {result && (
+        <StatReportBox
+          test={result.name}
+          kind={kind === 'one' ? 'one-sample-t' : kind === 'paired' ? 'paired-t' : welch ? 'welch-t' : 'pooled-t'}
+          samples={
+            kind === 'one'
+              ? [{ label: 'Group 1', values: av }]
+              : [
+                  { label: kind === 'paired' ? 'Before' : 'Group 1', values: av },
+                  { label: kind === 'paired' ? 'After' : 'Group 2', values: bv },
+                ]
+          }
+          extras={['Significance level: 0.05, two-sided']}
+        />
+      )}
       <CrossCheckButton
         analysis={
           !result
@@ -300,6 +317,12 @@ function Groups({ sources }: { sources: DataSource[] }) {
       {result ? (
         <>
           <Answer result={result} />
+          <StatReportBox
+            test={`${result.name}, followed by ${result.postHocName}`}
+            kind="anova"
+            samples={groups.filter((g) => g.values.length >= 2).map((g) => ({ label: g.name, values: g.values }))}
+            extras={['Significance level: 0.05, two-sided']}
+          />
           <CrossCheckButton
             analysis={fromAnova(
               `${result.groups.length} groups compared`,
@@ -471,6 +494,16 @@ function CalibrationBench({ sources }: { sources: DataSource[] }) {
             LOD and LOQ here follow the ICH Q2 formula from the residual standard deviation of the line. State in the
             thesis which of the ICH approaches you used.
           </p>
+          <StatReportBox
+            test="Unweighted least-squares straight line, with LOD and LOQ by the ICH Q2 residual-standard-deviation formula"
+            kind="regression"
+            samples={[
+              { label: 'Standards', values: parseNumbers(xs) },
+              { label: 'Readings', values: parseNumbers(ys) },
+            ]}
+            residuals={residualsOf(parseNumbers(xs), parseNumbers(ys), c.slope, c.intercept)}
+            extras={[`Standards: ${c.n} · R² = ${fmt(c.r2, 6)} · residual SD = ${fmt(c.residualSd, 5)}`]}
+          />
           <CrossCheckButton analysis={fromCalibration('Calibration curve', parseNumbers(xs), parseNumbers(ys), c)} />
         </>
       ) : (
@@ -516,6 +549,17 @@ function Profiles({ sources }: { sources: DataSource[] }) {
           <p className="small muted">Three or more time points are needed in each profile.</p>
         )}
         {sim && (
+          <StatReportBox
+            test="f1 (difference factor) and f2 (similarity factor)"
+            kind="profile"
+            samples={[
+              { label: 'Reference', values: parseNumbers(ref) },
+              { label: 'Test', values: parseNumbers(test) },
+            ]}
+            extras={[`Time points compared: ${sim.points}`]}
+          />
+        )}
+        {sim && (
           <CrossCheckButton analysis={fromSimilarity('Release profiles compared (f1, f2)', parseNumbers(ref), parseNumbers(test), sim)} />
         )}
       </div>
@@ -538,6 +582,17 @@ function Profiles({ sources }: { sources: DataSource[] }) {
           </div>
         ) : (
           <p className="small muted">Three or more pairs are needed.</p>
+        )}
+        {p && (
+          <StatReportBox
+            test={`Pearson correlation${s ? ', with Spearman rank correlation alongside' : ''}`}
+            kind="correlation"
+            samples={[
+              { label: 'First measurement', values: parseNumbers(cx) },
+              { label: 'Second measurement', values: parseNumbers(cy) },
+            ]}
+            extras={[`Pairs: ${p.n} · two-sided test of r against zero`]}
+          />
         )}
         {p && (
           <CrossCheckButton
@@ -595,6 +650,20 @@ function Quality({ sources }: { sources: DataSource[] }) {
       ) : (
         <p className="small muted">Five or more readings are needed to judge normality; three for Grubbs' test.</p>
       )}
+      {(g || n || ci) && (
+        <StatReportBox
+          test={[
+            ci ? '95 % confidence interval for the mean (t-based)' : '',
+            g ? 'Grubbs’ test for a single outlier' : '',
+            n ? 'Anderson-Darling test for normality' : '',
+          ]
+            .filter(Boolean)
+            .join('; ')}
+          kind="outlier"
+          samples={[{ label: 'Readings', values }]}
+          extras={['Significance level: 0.05, two-sided']}
+        />
+      )}
       {n ? (
         <CrossCheckButton analysis={fromNormality('Normality of the readings', values, n)} />
       ) : g ? (
@@ -648,6 +717,18 @@ function Stability({ sources }: { sources: DataSource[] }) {
         ) : (
           <p className="small muted">Three or more time points with a result are needed.</p>
         )}
+        {life && (
+          <StatReportBox
+            test="Least-squares regression of content against time, with the one-sided 95 % confidence band (ICH Q1E)"
+            kind="stability"
+            samples={[
+              { label: 'Time points', values: parseNumbers(times) },
+              { label: 'Results', values: parseNumbers(values) },
+            ]}
+            residuals={residualsOf(parseNumbers(times), parseNumbers(values), life.slope, life.intercept)}
+            extras={[`Time points: ${life.n} · R² = ${fmt(life.r2, 5)} · limit ${fmt(life.limit, 5)}`]}
+          />
+        )}
         {life && <CrossCheckButton analysis={fromShelfLife('Shelf life (ICH Q1E)', parseNumbers(times), parseNumbers(values), life)} />}
       </div>
       <div className="card">
@@ -675,6 +756,17 @@ function Stability({ sources }: { sources: DataSource[] }) {
           </div>
         ) : (
           <p className="small muted">Two or more temperatures with a positive rate constant are needed.</p>
+        )}
+        {arr && (
+          <StatReportBox
+            test="Arrhenius plot: least-squares fit of ln k against 1/T"
+            kind="regression"
+            samples={[
+              { label: 'Temperatures', values: parseNumbers(temps) },
+              { label: 'Rate constants', values: parseNumbers(rates) },
+            ]}
+            extras={['Extrapolating below the temperatures studied assumes the same degradation pathway throughout.']}
+          />
         )}
         {arr && <CrossCheckButton analysis={fromArrhenius('Arrhenius fit', parseNumbers(temps), parseNumbers(rates), arr)} />}
       </div>

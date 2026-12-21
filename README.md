@@ -989,6 +989,79 @@ The **Checked against the source** screen lists what is still outstanding, worst
 before never-checked), with a progress bar. Everything on it is printed in the whole-thesis report,
 so the list of what still rests on memory is in front of you rather than in your head.
 
+## ⚠️ “DRAFT — not validated by supervisor”
+
+Every written procedure carries a badge at the top, and it starts loud and red:
+
+> ⚠️ **DRAFT — not validated by supervisor.** Nobody has checked this yet. Do not follow it at the
+> bench, and do not quote it in your thesis, until your supervisor has been through it.
+
+A procedure that looks finished is a procedure somebody will follow, so the app says plainly that
+nobody has looked at it yet. There are two ways the badge changes, and the app never pretends they
+are the same thing:
+
+- **✅ Reviewed by \<name\>** — you pressed **Record a supervisor review…**, typed who went through
+  it with you and on what day, and added a note if you wanted. This is **your own record**. Nobody
+  else can check it, and the badge says so. It is still worth having: a dated record of who approved
+  what is exactly what a thesis committee asks for.
+- **🔏 Validated by \<name\>** — your supervisor signed it with their own key, offline (see
+  *Supervisor sign-off* above). The app has checked the signature itself.
+
+**Edit the procedure afterwards and it drops back to a draft**, in both cases, saying so: *“…but it
+has been edited since, so the signature no longer covers what is written.”* What was approved is no
+longer what is written, so it would be dishonest to keep the badge.
+
+The badge is printed **above every procedure in every PDF report**, in red while it is a draft and
+in green once somebody has validated it, so an examiner reading the report sees the same thing you
+see on the screen.
+
+## 📐 A worked example beside every calculator
+
+Under each calculator there is a grey box: **📐 Worked example**. Open it and you get the same sum
+done by hand — what went in, the arithmetic line by line, the answer, the units followed through to
+the end, and the textbook the method comes from.
+
+There is one for tonicity with mannitol, osmolarity, E values from Liso, buffers, dilution, per cent
+to mg/mL, the dose per spray, shot weight uniformity, and flux and Papp from a Franz cell.
+
+Two things make these worth more than an example printed in a manual:
+
+1. **The numbers are run through the real calculator every time the app is built.** If the code
+   ever stopped agreeing with the worked example, the build would fail and the app would not ship.
+2. **Each one ends with a unit check** — `(µg·cm⁻²·h⁻¹) ÷ (µg·mL⁻¹) = mL·cm⁻²·h⁻¹`, and mL is cm³,
+   so that is cm/h ✔ — because a wrong answer in pharmaceutics is usually a unit that was never
+   followed through, not arithmetic that went wrong.
+
+Each one also carries a **Watch out** line: the calculated osmolarity is not a measured osmolality,
+the E value from Liso is an estimate, gellan clumps if you do not sprinkle it onto hot water.
+
+## 🧾 What every statistic now says about itself
+
+Under every answer on the statistics bench there is a line like:
+
+> **Test:** Two-sample t-test (Welch) · **n = 12 in all: Group 1 6, Group 2 6**
+
+and, when you open **🧾 Assumptions checked, and what worked this out**:
+
+- ✅ **The readings follow a normal distribution** — checked, and it holds. Checked with the
+  Anderson-Darling test and not rejected (Group 1: A² = 0.2731, p = 0.573; …).
+- ℹ️ **The groups scatter by about the same amount** — cannot be checked from the numbers. Welch’s
+  t-test does not need this, which is why it was used.
+- ℹ️ **The readings are independent of each other** — cannot be checked from the numbers. Nothing in
+  the numbers can show this. It holds only if each reading came from a separately prepared and
+  separately measured sample: three readings from one vial are not three independent results.
+- ✅ **No single reading is driving the answer** — Grubbs’ test found no outlier in 2 groups.
+- **Worked out by:** Thesis Lab 1.x.x, calculated on the device (no external statistics package).
+
+The checks are **really run**, on your numbers, every time. Where an assumption cannot be tested the
+app says so rather than ticking it, and where there are too few readings to test it, it says that
+too. If an assumption comes out doubtful, a warning appears above the fold: *“⚠️ One assumption of
+this test is doubtful… Open the list below before quoting the p-value.”*
+
+The same block is printed under the analysis of variance in the PDF, and the app version is on the
+cover of every report, so a result in your thesis can always be traced back to the version that
+produced it.
+
 ## 🔁 Checked in another program (R, Minitab…)
 
 Menu → **Checked in another program**, and a **Cross-check** button under every statistic.
@@ -1768,6 +1841,11 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 30: honest science — every procedure stamped **DRAFT - not validated by supervisor** until
+      somebody signs or reviews it (on the screen and in every PDF), a worked example with a unit check
+      and a source beside every calculator, a shot weight uniformity calculator, and a line under every
+      statistic naming the test, the number of readings, the assumptions that were actually checked and
+      the version of the app that did the arithmetic.
 - [x] Step 29: the supervisor conversation hidden until it is asked for.
 - [x] Step 28: passcode rules, an honest strength meter and the paper key up front.
 - [x] Step 27: the way out — everything in CSV, JSON and plain folders.

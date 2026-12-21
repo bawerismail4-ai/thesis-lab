@@ -85,14 +85,23 @@ export interface Approval {
 // ------------------------------------------------------------ fingerprints
 
 /**
+ * Keys that are about a record rather than part of it, and so are left out of
+ * the fingerprint: the approvals themselves, the "checked against the source"
+ * marker, and the note saying a supervisor went through it. None of them
+ * changes what was written, so none of them should make a signature lapse.
+ * ('_review' is REVIEW_KEY in reviewed.ts, which imports this file; the two
+ * are kept in step by a test.)
+ */
+const NOT_CONTENT = new Set([SIGN_KEY, '_verified', '_review']);
+
+/**
  * A fingerprint of what the supervisor is being asked to approve: the record's
- * own content, without the approvals themselves and without the "checked
- * against the source" marker, neither of which changes what was written.
+ * own content, without the housekeeping keys above.
  */
 export function contentDigest(rec: Rec): string {
   const data = rec.data as Record<string, unknown>;
   const pairs = Object.keys(data)
-    .filter((k) => k !== SIGN_KEY && k !== '_verified')
+    .filter((k) => !NOT_CONTENT.has(k))
     .sort()
     .map((k) => [k, data[k]]);
   return hex(sha256Bytes(utf8(JSON.stringify([rec.id, rec.col, pairs]))));

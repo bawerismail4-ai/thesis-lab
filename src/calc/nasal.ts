@@ -523,3 +523,93 @@ export function microgramsPerMlToMicromolar(ugPerMl: number, molecularWeight: nu
 export function micromolarToMicrogramsPerMl(micromolar: number, molecularWeight: number): number {
   return (micromolar * molecularWeight) / 1000;
 }
+
+// ---------------- shot weight ----------------
+
+export interface ShotWeight {
+  /** How many actuations were weighed. */
+  n: number;
+  /** Mean delivered mass, mg. */
+  mean: number;
+  /** Sample standard deviation (n \u2212 1), mg. */
+  sd: number;
+  /** Relative standard deviation, %. */
+  rsd: number;
+  /** Smallest and largest, mg. */
+  min: number;
+  max: number;
+  /** Each shot as a percentage of the mean. */
+  percentOfMean: number[];
+  /** Delivered volume from the mass, \u00b5L, when a density is given. */
+  volumeUl: number | null;
+  /** Drug delivered per actuation, mg, when a concentration is given. */
+  drugPerActuationMg: number | null;
+  /** True when every shot is inside the band and the RSD is inside its limit. */
+  uniform: boolean;
+  /** The band used, as a percentage either side of the mean. */
+  bandPercent: number;
+  rsdLimit: number;
+  note: string;
+}
+
+/**
+ * Shot weight uniformity: the gravimetric check that a nasal pump really
+ * delivers the same amount every time.
+ *
+ * Each actuation is fired into a tared weighing boat and weighed. The usual
+ * acceptance, taken from the pharmacopoeial tests for delivered dose
+ * uniformity of nasal sprays, is that every shot sits within \u00b115 % of the
+ * mean and that the relative standard deviation is small; both limits are
+ * arguments here, because a laboratory may set its own.
+ *
+ * `densityMgPerUl` turns a mass into a volume (water is 1.00 mg/\u00b5L; a gellan
+ * solution is near enough 1.00\u20131.02). `concentrationMgPerMl` turns it into the
+ * drug actually delivered.
+ */
+export function shotWeight(args: {
+  weightsMg: number[];
+  densityMgPerUl?: number;
+  concentrationMgPerMl?: number;
+  bandPercent?: number;
+  rsdLimit?: number;
+}): ShotWeight | null {
+  const w = args.weightsMg.filter((x) => Number.isFinite(x) && x > 0);
+  if (w.length < 2) return null;
+  const n = w.length;
+  const mean = w.reduce((s, x) => s + x, 0) / n;
+  const sd = Math.sqrt(w.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1));
+  const rsd = (sd / mean) * 100;
+  const band = args.bandPercent ?? 15;
+  const rsdLimit = args.rsdLimit ?? 6;
+  const percentOfMean = w.map((x) => (x / mean) * 100);
+  const outside = percentOfMean.filter((p) => Math.abs(p - 100) > band).length;
+  const volumeUl = args.densityMgPerUl && args.densityMgPerUl > 0 ? mean / args.densityMgPerUl : null;
+  const drugPerActuationMg =
+    volumeUl !== null && args.concentrationMgPerMl && args.concentrationMgPerMl > 0
+      ? (args.concentrationMgPerMl * volumeUl) / 1000
+      : null;
+  const uniform = outside === 0 && rsd <= rsdLimit;
+  return {
+    n,
+    mean,
+    sd,
+    rsd,
+    min: Math.min(...w),
+    max: Math.max(...w),
+    percentOfMean,
+    volumeUl,
+    drugPerActuationMg,
+    uniform,
+    bandPercent: band,
+    rsdLimit,
+    note:
+      `${n} actuations, mean ${mean.toPrecision(4)} mg, SD ${sd.toPrecision(3)} mg, RSD ${rsd.toPrecision(3)} %.` +
+      (volumeUl === null ? '' : ` That is ${volumeUl.toPrecision(4)} \u00b5L delivered.`) +
+      (drugPerActuationMg === null ? '' : ` Each actuation carries ${drugPerActuationMg.toPrecision(4)} mg of drug.`) +
+      (uniform
+        ? ` Every shot is within \u00b1${band} % of the mean and the RSD is at or below ${rsdLimit} %: uniform.`
+        : ` ${outside} shot${outside === 1 ? '' : 's'} outside \u00b1${band} % of the mean` +
+          (rsd > rsdLimit ? `, and the RSD is above ${rsdLimit} %` : '') +
+          '. Re-prime the pump, check it is held upright and fully actuated, and weigh another set before changing the formulation.'),
+  };
+}

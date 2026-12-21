@@ -243,6 +243,10 @@ label.check.tall input { margin-top: 0.2rem; }
 .working-bar span { display: block; width: 40%; height: 100%; border-radius: 999px; background: var(--primary); animation: working 1.1s ease-in-out infinite; }
 @keyframes working { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 @media (prefers-reduced-motion: reduce) { .working-bar span { animation: none; width: 100%; opacity: 0.5; } }
+.review-card { border-left: 4px solid var(--border); }
+.review-card.warn { border-left-color: var(--danger); background: var(--danger-soft); }
+.review-card.ok { border-left-color: var(--ok); }
+.review-card h2 { font-size: 1.05rem; }
 .meter-wrap { margin: 0.35rem 0 0.6rem; }
 .meter { height: 0.4rem; border-radius: 999px; background: var(--border); overflow: hidden; }
 .meter-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease, background 0.2s ease; }
@@ -328,8 +332,8 @@ body:has(.composer) .toast { bottom: calc(1.25rem + var(--composer-h, 12rem) + e
 .series-table input { padding: 0.35rem 0.4rem; min-width: 4.2rem; font-size: 0.95rem; }
 .series-table td { padding: 0.2rem 0.25rem; }
 .series-chart { width: 100%; max-width: 420px; height: auto; margin-top: 0.75rem; display: block; }
-.calc-answer { background: var(--primary-soft); color: var(--primary-strong); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.5rem 0; }
-.calc-answer strong { font-size: 1.05em; }
+.calc-answer, .worked-answer { background: var(--primary-soft); color: var(--primary-strong); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.5rem 0; }
+.calc-answer strong, .worked-answer strong { font-size: 1.05em; }
 hr.rule { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0 1rem; }
 .series-view table.data { min-width: max-content; }
 .series-view th, .series-view td { white-space: nowrap; padding-right: 0.9rem; }
@@ -1022,3 +1026,43 @@ body.privacy-hidden .modal-back { filter: blur(22px); }
   padding: 0;
 }
 body.has-timer-bar { --timer-lift: 3.75rem; }
+
+/* Worked examples under the calculators */
+.worked {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  padding: 8px 12px;
+}
+.worked > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.worked[open] > summary {
+  margin-bottom: 8px;
+}
+.worked h4 {
+  margin: 10px 0 4px;
+  font-size: 0.9rem;
+}
+.worked-steps li {
+  margin-bottom: 4px;
+}
+.worked .worked-answer {
+  margin: 10px 0;
+}
+
+/* The provenance line under a statistical answer */
+.stat-report {
+  margin: 8px 0 4px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 0 8px 8px 0;
+}
+.stat-report p { margin: 0.2rem 0; }
+.stat-report summary { cursor: pointer; }
+.assumption-list { margin: 6px 0 6px 1em; padding-left: 0.6em; }
+.assumption-list li { margin-bottom: 6px; }

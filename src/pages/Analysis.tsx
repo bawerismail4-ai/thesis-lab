@@ -7,6 +7,7 @@ import {
   effectSizes,
   fitResponse,
   isMixtureModel,
+  MODEL_NAMES,
   observedVsPredicted,
   optimize,
   reduceModel,
@@ -18,6 +19,7 @@ import { designAnalysis, fromKinetics } from '../calc/analyses';
 import { blendingReading } from '../calc/mixture';
 import { CrossCheckButton } from '../ui/CrossCheck';
 import { AnovaTable, Diagnostics } from '../ui/AnovaView';
+import { StatReportBox } from '../ui/StatReportBox';
 import { RheologyBench } from './Rheology';
 import { ContourPlot, SurfacePlot3D, TernaryPlot } from '../ui/SurfacePlots';
 import { recordTitle, sortRecords } from '../core/records';
@@ -430,6 +432,13 @@ function Surface() {
               {fit.anova ? (
                 <>
                   <AnovaTable anova={fit.anova} unit={design.responses[fit.responseIndex]?.unit} />
+                  <StatReportBox
+                    test={`${MODEL_NAMES[fit.modelType] ?? fit.modelType} model fitted by least squares, with analysis of variance`}
+                    kind="model"
+                    samples={[{ label: 'Runs used', values: fit.residuals }]}
+                    residuals={fit.residuals}
+                    extras={[`Lack of fit: ${fit.anova.lackOfFit.note}`]}
+                  />
                   <CrossCheckButton analysis={designAnalysis(design, fit)} />
                 </>
               ) : (

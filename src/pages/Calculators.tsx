@@ -13,8 +13,11 @@ import {
   scaleRecipe,
   stockDilution,
 } from '../calc/calculators';
+import { shotWeight } from '../calc/nasal';
 import { fmt } from '../calc/stats';
 import { parseNum } from '../ui/fields';
+import { parseNumbers } from '../ui/numbers';
+import { WorkedExampleBox } from '../ui/WorkedExampleBox';
 import {
   DiffusionCellCalc,
   EntrapmentCalc,
@@ -72,6 +75,7 @@ export function CalculatorsPage() {
         <>
           <TonicityCalc />
           <SprayDoseCalc />
+          <ShotWeightCalc />
           <MucoadhesionCalc />
           <EntrapmentCalc />
         </>
@@ -126,6 +130,7 @@ function DilutionCalc() {
         </Answer>
       )}
       {filled === 4 && answer === null && <p className="small muted">All four boxes are filled; clear one to calculate it.</p>}
+      <WorkedExampleBox id="dilution" />
     </div>
   );
 }
@@ -195,6 +200,7 @@ function PercentCalc() {
           Weigh <strong>{fmt(massForMolarity(mol, vl, w))} g</strong> and make up to {fmt(vl)} L.
         </Answer>
       )}
+      <WorkedExampleBox id="percent-to-mg" />
     </div>
   );
 }
@@ -250,6 +256,92 @@ function BufferCalc() {
           </p>
         </>
       )}
+      <WorkedExampleBox id="buffer" />
+    </div>
+  );
+}
+
+function ShotWeightCalc() {
+  const [weights, setWeights] = useState('');
+  const [density, setDensity] = useState('1.00');
+  const [conc, setConc] = useState('');
+  const [band, setBand] = useState('15');
+  const [rsdLimit, setRsdLimit] = useState('6');
+  // The calculator ignores anything that is not a positive number, so the
+  // table below has to ignore the same ones or the rows would not line up.
+  const ws = parseNumbers(weights).filter((x) => Number.isFinite(x) && x > 0);
+  const r = shotWeight({
+    weightsMg: ws,
+    densityMgPerUl: parseNum(density) ?? undefined,
+    concentrationMgPerMl: parseNum(conc) ?? undefined,
+    bandPercent: parseNum(band) ?? undefined,
+    rsdLimit: parseNum(rsdLimit) ?? undefined,
+  });
+  return (
+    <div className="card">
+      <h2>⚖️ Shot weight uniformity</h2>
+      <p className="small muted">
+        Weigh what the pump actually delivers, one actuation at a time, and see whether the shots agree with each other.
+      </p>
+      <label className="field">
+        <span className="lbl">Weight of each actuation (mg)</span>
+        <textarea
+          rows={2}
+          aria-label="Weight of each actuation"
+          value={weights}
+          onChange={(e) => setWeights(e.target.value)}
+          placeholder="e.g. 101.2, 99.4, 100.1, 98.7, 102.3, 99.8"
+        />
+      </label>
+      <div className="grid two">
+        <Num label="Density of the formulation" value={density} onChange={setDensity} unit="mg/µL" />
+        <Num label="Drug concentration in the formulation" value={conc} onChange={setConc} unit="mg/mL" />
+        <Num label="Each shot must be within" value={band} onChange={setBand} unit="% of the mean" />
+        <Num label="RSD must not exceed" value={rsdLimit} onChange={setRsdLimit} unit="%" />
+      </div>
+      {r && (
+        <>
+          <Answer>
+            Mean <strong>{fmt(r.mean, 5)} mg</strong>
+            {' · '}SD <strong>{fmt(r.sd, 4)} mg</strong>
+            {' · '}RSD <strong>{fmt(r.rsd, 3)} %</strong>
+            {r.volumeUl !== null && (
+              <>
+                {' · '}
+                <strong>{fmt(r.volumeUl, 5)} µL</strong> delivered
+              </>
+            )}
+            {r.drugPerActuationMg !== null && (
+              <>
+                {' · '}
+                <strong>{fmt(r.drugPerActuationMg, 5)} mg</strong> of drug
+              </>
+            )}
+          </Answer>
+          <p className={r.uniform ? 'small ok-text' : 'small danger-text'}>{r.note}</p>
+          <div className="table-wrap series-view">
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Shot</th>
+                  <th>Weight (mg)</th>
+                  <th>% of the mean</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.percentOfMean.map((p, i) => (
+                  <tr key={i}>
+                    <td>{i + 1}</td>
+                    <td>{fmt(ws[i], 5)}</td>
+                    <td className={Math.abs(p - 100) > r.bandPercent ? 'over' : 'result'}>{fmt(p, 4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <WorkedExampleBox id="shot-weight" />
     </div>
   );
 }
@@ -330,6 +422,7 @@ function PermeationCalc() {
       <p className="small muted">
         Flux is normally taken from the straight part of the permeation curve (the slope of amount per cm² against time).
       </p>
+      <WorkedExampleBox id="flux-papp" />
     </div>
   );
 }

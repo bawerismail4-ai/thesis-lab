@@ -7,7 +7,7 @@ import { actualValue, designSummary, isMixtureDesign, mixtureRow, mixtureTotal, 
 import { aliasStructure, generatorsFor, LETTERS, pbNote, pbSizeFor, resolutionMeaning, resolutionOf, ROMAN, word } from '../calc/screening';
 import { ternaryBest, ternaryContours, ternaryGrid, ternaryXY } from '../calc/ternary';
 import { fitKinetics, profileToPoints } from '../calc/kinetics';
-import { fitResponse, type ResponseFit } from '../calc/rsm';
+import { fitResponse, MODEL_NAMES, type ResponseFit } from '../calc/rsm';
 import { contourLevels, contourSegments, heatRgb, surfaceGrid } from '../calc/surface';
 import { pText, significance } from '../calc/distributions';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
@@ -21,6 +21,8 @@ import { buildReferenceList, type CitationStyle } from '../calc/citations';
 import { listItems, type ChapterLines } from '../calc/lists';
 import { referenceSections, writingSections } from '../core/detect';
 import { stepsProgress, stepsRows, type StepsValue } from '../calc/steps';
+import { reviewStanding } from '../core/reviewed';
+import { softwareNote, statReport, verdictWord } from '../calc/reporting';
 import { IMPACT_WORDS, allDeviations, deviationText, deviationsOf } from '../core/deviations';
 import { scheduleProgress, scheduleRows, type ScheduleValue } from '../calc/schedule';
 import { checkRows, summary as checkSummary, summaryText as checkSummaryText } from '../core/crosscheck';
@@ -57,6 +59,8 @@ const BLUE: [number, number, number] = [61, 123, 217];
 const SOFT: [number, number, number] = [227, 238, 252];
 const TEXT: [number, number, number] = [27, 42, 61];
 const MUTED: [number, number, number] = [93, 111, 134];
+const RED: [number, number, number] = [182, 44, 44];
+const GREEN: [number, number, number] = [20, 110, 76];
 const M = 16; // page margin, mm
 
 /** The built-in PDF fonts only know Western characters; translate the rest. */
@@ -111,6 +115,22 @@ class Report {
       this.y += lh;
     }
     this.y += opts.gap ?? 2;
+  }
+
+  /**
+   * What any statistical answer needs beside it before it can be quoted: the
+   * test, the number of readings, the assumptions that were checked and what
+   * the check found, and the version of the app that did the arithmetic.
+   */
+  provenance(report: ReturnType<typeof statReport>) {
+    this.ensure(12);
+    this.text(`Test: ${report.test}`, 8.5, { color: MUTED, gap: 0 });
+    this.text(`Readings: ${report.n}`, 8.5, { color: MUTED, gap: 0 });
+    this.text('Assumptions checked:', 8.5, { color: MUTED, gap: 0 });
+    for (const a of report.assumptions) {
+      this.text(`- ${a.name}: ${verdictWord(a.verdict)}. ${a.detail}`, 8, { color: MUTED, gap: 0 });
+    }
+    this.text(`Worked out by: ${report.software}`, 8.5, { color: MUTED, gap: 2 });
   }
 
   heading(s: string, level: 1 | 2 | 3) {
@@ -392,6 +412,15 @@ class Report {
       );
       this.text(a.verdict, 9, { color: MUTED });
       this.text('*** p < 0.001, ** p < 0.01, * p < 0.05.', 8, { color: MUTED });
+      this.provenance(
+        statReport({
+          test: `${MODEL_NAMES[fit.modelType] ?? fit.modelType} model fitted by least squares, with analysis of variance`,
+          kind: 'model',
+          samples: [{ label: 'Runs used', values: fit.residuals }],
+          residuals: fit.residuals,
+          extras: [`Lack of fit: ${a.lackOfFit.note}`],
+        }),
+      );
       if (this.opts.charts) {
         if (isMixtureDesign(d.type)) {
           if (d.factors.length >= 3) this.ternaryFigure(fit, d, [0, 1, 2]);
@@ -759,6 +788,13 @@ class Report {
 
   async record(schema: SectionSchema, rec: Rec, level: 2 | 3) {
     this.heading(recordTitle(rec, schema), level);
+    // A procedure that nobody has checked is said to be a draft, here as well
+    // as on the screen: a report that looks finished gets followed.
+    if (schema.fields.some((f) => f.type === 'steps')) {
+      const stand = reviewStanding(rec);
+      this.text(stand.badge.toUpperCase(), 9.5, { bold: true, color: stand.warn ? RED : GREEN });
+      if (stand.detail) this.text(stand.detail, 8.5, { color: MUTED, gap: 2 });
+    }
     const rows: string[][] = [];
     const photoRefs: FileRef[] = [];
     const profiles: { f: FieldDef; v: SeriesValue; points: number }[] = [];
@@ -919,7 +955,7 @@ class Report {
     this.text(
       'Each analysis below was worked out twice: once by this notebook, with its own arithmetic, and once ' +
         'independently in the program named, on the same data. Agreement means the figure does not depend on ' +
-        'either program being right.',
+        `either program being right. This side was worked out by ${softwareNote()}.`,
       9,
       { color: MUTED },
     );
@@ -1120,7 +1156,7 @@ class Report {
     if (this.opts.author) this.text(this.opts.author, 12, { gap: 2 });
     this.y = Math.max(this.y, 76);
     this.text(subtitle, 13, { bold: true, gap: 2 });
-    this.text(`Generated ${new Date().toLocaleString()}`, 9, { color: MUTED, gap: 8 });
+    this.text(`Generated ${new Date().toLocaleString()} by ${softwareNote()}`, 9, { color: MUTED, gap: 8 });
   }
 
   footer() {
