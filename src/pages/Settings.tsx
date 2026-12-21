@@ -3,6 +3,8 @@ import { formatBytes } from '../ui/files';
 import { storageFacts, type StorageFacts } from '../core/storage';
 import { ensurePersistence, persistenceNote } from '../ui/storageCheck';
 import { useSelfCheck } from '../ui/SelfCheckBar';
+import { MIN_CHARS, MIN_WORDS } from '../core/passcode';
+import { PasscodeMeter, SuggestPassphrase, passcodeRule } from '../ui/PasscodeMeter';
 import { toast, usePrefs, useVault, vault } from '../ui/store';
 import { addMyFix, myFixes, myWords, removeMyFix } from '../ui/spell';
 import { BackupStatusText } from './Backup';
@@ -231,7 +233,8 @@ function ChangePasscode() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr('');
-    if (p1.length < 6) return setErr('Use at least 6 characters.');
+    const rule = passcodeRule(p1);
+    if (!rule.ok) return setErr(rule.reason);
     if (p1 !== p2) return setErr('The new passcodes are different.');
     setBusy(true);
     const ok = await v.changePasscode(old, p1);
@@ -252,7 +255,18 @@ function ChangePasscode() {
       <label className="field">
         <span className="lbl">New passcode</span>
         <input type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
+        <span className="help">
+          At least {MIN_CHARS} characters, or {MIN_WORDS} ordinary words with spaces between them.
+        </span>
       </label>
+      <PasscodeMeter value={p1} />
+      <SuggestPassphrase
+        onPick={(phrase) => {
+          setP1(phrase);
+          setP2(phrase);
+          toast(`Suggested passphrase: ${phrase} — copy it onto paper before you save.`);
+        }}
+      />
       <label className="field">
         <span className="lbl">New passcode again</span>
         <input type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />

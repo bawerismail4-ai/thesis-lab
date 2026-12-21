@@ -1376,27 +1376,63 @@ New versions are published automatically. When one is ready, a blue bar appears:
 **“A new version of the app is ready”**. Tap **Update now**. Your data is not affected. (Making a
 backup first is a good habit.)
 
-## 🔐 How hard the passcode is to guess
+## 🔐 Choosing a passcode
 
-Your passcode is never stored. What is stored is the result of putting it through **2,000,000 rounds**
-of a deliberately slow calculation (PBKDF2-SHA-256). Anyone trying to guess has to do all 2,000,000
-rounds again for every single guess.
+The app asks for **at least 10 characters, or 4 ordinary words with spaces
+between them**. Four words beat ten characters on both counts: harder to guess
+and easier to remember. The **🎲 Suggest a passphrase** button writes you six
+words drawn at random — take it, and copy it onto paper before you save.
 
-It used to be 600,000 — the lowest figure the OWASP guidance accepts. On a modern phone or laptop,
-which does this kind of arithmetic in hardware, 600,000 rounds take about a tenth of a second, so the
-figure was raised. The cost to you is about a third of a second when you unlock; the cost to someone
-guessing is more than three times what it was.
+Under the box is a bar that tries to tell you the truth rather than flatter
+you. It does not give points for a capital letter and an exclamation mark: it
+looks for the *cheapest* way to describe what you typed, and reports how big a
+search that leaves. So "Sumatriptan2026!" is marked **far too easy to guess**,
+because a program guessing at a pharmacy student's notebook tries the drug name
+and a year in its first second — while six plain words are marked **very hard
+to guess**. Words from your own project (sumatriptan, gellan, nasal, gel,
+thesis…) are counted as cheap on purpose. If you insist on a weak one, the app
+makes you tick a second box saying so.
 
-**A notebook made before the change moves up by itself.** The first time you unlock it, the app
-re-locks everything with the new figure and says *“Passcode protection strengthened to 2,000,000
-rounds.”* Your passcode does not change. Your paper recovery key still works. Backup files made
-before the change still restore — each file remembers the figure it was made with, and the notebook
-is moved up again right after it is restored. If the app is closed half way through, nothing has
-changed and it tries again next time.
+The number under the bar is "about N for someone with a hundred graphics cards
+and your backup file". That is deliberately generous to the attacker: a hundred
+cards, each a billion SHA-256 operations a second, against the 2 000 000 rounds
+this app puts your passcode through — about 25 000 guesses a second. It is an
+estimate, and it does not know your supervisor's name or your birthday. A real
+attacker might.
 
-Settings → 🔒 Security shows the figure your device is on.
+### Why unlocking takes about a second
 
-**The passcode itself still matters most.** Three ordinary words beat any number of rounds.
+Every unlock puts your passcode through **2 000 000 rounds** of PBKDF2. That
+slowness is the whole point: it costs you one second, once, and it multiplies
+the cost of every guess somebody else makes. Measured here, in a phone-sized
+browser with the processor slowed six times to stand in for a mid-range phone:
+
+| What | Time |
+| --- | --- |
+| The key work alone, 2 000 000 rounds | 330–354 ms |
+| The same at 600 000 rounds (the old figure) | 99–116 ms |
+| Whole unlock, 60 entries, full speed | 821 ms |
+| Whole unlock, 60 entries, processor 6× slower | 914 ms |
+| Whole unlock, 3 000 entries, full speed | 827 ms |
+| Whole unlock, 3 000 entries, processor 6× slower | 1 470 ms |
+
+When the wait goes past 0.4 seconds the app shows a moving bar and says
+*"Working out the key…"*, so it never looks as though it has frozen. That was
+measured too: on the 3 000-entry notebook the message appeared 484 ms in.
+
+One honest caveat: the processor throttle does **not** slow the key work, which
+runs in the browser's own compiled code. A real mid-range phone would be slower
+on that part than the figures above. Only a real phone can settle it — which is
+one of the things on your own testing list.
+
+## 🔑 The paper recovery key
+
+On the first run the app puts a red bar across the top asking you to make one,
+and it comes back every day until you do. A recovery key is a long code you
+write on paper; it opens this device, and any backup made after you create it,
+without the passcode. Once the key exists the bar changes to ask you to print
+the sheet and put it somewhere safe, and only goes for good when you tick
+**"I printed it and stored it"**.
 
 ## 🙈 Forgot the passcode?
 
@@ -1457,6 +1493,7 @@ ENGINE=webkit node scripts/smoke-test.mjs      # the same, in Safari’s own eng
 npm run test:quality         # small screens, largest text, a long idle, screen-reader names
 DEVICE="Pixel 7" npm run test:quality          # the same, on an Android phone profile
 npm run test:big             # 3,000 entries: lists, filtering, and the passcode timing
+node scripts/unlock-time.mjs # how long one unlock really takes, in parts
 ```
 
 Pushing to `main` runs the tests, builds the app and publishes it to the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/deploy.yml`).
@@ -1723,6 +1760,7 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 28: passcode rules, an honest strength meter and the paper key up front.
 - [x] Step 27: the way out — everything in CSV, JSON and plain folders.
 - [x] Step 26: data safety — the backup bar, one-tap backup, the storage promise, verified backups before any migration, and the check on opening.
       The number of rounds between a guessed passcode and the data went from **600,000 to 2,000,000**.

@@ -17,7 +17,7 @@ const engine = playwright[ENGINE];
 if (!engine) throw new Error(`No such engine: ${ENGINE}`);
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
 const OUT = process.argv[2] ?? 'quality-out';
-const PASS = 'gel-2026!';
+const PASS = 'violet kettle maple otter';
 mkdirSync(OUT, { recursive: true });
 
 const errors = [];

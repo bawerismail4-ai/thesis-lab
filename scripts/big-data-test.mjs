@@ -15,7 +15,7 @@ const playwright = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
 const OUT = process.argv[2] ?? 'big-out';
-const PASS = 'gel-2026!';
+const PASS = 'violet kettle maple otter';
 const COUNT = Number(process.env.COUNT ?? 3000);
 /** How many rounds of PBKDF2 the app itself uses (src/core/crypto.ts). */
 const ROUNDS = Number(process.env.ROUNDS ?? 2_000_000);
@@ -170,7 +170,7 @@ step = 'the passcode step itself';
 const cdp = await ctx2.newCDPSession(p2);
 const kdf = async (howMany) =>
   p2.evaluate(async (rounds) => {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode('gel-2026!'), 'PBKDF2', false, ['deriveBits']);
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode('violet kettle maple otter'), 'PBKDF2', false, ['deriveBits']);
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const once = async () => {
       const t = performance.now();
@@ -215,10 +215,28 @@ await p2.goto(URL0 + '#/');
 await p2.getByRole('button', { name: 'Lock', exact: true }).click();
 await p2.getByLabel('Passcode', { exact: true }).waitFor({ timeout: 30000 });
 await p2.getByLabel('Passcode', { exact: true }).fill(PASS);
+// Watch for the "working out the key" message from inside the page, so an
+// appearance of a fraction of a second cannot be missed.
+await p2.evaluate(() => {
+  window.__sawWorking = false;
+  window.__workingAt = null;
+  window.__workStart = performance.now();
+  new MutationObserver(() => {
+    if (!window.__sawWorking && document.querySelector('.working')) {
+      window.__sawWorking = true;
+      window.__workingAt = performance.now() - window.__workStart;
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+});
 await timed(`unlock with everything ${SLOW}x slower`, async () => {
   await p2.getByRole('button', { name: 'Unlock' }).click();
   await p2.getByText('Thesis progress').waitFor({ timeout: 300000 });
 });
+const working = await p2.evaluate(() => ({ saw: window.__sawWorking, at: window.__workingAt }));
+check(
+  working.saw,
+  `when the wait is long, the app says what it is doing instead of looking stuck (message after ${Math.round(working.at)} ms)`,
+);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 await p2.getByRole('button', { name: 'Lock', exact: true }).click();
 await p2.getByLabel('Passcode', { exact: true }).fill(PASS);

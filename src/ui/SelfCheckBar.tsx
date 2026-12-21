@@ -30,7 +30,7 @@ export function SelfCheckBar() {
   if (!report || report.level === 'ok' || hidden) return null;
   const tone = report.level === 'problem' ? 'danger' : 'warn';
   return (
-    <div className={`banner ${tone}`} role="alert">
+    <div className={`banner page-bar ${tone}`} role="alert">
       <div>
         <strong>{report.level === 'problem' ? '🔴' : '🟠'} {report.headline}</strong>
         <div className="help">{report.advice}</div>

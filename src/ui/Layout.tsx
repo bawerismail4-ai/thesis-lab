@@ -7,6 +7,7 @@ import { TimerBar } from './timers';
 import { BenchBanner, BenchToggle } from './bench';
 import { BackupBar } from './BackupBar';
 import { SelfCheckBar } from './SelfCheckBar';
+import { RecoveryBar } from './RecoveryBar';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -128,6 +129,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </header>
       <main>
         <SelfCheckBar />
+        <RecoveryBar />
         <BackupBar />
         <BenchBanner />
         {children}

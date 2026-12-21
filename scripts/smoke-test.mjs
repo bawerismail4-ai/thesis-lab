@@ -18,7 +18,7 @@ if (!engine) throw new Error(`No such engine: ${ENGINE}`);
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
 const OUT = process.argv[2] ?? 'smoke-out';
-const PASS = 'gel-2026!';
+const PASS = 'violet kettle maple otter';
 mkdirSync(OUT, { recursive: true });
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
 
@@ -98,9 +98,36 @@ step = 'first start';
 await page.goto(URL0);
 await page.getByText('Create passcode').waitFor();
 await shot(page, '01-setup');
+
+// The passcode rules, before the real one is typed.
+{
+  const box = page.getByLabel('New passcode');
+  await box.fill('gel2026');
+  await page.getByText(/Far too easy to guess|Easy to guess/).waitFor({ timeout: 10000 });
+  const weakText = await page.locator('form').innerText();
+  check(/at least 10 characters, or 4 words/i.test(weakText), 'a short passcode is told the rule in plain words');
+  check(/graphics cards/.test(weakText), 'and told how long a serious attempt would take');
+  check(/this very project|what you are working on/.test(weakText), 'and warned that words about this project are tried first');
+
+  // A word with a capital, a digit and a symbol must not look better than it is.
+  await box.fill('Sumatriptan2026!');
+  await page.getByText('Far too easy to guess').waitFor({ timeout: 10000 });
+  check(true, 'a capital, a digit and a symbol do not earn a good score');
+  const weakAck = page.getByText(/I understand this passcode is easy to guess/);
+  check(await weakAck.isVisible(), 'and a second confirmation is demanded before it can be used');
+
+  // The suggestion button writes a real passphrase.
+  await page.getByRole('button', { name: /Suggest a passphrase/ }).click();
+  const suggested = await box.inputValue();
+  check(suggested.split(' ').length === 6, `the suggested passphrase is six words (${suggested})`);
+  await page.getByText('Very hard to guess').waitFor({ timeout: 10000 });
+  check(true, 'and the meter rates it at the top');
+  check(!(await page.getByText(/I understand this passcode is easy to guess/).isVisible()), 'with no extra confirmation needed');
+}
+
 await page.getByLabel('New passcode').fill(PASS);
 await page.getByLabel('Type it again').fill(PASS);
-await page.getByText('I understand').click();
+await page.getByText('I understand that if I forget').click();
 await page.getByRole('button', { name: 'Create passcode' }).click();
 await page.getByText('Thesis progress').waitFor({ timeout: 20000 });
 check(true, 'passcode created, dashboard shown');
@@ -129,6 +156,17 @@ await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'Gelation temperature of F3' }).waitFor();
 check(await page.getByText('In progress').first().isVisible(), 'status preset to In progress');
 await shot(page, '03-entry');
+
+step = 'the paper recovery key is put in front of you';
+{
+  const bar = page.locator('.banner.page-bar', { hasText: 'Make your paper recovery key' });
+  await bar.waitFor({ timeout: 20000 });
+  const t = await bar.innerText();
+  check(/only way back in/.test(t), 'on the first run it explains why the paper key matters');
+  check((await bar.getAttribute('role')) === 'alert', 'and a screen reader is told about it');
+  check(await bar.getByRole('button', { name: 'Make it now' }).isVisible(), 'with a button straight to it');
+  check(await bar.getByRole('button', { name: 'Remind me tomorrow' }).isVisible(), 'and a way to put it off for a day, not for ever');
+}
 
 step = 'the backup bar and the storage promise';
 // With work in the notebook and no backup yet, the bar on every screen must
@@ -902,7 +940,7 @@ for (const wanted of ['Low-acyl gellan on its own', 'Gelation screening', 'Incor
   check(procNames.some((n) => n.includes(wanted)), `the written procedures include "${wanted}"`);
 }
 check(
-  (await page.locator('.banner.warn').first().innerText()).includes('not validated for your drug'),
+  (await page.locator('.banner.warn:not(.page-bar)').first().innerText()).includes('not validated for your drug'),
   'the page says plainly that these are drafts to be checked against the references',
 );
 await page.getByRole('button', { name: 'Read it' }).first().click();
@@ -966,7 +1004,7 @@ step = 'procedures added earlier can be given the result boxes';
 await page.goto(URL0 + '#/procedures');
 await page.getByRole('heading', { name: 'Ready-made procedures', exact: true }).waitFor();
 check(
-  (await page.locator('.banner.info').count()) === 0,
+  (await page.locator('.banner.info:not(.page-bar)').count()) === 0,
   'nothing is offered when every procedure you have already has its result boxes',
 );
 
@@ -1439,9 +1477,9 @@ const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, 
 const p4 = await newPage(ctx4);
 await p4.goto(URL0);
 await p4.getByText('Create passcode').waitFor();
-await p4.getByLabel('New passcode').fill('supervisor-passcode');
-await p4.getByLabel('Type it again').fill('supervisor-passcode');
-await p4.getByText('I understand').click();
+await p4.getByLabel('New passcode').fill('harbor lantern pebble thistle');
+await p4.getByLabel('Type it again').fill('harbor lantern pebble thistle');
+await p4.getByText('I understand that if I forget').click();
 await p4.getByRole('button', { name: 'Create passcode' }).click();
 await p4.getByText('Thesis progress').waitFor({ timeout: 20000 });
 await p4.goto(URL0 + '#/sections');
@@ -2081,7 +2119,7 @@ await page.getByLabel('Confidence range, lower from R').fill('-24.4017');
 await page.getByLabel('Confidence range, upper from R').fill('-19.1483');
 await page.getByLabel('Name this check').fill('F3 vs F5 viscosity');
 await page.waitForTimeout(400);
-check(/All 6 numbers agree with R inside 1%/.test(await page.locator('.banner').first().innerText()), 'numbers that match are called agreed');
+check(/All 6 numbers agree with R inside 1%/.test(await page.locator('.banner:not(.page-bar)').first().innerText()), 'numbers that match are called agreed');
 check((await page.locator('.chip.ok').count()) >= 6, 'every line is ticked off');
 await shot(page, '45-crosscheck');
 await page.getByLabel('p-value from R').fill('0.42');
@@ -2416,9 +2454,9 @@ const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 800 }, 
 const p3 = await newPage(ctx3);
 await p3.goto(URL0);
 await p3.getByText('Create passcode').waitFor();
-await p3.getByLabel('New passcode').fill('a-different-passcode');
-await p3.getByLabel('Type it again').fill('a-different-passcode');
-await p3.getByText('I understand').click();
+await p3.getByLabel('New passcode').fill('another kettle maple otter');
+await p3.getByLabel('Type it again').fill('another kettle maple otter');
+await p3.getByText('I understand that if I forget').click();
 await p3.getByRole('button', { name: 'Create passcode' }).click();
 await p3.getByText('Thesis progress').waitFor({ timeout: 20000 });
 await p3.goto(URL0 + '#/s/notebook/new');

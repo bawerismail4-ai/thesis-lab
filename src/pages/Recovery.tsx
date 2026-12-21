@@ -235,7 +235,7 @@ export function RecoveryKeyCard() {
   }
 
   return (
-    <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
+    <div id="recovery-key" style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
       <h3>🔑 Recovery key (on paper)</h3>
       <p className="small">
         Without one, a forgotten passcode means the data is gone for good. A recovery key is a long code you write on

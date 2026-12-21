@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { backupHasRecovery, passcodeFromBackupRecovery, restoreBackup, BackupError } from '../core/backup';
 import { looksLikeRecoveryCode } from '../core/recovery';
+import { DEFAULT_ITERATIONS } from '../core/crypto';
+import { MIN_CHARS, MIN_WORDS } from '../core/passcode';
+import { PasscodeMeter, SuggestPassphrase, passcodeRule, strength } from '../ui/PasscodeMeter';
 import { dropAllDrafts } from '../ui/drafts';
 import { pickFile } from '../ui/files';
 import { vault } from '../ui/store';
-import { keepStrong } from '../ui/strengthen';
+import { keepStrong, roundsText } from '../ui/strengthen';
 import { ensurePersistence } from '../ui/storageCheck';
 import { finishedWhileAway } from '../core/timers';
 
-const MIN_LEN = 6;
+
 
 // Wrong-passcode pauses survive closing and reopening the app.
 const TRIES_KEY = 'thesis-lab-unlock-tries';
@@ -68,6 +71,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
   useEffect(() => {
     vault.hasRecovery().then(setHasRecovery);
   }, []);
+  const [slow, setSlow] = useState(false);
   const [waitUntil, setWaitUntil] = useState(() => readTries().waitUntil);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -82,14 +86,25 @@ function Unlock({ onErased }: { onErased: () => void }) {
     if (!pass || busy || waiting) return;
     setBusy(true);
     setErr('');
+    // The passcode is put through two million rounds on purpose. Measured on a
+    // phone-sized context with the processor slowed six times, the whole
+    // unlock is about 0.9 s, of which the key work is roughly 0.35 s. Under
+    // 0.4 s nobody notices a wait; past it, silence looks like a hung app, so
+    // say what is happening. The message goes away by itself when the
+    // notebook opens and this screen is replaced.
+    const tellThem = setTimeout(() => setSlow(true), 400);
     let ok = false;
     try {
       ok = await vault.unlock(pass);
     } catch (x) {
+      clearTimeout(tellThem);
+      setSlow(false);
       setBusy(false);
       setErr(`The passcode is right, but the data could not be opened: ${(x as Error).message}. Restore your latest backup.`);
       return;
     }
+    clearTimeout(tellThem);
+    setSlow(false);
     setBusy(false);
     if (ok) {
       saveTries({ fails: 0, waitUntil: 0 });
@@ -160,6 +175,17 @@ function Unlock({ onErased }: { onErased: () => void }) {
       <button className="primary full" type="submit" disabled={busy || waiting || !pass}>
         {busy ? 'Unlocking…' : 'Unlock'}
       </button>
+      {slow && (
+        <div className="working" role="status">
+          <div className="working-bar" aria-hidden="true">
+            <span />
+          </div>
+          <p className="small muted">
+            Working out the key. Your passcode is put through {roundsText(DEFAULT_ITERATIONS)} rounds every time, which
+            takes about a second on a phone — that slowness is what makes guessing it expensive.
+          </p>
+        </div>
+      )}
       <details style={{ marginTop: '1.25rem' }}>
         <summary className="muted small">Forgot the passcode?</summary>
         {hasRecovery ? (
@@ -211,15 +237,20 @@ function Setup() {
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [ack, setAck] = useState(false);
+  const [weakAck, setWeakAck] = useState(false);
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [restoreFile, setRestoreFile] = useState<Uint8Array | null>(null);
+  const weak = p1.length > 0 && strength(p1, DEFAULT_ITERATIONS).score <= 1;
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (p1.length < MIN_LEN) return setErr(`Use at least ${MIN_LEN} characters.`);
+    const rule = passcodeRule(p1);
+    if (!rule.ok) return setErr(rule.reason);
     if (p1 !== p2) return setErr('The two passcodes are different.');
     if (!ack) return setErr('Please tick the box to confirm.');
+    if (weak && !weakAck) return setErr('This passcode is easy to guess. Tick the second box, or choose a better one.');
     setBusy(true);
     setErr('');
     try {
@@ -240,17 +271,51 @@ function Setup() {
       <p className="muted">Welcome! Choose a passcode. It locks the app and encrypts everything you save on this device.</p>
       <label className="field">
         <span className="lbl">New passcode</span>
-        <input type="password" autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} />
-        <span className="help">At least {MIN_LEN} characters. Longer is safer.</span>
+        <input
+          type={show ? 'text' : 'password'}
+          autoComplete="new-password"
+          value={p1}
+          onChange={(e) => setP1(e.target.value)}
+        />
+        <span className="help">
+          At least {MIN_CHARS} characters, or {MIN_WORDS} ordinary words with spaces between them. Words win: they are
+          easier to remember and harder to guess.
+        </span>
+      </label>
+      <PasscodeMeter value={p1} />
+      <SuggestPassphrase
+        onPick={(phrase) => {
+          setP1(phrase);
+          setP2(phrase);
+          setShow(true);
+          setErr('');
+        }}
+      />
+      <label className="check">
+        <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+        <span className="small">Show it while I type (so I can copy it onto paper correctly)</span>
       </label>
       <label className="field">
         <span className="lbl">Type it again</span>
-        <input type="password" autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} />
+        <input
+          type={show ? 'text' : 'password'}
+          autoComplete="new-password"
+          value={p2}
+          onChange={(e) => setP2(e.target.value)}
+        />
       </label>
       <label className="check">
         <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
         <span className="small">I understand that if I forget this passcode, my data cannot be recovered.</span>
       </label>
+      {weak && (
+        <label className="check">
+          <input type="checkbox" checked={weakAck} onChange={(e) => setWeakAck(e.target.checked)} />
+          <span className="small">
+            I understand this passcode is easy to guess, and I am choosing it anyway.
+          </span>
+        </label>
+      )}
       {err && <p style={{ color: 'var(--danger)' }}>{err}</p>}
       <button className="primary full" type="submit" disabled={busy}>
         {busy ? 'Setting up…' : 'Create passcode'}
