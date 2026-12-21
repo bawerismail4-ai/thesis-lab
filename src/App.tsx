@@ -24,6 +24,8 @@ import { ModellingPage } from './pages/Modelling';
 import { CitationsPage } from './pages/Citations';
 import { ImportReferencesPage } from './pages/ImportReferences';
 import { ProceduresPage } from './pages/Procedures';
+import { ComparePage } from './pages/Compare';
+import { ThesisPage } from './pages/Thesis';
 import { WritingPage } from './pages/Writing';
 import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
@@ -136,6 +138,10 @@ function Page() {
       return <ProceduresPage />;
     case 'figures':
       return <WritingPage />;
+    case 'thesis':
+      return <ThesisPage />;
+    case 'compare':
+      return <ComparePage />;
     case 'qbd':
       return <QbdPage />;
     case 'supervisor':

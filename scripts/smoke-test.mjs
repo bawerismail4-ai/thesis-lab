@@ -3,6 +3,7 @@
 // It clicks through the app like a user and saves screenshots.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { inflateRawSync } from 'node:zlib';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -10,6 +11,28 @@ const OUT = process.argv[2] ?? 'smoke-out';
 const PASS = 'gel-2026!';
 mkdirSync(OUT, { recursive: true });
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
+
+/** Reads a .docx (a zip) the way Word does: from the directory at the end. */
+function readDocx(buf) {
+  let end = -1;
+  for (let i = buf.length - 22; i >= 0; i--) if (buf.readUInt32LE(i) === 0x06054b50) { end = i; break; }
+  if (end < 0) throw new Error('not a zip file');
+  const count = buf.readUInt16LE(end + 10);
+  let at = buf.readUInt32LE(end + 16);
+  const out = new Map();
+  for (let i = 0; i < count; i++) {
+    const method = buf.readUInt16LE(at + 10);
+    const packed = buf.readUInt32LE(at + 20);
+    const nameLen = buf.readUInt16LE(at + 28);
+    const localAt = buf.readUInt32LE(at + 42);
+    const name = buf.subarray(at + 46, at + 46 + nameLen).toString('utf8');
+    const start = localAt + 30 + buf.readUInt16LE(localAt + 26) + buf.readUInt16LE(localAt + 28);
+    const body = buf.subarray(start, start + packed);
+    out.set(name, method === 8 ? inflateRawSync(body) : body);
+    at += 46 + nameLen + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+  }
+  return out;
+}
 const errors = [];
 let step = '';
 const check = (cond, msg) => {
@@ -1482,11 +1505,25 @@ await page.waitForTimeout(1200);
 const tLeft = await page.locator('.timer-big').first().innerText();
 check(/^1:2\d$/.test(tLeft), 'a timer counts down by the clock');
 check((await page.locator('.timer-bar').count()) === 1, 'and follows you around the app in a bar at the bottom');
+const roomUnder = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom));
+check(roomUnder > 40, `the bar leaves room under the page instead of covering the last button (${roomUnder}px)`);
 await page.getByRole('button', { name: '+1 min' }).first().click();
 await page.waitForTimeout(300);
 check(/^2:2\d$/.test(await page.locator('.timer-big').first().innerText()), '“+1 min” adds a minute to a running timer');
 const ends = await page.evaluate(() => localStorage.getItem('thesis-lab-timer-ends'));
-check(!!ends && !ends.includes('34') && !ends.includes('F3'), 'the unencrypted alarm list holds end times only, never the name');
+let alarmList = null;
+try {
+  alarmList = JSON.parse(ends ?? 'null');
+} catch {
+  alarmList = null;
+}
+check(
+  Array.isArray(alarmList) &&
+    alarmList.length > 0 &&
+    alarmList.every((a) => typeof a.endsAt === 'number' && Object.keys(a).sort().join(',') === 'endsAt,id') &&
+    !/hold at|°C/.test(ends),
+  'the unencrypted alarm list holds end times only, never the name',
+);
 await page.getByRole('button', { name: '⏸ Pause' }).first().click();
 await page.waitForTimeout(600);
 const held = await page.locator('.timer-big').first().innerText();
@@ -1797,6 +1834,189 @@ await page.getByText('The chain holds.').waitFor({ timeout: 20000 });
 const chain = await page.locator('main').innerText();
 check(/Nothing has been altered or removed/.test(chain), 'the chain of changes verifies: nothing altered or removed');
 check(/\d+ changes?/.test(chain), 'and it says how many changes it covers');
+
+// ---------------------------------------------------------------- stage E
+step = 'writing a chapter the builder can use';
+await page.goto(URL0 + '#/s/writing');
+await page.getByRole('link', { name: /Results and discussion/ }).first().click();
+await page.getByRole('link', { name: /Edit/ }).first().click();
+await page.getByLabel('Draft', { exact: true }).fill(
+  [
+    'Viscosity rose with gellan concentration [[fig: 1]], as others have found [[cite: Okafor mucoadhesive]].',
+    '',
+    '# What this means',
+    'The release data are in [[tab: 1]].',
+    '- Gelation was **instant** above 0.4% w/v.',
+    '1. Mix the gellan at 90 degrees C.',
+    '',
+    'Nobody has written this one [[cite: chitosan poloxamer blend]].',
+  ].join('\n'),
+);
+await page.getByLabel('Tables', { exact: true }).fill('Release of F1 and F9 over time');
+await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+await page.getByRole('heading', { name: 'Results and discussion' }).waitFor();
+check(true, 'a chapter draft with citation, figure and table markers is saved');
+
+step = 'the thesis builder';
+await page.goto(URL0 + '#/thesis');
+await page.getByRole('heading', { name: /Thesis builder/ }).waitFor({ timeout: 20000 });
+await page.waitForTimeout(600);
+const builder = await page.locator('main').innerText();
+check(/\d+ chapters, about \d+ words/.test(builder), `the builder counts the work: ${(builder.match(/\d+ chapters, about [^\n]+/) ?? [''])[0].slice(0, 110)}`);
+check(/1 reference cited/.test(builder), 'it counts the one reference that was really cited, not all 31 in the library');
+check(/No reference in the Library matches this: .chitosan poloxamer blend./.test(builder), 'it says plainly which citation it could not match');
+await shot(page, '47-thesis-builder');
+
+step = 'choosing a picture for a figure';
+const figureBox = page.getByLabel(/Figure 4\.1\. Release profile/);
+const picValue = await figureBox.locator('option', { hasText: 'gel-F3' }).first().getAttribute('value');
+await figureBox.selectOption(picValue);
+await page.waitForTimeout(800);
+check((await figureBox.inputValue()) !== '', 'a picture from anywhere in the app can be chosen for a figure');
+const tableBox = page.getByLabel(/Table 4\.1\. Release of F1 and F9/);
+const tableOptions = await tableBox.locator('option').count();
+check(tableOptions > 1, `recorded measurements are offered as the table data (${tableOptions - 1} to choose from)`);
+await tableBox.selectOption({ index: 1 });
+await page.waitForTimeout(800);
+
+step = 'reading the draft back before making the file';
+await page.getByRole('button', { name: 'See it first' }).click();
+const look = await page.locator('.modal').innerText();
+check(/Chapter 4\. Results and discussion/.test(look), 'the preview shows the chapter heading Word will have');
+check(/Viscosity rose with gellan concentration Figure 4\.1/.test(look), 'the figure marker became a figure number');
+check(/\[1\]/.test(look) && /Okafor/.test(look), 'the citation became a number and the reference is listed');
+await shot(page, '48-thesis-preview');
+await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
+
+step = 'making the Word file';
+const dlDoc = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Make the Word file' }).click();
+const docx = await dlDoc;
+const docxPath = `${OUT}/${docx.suggestedFilename()}`;
+await docx.saveAs(docxPath);
+check(docx.suggestedFilename().endsWith('.docx'), `Word file saved: ${docx.suggestedFilename()}`);
+
+// Open it the way Word does: read the directory at the end, inflate each part.
+const parts = readDocx(readFileSync(docxPath));
+const names = [...parts.keys()];
+for (const needed of ['[Content_Types].xml', 'word/document.xml', 'word/styles.xml', 'word/_rels/document.xml.rels']) {
+  check(names.includes(needed), `the file holds ${needed}`);
+}
+const docText = parts.get('word/document.xml').toString('utf8');
+check(docText.includes('Chapter 4. Results and discussion'), 'the document really contains the chapter');
+check(docText.includes('Viscosity rose with gellan concentration Figure 4.1'), 'and the sentence with the figure number in it');
+check(docText.includes('<w:drawing>'), 'and the picture itself, not a placeholder');
+check(docText.includes('Figure 4.1. Release profile of F1-F9'), 'and the caption under the figure');
+check(docText.includes('<w:tbl>') && docText.includes('Table 4.1. Release of F1 and F9 over time'), 'and the table with its caption');
+check(/<w:t xml:space="preserve">References<\/w:t>/.test(docText), 'and a reference list at the end');
+check(docText.includes('Okafor'), 'with the reference that was cited');
+check(docText.includes('[?chitosan poloxamer blend]'), 'the citation it could not match is left visible, not dropped silently');
+check(names.some((n) => n.startsWith('word/media/')), 'the picture is packed inside the file');
+check(parts.get('word/styles.xml').toString('utf8').includes('w:ascii="Tinos"'), 'Tinos is the font named in the document');
+check(/<w:numId w:val="1"\/>/.test(docText) && /<w:numId w:val="2"\/>/.test(docText), 'bullets and numbered points survive as real Word lists');
+
+step = 'a second photo, two weeks later';
+await page.goto(URL0 + '#/s/notebook/new');
+await page.getByLabel('Title', { exact: true }).fill('Gel of F3 after 14 days');
+await page.getByLabel('Date', { exact: true }).fill('2026-03-15');
+const photo2 = await page.evaluate(async () => {
+  const c = document.createElement('canvas');
+  c.width = 600; c.height = 450;
+  const g = c.getContext('2d');
+  g.fillStyle = '#eaf2ff'; g.fillRect(0, 0, 600, 450);
+  g.fillStyle = '#1b4f9c'; g.fillRect(100, 60, 400, 330);
+  return c.toDataURL('image/png').split(',')[1];
+});
+const fcP = page.waitForEvent('filechooser');
+await page.getByRole('button', { name: /Add photos/ }).click();
+await (await fcP).setFiles({ name: 'gel-F3-day14.png', mimeType: 'image/png', buffer: Buffer.from(photo2, 'base64') });
+await page.locator('.photos img').first().waitFor();
+await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+await page.getByRole('heading', { name: 'Gel of F3 after 14 days' }).waitFor();
+check(true, 'a second photo is in the app, on a later date');
+
+step = 'comparing photos side by side';
+await page.goto(URL0 + '#/compare');
+await page.getByRole('heading', { name: /Compare photos side by side/ }).waitFor({ timeout: 20000 });
+await page.waitForTimeout(600);
+const photoRows = page.locator('label.check');
+check((await photoRows.count()) >= 2, `every photo in the app is offered (${await photoRows.count()})`);
+check(/not calibrated yet/.test(await page.locator('main').innerText()), 'a photo with no scale says so');
+await photoRows.filter({ hasText: 'Gelation temperature of F3' }).locator('input').check();
+await photoRows.filter({ hasText: 'Gel of F3 after 14 days' }).locator('input').check();
+await page.waitForTimeout(300);
+check(
+  /2 photos still need a scale/.test(await page.locator('main').innerText()),
+  'it will not compare sizes until every photo has been calibrated',
+);
+await shot(page, '49-compare-pick');
+
+step = 'calibrating a photo by clicking two points';
+for (const [which, mm] of [[0, '20'], [1, '20']]) {
+  const name = `photo ${which + 1}`;
+  await page.getByRole('button', { name: /the scale/ }).nth(which).click();
+  const shownImg = page.locator('.modal img').first();
+  await shownImg.waitFor();
+  const boxSize = await shownImg.boundingBox();
+  await shownImg.click({ position: { x: Math.round(boxSize.width * 0.1), y: Math.round(boxSize.height * 0.5) } });
+  await shownImg.click({ position: { x: Math.round(boxSize.width * 0.9), y: Math.round(boxSize.height * 0.5) } });
+  const modalText = await page.locator('.modal').innerText();
+  check(/pixels apart/.test(modalText), `${name}: the two clicked points are measured in the photo\u2019s own pixels`);
+  await page.locator('.modal').getByLabel('That distance is').fill(mm);
+  await page.waitForTimeout(200);
+  check(/One pixel of this photo is/.test(await page.locator('.modal').innerText()), `${name}: it says what one pixel is worth`);
+  if (which === 0) await shot(page, '50-calibrate');
+  await page.locator('.modal').getByRole('button', { name: 'Save the scale' }).click();
+  await page.waitForTimeout(800);
+}
+check(!/still need/.test(await page.locator('main').innerText()), 'with both calibrated, the warning is gone');
+
+step = 'the comparison picture';
+await page.getByRole('button', { name: 'Make the comparison picture' }).click();
+await page.getByRole('heading', { name: 'The comparison', exact: true }).waitFor({ timeout: 20000 });
+check(true, 'the two photos are drawn side by side at the same magnification');
+await shot(page, '51-comparison');
+const dlPng = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Save the picture' }).click();
+const png = await dlPng;
+const pngPath = `${OUT}/${png.suggestedFilename()}`;
+await png.saveAs(pngPath);
+const pngBytes = readFileSync(pngPath);
+check(png.suggestedFilename().endsWith('.png'), `the comparison is saved as a picture: ${png.suggestedFilename()}`);
+check(pngBytes.subarray(0, 4).toString('latin1') === '\x89PNG', 'and it really is a PNG');
+const pngWidth = pngBytes.readUInt32BE(16);
+const pngHeight = pngBytes.readUInt32BE(20);
+check(pngWidth > 600 && pngHeight > 600, `with both photos in it (${pngWidth} x ${pngHeight} pixels)`);
+
+step = 'the Methods draft written from the recorded work';
+await page.goto(URL0 + '#/s/procedures');
+await page.locator('main').getByRole('link', { name: /sumatriptan \/ gellan \/ DDM in situ gel/ }).first().click();
+await page.getByRole('heading', { name: /sumatriptan \/ gellan \/ DDM in situ gel/ }).waitFor();
+await page.getByRole('button', { name: /Write the Methods draft/ }).click();
+await page.locator('.modal').getByRole('heading', { name: 'Methods draft' }).waitFor();
+const methodsDraft = await page.locator('.modal pre').innerText();
+check(/## Procedure/.test(methodsDraft), 'the draft is laid out in the parts a Methods section has');
+const pastSentences = methodsDraft.match(/[A-Z][^.\n]*\b(?:was|were) \w+(?:ed|n|t)\b[^.\n]*\./g) ?? [];
+check(pastSentences.length >= 3, `the steps are turned into the past tense (${pastSentences.length} sentences), e.g. ${(pastSentences[0] ?? '').slice(0, 90)}`);
+check(!/\bwas \w+ \w+ was \b/.test(methodsDraft), 'and no sentence has been mangled into two verbs');
+check(/## Materials and equipment/.test(methodsDraft), 'the things it needs are gathered and listed');
+check(!/^\s*\d+\.\s/m.test(methodsDraft.split('## Procedure')[1] ?? ''), 'the procedure reads as prose, not as a numbered list');
+const draftNotes = await page.locator('.modal .banner.warn').innerText();
+check(/your own writing rearranged/.test(draftNotes), 'it says plainly that it is the student\u2019s own words, rearranged');
+await shot(page, '52-methods-draft');
+
+step = 'putting the draft into a chapter';
+const chapterPick = page.locator('.modal').getByLabel('Put it at the end of a chapter');
+const chapterValue = await chapterPick.locator('option', { hasText: 'Results and discussion' }).first().getAttribute('value');
+await chapterPick.selectOption(chapterValue);
+await page.locator('.modal').getByRole('button', { name: 'Add it there' }).click();
+await page.locator('.toast').getByText(/Added to Results and discussion/).waitFor({ timeout: 10000 });
+await page.goto(URL0 + '#/s/writing');
+await page.getByRole('link', { name: /Results and discussion/ }).first().click();
+await page.getByRole('heading', { name: 'Results and discussion' }).waitFor();
+const chapterNow = await page.locator('main').innerText();
+check(/## Procedure/.test(chapterNow), 'the chapter now holds the Methods draft');
+check(/Viscosity rose with gellan concentration/.test(chapterNow), 'and what was already written there is untouched');
 
 await ctx.close();
 

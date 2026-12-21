@@ -53,6 +53,8 @@ export function Layout({ children }: { children: ReactNode }) {
         qbd: 'Quality by Design',
         supervisor: 'Supervisor',
         figures: 'Figures and tables',
+        thesis: 'Thesis builder (Word)',
+        compare: 'Compare photos',
         timers: 'Timers',
         today: 'Today',
         verification: 'Checked against the source',
@@ -92,6 +94,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/import-data', '📊', 'Import measurements')}
         {link('#/procedures', '📋', 'Ready-made procedures')}
         {link('#/figures', '🖼️', 'Figures and tables')}
+        {link('#/thesis', '📝', 'Thesis builder (Word)')}
+        {link('#/compare', '🔬', 'Compare photos')}
         {link('#/calculators', '🧮', 'Calculators')}
         {link('#/timers', '⏱', 'Timers')}
         {link('#/export', '📄', 'Export PDF')}

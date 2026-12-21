@@ -722,6 +722,66 @@ In each chapter, type one figure per line in the **Figures** box and one table p
 numbering you typed yourself, so the list stays right when you move things around. **📋 Copy** or
 **💾 Save as text** gives you the finished list, and the whole-thesis PDF includes both lists.
 
+## 📝 Thesis builder (Word)
+
+Menu → **Thesis builder (Word)**. Turns your chapters into one **.docx** that Word, Pages, LibreOffice and
+Google Docs all open — real text you can keep editing, not a picture of a document.
+
+In a chapter’s **Draft** box you write normally, and use these five marks where you want the app to fill
+something in:
+
+| You write | You get |
+| --- | --- |
+| `[[cite: okafor gellan]]` | The matching reference, written the way your style does it (`[1]`, `(Okafor, 2023)`, `(Okafor 2023)`), and that reference added to the list at the end. |
+| `[[fig: 1]]` or `[[fig: viscosity]]` | “Figure 3.1”, and the figure itself placed just after that paragraph. |
+| `[[tab: composition]]` | The same for a table. |
+| `# A heading` | A heading inside the chapter (`##` goes one level deeper). |
+| `- a point`, `1. a point`, `**bold**`, `*italic*` | A bullet, a numbered point, bold, italic. |
+
+The builder page lists every figure and table you have typed in your chapters and lets you choose, for each
+one, a **picture from anywhere in the app** or **real recorded data** — a release series, a batch
+composition, a design layout — which goes in as a proper Word table with its mean and SD columns worked
+out. You choose the citation style, the font (**Tinos** by default, which is the same shape as Times New
+Roman), the text size, the line spacing, and whether the lists of figures and tables go at the front.
+
+Anything the app cannot match — a citation with no reference, a figure number that is not there, a figure
+with no picture chosen — is listed in plain words before you make the file, and left visible in the
+document as `[?your words]` rather than quietly dropped.
+
+The font is **named** in the file, not packed into it. A computer without Tinos shows Times New Roman
+instead, and because the two have the same letter widths every line still breaks in the same place.
+
+## 🔬 Compare photos side by side
+
+Menu → **Compare photos**. A photograph on its own proves very little: a gel that looks twice the size may
+only have been held closer to the camera. So:
+
+1. Tick the photos you want to compare. They are listed **oldest first**, so a time course comes out in
+   order.
+2. For each one, press **Set the scale**, click the two ends of something whose size you know — a ruler
+   mark, the width of the vial, the bar on a micrograph — and type how long it really is (mm, cm or µm).
+3. Press **Make the comparison picture**.
+
+Every photo is then drawn at the same number of pixels per millimetre, so the sizes can honestly be
+compared, with **one scale bar** that means the same in all of them. Until every chosen photo has been
+calibrated the app refuses to pretend: it draws them the same height and writes “Not to scale” across the
+bottom. Save the result as a PNG, add it to a chapter, and the thesis builder will number it as a figure.
+
+## ✍️ Methods section written from what you did
+
+Open any procedure → **Write the Methods draft**.
+
+It takes the steps as you wrote them — instructions to yourself — and turns them into the past tense the
+way a thesis says them: “Disperse the gellan gum in water at 90 °C” becomes “The gellan gum was dispersed
+in water at 90 °C.” Around that it gathers the materials and equipment named in the steps, the equipment it
+recognises by name, how many samples readings were written for, and **everything you recorded as done
+differently**, with the reason.
+
+Nothing is invented: every sentence is your own writing rearranged. The draft comes with a short list of
+what it could not say — steps with no amounts or settings, steps not ticked off, departures marked as
+affecting the result — and you can copy it or drop it straight into the end of a chapter, where the thesis
+builder will pick it up.
+
 ## 🧮 Calculators
 
 Menu → **Calculators**. Nothing is saved; type and read the answer.
@@ -1445,3 +1505,17 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       **4.** An **append-only, hash-chained record of changes**: every write is a link carrying the
       fingerprint of the link before it, so an entry altered or removed behind the app’s back can be found
       and named. It is never pruned, travels inside the encrypted backup, and is printed in the report.
+- [x] Step 22: thesis output.
+      **1.** A **thesis builder** that writes your chapters out as a real Word (.docx) file: figures and
+      tables numbered by chapter and placed where you refer to them, pictures and recorded data dropped in,
+      citations written into the sentences from your own library, a reference list at the end, and the
+      Tinos font named throughout. Whatever it cannot match is listed in plain words first and left visible
+      in the document rather than dropped. The file is built on the device — no converter, no upload.
+      **2.** **Side-by-side photo comparison**: calibrate each photo by clicking the two ends of something
+      of a known size, and every photo is then drawn at the same millimetres per pixel with one scale bar,
+      so a change in size is real and not just the camera. If any photo is not calibrated the picture says
+      “Not to scale” instead of pretending.
+      **3.** A **Methods draft written from the recorded work**: your steps turned into the past tense,
+      with the materials, the equipment, the samples measured and every recorded departure from the
+      procedure — your own words rearranged, with a list of what it could not say, ready to drop into a
+      chapter.

@@ -8,7 +8,8 @@ import { FieldDisplay, FieldInput } from '../ui/fields';
 import { RecordIntegrity } from '../ui/LedgerCheck';
 import { SignOffBadge, SignOffCard } from '../ui/SignOffCard';
 import { VerifyBadge, VerifyCard } from '../ui/VerifyCard';
-import { referenceSections, writingSections } from '../core/detect';
+import { procedureSections, referenceSections, writingSections } from '../core/detect';
+import { MethodsDraftCard } from '../ui/MethodsDraftCard';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { differs, draftKey, dropDraft, keepDraft, peekDraft } from '../ui/drafts';
@@ -237,6 +238,7 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
       </div>
       <VerifyCard rec={rec} />
       <SignOffCard rec={rec} />
+      {procedureSections(v).some((p) => p.schema.id === schema.id) && <MethodsDraftCard rec={rec} schema={schema} />}
       <div className="card">
         <RecordIntegrity recordId={rec.id} />
         <dl className="kv">

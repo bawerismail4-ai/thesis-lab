@@ -669,6 +669,8 @@ table.merge-diff td:first-child {
 }
 
 /* ---------- bench timers ---------- */
+/* Room under the page for the fixed timer bar, so nothing is hidden by it. */
+body.has-timer-bar main { padding-bottom: 7rem; }
 .timer-bar {
   position: fixed;
   left: 0;
@@ -685,7 +687,9 @@ table.merge-diff td:first-child {
   box-shadow: 0 -2px 10px rgb(20 40 80 / 8%);
 }
 @media (min-width: 900px) {
-  .timer-bar { left: var(--sidebar); }
+  /* Room under the page for the fixed timer bar, so nothing is hidden by it. */
+body.has-timer-bar main { padding-bottom: 7rem; }
+.timer-bar { left: var(--sidebar); }
 }
 .timer-bar.ringing {
   background: var(--warn-soft);

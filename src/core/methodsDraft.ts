@@ -1,0 +1,411 @@
+// Writing the Methods section of a thesis out of what was actually done.
+//
+// The procedure in the app is written as instructions to yourself: "Disperse
+// the gellan gum in water at 90 °C." A thesis says the same thing in the past
+// tense, impersonally: "The gellan gum was dispersed in water at 90 °C." That
+// turn of phrase is mechanical, so the app can do it — together with the
+// amounts and settings, the equipment that was named, how many samples were
+// measured, and anything that was done differently on the day.
+//
+// What comes out is a DRAFT. It is the student's own words rearranged, with
+// nothing added and nothing invented: no sentence here says anything that was
+// not written down at the bench. It still has to be read and edited.
+
+import { isSteps, stepsFromText, usedSteps, type Step, type StepsValue } from '../calc/steps';
+import { IMPACT_WORDS, type Deviation } from './deviations';
+import { INSTRUMENTS } from './instruments';
+import { recordTitle } from './records';
+import type { Rec, SectionSchema } from './types';
+
+// --------------------------------------------------------- past tense
+
+/** Verbs that do not simply take -ed, and the lab words they appear as. */
+const IRREGULAR: Record<string, string> = {
+  be: 'been',
+  begin: 'begun',
+  bring: 'brought',
+  build: 'built',
+  buy: 'bought',
+  cut: 'cut',
+  draw: 'drawn',
+  drive: 'driven',
+  feed: 'fed',
+  find: 'found',
+  freeze: 'frozen',
+  get: 'got',
+  give: 'given',
+  grind: 'ground',
+  grow: 'grown',
+  hold: 'held',
+  keep: 'kept',
+  lay: 'laid',
+  leave: 'left',
+  let: 'let',
+  make: 'made',
+  put: 'put',
+  read: 'read',
+  run: 'run',
+  set: 'set',
+  shake: 'shaken',
+  show: 'shown',
+  shut: 'shut',
+  spin: 'spun',
+  split: 'split',
+  spread: 'spread',
+  stand: 'stood',
+  sweep: 'swept',
+  take: 'taken',
+  throw: 'thrown',
+  withdraw: 'withdrawn',
+  write: 'written',
+};
+
+const VOWEL = /[aeiou]/;
+
+/**
+ * Two-syllable verbs whose last syllable is stressed, so the consonant does
+ * double: referred, transferred, equipped. Most two-syllable verbs do not
+ * (filtered, entered, opened), which is why syllables are counted below.
+ */
+const DOUBLES = new Set([
+  'refer', 'prefer', 'transfer', 'confer', 'infer', 'defer', 'occur', 'recur', 'incur',
+  'permit', 'admit', 'commit', 'submit', 'omit', 'emit', 'remit', 'transmit',
+  'control', 'patrol', 'propel', 'repel', 'expel', 'compel', 'equip', 'begin', 'forget', 'regret', 'prefer',
+]);
+
+/** Roughly how many syllables: one group of vowels, one syllable. */
+function syllables(word: string): number {
+  return (word.toLowerCase().replace(/e$/, '').match(/[aeiouy]+/g) ?? []).length || 1;
+}
+
+/** The past participle of a verb: mix → mixed, stir → stirred, dry → dried. */
+export function participle(verb: string): string {
+  const v = verb.toLowerCase();
+  if (IRREGULAR[v]) return IRREGULAR[v];
+  if (v.endsWith('e')) return `${v}d`;
+  if (/[^aeiou]y$/.test(v)) return `${v.slice(0, -1)}ied`;
+  // Double a final consonant after a single short vowel, but only when that
+  // syllable carries the stress: stir → stirred, while filter → filtered.
+  const shortVowel = v.length >= 3 && /[^aeiouwxy]$/.test(v) && VOWEL.test(v[v.length - 2]) && !VOWEL.test(v[v.length - 3]);
+  if (shortVowel && (syllables(v) === 1 || DOUBLES.has(v))) {
+    return `${v}${v[v.length - 1]}ed`;
+  }
+  return `${v}ed`;
+}
+
+/** Words that end in s but are one thing. */
+const SINGULAR_S = /^(gas|glass|apparatus|series|analysis|mass|excess|loss|cross|press|flux|focus|lens|process)$/i;
+
+const PREPOSITION = /\b(in|into|on|onto|at|to|with|for|under|over|through|using|by|from|until|after|before|against|between|across|per|while|during)\b/i;
+
+/** A verb that already carries the tense, so the line is a clause of its own. */
+const FINITE_VERB = /\b(is|are|was|were|has|have|had|can|could|will|would|shall|should|must|may|might|does|do|did)\b/i;
+
+/** The same, plus "of", for finding the head word of a phrase. */
+const HEAD_STOP = /\b(of|in|into|on|onto|at|to|with|for|under|over|through|using|by|from|until|after|before|against|between|across|per|while|during)\b/i;
+
+/** Whether the thing being talked about takes "were" rather than "was". */
+export function isPlural(phrase: string): boolean {
+  const words = phrase.trim().split(/\s+/).filter(Boolean);
+  // Look at the last word before any preposition: "three tubes of buffer".
+  let head = '';
+  for (const w of words) {
+    if (HEAD_STOP.test(w)) break;
+    head = w.replace(/[^\w\u00c0-\u024f]/g, '');
+  }
+  if (!head) return false;
+  if (/^(they|both|all)$/i.test(head)) return true;
+  if (SINGULAR_S.test(head)) return false;
+  return /[^su]s$/i.test(head) || /ies$/i.test(head);
+}
+
+const ARTICLE = /^(the|a|an|each|every|all|both|any|some|its|their)\b/i;
+
+/** "the gellan gum" from "gellan gum", left alone when it already has one. */
+function withArticle(phrase: string): string {
+  const trimmed = phrase.trim();
+  if (!trimmed) return '';
+  if (ARTICLE.test(trimmed)) return trimmed;
+  // Numbers, chemical names with a figure, and anything already definite.
+  if (/^\d/.test(trimmed)) return trimmed;
+  return `the ${trimmed}`;
+}
+
+const upperFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+/**
+ * Turns one instruction into one sentence of a Methods section.
+ * "Disperse the gellan gum in water at 90 °C"
+ *   → "The gellan gum was dispersed in water at 90 °C."
+ * Anything that does not start with a verb is left as it was written, because
+ * guessing would put words in the student's mouth.
+ */
+export function pastTense(instruction: string): string {
+  const text = instruction.trim().replace(/\s+/g, ' ').replace(/[.;]+$/, '');
+  if (!text) return '';
+  const m = /^([A-Za-z]+)\b\s*(.*)$/.exec(text);
+  if (!m) return `${upperFirst(text)}.`;
+  const verb = m[1];
+  const rest = m[2];
+  // Already past tense, or not an instruction at all: leave it alone.
+  if (/^(was|were|the|a|an|this|these|all|each|after|before|once|if|when|using|no|do|does)$/i.test(verb)) {
+    return `${upperFirst(text)}.`;
+  }
+  if (!rest) return `${upperFirst(text)}.`;
+  // "Decide 100 mL is the right size for development" is a whole clause, not
+  // a verb and its object: rewriting it would produce nonsense, so it is left
+  // exactly as the student wrote it.
+  if (FINITE_VERB.test(rest)) return `${upperFirst(text)}.`;
+  const cut = rest.search(PREPOSITION);
+  const object = cut > 0 ? rest.slice(0, cut).trim() : cut === 0 ? '' : rest.trim();
+  const tail = cut >= 0 ? rest.slice(cut).trim() : '';
+  if (!object) {
+    // "Stir for 15 min" has no object: keep the doing word and say it plainly.
+    return `${upperFirst(participle(verb))} ${tail}`.trim().replace(/\s+/g, ' ') + '.';
+  }
+  // "Add the powder slowly to the vortex": the adverb belongs after the verb,
+  // not inside what the sentence is about.
+  const objectWords = object.split(/\s+/);
+  const adverbs: string[] = [];
+  while (objectWords.length > 1 && /ly$/i.test(objectWords[objectWords.length - 1])) {
+    adverbs.unshift(objectWords.pop() as string);
+  }
+  const subject = withArticle(objectWords.join(' '));
+  const verbPhrase = `${isPlural(subject) ? 'were' : 'was'} ${participle(verb)}`;
+  const after = [...adverbs, tail].filter(Boolean).join(' ');
+  return `${upperFirst(subject)} ${verbPhrase}${after ? ` ${after}` : ''}.`;
+}
+
+// ------------------------------------------------------- the draft itself
+
+export interface DraftInput {
+  /** What the procedure is called. */
+  title: string;
+  steps?: StepsValue | null;
+  /** Version and date of the written procedure, when they were filled in. */
+  version?: string;
+  date?: string;
+  /** What the procedure says it is for. */
+  purpose?: string;
+  /** The references the procedure was built on, already written out. */
+  references?: string[];
+  /** Materials and equipment typed in their own boxes, not under a step. */
+  extraMaterials?: string[];
+  includeDeviations?: boolean;
+  includeMaterials?: boolean;
+}
+
+export interface MethodsDraft {
+  title: string;
+  /** Each section of the draft, in order, with its heading. */
+  parts: { heading: string; body: string }[];
+  /** What the student should look at before using it. */
+  notes: string[];
+  /** The whole thing, ready to paste into a chapter. */
+  text: string;
+}
+
+/** Keeps the first spelling of each thing, however often it is written. */
+export function dedupe(items: string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const item of items) {
+    const clean = item.trim().replace(/^[-\u2022*]\s*/, '');
+    if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
+  }
+  return [...seen.values()];
+}
+
+/** The things named under "what you need", gathered and said once. */
+export function materialsOf(steps: Step[]): string[] {
+  const seen = new Map<string, string>();
+  for (const step of steps) {
+    for (const line of step.needs ?? []) {
+      const clean = line.trim().replace(/^[-•*]\s*/, '');
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) seen.set(key, clean);
+    }
+  }
+  return [...seen.values()];
+}
+
+/** Equipment named anywhere in the procedure, by the names the app knows. */
+export function instrumentsIn(text: string): string[] {
+  const found = new Set<string>();
+  const hay = text.toLowerCase();
+  const words: [RegExp, string][] = [
+    [/\bhplc|uplc|chromatograph/, 'HPLC'],
+    [/\brheomet|viscomet/, 'rheometer or viscometer'],
+    [/\btexture analys/, 'texture analyser'],
+    [/\bplate reader|microplate/, 'plate reader'],
+    [/\bph meter|ph-meter/, 'pH meter'],
+    [/\bosmomet/, 'osmometer'],
+    [/\bcentrifug/, 'centrifuge'],
+    [/\bwater bath|waterbath/, 'water bath'],
+    [/\bmagnetic stirrer|hotplate|hot plate/, 'magnetic stirrer'],
+    [/\bspectrophotomet|uv-?vis/, 'UV–visible spectrophotometer'],
+    [/\bfranz cell|diffusion cell/, 'Franz diffusion cell'],
+    [/\bnasal cast/, 'nasal cast'],
+    [/\bincubator/, 'incubator'],
+    [/\banalytical balance|four-figure balance/, 'analytical balance'],
+  ];
+  for (const [re, name] of words) if (re.test(hay)) found.add(name);
+  for (const i of INSTRUMENTS) if (i.id !== 'other' && hay.includes(i.name.toLowerCase())) found.add(i.name);
+  return [...found];
+}
+
+const deviationSentence = (d: Deviation, step: number): string => {
+  const what = d.text.trim().replace(/[.;]+$/, '');
+  const bits = [`At step ${step}, ${what.charAt(0).toLowerCase()}${what.slice(1)}`];
+  if (d.why?.trim()) bits.push(`because ${d.why.trim().replace(/[.;]+$/, '')}`);
+  const line = `${bits.join(', ')}.`;
+  return d.impact && d.impact !== 'maybe' ? `${line} (${IMPACT_WORDS[d.impact]}.)` : line;
+};
+
+/** How many samples were written down under the steps. */
+export function samplesMeasured(steps: Step[]): string[] {
+  const seen = new Set<string>();
+  for (const step of steps) for (const r of step.readings ?? []) if (r.sample?.trim()) seen.add(r.sample.trim());
+  return [...seen].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+/** Writes the Methods draft. Nothing is added that was not written down. */
+export function draftMethods(input: DraftInput): MethodsDraft {
+  const steps = usedSteps(input.steps);
+  const parts: { heading: string; body: string }[] = [];
+  const notes: string[] = [];
+
+  if (input.purpose?.trim()) parts.push({ heading: '', body: input.purpose.trim() });
+
+  const materials = dedupe([...(input.extraMaterials ?? []), ...materialsOf(steps)]);
+  if (input.includeMaterials !== false && materials.length) {
+    parts.push({ heading: 'Materials and equipment', body: materials.map((m) => `- ${m}`).join('\n') });
+  }
+
+  const everything = [
+    input.title,
+    ...(input.extraMaterials ?? []),
+    ...steps.map((s) => [s.text, s.detail, (s.needs ?? []).join(' '), (s.how ?? []).join(' ')].join(' ')),
+  ].join(' ');
+  const instruments = instrumentsIn(everything);
+  if (instruments.length) {
+    parts.push({
+      heading: 'Equipment used',
+      body: `The work used ${listWords(instruments)}.`,
+    });
+  }
+
+  const sentences: string[] = [];
+  steps.forEach((step) => {
+    const lines: string[] = [];
+    lines.push(pastTense(step.text));
+    for (const how of step.how ?? []) {
+      const sentence = pastTense(how);
+      if (sentence) lines.push(sentence);
+    }
+    if (step.detail?.trim()) {
+      const detail = step.detail.trim().replace(/[.;]+$/, '');
+      // A detail that is already a sentence stands on its own; a list of
+      // settings is introduced, rather than bolted on to the step above.
+      lines.push(/[a-z]\s+(was|were)\s/i.test(detail) ? `${upperFirst(detail)}.` : `Conditions: ${detail}.`);
+    }
+    sentences.push(lines.join(' '));
+  });
+  if (sentences.length) parts.push({ heading: 'Procedure', body: sentences.join(' ') });
+  else notes.push('There are no steps written in this procedure yet, so there is nothing to draft from.');
+
+  const samples = samplesMeasured(steps);
+  if (samples.length) {
+    parts.push({
+      heading: 'Samples measured',
+      body: `Readings were recorded for ${samples.length} sample${samples.length === 1 ? '' : 's'} (${samples.join(', ')}).`,
+    });
+  }
+
+  const deviations: string[] = [];
+  steps.forEach((step, i) => {
+    for (const d of step.deviations ?? []) deviations.push(deviationSentence(d, i + 1));
+  });
+  if (input.includeDeviations !== false && deviations.length) {
+    parts.push({
+      heading: 'Departures from the written procedure',
+      body: deviations.join(' '),
+    });
+  }
+
+  if (input.references?.length) {
+    parts.push({ heading: 'Based on', body: input.references.map((r) => `- ${r}`).join('\n') });
+  }
+
+  // What the student should check before this goes anywhere near a thesis.
+  const noDetail = steps.filter((s) => !s.detail?.trim() && !(s.how ?? []).length).length;
+  if (noDetail) {
+    notes.push(
+      `${noDetail} step${noDetail === 1 ? ' has' : 's have'} no amounts, times or settings written down, so the draft cannot say how ${noDetail === 1 ? 'it was' : 'they were'} done.`,
+    );
+  }
+  const undone = steps.filter((s) => !s.done).length;
+  if (undone && undone < steps.length) {
+    notes.push(`${undone} of the ${steps.length} steps are not ticked off, so this may describe work that is not finished.`);
+  }
+  const mattering = steps.flatMap((s) => s.deviations ?? []).filter((d) => d.impact === 'yes').length;
+  if (mattering) {
+    notes.push(`${mattering} of the departures ${mattering === 1 ? 'is' : 'are'} marked as affecting the result — say so in the discussion as well.`);
+  }
+  notes.push('Every sentence here is your own writing rearranged into the past tense. Read it through before you use it.');
+
+  const text = [
+    `# ${input.title}${input.version ? ` (${input.version})` : ''}`,
+    ...parts.map((p) => (p.heading ? `## ${p.heading}\n${p.body}` : p.body)),
+  ].join('\n\n');
+
+  return { title: input.title, parts, notes, text };
+}
+
+/** "a, b and c" */
+export function listWords(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+// ------------------------------------------------- reading one record
+
+const fieldText = (rec: Rec, schema: SectionSchema, ...ids: string[]): string => {
+  for (const id of ids) {
+    const field = schema.fields.find((f) => f.id === id);
+    const value = field ? rec.data[field.id] : undefined;
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+};
+
+const lines = (text: string): string[] =>
+  text
+    .split('\n')
+    .map((l) => l.trim().replace(/^[-\u2022*]\s*/, ''))
+    .filter(Boolean);
+
+/**
+ * Everything the draft needs out of one procedure, whether its steps are the
+ * app’s step-by-step kind or just a list typed one per line.
+ */
+export function draftFromRecord(rec: Rec, schema: SectionSchema): DraftInput {
+  const stepField = schema.fields.find((f) => f.type === 'steps');
+  const raw = stepField ? rec.data[stepField.id] : undefined;
+  let steps: StepsValue | null = isSteps(raw) ? raw : null;
+  if (!steps) {
+    const text = fieldText(rec, schema, 'steps', 'procedure', 'method');
+    if (text) steps = stepsFromText(text);
+  }
+  // Materials written in their own box belong with the ones under the steps.
+  const extra = [fieldText(rec, schema, 'materials'), fieldText(rec, schema, 'equipment')].filter(Boolean).join('\n');
+  return {
+    extraMaterials: lines(extra),
+    title: recordTitle(rec, schema),
+    version: fieldText(rec, schema, 'version'),
+    date: fieldText(rec, schema, 'date'),
+    purpose: fieldText(rec, schema, 'purpose', 'aim'),
+    steps,
+    references: lines(fieldText(rec, schema, 'basedOn', 'references', 'sources')),
+  };
+}

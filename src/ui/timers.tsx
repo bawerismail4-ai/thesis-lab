@@ -155,6 +155,13 @@ export function TimerBar() {
   const timers = allTimers(v);
   useTick(timers.some((t) => timerState(t) === 'running'));
   useAlarm(timers);
+  // The bar is fixed to the bottom of the window, so the page needs room
+  // underneath it: without this it covers the last button on a short page.
+  const showing = timers.length > 0;
+  useEffect(() => {
+    document.body.classList.toggle('has-timer-bar', showing);
+    return () => document.body.classList.remove('has-timer-bar');
+  }, [showing]);
   if (!timers.length) return null;
 
   const now = Date.now();
