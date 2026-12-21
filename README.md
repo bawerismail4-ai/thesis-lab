@@ -1049,33 +1049,40 @@ approval as lapsed**: what was approved is not what is there now. A supervisor's
 mean a particular text, not a moving one. Every signature on file is kept, the newest decides, and
 the whole list is printed in the thesis report.
 
-## 🔒 The internet is off until you switch it on
+## 🔒 The internet is off, and the chat is not even there
 
-Menu → **Supervisor** → the first card.
+Everything in Thesis Lab happens on your device. There is exactly one part that
+*could* send anything anywhere — the supervisor conversation — and it is now
+hidden until you ask for it: no menu entry, nothing loaded, nothing connected.
+Open it by its address and you get a page explaining what it is, where the
+messages would travel, and what would *not* travel (your measurements,
+photographs and calculations, ever).
 
-The app starts with **no internet at all**. Nothing you record is ever uploaded, nothing is
-downloaded, no server is contacted — not even to check for messages. The one exception is the app
-itself: when you open it at its web address the browser fetches the app's own files, and once it is
-installed on your Home Screen even that stops, because the files are kept on the device. Everything
-you record lives on your phone or laptop and nowhere else.
+To turn it on: **Settings → ⚙️ Advanced → Show advanced settings → Switch it on.**
+The warning beside the switch is the plain truth: with it on, your messages can
+travel through public relay servers so they arrive on your supervisor's device.
+The messages are sealed end to end — the relays carry envelopes they cannot
+open — but they do see that a device is connected, roughly when, and from which
+network. Switching it on only makes the feature visible; nothing is sent until
+you also create or join a link inside it, which asks you again.
 
-There is exactly one thing that can send anything out, and only if you switch it on yourself: the
-**live chat** with your supervisor. Before it can be switched on, the app shows you, in full, what
-the servers in the middle can and cannot see:
+The switch is remembered **on this device only**. It is stored outside the
+backup, so restoring your notebook onto a new phone does not quietly switch the
+internet on there. There is a test for exactly that.
 
-| They **cannot** | They **can** |
-| --- | --- |
-| Read your messages, pictures or voice notes — everything is locked before it leaves | See that a device sent a scrambled block of a certain size at a certain moment |
-| Receive your experiments: batches, results, photos of gels, notebook, references, calculations and backups never travel | See the internet address it came from — usually your phone network or your university |
-| Learn your name, your email address or your supervisor's name | Tell that two devices keep coming back to the same hidden conversation name |
-| | Keep those scrambled blocks for as long as they like |
+If all you need is your supervisor's approval, you do not need any of this:
+**Supervisor sign-off** and the **encrypted message file** both work with no
+internet at all.
 
-You tick a box to say you have read it, and only then can the two apps be linked. The day you agreed
-is shown on the card. **Switch the internet off for this app** puts it back to making no connection
-at all, in one press. Restoring a backup from a device where the chat was running does **not** switch
-it on here — the app asks you again.
+### How this was checked
 
-The servers used are public relays: `relay.damus.io`, `nos.lol`, `relay.primal.net`, `nostr.mom`.
+`npm run test:privacy` runs the app with every request to anywhere but its own
+address refused, and writes down every request and every live connection. Then
+it uses the app properly — an entry with a photograph, fourteen more screens, a
+PDF report — and checks the list. The last run: **38 requests, every one of them
+to the app's own address; nothing refused; no live connection opened.** It then
+switches the conversation on and confirms that still nothing is sent until a
+link is made.
 
 ## ✉️ Writing to your supervisor with no internet at all
 
@@ -1492,6 +1499,7 @@ node scripts/smoke-test.mjs   # click-through test in a headless browser (needs 
 ENGINE=webkit node scripts/smoke-test.mjs      # the same, in Safari’s own engine
 npm run test:quality         # small screens, largest text, a long idle, screen-reader names
 DEVICE="Pixel 7" npm run test:quality          # the same, on an Android phone profile
+npm run test:privacy         # nothing leaves the device: every request logged and off-site ones refused
 npm run test:big             # 3,000 entries: lists, filtering, and the passcode timing
 node scripts/unlock-time.mjs # how long one unlock really takes, in parts
 ```
@@ -1760,6 +1768,7 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 29: the supervisor conversation hidden until it is asked for.
 - [x] Step 28: passcode rules, an honest strength meter and the paper key up front.
 - [x] Step 27: the way out — everything in CSV, JSON and plain folders.
 - [x] Step 26: data safety — the backup bar, one-tap backup, the storage promise, verified backups before any migration, and the check on opening.

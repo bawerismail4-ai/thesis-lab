@@ -8,6 +8,7 @@ import { BenchBanner, BenchToggle } from './bench';
 import { BackupBar } from './BackupBar';
 import { SelfCheckBar } from './SelfCheckBar';
 import { RecoveryBar } from './RecoveryBar';
+import { useChatEnabled } from './useAdvanced';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -17,6 +18,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const cur = '#/' + route.path.join('/');
   const isActive = (h: string) => (h === '#/' ? cur === '#/' : cur === h || cur.startsWith(h + '/'));
   const backup = useBackupStatus();
+  const chatOn = useChatEnabled() === true;
 
   const link = (to: string, icon: string, label: string) => (
     <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={() => setOpen(false)}>
@@ -88,7 +90,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="group">Tools</div>
         {link('#/analysis', '📊', 'Analysis')}
         {link('#/modelling', '🫀', 'In-silico modelling')}
-        {link('#/supervisor', '💬', 'Supervisor')}
+        {chatOn && link('#/supervisor', '💬', 'Supervisor')}
         {link('#/qbd', '🎯', 'Quality by Design')}
         {link('#/verification', '✅', 'Checked against the source')}
         {link('#/crosscheck', '🔁', 'Checked in another program')}

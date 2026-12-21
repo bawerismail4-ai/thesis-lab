@@ -29,6 +29,9 @@ import { ThesisPage } from './pages/Thesis';
 import { WritingPage } from './pages/Writing';
 import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
+import { ChatGate } from './ui/ChatGate';
+import { useChatEnabled } from './ui/useAdvanced';
+import { chatEnabled } from './ui/advanced';
 import { applyPrefs } from './core/prefs';
 import { live } from './net/live';
 import { moveWordsIntoVault } from './ui/spell';
@@ -87,8 +90,13 @@ function Shell() {
       return;
     }
     void moveWordsIntoVault(vault);
-    const chat = chatSectionId(vault);
-    if (chat) void live.load(vault, chat);
+    // The conversation is not even loaded unless this device has asked for it
+    // in Advanced settings, so there is nothing to connect with by default.
+    void chatEnabled(vault).then((on) => {
+      if (!on || !vault.unlocked) return;
+      const chat = chatSectionId(vault);
+      if (chat) void live.load(vault, chat);
+    });
     // A sleeping phone leaves a connection that looks open but is dead.
     const wake = () => {
       if (!document.hidden && vault.unlocked) void live.wake();
@@ -145,7 +153,7 @@ function Page() {
     case 'qbd':
       return <QbdPage />;
     case 'supervisor':
-      return <SupervisorPage />;
+      return <SupervisorOrGate />;
     case 'history':
       return <HistoryPage />;
     case 'import-data':
@@ -211,4 +219,11 @@ function useAutoLock() {
       clearInterval(t);
     };
   }, [prefs.autoLockMinutes, prefs.bench, prefs.benchNoLock, prefs.lockWhenHidden]);
+}
+
+/** The conversation, or the explanation of why it is not here. */
+function SupervisorOrGate() {
+  const on = useChatEnabled();
+  if (on === null) return null;
+  return on ? <SupervisorPage /> : <ChatGate />;
 }

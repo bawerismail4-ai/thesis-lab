@@ -1306,6 +1306,18 @@ await shot(page, '20-spelling');
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 
 step = 'supervisor conversation';
+// It is hidden until asked for, so ask for it first.
+await page.goto(URL0 + '#/supervisor');
+await page.getByText('The supervisor conversation is switched off').waitFor({ timeout: 15000 });
+check(true, 'the conversation is hidden until it is switched on');
+await page.goto(URL0 + '#/settings?advanced=1');
+await page.getByRole('button', { name: /Show advanced settings/ }).click().catch(() => {});
+await page.getByRole('button', { name: 'Switch it on' }).click();
+await page.waitForTimeout(500);
+check(
+  (await page.locator('nav').innerText()).split('\n').map((l) => l.trim()).includes('Supervisor'),
+  'and appears in the menu once it is',
+);
 await page.goto(URL0 + '#/sections');
 await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
 await page.locator('.field-row', { hasText: 'Supervisor' }).getByRole('button', { name: 'Add' }).click();
@@ -1482,6 +1494,10 @@ await p4.getByLabel('Type it again').fill('harbor lantern pebble thistle');
 await p4.getByText('I understand that if I forget').click();
 await p4.getByRole('button', { name: 'Create passcode' }).click();
 await p4.getByText('Thesis progress').waitFor({ timeout: 20000 });
+await p4.goto(URL0 + '#/settings?advanced=1');
+await p4.getByRole('button', { name: /Show advanced settings/ }).click().catch(() => {});
+await p4.getByRole('button', { name: 'Switch it on' }).click();
+await p4.waitForTimeout(500);
 await p4.goto(URL0 + '#/sections');
 await p4.getByRole('button', { name: '+ Add a ready-made section' }).click();
 await p4.locator('.field-row', { hasText: 'Supervisor' }).getByRole('button', { name: 'Add' }).click();

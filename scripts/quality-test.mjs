@@ -49,9 +49,16 @@ async function openApp(ctx) {
   await page.getByText('Create passcode').waitFor({ timeout: 30000 });
   await page.getByLabel('New passcode').fill(PASS);
   await page.getByLabel('Type it again').fill(PASS);
-  await page.getByText('I understand').click();
+  await page.getByText('I understand that if I forget').click();
   await page.getByRole('button', { name: 'Create passcode' }).click();
   await page.getByText('Thesis progress').waitFor({ timeout: 30000 });
+  // The supervisor conversation is hidden until it is asked for; switch it on
+  // so its screen is swept too.
+  await page.goto(URL0 + '#/settings?advanced=1');
+  await page.getByRole('button', { name: /Show advanced settings/ }).click().catch(() => {});
+  await page.getByRole('button', { name: 'Switch it on' }).click();
+  await page.waitForTimeout(400);
+  await page.goto(URL0 + '#/');
   return page;
 }
 

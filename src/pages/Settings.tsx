@@ -4,6 +4,9 @@ import { storageFacts, type StorageFacts } from '../core/storage';
 import { ensurePersistence, persistenceNote } from '../ui/storageCheck';
 import { useSelfCheck } from '../ui/SelfCheckBar';
 import { MIN_CHARS, MIN_WORDS } from '../core/passcode';
+import { CHAT_WARNING, setChatEnabled } from '../ui/advanced';
+import { useChatEnabled } from '../ui/useAdvanced';
+import { live } from '../net/live';
 import { PasscodeMeter, SuggestPassphrase, passcodeRule } from '../ui/PasscodeMeter';
 import { toast, usePrefs, useVault, vault } from '../ui/store';
 import { addMyFix, myFixes, myWords, removeMyFix } from '../ui/spell';
@@ -187,6 +190,7 @@ export function SettingsPage() {
         </a>
       </div>
 
+      <AdvancedCard />
       <StorageInfo />
       <InstallHelp />
 
@@ -194,7 +198,8 @@ export function SettingsPage() {
         <h2>ℹ️ About</h2>
         <p className="small">
           Thesis Lab {__APP_VERSION__}. Works offline. All data stays on this device, encrypted with your passcode (AES-GCM,
-          256-bit). The app makes no internet connections: no cloud, no analytics, no AI.
+          256-bit). No cloud, no analytics, no AI. The app makes no internet connections at all unless you switch on
+          the supervisor conversation under Advanced, and even then only your messages travel — never your data.
         </p>
       </div>
     </div>
@@ -281,6 +286,65 @@ function ChangePasscode() {
         </button>
       </div>
     </form>
+  );
+}
+
+/** The one switch that can let anything off this device. */
+function AdvancedCard() {
+  const v = useVault();
+  const on = useChatEnabled();
+  const [open, setOpen] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('advanced') === '1');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (open) document.getElementById('advanced')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [open]);
+
+  const flip = async (next: boolean) => {
+    setBusy(true);
+    try {
+      await setChatEnabled(vault, next);
+      if (!next) await live.turnOff();
+      toast(
+        next
+          ? 'Supervisor conversation switched on for this device. Nothing is sent until you make a link inside it.'
+          : 'Supervisor conversation switched off. Any link it had has been dropped.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card" id="advanced">
+      <h2>⚙️ Advanced</h2>
+      <p className="small muted">
+        Things that are off until you ask for them. The switch below is remembered on this device only: it is not
+        carried in a backup, so restoring your notebook onto another phone does not switch it on there.
+      </p>
+      {!open ? (
+        <button onClick={() => setOpen(true)}>Show advanced settings…</button>
+      ) : (
+        <>
+          <h3>💬 Supervisor conversation</h3>
+          <div className="banner warn">
+            <div>{CHAT_WARNING}</div>
+          </div>
+          <p className="small">
+            Currently: <strong>{on === null ? '…' : on ? 'switched on for this device' : 'switched off'}</strong>.
+            {v.unlocked ? '' : ''}
+          </p>
+          {on ? (
+            <button className="danger" disabled={busy} onClick={() => void flip(false)}>
+              Switch it off and hide it
+            </button>
+          ) : (
+            <button className="primary" disabled={busy} onClick={() => void flip(true)}>
+              Switch it on
+            </button>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

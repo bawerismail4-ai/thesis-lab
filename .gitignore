@@ -2,6 +2,7 @@ node_modules
 dist
 smoke-out
 quality-out
+privacy-out
 big-out
 *.tlbackup
 *.log

@@ -38,6 +38,10 @@ async function device(name, opts) {
   await page.getByText('I understand').click();
   await page.getByRole('button', { name: 'Create passcode' }).click();
   await page.getByText('Thesis progress').waitFor({ timeout: 20000 });
+  await page.goto(URL0 + '#/settings?advanced=1');
+  await page.getByRole('button', { name: /Show advanced settings/ }).click().catch(() => {});
+  await page.getByRole('button', { name: 'Switch it on' }).click();
+  await page.waitForTimeout(500);
   await page.goto(URL0 + '#/sections');
   await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
   await page.locator('.field-row', { hasText: 'Supervisor' }).getByRole('button', { name: 'Add' }).click();
