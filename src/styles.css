@@ -921,3 +921,10 @@ table.merge-diff td:first-child {
 .verify-card.lapsed { border-left-color: var(--warn); background: var(--warn-soft); }
 .verify-checks { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.6rem 0; }
 .verify-checks .check { align-items: flex-start; }
+
+/* The side-by-side comparison with another program: the typed numbers need
+   room, so the table scrolls sideways on a phone rather than clipping them. */
+table.data.compare { table-layout: fixed; width: 100%; }
+table.data.compare th:first-child, table.data.compare tbody th { width: 42%; overflow-wrap: anywhere; }
+table.data.compare th:nth-child(2), table.data.compare td:nth-child(2) { width: 22%; overflow-wrap: anywhere; }
+table.data.compare input[type='text'] { width: 100%; box-sizing: border-box; }

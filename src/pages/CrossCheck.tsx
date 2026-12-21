@@ -228,13 +228,13 @@ function OneCheck({ rec }: { rec: Rec }) {
           Copy each number out of the other program exactly as it printed it. Leave a box empty if that program does not
           report it.
         </p>
-        <table className="data">
+        <div className="table-wrap">
+        <table className="data compare">
           <thead>
             <tr>
               <th>Quantity</th>
               <th>This app</th>
-              <th>{software}</th>
-              <th>Agree?</th>
+              <th>{software}, and whether it agrees</th>
             </tr>
           </thead>
           <tbody>
@@ -251,14 +251,15 @@ function OneCheck({ rec }: { rec: Rec }) {
                     placeholder="—"
                     onChange={(e) => setOutside({ ...outside, [q.id]: e.target.value })}
                   />
-                </td>
-                <td>
-                  <Verdict line={c.lines[i]} />
+                  <div style={{ marginTop: '0.3rem' }}>
+                    <Verdict line={c.lines[i]} />
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
         <div className="row wrap">
           <label className="field" style={{ flex: '1 1 10rem' }}>
             <span className="lbl">Allowed difference (%)</span>
