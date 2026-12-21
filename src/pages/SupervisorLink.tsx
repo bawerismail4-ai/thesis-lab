@@ -6,6 +6,9 @@ import { toast, useVault } from '../ui/store';
 import { codeFromText, inviteUrl, isCode, prettyCode } from '../net/link';
 import { live, useLive } from '../net/live';
 import { MAX_ATTACHMENT } from '../net/chat';
+import { RELAY_FACTS, RELAY_NAMES, consentLine } from '../net/consent';
+
+const dayText = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
 const niceSize = Math.round(MAX_ATTACHMENT / 100_000) / 10; // MB, one decimal
 
@@ -14,8 +17,51 @@ function forgetCodeInAddress() {
   if (/[?&]join=/.test(location.hash)) history.replaceState(null, '', '#/supervisor');
 }
 
+/**
+ * What the relay servers can and cannot see, in full, before anything is
+ * switched on. The wording lives in one place (net/consent.ts) so it cannot
+ * drift away from what the app really does.
+ */
+export function RelayFacts() {
+  const line = (kind: 'can' | 'cannot' | 'care', mark: string) =>
+    RELAY_FACTS.filter((f) => f.kind === kind).map((f) => (
+      <li key={f.text}>
+        <span aria-hidden="true">{mark}</span> {f.text}
+      </li>
+    ));
+  return (
+    <div className="relay-facts">
+      <p className="small">
+        The two apps do not talk to each other directly. They hand sealed blocks of bytes to a few public servers
+        called relays, and each app picks its own up again. Today those servers are:
+      </p>
+      <div className="small relay-list">
+        {RELAY_NAMES.map((r) => (
+          <code key={r} className="relay-name">
+            {r}
+          </code>
+        ))}
+      </div>
+      <p className="small">
+        <strong>What they cannot see</strong>
+      </p>
+      <ul className="small">{line('cannot', '\u2714\ufe0f')}</ul>
+      <p className="small">
+        <strong>What they can see</strong>
+      </p>
+      <ul className="small">{line('can', '\u26a0\ufe0f')}</ul>
+      <p className="small">
+        <strong>Worth knowing</strong>
+      </p>
+      <ul className="small">{line('care', '\ud83d\udd11')}</ul>
+    </div>
+  );
+}
+
 export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
-  const { link, status } = useLive();
+  const { link, status, consent, allowed } = useLive();
+  const [reading, setReading] = useState(false);
+  const [understood, setUnderstood] = useState(false);
   useEffect(() => {
     if (joinFromLink) forgetCodeInAddress();
   }, [joinFromLink]);
@@ -25,6 +71,26 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
   const [name, setName] = useState('');
   const [asking, setAsking] = useState<null | 'join' | 'stop'>(joinFromLink ? 'join' : null);
   useVault(); // redraw when the vault changes
+
+  const turnOn = async () => {
+    setBusy(true);
+    try {
+      await live.allow();
+      setReading(false);
+      setUnderstood(false);
+      toast('The live chat is switched on. Now link the two apps.');
+    } catch (e) {
+      toast(`Could not switch it on: ${(e as Error).message}`, { kind: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const offAgain = async () => {
+    await live.turnOff();
+    setAsking(null);
+    toast('The internet is off for this app again. Your conversation stays on this device.');
+  };
 
   const create = async () => {
     setBusy(true);
@@ -95,18 +161,78 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
     </Modal>
   );
 
+  const readModal = reading && (
+    <Modal onClose={() => setReading(false)}>
+      <h2>Before you switch the live chat on</h2>
+      <p className="small">
+        Everything else in this app stays on this device and never touches the internet. The live chat is the one
+        exception, and only if you switch it on here. Please read this first.
+      </p>
+      <RelayFacts />
+      <label className="check">
+        <input
+          type="checkbox"
+          id="f-understood"
+          checked={understood}
+          onChange={(e) => setUnderstood(e.target.checked)}
+        />
+        <span>I have read this and I want to use the live chat.</span>
+      </label>
+      <div className="row">
+        <button className="primary" onClick={turnOn} disabled={!understood || busy}>
+          Switch the live chat on
+        </button>
+        <button onClick={() => setReading(false)}>Not now</button>
+      </div>
+      <p className="small muted">
+        You can switch it off again at any time, and the conversation already on this device stays.
+      </p>
+    </Modal>
+  );
+
+  if (!allowed) {
+    return (
+      <>
+        <div className="card link-panel">
+          <div className="spread">
+            <strong>🔒 The internet is off for this app</strong>
+            <span className="chip">off</span>
+          </div>
+          <p className="small muted">
+            Nothing you record leaves this device. Apart from loading the app itself from the web address you
+            opened, no connection is made at all. Write your supervisor’s words down here yourself, send the whole
+            thread as a <strong>PDF</strong>, or use the message file below.
+          </p>
+          <p className="small muted">
+            If you would like to write to each other in real time instead, the live chat can be switched on. It sends
+            only this conversation, locked, through public relay servers.
+          </p>
+          {joinFromLink && (
+            <p className="small">
+              <strong>Someone has sent you a link.</strong> It is kept here for the moment. To use it, read what it
+              means and switch the live chat on; the link is then offered to you straight away.
+            </p>
+          )}
+          <div className="row">
+            <button className="primary" onClick={() => setReading(true)} disabled={busy}>
+              💬 Read what this means, then switch it on
+            </button>
+          </div>
+        </div>
+        {readModal}
+      </>
+    );
+  }
+
   if (!link) {
     return (
       <>
         <div className="card link-panel">
           <div className="spread">
             <strong>💬 Live chat with your supervisor</strong>
-            <span className="chip">off</span>
+            <span className="chip">on, not linked yet</span>
           </div>
-          <p className="small muted">
-            Right now this conversation only lives on this device. Switch the live chat on and the two of you can write
-            to each other in real time – from your phone and their computer.
-          </p>
+          <p className="small muted">{consentLine(consent, dayText)} Now link the two apps, once.</p>
           <div className="row">
             <button className="primary" onClick={create} disabled={busy}>
               🔗 Create a link for my supervisor
@@ -114,7 +240,14 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
             <button onClick={() => setAsking('join')} disabled={busy}>
               📥 I was sent a link
             </button>
+            <button className="small danger" onClick={offAgain} disabled={busy}>
+              Switch the internet off again
+            </button>
           </div>
+          <details className="small">
+            <summary>What the servers in the middle can see</summary>
+            <RelayFacts />
+          </details>
         </div>
         {joinModal}
       </>
@@ -197,21 +330,10 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
             </div>
             <details className="small">
               <summary>What the servers in the middle can see</summary>
-              <ul>
-                <li>Every message, picture and voice note is locked on this device before it leaves.</li>
-                <li>
-                  The relay servers that pass it on hold only scrambled bytes. They cannot read the text, open the
-                  pictures or tell who you are.
-                </li>
-                <li>
-                  Only this conversation travels. Batches, results, notebook and everything else never leave the device.
-                </li>
-                <li>
-                  Anyone who gets hold of the link can read the conversation – send it like a password, and press{' '}
-                  <strong>Stop</strong> if it goes astray.
-                </li>
-                <li>Files up to about {niceSize} MB each can be sent. Bigger ones stay here and are left out.</li>
-              </ul>
+              <RelayFacts />
+              <p className="small muted">
+                Files up to about {niceSize} MB each can be sent. Bigger ones stay here and are left out.
+              </p>
             </details>
           </div>
         )}
@@ -226,10 +348,18 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
           </p>
           <div className="row">
             <button className="danger" onClick={stop}>
-              Stop the live chat
+              Stop this link
+            </button>
+            <button className="danger" onClick={offAgain}>
+              Switch the internet off for this app
             </button>
             <button onClick={() => setAsking(null)}>Keep it on</button>
           </div>
+          <p className="small muted">
+            <strong>Stop this link</strong> drops the link but leaves the live chat switched on, so you can make a new
+            one without reading the explanation again. <strong>Switch the internet off</strong> puts the app back to
+            making no connection at all.
+          </p>
         </Modal>
       )}
     </>

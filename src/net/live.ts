@@ -7,6 +7,7 @@ import type { Vault } from '../core/vault';
 import { chatSectionId } from '../core/detect';
 import { toast } from '../ui/store';
 import { ChatSync, newDeviceId, type ChatStatus } from './chat';
+import { CONSENT_KEY, consentIsCurrent, newConsent, type ChatConsent } from './consent';
 import { newCode, tidyCode, type ChatLink } from './link';
 
 const LINK_KEY = 'chatLink';
@@ -18,6 +19,13 @@ export interface LiveSnapshot {
   status: ChatStatus;
   /** True while the app is set up to sync at all. */
   on: boolean;
+  /**
+   * The agreement to use the internet for the conversation. Null means the
+   * app will not open a single connection, whatever else is stored.
+   */
+  consent: ChatConsent | null;
+  /** True only while that agreement is in place and still current. */
+  allowed: boolean;
 }
 
 const offline: ChatStatus = { state: 'offline', detail: '', sending: 0, waiting: 0 };
@@ -28,7 +36,7 @@ class Live {
   private col = 'supervisor';
   private device = '';
   private listeners = new Set<() => void>();
-  private snap: LiveSnapshot = { link: null, status: offline, on: false };
+  private snap: LiveSnapshot = { link: null, status: offline, on: false, consent: null, allowed: false };
   private running = '';
 
   subscribe = (fn: () => void) => {
@@ -50,9 +58,18 @@ class Live {
   async load(v: Vault, col: string) {
     this.vault = v;
     this.col = col;
+    // The agreement is kept on the device itself, not inside the vault, so it
+    // never travels in a backup: a copy restored on another phone starts with
+    // the internet off and asks again.
+    const consent = (await v.getMeta<ChatConsent>(CONSENT_KEY)) ?? null;
+    const allowed = consentIsCurrent(consent);
     const link = v.getSecret<ChatLink>(LINK_KEY) ?? null;
-    this.set({ link, on: !!link });
-    if (!link) {
+    this.set({ link, on: !!link && allowed, consent, allowed });
+    // No agreement, no connection. A backup restored from a device where the
+    // chat was running does not switch the internet on here by itself.
+    if (!link || !allowed) {
+      this.sync?.stop();
+      this.sync = null;
       this.running = '';
       return;
     }
@@ -60,9 +77,14 @@ class Live {
     await this.begin(link);
   }
 
-  private async deviceId(): Promise<string> {
+  /**
+   * This device's own name, made once and kept outside the backup. It is what
+   * tells my own words apart from the other person's, whether they arrive over
+   * the internet or in a file, so the file route needs it too.
+   */
+  async deviceId(vault?: Vault): Promise<string> {
     if (this.device) return this.device;
-    const v = this.vault;
+    const v = this.vault ?? vault ?? null;
     if (!v) return newDeviceId();
     let id = await v.getMeta<string>(DEVICE_KEY);
     if (!id) {
@@ -76,6 +98,13 @@ class Live {
   private async begin(link: ChatLink) {
     this.sync?.stop();
     if (!this.vault) return;
+    if (!this.snap.allowed) {
+      // The last line of defence: nothing opens a connection without the
+      // agreement, however it was reached.
+      this.sync = null;
+      this.running = '';
+      return;
+    }
     this.running = `${link.code}|${this.col}`;
     this.sync = new ChatSync(this.vault, link, this.col, await this.deviceId(), {
       onStatus: (status) => this.set({ status }),
@@ -91,7 +120,32 @@ class Live {
     this.pause();
     const col = chatSectionId(v);
     if (col) await this.load(v, col);
-    else this.set({ link: null, on: false, status: offline });
+    else {
+      const consent = (await v.getMeta<ChatConsent>(CONSENT_KEY)) ?? null;
+      this.set({ link: null, on: false, status: offline, consent, allowed: consentIsCurrent(consent) });
+    }
+  }
+
+  /**
+   * Records that the person has read what the relay servers can see and wants
+   * the chat anyway. Until this is done, nothing connects.
+   */
+  async allow(now = Date.now()): Promise<ChatConsent> {
+    if (!this.vault) throw new Error('Unlock the app first');
+    const consent = newConsent(now);
+    await this.vault.setMeta(CONSENT_KEY, consent);
+    this.set({ consent, allowed: true });
+    return consent;
+  }
+
+  /** Takes the agreement back: the chat stops and cannot start again unasked. */
+  async turnOff() {
+    this.sync?.stop();
+    this.sync = null;
+    this.running = '';
+    await this.vault?.deleteMeta(CONSENT_KEY);
+    await this.vault?.setSecret(LINK_KEY, undefined);
+    this.set({ link: null, on: false, status: offline, consent: null, allowed: false });
   }
 
   /** Makes a brand new link for this conversation. */
@@ -106,6 +160,7 @@ class Live {
 
   private async saveLink(code: string, myName: string, peerName: string, side: 'a' | 'b'): Promise<ChatLink> {
     if (!this.vault) throw new Error('Unlock the app first');
+    if (!this.snap.allowed) throw new Error('Read what the servers can see and switch the live chat on first');
     const old = this.vault.getSecret<ChatLink>(LINK_KEY);
     const same = old?.code === code;
     const link: ChatLink = {
@@ -148,7 +203,7 @@ class Live {
   private lastWake = 0;
   async wake() {
     const link = this.snap.link;
-    if (!link || !this.vault) return;
+    if (!link || !this.vault || !this.snap.allowed) return;
     if (Date.now() - this.lastWake < 3000) return;
     this.lastWake = Date.now();
     if (this.snap.status.state === 'online') {

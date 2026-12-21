@@ -55,7 +55,7 @@ export function SettingsPage() {
           <input type="checkbox" checked={prefs.bench} onChange={(e) => setPrefs({ bench: e.target.checked })} />
           <span>Bench mode on</span>
         </label>
-        <label className="check">
+        <label className="check tall">
           <input
             type="checkbox"
             checked={prefs.benchNoLock}
@@ -85,8 +85,51 @@ export function SettingsPage() {
           </select>
           <span className="help">The app also locks when it has been in the background for that long.</span>
         </label>
+        <label className="check tall">
+          <input
+            type="checkbox"
+            checked={prefs.lockWhenHidden}
+            onChange={(e) => setPrefs({ lockWhenHidden: e.target.checked })}
+          />
+          <span>
+            Lock the moment I leave the app
+            <span className="help">
+              The strictest setting: the passcode is asked for again as soon as you switch to another app, not after
+              the minutes above.
+            </span>
+          </span>
+        </label>
         <ChangePasscode />
         <RecoveryKeyCard />
+      </div>
+
+      <div className="card">
+        <h2>🕶️ Privacy on screen</h2>
+        <label className="check tall">
+          <input
+            type="checkbox"
+            checked={prefs.privacyBlur}
+            onChange={(e) => setPrefs({ privacyBlur: e.target.checked })}
+          />
+          <span>
+            Hide the screen while the app is in the background
+            <span className="help">
+              When you switch to another app, the page is covered. The small picture your phone keeps for the app
+              switcher then shows nothing that can be read.
+            </span>
+          </span>
+        </label>
+        <label className="check tall">
+          <input type="checkbox" checked={prefs.panicLock} onChange={(e) => setPrefs({ panicLock: e.target.checked })} />
+          <span>
+            Show the panic button
+            <span className="help">
+              A red 🛑 button in the bottom left of every screen. One press locks the app at once and leaves the
+              dashboard showing, so nobody reading over your shoulder sees where you were. On a keyboard, two presses
+              of Escape do the same.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="card">

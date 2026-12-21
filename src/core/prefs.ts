@@ -20,10 +20,16 @@ export interface Prefs {
   bench: boolean;
   /** In bench mode, hold off the automatic lock while the screen is kept awake. */
   benchNoLock: boolean;
+  /** Cover the screen while the app is in the background, so the app switcher shows nothing. */
+  privacyBlur: boolean;
+  /** Show the panic button, and let two presses of Escape lock the app at once. */
+  panicLock: boolean;
+  /** Lock the moment the app goes into the background, without waiting for the minutes above. */
+  lockWhenHidden: boolean;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false };
 
 export function loadPrefs(): Prefs {
   try {

@@ -23,6 +23,7 @@ import {
 } from '../core/conversation';
 import { live, useLive } from '../net/live';
 import { LinkPanel } from './SupervisorLink';
+import { MessageFileCard } from '../ui/MessageFileCard';
 
 const SPEAKERS = ['Me', 'Supervisor'] as const;
 type Speaker = (typeof SPEAKERS)[number];
@@ -206,11 +207,13 @@ export function SupervisorPage() {
   return (
     <div className="chat-page">
       <LinkPanel joinFromLink={joinCode} />
+      <MessageFileCard col={schema.id} />
       {!link && (
         <div className="banner info small">
           <div>
-            While the live chat is off, write what your supervisor says here yourself, and use <strong>PDF</strong> on
-            the section page to send the whole thread.
+            While the live chat is off, write what your supervisor says here yourself, send the whole thread as a{' '}
+            <strong>PDF</strong>, or use the <strong>message file</strong> above – it is locked in the same way and
+            you send it yourself, with no server in the middle.
           </div>
         </div>
       )}

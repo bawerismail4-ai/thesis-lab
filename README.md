@@ -1049,6 +1049,73 @@ approval as lapsed**: what was approved is not what is there now. A supervisor's
 mean a particular text, not a moving one. Every signature on file is kept, the newest decides, and
 the whole list is printed in the thesis report.
 
+## 🔒 The internet is off until you switch it on
+
+Menu → **Supervisor** → the first card.
+
+The app starts with **no internet at all**. Nothing you record is ever uploaded, nothing is
+downloaded, no server is contacted — not even to check for messages. The one exception is the app
+itself: when you open it at its web address the browser fetches the app's own files, and once it is
+installed on your Home Screen even that stops, because the files are kept on the device. Everything
+you record lives on your phone or laptop and nowhere else.
+
+There is exactly one thing that can send anything out, and only if you switch it on yourself: the
+**live chat** with your supervisor. Before it can be switched on, the app shows you, in full, what
+the servers in the middle can and cannot see:
+
+| They **cannot** | They **can** |
+| --- | --- |
+| Read your messages, pictures or voice notes — everything is locked before it leaves | See that a device sent a scrambled block of a certain size at a certain moment |
+| Receive your experiments: batches, results, photos of gels, notebook, references, calculations and backups never travel | See the internet address it came from — usually your phone network or your university |
+| Learn your name, your email address or your supervisor's name | Tell that two devices keep coming back to the same hidden conversation name |
+| | Keep those scrambled blocks for as long as they like |
+
+You tick a box to say you have read it, and only then can the two apps be linked. The day you agreed
+is shown on the card. **Switch the internet off for this app** puts it back to making no connection
+at all, in one press. Restoring a backup from a device where the chat was running does **not** switch
+it on here — the app asks you again.
+
+The servers used are public relays: `relay.damus.io`, `nos.lol`, `relay.primal.net`, `nostr.mom`.
+
+## ✉️ Writing to your supervisor with no internet at all
+
+Menu → **Supervisor** → **✉️ no internet**.
+
+The other way to reach your supervisor: a small locked file you send yourself.
+
+1. The card shows a **code** in four groups, like `k3mq-7prs-wd2n-bhxe`. Both of you use the same one.
+   Press **🎲 New code** to change it.
+2. Press **📤 Save a message file**. Choose *only what has not gone out yet* or *everything I have
+   written*. Your supervisor's own words are never put in the file — only yours. Pictures, files and
+   voice notes travel with the message.
+3. Send the file however you like: email, AirDrop, WhatsApp, a memory stick. **Send the code a
+   different way** — say it on the phone, or write it on paper. Anyone who has both can read the
+   messages.
+4. Your supervisor opens their copy of the app, presses **📥 Open one I was sent**, types the code
+   and picks the file. The messages appear in their conversation, pictures and all.
+
+The file is an ordinary `.json`, so no phone or mail server refuses it. From the outside it holds
+nothing but the locked bytes: not your name, not the date of the conversation, not a single word of
+it. The code is stretched 600 000 rounds before it becomes a key, so guessing it is slow. Opening the
+same file twice is safe — nothing is doubled.
+
+## 🙈 Hiding the screen, and the panic button
+
+Menu → **Settings** → **🕶️ Privacy on screen**.
+
+**Hide the screen while the app is in the background** (on from the start). When you switch to
+another app, the page is covered and blurred. The small picture your phone keeps for the app
+switcher then shows nothing that can be read — handy on a shared bench or a crowded train.
+
+**Show the panic button** (off unless you ask for it). A red 🛑 button in the bottom left of every
+screen. One press locks the app at once *and* leaves the dashboard showing behind the lock screen,
+so nobody reading over your shoulder sees which page you were on. On a keyboard, **two presses of
+Escape** close together do the same; one press does nothing.
+
+**Lock the moment I leave the app** (Settings → 🔒 Security, off unless you ask for it). The
+strictest setting: the passcode is asked for again as soon as you switch to another app, instead of
+after the minutes you chose.
+
 ## 🔗 The record of changes
 
 Menu → **Changes & undo**, under the undo button.
@@ -1525,3 +1592,16 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       with the materials, the equipment, the samples measured and every recorded departure from the
       procedure — your own words rearranged, with a list of what it could not say, ready to drop into a
       chapter.
+- [x] Step 23: chat and privacy.
+      **1.** The live chat is now **opt-in and off by default**: the app opens no connection at all until
+      you read what the relay servers can and cannot see and tick the box. The day you agreed is shown,
+      a backup restored from a device where it was running does not switch it on, and one press puts the
+      app back to making no connection.
+      **2.** An **offline message file**: your messages, pictures and voice notes locked into one small
+      `.json` with a code you agree between you, sent by email or AirDrop and opened in the other copy of
+      the app. Nothing is uploaded, the outside of the file says nothing about who or when, and opening
+      the same file twice adds nothing.
+      **3.** A **privacy cover** that hides and blurs the screen while the app is in the background, so
+      the app switcher picture is blank, plus an optional **panic button** (and two presses of Escape)
+      that locks the app at once and leaves the dashboard showing, and an optional **lock the moment I
+      leave the app**.

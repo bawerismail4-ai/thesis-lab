@@ -176,7 +176,10 @@ function useAutoLock() {
     // Bench mode can hold the lock off while the screen is kept awake: you
     // cannot type a passcode with wet gloves on. It is off unless asked for,
     // and it never changes what is stored — only when the app locks itself.
-    if (prefs.bench && prefs.benchNoLock) return;
+    // “Lock when it leaves the screen” still applies even then: putting the
+    // phone away is a deliberate act.
+    const holdOff = prefs.bench && prefs.benchNoLock;
+    if (holdOff && !prefs.lockWhenHidden) return;
     const limit = prefs.autoLockMinutes * 60_000;
     let last = Date.now();
     let hiddenAt: number | null = null;
@@ -184,12 +187,16 @@ function useAutoLock() {
       last = Date.now();
     };
     const check = () => {
+      if (holdOff) return;
       if (vault.unlocked && Date.now() - last > limit) vault.lock();
     };
     const vis = () => {
-      if (document.hidden) hiddenAt = Date.now();
-      else {
-        if (hiddenAt && Date.now() - hiddenAt > limit) vault.lock();
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        // Strictest setting: lock the moment the app leaves the screen.
+        if (prefs.lockWhenHidden && vault.unlocked) vault.lock();
+      } else {
+        if (!holdOff && hiddenAt && Date.now() - hiddenAt > limit) vault.lock();
         hiddenAt = null;
         touch();
       }
@@ -203,5 +210,5 @@ function useAutoLock() {
       document.removeEventListener('visibilitychange', vis);
       clearInterval(t);
     };
-  }, [prefs.autoLockMinutes, prefs.bench, prefs.benchNoLock]);
+  }, [prefs.autoLockMinutes, prefs.bench, prefs.benchNoLock, prefs.lockWhenHidden]);
 }

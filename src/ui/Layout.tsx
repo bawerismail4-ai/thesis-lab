@@ -5,6 +5,7 @@ import { useVault, vault } from './store';
 import { useBackupStatus } from '../pages/Backup';
 import { TimerBar } from './timers';
 import { BenchBanner, BenchToggle } from './bench';
+import { PanicButton, PrivacyCover } from './PrivacyCover';
 
 export function Layout({ children }: { children: ReactNode }) {
   const v = useVault();
@@ -128,6 +129,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <TimerBar />
+      <PanicButton />
+      <PrivacyCover />
     </div>
   );
 }

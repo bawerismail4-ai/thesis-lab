@@ -14,6 +14,7 @@ import type { FileRef, Rec } from '../core/types';
 import { newId } from '../core/id';
 import type { ChatKeys, ChatLink } from './link';
 import { deriveKeys } from './link';
+import { absorb } from './absorb';
 import { DEFAULT_RELAYS, KIND, MAX_PART, RelayPool, publicKey, signEvent, type PoolStatus, type RelayEvent } from './nostr';
 
 /** The biggest single attachment that can be sent (bytes, before locking). */
@@ -175,11 +176,21 @@ function midOf(rec: Rec | undefined): string | undefined {
   return str(rec.data._mid) || rec.id;
 }
 
+export interface SizeLimits {
+  /** The biggest single attachment. */
+  perFile: number;
+  /** The biggest message in total. */
+  perMessage: number;
+}
+
+export const RELAY_LIMITS: SizeLimits = { perFile: MAX_ATTACHMENT, perMessage: MAX_MESSAGE };
+
 export async function payloadFor(
   v: Vault,
   rec: Rec,
   device: string,
   side?: 'a' | 'b',
+  limits: SizeLimits = RELAY_LIMITS,
 ): Promise<{ payload: ChatPayload; problem: SendProblem }> {
   const tooBig: string[] = [];
   const files: ChatAttachment[] = [];
@@ -188,7 +199,7 @@ export async function payloadFor(
     for (const ref of refs(rec.data[field])) {
       const bytes = await v.getFileBytes(ref.fileId);
       if (!bytes) continue;
-      if (bytes.byteLength > MAX_ATTACHMENT || total + bytes.byteLength > MAX_MESSAGE) {
+      if (bytes.byteLength > limits.perFile || total + bytes.byteLength > limits.perMessage) {
         tooBig.push(ref.name);
         continue;
       }
@@ -370,12 +381,6 @@ export class ChatSync {
     return { relays: best, problem };
   }
 
-  /** The record id this device gave a message, found by its conversation id. */
-  private localIdFor(mid: string): string {
-    const r = this.v.list(this.col).find((x) => str(x.data._mid) === mid || x.id === mid);
-    return r?.id ?? '';
-  }
-
   private async remember(mid: string, at: number) {
     const seen = { ...(this.v.getSecret<Record<string, number>>(REMEMBERED) ?? {}) };
     if ((seen[mid] ?? 0) >= at) return;
@@ -442,56 +447,9 @@ export class ChatSync {
     await this.v.setMeta(LAST_SEEN, Math.max(at, (await this.v.getMeta<number>(LAST_SEEN)) ?? 0));
     if (payload.device === this.device) return; // my own words, already here
     if (this.handled(payload.mid) >= payload.at) return; // seen it (or deleted it here) already
-    const existing = this.v.list(this.col).find((r) => str(r.data._mid) === payload.mid);
-    if (payload.deleted) {
-      if (existing) {
-        await this.v.quietDelete(existing.id);
-        this.opts.onMessage?.();
-      }
-      await this.remember(payload.mid, payload.at);
-      return;
-    }
-    if (existing && Number(existing.data._at ?? 0) >= payload.at) {
-      await this.remember(payload.mid, payload.at);
-      return;
-    }
-    const byField: Record<string, FileRef[]> = {};
-    for (const file of payload.files) {
-      if (!FILE_FIELDS.includes(file.field)) continue;
-      const ref = await this.v.putFile(fromBase64(file.data), String(file.name).slice(0, 200), String(file.mime));
-      (byField[file.field] ??= []).push(ref);
-    }
-    // Same side = my own other device; otherwise the other person.
-    const who = this.link.side && payload.side === this.link.side ? 'Me' : 'Supervisor';
-    const when = payload.created ? localDateTime(payload.created) : { date: payload.date ?? '', time: payload.time ?? '' };
-    const data: Rec['data'] = {
-      who,
-      text: String(payload.text ?? ''),
-      date: when.date,
-      time: when.time,
-      topic: Array.isArray(payload.topic) ? payload.topic.map(String) : [],
-      kind: payload.kind ? String(payload.kind) : 'Message',
-      // Find the message this one answers, if it is already here. The id it
-      // came with is kept either way, so a reply that arrives before the
-      // message it answers still finds it later.
-      replyTo: payload.replyTo ? this.localIdFor(String(payload.replyTo)) : '',
-      _replyToMid: payload.replyTo ? String(payload.replyTo) : '',
-      needsReply: payload.needsReply === true,
-      photos: byField.photos ?? [],
-      files: byField.files ?? [],
-      voice: byField.voice ?? [],
-      _mid: payload.mid,
-      _at: payload.at,
-      _in: true,
-    };
-    const now = Date.now();
-    if (existing) {
-      await this.v.quietPut({ ...existing, updatedAt: now, data: { ...existing.data, ...data } });
-    } else {
-      await this.v.quietPut({ id: newId(), col: this.col, createdAt: payload.created ?? now, updatedAt: now, data });
-    }
+    const what = await absorb(this.v, payload, { col: this.col, device: this.device, side: this.link.side });
     await this.remember(payload.mid, payload.at);
-    this.opts.onMessage?.();
+    if (what === 'added' || what === 'updated' || what === 'deleted') this.opts.onMessage?.();
   }
 }
 

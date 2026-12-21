@@ -202,7 +202,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 label.field { display: block; margin-bottom: 0.9rem; }
 label.field > .lbl { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.3rem; }
-label.field > .help { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+label.check .help, label.field > .help { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
 input, select, textarea {
   font: inherit; font-size: 1rem; /* ≥16px stops iPhone from zooming */
   width: 100%; padding: 0.6rem 0.7rem; border-radius: 10px; border: 1px solid var(--border);
@@ -213,12 +213,16 @@ textarea { min-height: 6rem; resize: vertical; }
 input[type='checkbox'], input[type='radio'] { width: 1.2rem; height: 1.2rem; accent-color: var(--primary); }
 input[type='range'] { padding: 0; accent-color: var(--primary); }
 .check { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.75rem; }
+/* A checkbox whose label carries an explanation: line the box up with the first line. */
+label.check.tall { align-items: flex-start; }
+label.check.tall input { margin-top: 0.2rem; }
 
 .chip {
   display: inline-block; font-size: 0.78rem; padding: 0.1rem 0.55rem; border-radius: 999px;
   background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap;
 }
 .chip.blue { background: var(--primary-soft); color: var(--primary-strong); border-color: transparent; }
+.link-panel .bar .chip { flex: 0 0 auto; white-space: nowrap; }
 .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 .chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
 .chip.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
@@ -473,6 +477,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 0.78rem; }
   width: 100%;
   word-break: break-all;
 }
+.link-panel .bar .chip { flex: 0 0 auto; white-space: nowrap; }
 .chip.ok {
   background: color-mix(in srgb, var(--ok) 18%, transparent);
   color: var(--ok);
@@ -487,6 +492,8 @@ button.chip { cursor: pointer; font: inherit; font-size: 0.78rem; }
 .link-panel .bar {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
   gap: 0.5rem;
   width: 100%;
   background: none;
@@ -932,3 +939,53 @@ table.data.compare { table-layout: fixed; width: 100%; }
 table.data.compare th:first-child, table.data.compare tbody th { width: 42%; overflow-wrap: anywhere; }
 table.data.compare th:nth-child(2), table.data.compare td:nth-child(2) { width: 22%; overflow-wrap: anywhere; }
 table.data.compare input[type='text'] { width: 100%; box-sizing: border-box; }
+
+/* What the relay servers can and cannot see, shown before the chat is switched on. */
+.relay-facts ul { margin: 0.2rem 0 0.7rem; padding-left: 1.1rem; }
+.relay-facts li { margin-bottom: 0.35rem; }
+.relay-facts p { margin: 0.5rem 0 0.2rem; }
+.relay-list { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.3rem 0 0.6rem; }
+.relay-name { white-space: nowrap; }
+
+/* Privacy cover: shown while the app sits in the background, so the picture the
+   phone keeps for the app switcher shows nothing that can be read. */
+.privacy-cover { display: none; }
+body.privacy-hidden .privacy-cover {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  background: var(--bg);
+  text-align: center;
+  padding: 2rem;
+}
+body.privacy-hidden .privacy-cover .mark { font-size: 3rem; line-height: 1; }
+body.privacy-hidden .privacy-cover .name { font-weight: 600; }
+/* Belt and braces: blur what is underneath as well, in case the cover is painted late. */
+body.privacy-hidden .app > header,
+body.privacy-hidden .app > main,
+body.privacy-hidden .app > nav,
+body.privacy-hidden .modal-back { filter: blur(22px); }
+
+/* The panic button: always within reach of a thumb, never over the Send button. */
+.panic-btn {
+  position: fixed;
+  left: 0.75rem;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom) + max(var(--composer-h, 0px), var(--timer-lift, 0px)));
+  z-index: 65;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--danger, #b3261e);
+  background: var(--card);
+  color: var(--danger, #b3261e);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 22%);
+  padding: 0;
+}
+body.has-timer-bar { --timer-lift: 3.75rem; }

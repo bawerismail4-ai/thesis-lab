@@ -45,12 +45,22 @@ const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream',
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2 };
 delete phone.defaultBrowserType;
 
+// Every web socket any page opens, so a test can prove that no relay server was
+// ever contacted. The app should reach the internet only once the live chat has
+// been switched on by hand.
+const sockets = new Map();
+
 async function newPage(ctx) {
   const page = await ctx.newPage();
+  sockets.set(page, []);
+  page.on('websocket', (ws) => sockets.get(page).push(ws.url()));
   page.on('console', (m) => m.type() === 'error' && (errors.push(m.text()), process.env.APP_DEBUG && console.log('CONSOLE:', m.text())));
   page.on('pageerror', (e) => (errors.push(String(e)), process.env.APP_DEBUG && console.log('PAGEERROR:', String(e))));
   return page;
 }
+
+/** The relay servers a page has talked to, if any. */
+const relayTalk = (p = page) => (sockets.get(p) ?? []).filter((u) => !/localhost|127\.0\.0\.1|\/vite|token=/.test(u));
 
 // A tiny photo made on the fly.
 const ctx = await browser.newContext({ ...phone, acceptDownloads: true, permissions: ['microphone', 'clipboard-read', 'clipboard-write'], userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 TestPhoneSize' });
@@ -1234,6 +1244,153 @@ check(
   'a message waiting for an answer can be ticked off',
 );
 await shot(page, '21b-conversation');
+
+step = 'the live chat is off until it is switched on';
+await page.goto(URL0 + '#/supervisor');
+const offPanel = await page.locator('.link-panel').first().innerText();
+check(/The internet is off for this app/.test(offPanel), 'the chat starts off: the app makes no connection at all');
+check((await page.getByRole('button', { name: /Create a link/ }).count()) === 0, 'there is no way to link the apps before reading what it means');
+check(relayTalk().length === 0, 'and nothing has reached a relay server');
+await page.getByRole('button', { name: /Read what this means/ }).click();
+await page.getByRole('heading', { name: /Before you switch the live chat on/ }).waitFor();
+const facts = await page.locator('.modal').innerText();
+check(/What they cannot see/.test(facts) && /What they can see/.test(facts), 'it says both what the servers can see and what they cannot');
+check(/stay on this device/.test(facts), 'it promises the experiments never travel');
+check(/internet address/.test(facts) && /size/.test(facts), 'it admits what does leak: the size, the moment and the address');
+check(/relay\.damus\.io/.test(facts), 'it names the actual servers the messages go through');
+check(await page.locator('.modal').getByRole('button', { name: /Switch the live chat on/ }).isDisabled(), 'nothing can be switched on until the box is ticked');
+await shot(page, '53-relay-facts');
+await page.locator('#f-understood').check();
+await page.locator('.modal').getByRole('button', { name: /Switch the live chat on/ }).click();
+await page.waitForTimeout(600);
+const onPanel = await page.locator('.link-panel').first().innerText();
+check(/on, not linked yet/.test(onPanel), 'once switched on, the panel says so');
+check(/The live chat has been on since /.test(onPanel), 'and records the day you agreed');
+check((await page.getByRole('button', { name: /Create a link/ }).count()) === 1, 'only now can the two apps be linked');
+await page.getByRole('button', { name: /Switch the internet off again/ }).click();
+await page.waitForTimeout(600);
+check(/The internet is off for this app/.test(await page.locator('.link-panel').first().innerText()), 'and it can be switched off again in one press');
+check(relayTalk().length === 0, 'no relay was ever contacted during any of this');
+
+step = 'a message file instead of the internet';
+await page.locator('.link-panel').getByRole('button', { name: /Message file/ }).click();
+await page.waitForFunction(() => (document.querySelector('#f-filecode') || {}).value?.length > 0);
+const fileCode = await page.locator('#f-filecode').inputValue();
+check(/^[a-z0-9]{4}(-[a-z0-9]{4}){3}$/.test(fileCode), `the file gets a code you can read out: ${fileCode}`);
+await page.getByRole('button', { name: /Save a message file/ }).click();
+await page.getByRole('heading', { name: 'Save a message file' }).waitFor();
+const msgDl = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Save the file', exact: true }).click();
+const msgDownload = await msgDl;
+const msgPath = `${OUT}/${msgDownload.suggestedFilename()}`;
+await msgDownload.saveAs(msgPath);
+check(/^thesis-message-\d{4}-\d\d-\d\d\.json$/.test(msgDownload.suggestedFilename()), `saved as a plain .json every phone accepts: ${msgDownload.suggestedFilename()}`);
+const msgOutside = JSON.parse(readFileSync(msgPath, 'utf8'));
+check(JSON.stringify(Object.keys(msgOutside).sort()) === JSON.stringify(['app', 'data', 'iv', 'kdf', 'v']), 'the outside of the file says nothing but how to unlock it');
+const msgRaw = readFileSync(msgPath, 'utf8');
+check(!/mucosa|buffer|Supervisor|release study/i.test(msgRaw), 'none of the words of the conversation can be read in the file');
+check(msgOutside.kdf.iterations === 600000, 'the code is stretched 600 000 rounds, so guessing it is slow');
+await page.waitForTimeout(500);
+check(/no internet/.test(await page.locator('.link-panel').last().innerText()), 'the card stays where it was after saving');
+
+step = 'the supervisor opens the message file';
+const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+const p4 = await newPage(ctx4);
+await p4.goto(URL0);
+await p4.getByText('Create passcode').waitFor();
+await p4.getByLabel('New passcode').fill('supervisor-passcode');
+await p4.getByLabel('Type it again').fill('supervisor-passcode');
+await p4.getByText('I understand').click();
+await p4.getByRole('button', { name: 'Create passcode' }).click();
+await p4.getByText('Thesis progress').waitFor({ timeout: 20000 });
+await p4.goto(URL0 + '#/sections');
+await p4.getByRole('button', { name: '+ Add a ready-made section' }).click();
+await p4.locator('.field-row', { hasText: 'Supervisor' }).getByRole('button', { name: 'Add' }).click();
+await p4.locator('.modal').getByRole('button', { name: 'Close' }).click();
+await p4.goto(URL0 + '#/supervisor');
+await p4.locator('.link-panel').getByRole('button', { name: /Message file/ }).click();
+await p4.getByRole('button', { name: /Open one I was sent/ }).click();
+await p4.getByRole('heading', { name: 'Open a message file' }).waitFor();
+await p4.locator('#f-opencode').fill('wrong-code-entirely');
+const wrongPick = p4.waitForEvent('filechooser');
+await p4.getByRole('button', { name: 'Choose the file' }).click();
+await (await wrongPick).setFiles(msgPath);
+await p4.getByText(/does not open this file/).waitFor({ timeout: 30000 });
+check(true, 'a wrong code is refused in plain words, with nothing added');
+await p4.locator('#f-opencode').fill(fileCode);
+const rightPick = p4.waitForEvent('filechooser');
+await p4.getByRole('button', { name: 'Choose the file' }).click();
+await (await rightPick).setFiles(msgPath);
+await p4.getByText(/new message/).waitFor({ timeout: 30000 });
+await p4.waitForTimeout(600);
+const theirThread = await p4.locator('.chat').innerText();
+check(/sheep nasal mucosa/.test(theirThread), 'the message arrives in the other app, with no server in between');
+check((await p4.locator('.bubble img').count()) >= 1, 'the picture travelled with it');
+check((await p4.locator('.bubble audio').count()) >= 1, 'so did the voice note');
+await shot(p4, '54-message-file');
+// Opening the same file again must not double anything.
+const bubblesNow = await p4.locator('.bubble').count();
+await p4.getByRole('button', { name: /Open one I was sent/ }).click();
+const againPick = p4.waitForEvent('filechooser');
+await p4.getByRole('button', { name: 'Choose the file' }).click();
+await (await againPick).setFiles(msgPath);
+await p4.getByText(/already here/).waitFor({ timeout: 30000 });
+await p4.waitForTimeout(500);
+check((await p4.locator('.bubble').count()) === bubblesNow, 'opening the same file twice adds nothing the second time');
+check(relayTalk(p4).length === 0, 'the whole exchange happened without one relay connection');
+await ctx4.close();
+
+step = 'the screen is hidden while the app is in the background';
+await page.goto(URL0 + '#/s/notebook');
+await page.evaluate(() => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  document.dispatchEvent(new Event('visibilitychange'));
+});
+await page.waitForTimeout(150);
+check(await page.evaluate(() => document.body.classList.contains('privacy-hidden')), 'leaving the app covers the screen at once');
+const coverSeen = await page.locator('.privacy-cover').isVisible();
+check(coverSeen, 'a blank cover is drawn over everything, so the app switcher picture shows nothing');
+check(await page.evaluate(() => getComputedStyle(document.querySelector('main')).filter.includes('blur')), 'and what is underneath is blurred as well');
+await shot(page, '55-privacy-cover');
+await page.evaluate(() => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+  document.dispatchEvent(new Event('visibilitychange'));
+});
+await page.waitForTimeout(400);
+check(!(await page.evaluate(() => document.body.classList.contains('privacy-hidden'))), 'coming back uncovers it');
+check(await page.getByText('Gelation temperature of F3').isVisible(), 'and the page is readable again');
+
+step = 'the panic lock';
+await page.goto(URL0 + '#/settings');
+check((await page.locator('.panic-btn').count()) === 0, 'the panic button is off unless you ask for it');
+await page.getByText('Show the panic button').click();
+await page.waitForTimeout(300);
+check((await page.locator('.panic-btn').count()) === 1, 'switching it on puts a red button on every screen');
+await page.goto(URL0 + '#/supervisor');
+await page.locator('.panic-btn').waitFor();
+await page.locator('.panic-btn').click();
+await page.getByText('Enter your passcode').waitFor({ timeout: 10000 });
+check(true, 'one press locks the app at once');
+await page.getByLabel('Passcode').fill(PASS);
+await page.getByRole('button', { name: 'Unlock' }).click();
+await page.waitForTimeout(800);
+check(/Thesis progress/.test(await page.locator('main').innerText()), 'and it comes back on the dashboard, not on the page you were reading');
+// Two presses of Escape do the same, one does not.
+await page.goto(URL0 + '#/s/notebook');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+check(!(await page.getByText('Enter your passcode').isVisible().catch(() => false)), 'one press of Escape does nothing');
+await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+await page.getByText('Enter your passcode').waitFor({ timeout: 10000 });
+check(true, 'two presses of Escape together lock it');
+await page.getByLabel('Passcode').fill(PASS);
+await page.getByRole('button', { name: 'Unlock' }).click();
+await page.waitForTimeout(800);
+await page.goto(URL0 + '#/settings');
+await page.getByText('Show the panic button').click();
+await page.waitForTimeout(300);
+check((await page.locator('.panic-btn').count()) === 0, 'and it can be switched off again');
 
 step = 'work is not lost when the app locks';
 await page.goto(URL0 + '#/s/notebook/new');
