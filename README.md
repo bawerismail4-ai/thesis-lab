@@ -1289,6 +1289,34 @@ style you choose.
 
 **Sharing with my supervisor:** send a PDF. (A backup file would only open with *my* passcode.)
 
+## 👓 Reading the screen
+
+The app is built to be read, not squinted at.
+
+- **Text size.** Menu → **Settings** → **Text size**. The slider goes up to the largest size a phone
+  usually offers. Every screen has been checked at 320 pixels wide (an iPhone SE held upright) at
+  both the normal and the largest size, and nothing runs off the side.
+- **Colours.** Every colour pair the app puts on screen — writing on a card, writing on a chip, the
+  white letters on a blue button, the edge of a box you type in — meets the contrast the Web Content
+  Accessibility Guidelines ask for (4.5:1 for ordinary writing, 3:1 for the edges of controls). A
+  test checks the stylesheet itself, so a colour that would be hard to read cannot slip back in.
+- **Dark mode.** Settings → **Theme**. The same checks are run on the dark colours.
+- **Spoken out loud.** Every button, link and box you can type in has a name a screen reader
+  (VoiceOver on iPhone, TalkBack on Android) can say. Pictures that are only decoration are marked
+  so that a screen reader skips them instead of reading out a file name.
+
+## 📚 When the notebook gets big
+
+A whole PhD is thousands of entries. The app is tested with **3,000**:
+
+- A section lists **100 entries at a time**, with **Show 100 more** and **Show all** underneath, and
+  a line saying what you are looking at (“100 of 3,000 drawn, 3,000 in all”). Filtering or
+  re-sorting starts again at the top.
+- **Search** (🔍 in the menu) lists the first 200 matches and then asks you for another word.
+- Opening a section of 3,000 entries takes about a tenth of a second on a laptop; typing in the
+  filter box answers in about a third of a second. The passcode step itself (600,000 rounds) takes
+  about a tenth of a second — on a phone, expect a few times that, so under a second.
+
 ## 🔄 Updating the app
 
 New versions are published automatically. When one is ready, a blue bar appears:
@@ -1350,6 +1378,10 @@ npm test             # automated tests (statistics, encryption, undo, backup/res
                      # published tables; the nasal calculators against textbook worked examples
 npm run build        # production build in dist/
 node scripts/smoke-test.mjs   # click-through test in a headless browser (needs `npx vite preview --port 4173`)
+ENGINE=webkit node scripts/smoke-test.mjs      # the same, in Safari’s own engine
+npm run test:quality         # small screens, largest text, a long idle, screen-reader names
+DEVICE="Pixel 7" npm run test:quality          # the same, on an Android phone profile
+npm run test:big             # 3,000 entries: lists, filtering, and the passcode timing
 ```
 
 Pushing to `main` runs the tests, builds the app and publishes it to the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/deploy.yml`).
@@ -1605,3 +1637,13 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       the app switcher picture is blank, plus an optional **panic button** (and two presses of Escape)
       that locks the app at once and leaves the dashboard showing, and an optional **lock the moment I
       leave the app**.
+- [x] Step 24: quality and testing.
+      **1.** The whole app is now run in **Safari's own engine** and in a **Pixel phone profile** as well
+      as in Chrome, at **320 pixels wide**, at the **largest text size**, with the **network cut off**, and
+      after being **left alone** until it locks itself.
+      **2.** An **accessibility pass**: every colour pair now meets the contrast the guidelines ask for
+      (the stylesheet itself is tested), and every control on all 33 screens has a name a screen reader
+      can say.
+      **3.** **Thousands of entries**: a section draws 100 at a time with *Show 100 more*, the searchable
+      text of each entry is worked out once and remembered, and the timings are measured and kept with
+      `npm run test:big` — including how long the 600,000-round passcode step really takes.

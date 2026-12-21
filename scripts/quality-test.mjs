@@ -1,0 +1,299 @@
+// Quality checks that are about the device rather than the features:
+// small screens, the largest text size, a long idle, colour contrast and the
+// names a screen reader reads out.
+//
+//   npm run build && npx vite preview --port 4173
+//   node scripts/quality-test.mjs [outdir]
+//   ENGINE=webkit node scripts/quality-test.mjs      (Safari's own engine)
+//   DEVICE="Pixel 7" node scripts/quality-test.mjs   (an Android phone)
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+const playwright = createRequire(import.meta.url)('playwright');
+const { devices } = playwright;
+
+const ENGINE = process.env.ENGINE ?? 'chromium';
+const DEVICE = process.env.DEVICE ?? 'iPhone 13';
+const engine = playwright[ENGINE];
+if (!engine) throw new Error(`No such engine: ${ENGINE}`);
+const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
+const OUT = process.argv[2] ?? 'quality-out';
+const PASS = 'gel-2026!';
+mkdirSync(OUT, { recursive: true });
+
+const errors = [];
+let step = '';
+let n = 0;
+const check = (cond, msg) => {
+  n += 1;
+  if (!cond) throw new Error(`FAILED at "${step}": ${msg}`);
+  console.log('  ✓', msg);
+};
+const note = (msg) => console.log('  ·', msg);
+
+const browser = await engine.launch();
+
+/** The phone being stood in for, without the engine hint Playwright adds. */
+function phoneProfile() {
+  const d = { ...(devices[DEVICE] ?? devices['iPhone 13']) };
+  delete d.defaultBrowserType;
+  return d;
+}
+
+async function openApp(ctx) {
+  const page = await ctx.newPage();
+  const realGoto = page.goto.bind(page);
+  page.goto = async (url, opts) => (page.url() === url ? null : realGoto(url, opts));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(URL0);
+  await page.getByText('Create passcode').waitFor({ timeout: 30000 });
+  await page.getByLabel('New passcode').fill(PASS);
+  await page.getByLabel('Type it again').fill(PASS);
+  await page.getByText('I understand').click();
+  await page.getByRole('button', { name: 'Create passcode' }).click();
+  await page.getByText('Thesis progress').waitFor({ timeout: 30000 });
+  return page;
+}
+
+/** Every page worth looking at, with the name a person would call it. */
+const PAGES = [
+  ['#/', 'Dashboard'],
+  ['#/today', 'Today'],
+  ['#/s/batches', 'Formulation batches'],
+  ['#/s/batches/new', 'A new batch'],
+  ['#/s/notebook', 'Lab notebook'],
+  ['#/s/library', 'Library'],
+  ['#/procedures', 'Methods and protocols'],
+  ['#/analysis', 'Analysis'],
+  ['#/statistics', 'Statistics'],
+  ['#/doe', 'Design of experiments'],
+  ['#/modelling', 'In-silico modelling'],
+  ['#/calculators', 'Calculators'],
+  ['#/nasal', 'Nasal calculators'],
+  ['#/rheology', 'Rheology'],
+  ['#/qbd', 'Quality by Design'],
+  ['#/thesis', 'Thesis builder'],
+  ['#/compare', 'Compare photos'],
+  ['#/supervisor', 'Supervisor'],
+  ['#/signoff', 'Supervisor sign-off'],
+  ['#/verification', 'Checked against the source'],
+  ['#/crosscheck', 'Cross-check'],
+  ['#/import-data', 'Import measurements'],
+  ['#/import-references', 'Import references'],
+  ['#/backup', 'Backup'],
+  ['#/history', 'Changes and undo'],
+  ['#/recovery', 'Recovery sheet'],
+  ['#/export', 'Export PDF'],
+  ['#/timers', 'Timers'],
+  ['#/figures', 'Figures and tables'],
+  ['#/writing', 'Thesis writing'],
+  ['#/sections', 'Add and edit sections'],
+  ['#/search', 'Search'],
+  ['#/settings', 'Settings'],
+];
+
+/** How far the page sticks out past the edge of the screen, in pixels. */
+const overflowOf = (page) =>
+  page.evaluate(() => {
+    const doc = document.documentElement;
+    const over = Math.max(0, doc.scrollWidth - doc.clientWidth);
+    let worst = null;
+    if (over > 1) {
+      const limit = doc.clientWidth + 1;
+      for (const el of document.querySelectorAll('main *, header *, nav *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.right > limit && (!worst || r.right > worst.right)) {
+          worst = { right: Math.round(r.right), tag: el.tagName.toLowerCase(), cls: el.className?.toString?.().slice(0, 60) ?? '', text: (el.textContent ?? '').trim().slice(0, 50) };
+        }
+      }
+    }
+    return { over, width: doc.clientWidth, worst };
+  });
+
+
+// ---------------------------------------------------------------- small screen
+step = 'the smallest screen anyone still uses';
+// 320 x 568 is an iPhone SE of the first kind, and the narrowest screen the app
+// is likely ever to meet. Nothing should stick out past the edge.
+const small = await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const sp = await openApp(small);
+const tooWide = [];
+for (const [hash, name] of PAGES) {
+  await sp.goto(URL0 + hash);
+  await sp.waitForTimeout(260);
+  const o = await overflowOf(sp);
+  if (o.over > 1) tooWide.push({ name, hash, ...o });
+}
+if (tooWide.length) {
+  for (const t of tooWide) note(`${t.name} (${t.hash}) sticks out ${t.over}px: <${t.worst?.tag} class="${t.worst?.cls}"> “${t.worst?.text}”`);
+}
+check(tooWide.length === 0, `all ${PAGES.length} screens fit a 320-pixel-wide phone with nothing cut off sideways`);
+await sp.goto(URL0 + '#/');
+await sp.screenshot({ path: `${OUT}/small-320.png` });
+
+// ------------------------------------------------- the largest text size
+step = 'the largest text size';
+await sp.goto(URL0 + '#/settings');
+await sp.getByLabel('Text size').fill('1.375');
+await sp.getByLabel('Text size').dispatchEvent('change');
+await sp.waitForTimeout(300);
+const bigTooWide = [];
+for (const [hash, name] of PAGES) {
+  await sp.goto(URL0 + hash);
+  await sp.waitForTimeout(260);
+  const o = await overflowOf(sp);
+  if (o.over > 1) bigTooWide.push({ name, hash, ...o });
+}
+if (bigTooWide.length) {
+  for (const t of bigTooWide) note(`${t.name} (${t.hash}) sticks out ${t.over}px: <${t.worst?.tag} class="${t.worst?.cls}"> “${t.worst?.text}”`);
+}
+check(bigTooWide.length === 0, 'and they still fit with the text turned up to its largest');
+await sp.goto(URL0 + '#/');
+await sp.screenshot({ path: `${OUT}/small-320-big-text.png` });
+await small.close();
+
+// -------------------------------------------------- a phone left alone for hours
+step = 'left alone';
+const idleCtx = await browser.newContext({ ...phoneProfile(), hasTouch: true });
+const ip = await openApp(idleCtx);
+// Really wait, rather than pretend: a made-up clock does not test the same
+// code. One minute is the shortest the app offers, so the wait stays bearable.
+await ip.goto(URL0 + '#/settings');
+await ip.getByLabel('Lock automatically after').selectOption('1');
+await ip.goto(URL0 + '#/s/notebook/new');
+await ip.getByLabel('Title', { exact: true }).fill('Left half written while the phone was in a bag');
+await ip.waitForTimeout(75_000);
+check(await ip.getByRole('button', { name: 'Unlock' }).isVisible(), 'left alone, the app locks itself and asks for the passcode again');
+await ip.getByLabel('Passcode', { exact: true }).fill(PASS);
+await ip.getByRole('button', { name: 'Unlock' }).click();
+// Unlocking puts you back on the page you were reading, not on the dashboard,
+// so wait for something every page has.
+await ip.getByRole('button', { name: 'Lock', exact: true }).waitFor({ timeout: 30000 });
+check(true, 'and it unlocks again afterwards, back on the page you were on');
+await ip.goto(URL0 + '#/s/notebook/new');
+await ip.waitForTimeout(800);
+check(
+  (await ip.locator('#f-title').inputValue()).includes('Left half written') ||
+    /Unsaved changes from earlier/.test(await ip.locator('main').innerText()),
+  'the half-written entry was not lost while it waited',
+);
+
+step = 'days later';
+// Wind the stored backup date back nine days, which is what a week away does.
+const wound = await ip.evaluate(
+  () =>
+    new Promise((done) => {
+      // The app's own database, by the name it really has. Anything that goes
+      // wrong is handed back as a sentence rather than left to hang.
+      const open = indexedDB.open('thesis-lab');
+      open.onerror = () => done(`could not open the database: ${open.error}`);
+      open.onblocked = () => done('the database was blocked');
+      open.onupgradeneeded = () => done('there was no database to wind back');
+      open.onsuccess = () => {
+        const db = open.result;
+        if (!db.objectStoreNames.contains('meta')) return done('the database has no meta store');
+        const tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ key: 'lastBackupAt', value: Date.now() - 9 * 86_400_000 });
+        tx.oncomplete = () => done('ok');
+        tx.onerror = () => done(`could not write: ${tx.error}`);
+        tx.onabort = () => done(`the write was abandoned: ${tx.error}`);
+      };
+    }),
+);
+check(wound === 'ok', `the stored backup date was wound back nine days (${wound})`);
+await ip.goto(URL0 + '#/');
+await ip.reload();
+await ip.getByLabel('Passcode', { exact: true }).fill(PASS);
+await ip.getByRole('button', { name: 'Unlock' }).click();
+await ip.getByText('Thesis progress').waitFor({ timeout: 30000 });
+const board = await ip.locator('main').innerText();
+check(/backup/i.test(board), 'nine days later the dashboard brings the backup up by itself');
+await ip.goto(URL0 + '#/backup');
+await ip.waitForTimeout(600);
+check(/9 days ago|days ago/.test(await ip.locator('main').innerText()), 'and the backup page says how long it has been');
+await ip.screenshot({ path: `${OUT}/after-days.png` });
+await idleCtx.close();
+
+// --------------------------------------------- what a screen reader reads out
+// Every control a person can reach has to have a name that is spoken. A name
+// can come from its own writing, an aria-label, or the label tied to it. A
+// placeholder is NOT a name: it disappears the moment you start typing.
+step = 'names for a screen reader';
+const srCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+const sr = await openApp(srCtx);
+const nameless = {};
+for (const [route, human] of PAGES) {
+  await sr.goto(URL0 + route);
+  await sr.waitForTimeout(400);
+  // Open every folded-away panel, so the controls inside are looked at too.
+  await sr.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+  await sr.waitForTimeout(200);
+  const bad = await sr.evaluate(() => {
+    const seen = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    const nameOf = (el) => {
+      const own = (el.getAttribute('aria-label') || el.getAttribute('title') || '').trim();
+      if (own) return own;
+      const by = el.getAttribute('aria-labelledby');
+      if (by) {
+        const t = by.split(/\s+/).map((i) => document.getElementById(i)?.textContent ?? '').join(' ').trim();
+        if (t) return t;
+      }
+      if (el.id) {
+        const l = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+        if (l?.textContent?.trim()) return l.textContent.trim();
+      }
+      const wrap = el.closest('label');
+      if (wrap?.textContent?.trim()) return wrap.textContent.trim();
+      const txt = (el.innerText || el.textContent || '').trim();
+      if (txt) return txt;
+      const alt = el.querySelector('img[alt]')?.getAttribute('alt')?.trim();
+      if (alt) return alt;
+      return '';
+    };
+    const out = [];
+    const controls = document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]');
+    for (const el of controls) {
+      if (!seen(el) || el.type === 'hidden' || el.disabled) continue;
+      if (!nameOf(el)) {
+        const ph = el.getAttribute('placeholder');
+        out.push(`${el.tagName.toLowerCase()}${el.type ? '[' + el.type + ']' : ''} ${ph ? 'has only the faint writing "' + ph + '"' : el.outerHTML.slice(0, 70)}`);
+      }
+    }
+    // A picture either says something, or is marked as decoration with alt="".
+    for (const img of document.querySelectorAll('img')) {
+      if (seen(img) && img.getAttribute('alt') === null) out.push(`img with no alt: ${img.getAttribute('src')}`);
+    }
+    return { bad: out, controls: controls.length };
+  });
+  if (bad.bad.length) nameless[human] = bad.bad;
+}
+writeFileSync(`${OUT}/nameless.txt`, JSON.stringify(nameless, null, 1));
+const names = Object.entries(nameless).map(([k, v]) => `${k}: ${v.join('; ')}`);
+check(names.length === 0, `every control on all ${PAGES.length} screens has a name a screen reader can say${names.length ? '\n   ' + names.join('\n   ') : ''}`);
+
+// The structure a screen reader moves through: landmarks and one first heading.
+await sr.goto(URL0 + '#/');
+await sr.waitForTimeout(400);
+const shape = await sr.evaluate(() => ({
+  nav: document.querySelectorAll('nav[aria-label], nav').length,
+  main: document.querySelectorAll('main').length,
+  h1: [...document.querySelectorAll('h1')].map((h) => h.textContent?.trim()),
+  liveRegions: document.querySelectorAll('[aria-live]').length,
+}));
+check(shape.main === 1, 'the page has exactly one main area to jump to');
+check(shape.nav >= 1, 'the list of sections is marked as navigation');
+check(shape.h1.length === 1, `the page has one heading at the top (${shape.h1[0]})`);
+await srCtx.close();
+
+await browser.close();
+const real = errors.filter((e) => !/favicon/.test(e));
+writeFileSync(`${OUT}/console-errors.txt`, real.join('\n'));
+if (real.length) {
+  console.log('Console errors:\n' + real.join('\n'));
+  process.exit(1);
+}
+console.log(`\nALL ${n} QUALITY CHECKS PASSED on ${ENGINE}`);

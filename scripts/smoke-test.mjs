@@ -4,7 +4,17 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
-const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const playwright = createRequire(import.meta.url)('playwright');
+const { devices } = playwright;
+/**
+ * Which browser engine to drive. Chromium stands in for Android Chrome and for
+ * a laptop; WebKit is the engine inside Safari on an iPhone, so running the
+ * whole thing twice is the closest we can get to both real phones without
+ * holding one. Choose with ENGINE=webkit.
+ */
+const ENGINE = process.env.ENGINE ?? 'chromium';
+const engine = playwright[ENGINE];
+if (!engine) throw new Error(`No such engine: ${ENGINE}`);
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
 const OUT = process.argv[2] ?? 'smoke-out';
@@ -40,10 +50,19 @@ const check = (cond, msg) => {
   console.log('  ✓', msg);
 };
 
-// Fake microphone so the voice-note check can run unattended.
-const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+// Fake microphone so the voice-note check can run unattended. Only Chromium
+// takes those switches; WebKit has no way to fake one, so the voice-note checks
+// are skipped there (noted in the output, never silently passed).
+const CHROME_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+const browser = await engine.launch(ENGINE === 'chromium' ? { args: CHROME_ARGS } : {});
+const CAN_RECORD = ENGINE === 'chromium';
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2 };
 delete phone.defaultBrowserType;
+const skipped = [];
+const skip = (msg) => {
+  skipped.push(msg);
+  console.log('  \u2013 skipped on', ENGINE + ':', msg);
+};
 
 // Every web socket any page opens, so a test can prove that no relay server was
 // ever contacted. The app should reach the internet only once the live chat has
@@ -52,6 +71,12 @@ const sockets = new Map();
 
 async function newPage(ctx) {
   const page = await ctx.newPage();
+  // Going to the address the page is already at means "stay here" when you tap
+  // a link, and Chromium's goto() does nothing in that case. WebKit instead
+  // reloads, which locks the app, because the key only ever lives in memory.
+  // Make both behave the way a tap does.
+  const realGoto = page.goto.bind(page);
+  page.goto = async (url, opts) => (page.url() === url ? null : realGoto(url, opts));
   sockets.set(page, []);
   page.on('websocket', (ws) => sockets.get(page).push(ws.url()));
   page.on('console', (m) => m.type() === 'error' && (errors.push(m.text()), process.env.APP_DEBUG && console.log('CONSOLE:', m.text())));
@@ -63,7 +88,10 @@ async function newPage(ctx) {
 const relayTalk = (p = page) => (sockets.get(p) ?? []).filter((u) => !/localhost|127\.0\.0\.1|\/vite|token=/.test(u));
 
 // A tiny photo made on the fly.
-const ctx = await browser.newContext({ ...phone, acceptDownloads: true, permissions: ['microphone', 'clipboard-read', 'clipboard-write'], userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 TestPhoneSize' });
+// WebKit does not know the clipboard permissions, and refuses a context that
+// asks for them, so each engine gets the ones it understands.
+const PERMISSIONS = ENGINE === 'chromium' ? ['microphone', 'clipboard-read', 'clipboard-write'] : ['microphone'];
+const ctx = await browser.newContext({ ...phone, acceptDownloads: true, permissions: PERMISSIONS, userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 TestPhoneSize' });
 const page = await newPage(ctx);
 
 step = 'first start';
@@ -1157,15 +1185,23 @@ await page.mouse.up();
 await page.getByRole('button', { name: /Save as a new picture/ }).click();
 await page.waitForTimeout(800);
 check(!(await page.getByRole('heading', { name: 'Edit picture' }).isVisible().catch(() => false)), 'picture rotated, drawn on and saved as a copy');
-await page.getByRole('button', { name: /Voice note/ }).click();
-await page.waitForTimeout(1500);
-await page.getByRole('button', { name: /Stop/ }).click();
-await page.waitForTimeout(800);
-check(await page.locator('.attach audio').first().isVisible(), 'voice note recorded on the device');
+// Only Chromium can be given a fake microphone, and the app rightly hides the
+// button when the browser offers no microphone at all, so this part is left out
+// on other engines rather than quietly counted as passed.
+if (CAN_RECORD) {
+  await page.getByRole('button', { name: /Voice note/ }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /Stop/ }).click();
+  await page.waitForTimeout(800);
+  check(await page.locator('.attach audio').first().isVisible(), 'voice note recorded on the device');
+} else {
+  check((await page.getByRole('button', { name: /Voice note/ }).count()) === 0, 'with no microphone at all, the voice-note button is not offered');
+  skip('recording a voice note');
+}
 await page.getByRole('button', { name: /Add to the conversation/ }).click();
 await page.waitForTimeout(600);
 check(/sheep nasal mucosa/.test(await page.locator('.bubble').first().innerText()), 'message added to the thread');
-check((await page.locator('.bubble audio').count()) === 1, 'voice note plays back from the thread');
+if (CAN_RECORD) check((await page.locator('.bubble audio').count()) === 1, 'voice note plays back from the thread');
 await page.getByRole('button', { name: /Supervisor/ }).first().click();
 await page.getByPlaceholder(/what your supervisor said/).fill('yes, but keep the mucosa in buffer and use it within 2 h');
 await page.getByRole('button', { name: /Add to the conversation/ }).click();
@@ -1326,7 +1362,7 @@ await p4.waitForTimeout(600);
 const theirThread = await p4.locator('.chat').innerText();
 check(/sheep nasal mucosa/.test(theirThread), 'the message arrives in the other app, with no server in between');
 check((await p4.locator('.bubble img').count()) >= 1, 'the picture travelled with it');
-check((await p4.locator('.bubble audio').count()) >= 1, 'so did the voice note');
+if (CAN_RECORD) check((await p4.locator('.bubble audio').count()) >= 1, 'so did the voice note');
 await shot(p4, '54-message-file');
 // Opening the same file again must not double anything.
 const bubblesNow = await p4.locator('.bubble').count();
@@ -1456,7 +1492,16 @@ const prot = await page.locator('main').innerText();
 check(/Protected|At risk|Storage not pinned|Nothing to lose yet/.test(prot), 'the backup page says how safe the data is');
 check(/Backups kept on this device/.test(prot), 'backups are also kept on the device');
 check(/by hand/.test(prot), 'the backup just made is in that list');
-check(/Automatic backup to a folder/.test(prot), 'automatic backup to a folder is offered');
+// Writing into a folder by itself is a Chrome and Edge feature. Safari has no
+// such thing, and the app says so in plain words instead of hiding the card.
+if (/Automatic backup to a folder/.test(prot)) {
+  check(true, 'automatic backup to a folder is offered');
+} else {
+  check(
+    /Automatic backup/.test(prot) && /cannot be given a folder to write into/.test(prot) && /keeps the last \d+ backups/.test(prot),
+    'where a folder cannot be used, the app says so and points at what it does instead',
+  );
+}
 await page.getByRole('button', { name: 'Verify…' }).first().click();
 await page.getByLabel(/Passcode that was in use/).fill('not-it');
 await page.getByRole('button', { name: 'Verify', exact: true }).click();
@@ -1547,15 +1592,52 @@ const raw = await page.evaluate(
 check(!raw.includes('Gelation') && !raw.includes('tube'), 'nothing readable in the on-device database');
 
 step = 'offline';
-await ctx.setOffline(true);
-await page.reload();
-await page.getByRole('button', { name: 'Unlock' }).waitFor();
-check(true, 'app opens with no internet');
-await ctx.setOffline(false);
+// What is kept for offline use, which can be read on any engine.
+await page.evaluate(async () => {
+  await navigator.serviceWorker.ready;
+});
+await page.waitForTimeout(2500);
+const stored = await page.evaluate(async () => {
+  const kinds = {};
+  for (const name of await caches.keys()) {
+    for (const req of await (await caches.open(name)).keys()) {
+      const ext = (new URL(req.url).pathname.match(/\.[a-z0-9]+$/) || ['(page)'])[0];
+      kinds[ext] = (kinds[ext] || 0) + 1;
+    }
+  }
+  const reg = await navigator.serviceWorker.getRegistration();
+  return { kinds, state: reg?.active?.state };
+});
+check(stored.state === 'activated', 'the offline helper is up and running');
+check((stored.kinds['.html'] ?? 0) >= 1 && (stored.kinds['.js'] ?? 0) >= 3 && (stored.kinds['.css'] ?? 0) >= 1, 'the page, its code and its styles are kept on the device');
+check((stored.kinds['.woff2'] ?? 0) >= 4, 'the fonts are kept too, so the writing looks the same with no internet');
+check((stored.kinds['.dic'] ?? 0) >= 1 && (stored.kinds['.aff'] ?? 0) >= 1, 'and the spelling dictionary, so the checker works offline');
+if (ENGINE === 'chromium') {
+  // The real proof: refuse every request to the network and open it again.
+  let reached = 0;
+  const refuse = (route) => {
+    reached += 1;
+    return route.abort();
+  };
+  await ctx.route('**/*', refuse);
+  await page.reload();
+  await page.getByRole('button', { name: 'Unlock' }).waitFor();
+  check(true, `app opens with the network cut off (requests that reached it: ${reached})`);
+  check(reached === 0, 'and it asked the network for nothing at all');
+  await ctx.unroute('**/*', refuse);
+} else {
+  // WebKit under Playwright cannot be taken offline while a service worker is
+  // running – the browser itself errors – so the reload is left out here and
+  // covered on the other engine.
+  skip('opening again with the network cut off');
+}
 
 step = 'dark mode + laptop';
-await page.getByLabel('Passcode', { exact: true }).fill(PASS);
-await page.getByRole('button', { name: 'Unlock' }).click();
+// The offline step above only locks the app where the reload could be made.
+if (await page.getByRole('button', { name: 'Unlock' }).isVisible().catch(() => false)) {
+  await page.getByLabel('Passcode', { exact: true }).fill(PASS);
+  await page.getByRole('button', { name: 'Unlock' }).click();
+}
 await page.getByRole('button', { name: 'Lock', exact: true }).waitFor({ timeout: 20000 });
 await page.goto(URL0 + '#/settings');
 await page.getByLabel('Theme').selectOption('dark');

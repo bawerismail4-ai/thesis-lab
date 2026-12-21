@@ -5,6 +5,9 @@ import { Empty, timeAgo } from '../ui/components';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 
+/** How many matches are listed before the search asks for narrower words. */
+const MAX_RESULTS = 200;
+
 export function SearchPage() {
   const v = useVault();
   const [q, setQ] = useState('');
@@ -20,14 +23,17 @@ export function SearchPage() {
       const pos = text.indexOf(terms[0]);
       const snippet = (pos > 40 ? '…' : '') + text.slice(Math.max(0, pos - 40), pos + 80).replace(/\s+/g, ' ') + '…';
       out.push({ id: r.id, col: r.col, title: recordTitle(r, s), section: s.name, icon: s.icon, snippet });
+      // Stop once the screen is full: with thousands of entries there is no
+      // point working out a snippet for matches nobody will scroll to.
+      if (out.length >= MAX_RESULTS) break;
     }
-    return out.slice(0, 200);
+    return out;
   }, [q, v, v.version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
       <h1>Search</h1>
-      <input type="search" autoFocus placeholder="Search everything (e.g. gellan, F3, viscosity)…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input type="search" autoFocus aria-label="Search everything" placeholder="Search everything (e.g. gellan, F3, viscosity)…" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="card" style={{ marginTop: '1rem' }}>
         {!q.trim() ? (
           <p className="muted small">Type a word. All sections, notes, references and results are searched on this device.</p>
@@ -46,6 +52,11 @@ export function SearchPage() {
               </li>
             ))}
           </ul>
+        )}
+        {results.length >= MAX_RESULTS && (
+          <p className="small muted" style={{ marginTop: '0.75rem' }}>
+            The first {MAX_RESULTS} matches are shown. Add another word to narrow it down.
+          </p>
         )}
       </div>
     </div>

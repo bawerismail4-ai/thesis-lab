@@ -73,6 +73,10 @@ export class Vault {
     return () => this.listeners.delete(fn);
   };
   getVersion = () => this.version;
+  /** One section's records, kept until the next write. See list(). */
+  private lists = new Map<string, Rec[]>();
+  private listsAt = -1;
+
   private emit() {
     this.version++;
     this.listeners.forEach((f) => f());
@@ -175,9 +179,23 @@ export class Vault {
     return this.records.get(id);
   }
 
+  /**
+   * Everything in one section.
+   *
+   * The answer is remembered until something is written, so that a screen with
+   * thousands of entries does not walk the whole notebook again on every
+   * keystroke. The array handed back is shared: read it, do not change it.
+   */
   list(col: string): Rec[] {
+    if (this.listsAt !== this.version) {
+      this.lists.clear();
+      this.listsAt = this.version;
+    }
+    const had = this.lists.get(col);
+    if (had) return had;
     const out: Rec[] = [];
     for (const r of this.records.values()) if (r.col === col) out.push(r);
+    this.lists.set(col, out);
     return out;
   }
 

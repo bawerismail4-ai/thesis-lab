@@ -11,6 +11,8 @@
     "icons": "node scripts/make-icons.mjs",
     "test:chat": "node scripts/live-chat-test.mjs",
     "test:browser": "node scripts/smoke-test.mjs",
+    "test:quality": "node scripts/quality-test.mjs",
+    "test:big": "node scripts/big-data-test.mjs",
     "test:reconnect": "node scripts/reconnect-test.mjs"
   },
   "dependencies": {

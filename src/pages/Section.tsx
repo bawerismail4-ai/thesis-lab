@@ -17,6 +17,9 @@ import { SOURCE_KEY } from '../core/importing';
 import { SpellCheckButton } from './SpellCheck';
 import { useChecker } from '../ui/checks';
 
+/** How many entries are drawn before a "show more" button appears. */
+const PAGE_SIZE = 100;
+
 function statusField(s: SectionSchema) {
   return s.fields.find((f) => f.type === 'select' && f.label.toLowerCase().includes('status'));
 }
@@ -70,6 +73,12 @@ function SectionList({ schema }: { schema: SectionSchema }) {
   }, [all, schema, q, status, sf, v, sort, desc]);
   const missing = useMemo(() => blankCount(items, schema, sort, v), [items, schema, sort, v]);
   const tagField = schema.fields.find((f) => f.type === 'tags');
+  // A long study can hold thousands of entries. Drawing them all at once makes
+  // the screen crawl on a phone, so the newest PAGE_SIZE are shown and the
+  // rest come a page at a time. Filtering or re-sorting starts again at the top.
+  const [shown, setShown] = useState(PAGE_SIZE);
+  useEffect(() => setShown(PAGE_SIZE), [q, status, sortId, desc, schema.id]);
+  const onScreen = shown >= items.length ? items : items.slice(0, shown);
 
   const pickSort = (id: string) => {
     setSortId(id);
@@ -111,7 +120,7 @@ function SectionList({ schema }: { schema: SectionSchema }) {
       {schema.description && <p className="muted">{schema.description}</p>}
       {all.length > 0 && (
         <div className="row" style={{ marginBottom: '0.75rem' }}>
-          <input style={{ flex: 1, minWidth: '12rem' }} type="search" placeholder={`Filter ${schema.name.toLowerCase()}…`} value={q} onChange={(e) => setQ(e.target.value)} />
+          <input style={{ flex: 1, minWidth: '12rem' }} type="search" aria-label={`Filter ${schema.name.toLowerCase()}`} placeholder={`Filter ${schema.name.toLowerCase()}…`} value={q} onChange={(e) => setQ(e.target.value)} />
           {sf && (
             <select style={{ width: 'auto' }} aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All statuses</option>
@@ -154,7 +163,7 @@ function SectionList({ schema }: { schema: SectionSchema }) {
           <Empty>No matches.</Empty>
         ) : (
           <ul className="list">
-            {items.map((r) => {
+            {onScreen.map((r) => {
               const d = recordDate(r, schema);
               const df = schema.fields.find((f) => f.id === schema.dateField);
               return (
@@ -183,10 +192,20 @@ function SectionList({ schema }: { schema: SectionSchema }) {
             })}
           </ul>
         )}
+        {onScreen.length < items.length && (
+          <div className="row" style={{ justifyContent: 'center', marginTop: '0.75rem' }}>
+            <button onClick={() => setShown(shown + PAGE_SIZE)}>
+              Show {Math.min(PAGE_SIZE, items.length - onScreen.length)} more
+            </button>
+            <button className="ghost" onClick={() => setShown(items.length)}>
+              Show all {items.length}
+            </button>
+          </div>
+        )}
       </div>
       {all.length > 0 && (
         <p className="small muted">
-          {items.length} of {all.length} shown · sorted by {sort.label.toLowerCase()}, {desc ? sort.descLabel : sort.ascLabel}
+          {onScreen.length === items.length ? `${items.length} of ${all.length} shown` : `${onScreen.length} of ${items.length} drawn, ${all.length} in all`} · sorted by {sort.label.toLowerCase()}, {desc ? sort.descLabel : sort.ascLabel}
           {missing > 0 && ` · ${missing} with no ${sort.label.toLowerCase()} shown last`}
         </p>
       )}

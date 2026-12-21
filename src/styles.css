@@ -71,15 +71,16 @@
   --surface: #ffffff;
   --surface-2: #eef4fc;
   --border: #dbe5f2;
+  --line-strong: #78889c;
   --text: #1b2a3d;
   --muted: #5d6f86;
-  --primary: #3d7bd9;
+  --primary: #346abb;
   --primary-strong: #2a62b8;
   --primary-soft: #e3eefc;
   --on-primary: #ffffff;
-  --ok: #1f9d6b;
-  --warn: #c27a10;
-  --danger: #cc3b3b;
+  --ok: #187c55;
+  --warn: #9f640d;
+  --danger: #c63939;
   --danger-soft: #fdecec;
   --warn-soft: #fff5e3;
   --ok-soft: #e4f6ee;
@@ -97,6 +98,7 @@
   --surface: #16202d;
   --surface-2: #1c2838;
   --border: #2a3a50;
+  --line-strong: #64799c;
   --text: #e5edf7;
   --muted: #95a6bc;
   --primary: #6aa2f0;
@@ -186,7 +188,7 @@ main { padding: 1rem 0.85rem calc(5rem + env(safe-area-inset-bottom)); max-width
 .stack > * + * { margin-top: 0.75rem; }
 
 button, .btn {
-  font: inherit; font-size: 0.95rem; cursor: pointer; border-radius: 10px; border: 1px solid var(--border);
+  font: inherit; font-size: 0.95rem; cursor: pointer; border-radius: 10px; border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--text); padding: 0.55rem 0.95rem; min-height: 2.6rem;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; text-decoration: none;
 }
@@ -194,7 +196,7 @@ button:hover, .btn:hover { background: var(--surface-2); }
 button:disabled { opacity: 0.5; cursor: default; }
 .primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
 .primary:hover { background: var(--primary-strong); }
-.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line-strong)); }
 .danger:hover { background: var(--danger-soft); }
 .ghost { border-color: transparent; background: transparent; }
 .icon-btn { padding: 0.4rem 0.6rem; min-width: 2.6rem; }
@@ -205,7 +207,7 @@ label.field > .lbl { display: block; font-size: 0.875rem; font-weight: 600; marg
 label.check .help, label.field > .help { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
 input, select, textarea {
   font: inherit; font-size: 1rem; /* ≥16px stops iPhone from zooming */
-  width: 100%; padding: 0.6rem 0.7rem; border-radius: 10px; border: 1px solid var(--border);
+  width: 100%; padding: 0.6rem 0.7rem; border-radius: 10px; border: 1px solid var(--line-strong);
   background: var(--surface); color: var(--text);
 }
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -231,7 +233,9 @@ label.check.tall input { margin-top: 0.2rem; }
 .banner.warn { background: var(--warn-soft); }
 .banner.info { background: var(--primary-soft); }
 .banner.danger { background: var(--danger-soft); }
-.banner > div { flex: 1; min-width: 12rem; }
+/* The smallest a banner column may get before it wraps – but never wider than
+   the screen itself, which matters at the largest text size on a small phone. */
+.banner > div { flex: 1; min-width: min(12rem, 100%); }
 
 .list { list-style: none; padding: 0; margin: 0; }
 .list > li > a, .list > li > .item {
@@ -401,7 +405,7 @@ button.small, .btn.small { font-size: 0.85rem; padding: 0.3rem 0.55rem; }
 
 /* Picture editing */
 canvas.img-edit { width: 100%; max-height: 50vh; object-fit: contain; border: 1px solid var(--border); border-radius: 8px; touch-action: none; background: var(--surface-2); }
-.swatch { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--border); padding: 0; }
+.swatch { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--line-strong); padding: 0; }
 .swatch.on { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Supervisor conversation */

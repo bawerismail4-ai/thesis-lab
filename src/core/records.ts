@@ -98,11 +98,24 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
   }
 }
 
-/** Every text in a record, lower-cased, for searching. */
+/**
+ * Every text in a record, lower-cased, for searching: worked out once and then
+ * remembered.
+ *
+ * Typing in a filter box asks for this again for every entry on every key
+ * press, so with a few thousand entries the work has to be done only when the
+ * entry, its section or the notebook around it has actually changed.
+ */
+const searched = new WeakMap<Rec, { at: number; schema: SectionSchema | undefined; v: number; text: string }>();
+
 export function searchText(rec: Rec, schema: SectionSchema | undefined, vault: Vault): string {
+  const had = searched.get(rec);
+  if (had && had.at === rec.updatedAt && had.schema === schema && had.v === vault.version) return had.text;
   const parts: string[] = [];
   for (const f of schema?.fields ?? []) parts.push(valueText(f, rec.data[f.id], vault));
-  return parts.join(' \n ').toLowerCase();
+  const text = parts.join(' \n ').toLowerCase();
+  searched.set(rec, { at: rec.updatedAt, schema, v: vault.version, text });
+  return text;
 }
 
 /** The numeric value of a field for charts (replicates → mean). */
