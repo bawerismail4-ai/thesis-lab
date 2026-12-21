@@ -121,12 +121,21 @@ export function isPlural(phrase: string): boolean {
 
 const ARTICLE = /^(the|a|an|each|every|all|both|any|some|its|their)\b/i;
 
+/** Words that are already the thing itself and never take "the". */
+const PRONOUN = /^(it|them|they|this|that|these|those|everything|anything|nothing|something|both|each|all)$/i;
+
+/** A particle that belongs to the verb: "set the bench **up**". */
+const PARTICLE = /^(up|down|out|off|over|in|on|through|away|back|aside|together|apart)$/i;
+
+/** Words inside the object that show it is not a plain thing being acted on. */
+const ADVERBIAL = /\b(times|now|again|first|next|then|immediately|beforehand|afterwards|throughout)\b/i;
+
 /** "the gellan gum" from "gellan gum", left alone when it already has one. */
 function withArticle(phrase: string): string {
   const trimmed = phrase.trim();
   if (!trimmed) return '';
-  if (ARTICLE.test(trimmed)) return trimmed;
-  // Numbers, chemical names with a figure, and anything already definite.
+  if (ARTICLE.test(trimmed) || PRONOUN.test(trimmed)) return trimmed;
+  // Numbers ("40 mL of water") and anything already definite.
   if (/^\d/.test(trimmed)) return trimmed;
   return `the ${trimmed}`;
 }
@@ -134,46 +143,76 @@ function withArticle(phrase: string): string {
 const upperFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /**
- * Turns one instruction into one sentence of a Methods section.
- * "Disperse the gellan gum in water at 90 °C"
- *   → "The gellan gum was dispersed in water at 90 °C."
- * Anything that does not start with a verb is left as it was written, because
- * guessing would put words in the student's mouth.
+ * Rewrites one simple instruction, or gives nothing back when it is not sure.
+ * Sure means: one verb, one thing acted on, no list, no second instruction,
+ * no particle stuck to the verb ("set the bench **up**"), no adverbial inside
+ * the object ("rinse the glassware **three times**").
  */
-export function pastTense(instruction: string): string {
-  const text = instruction.trim().replace(/\s+/g, ' ').replace(/[.;]+$/, '');
-  if (!text) return '';
+function convert(text: string): string | null {
+  if (/[:;]/.test(text) || /,/.test(text)) return null;
   const m = /^([A-Za-z]+)\b\s*(.*)$/.exec(text);
-  if (!m) return `${upperFirst(text)}.`;
+  if (!m) return null;
   const verb = m[1];
   const rest = m[2];
-  // Already past tense, or not an instruction at all: leave it alone.
-  if (/^(was|were|the|a|an|this|these|all|each|after|before|once|if|when|using|no|do|does)$/i.test(verb)) {
-    return `${upperFirst(text)}.`;
-  }
-  if (!rest) return `${upperFirst(text)}.`;
-  // "Decide 100 mL is the right size for development" is a whole clause, not
-  // a verb and its object: rewriting it would produce nonsense, so it is left
-  // exactly as the student wrote it.
-  if (FINITE_VERB.test(rest)) return `${upperFirst(text)}.`;
+  if (/^(was|were|the|a|an|this|these|all|each|after|before|once|if|when|using|no|do|does)$/i.test(verb)) return null;
+  if (!rest) return null;
+  // A clause of its own ("Decide 100 mL is the right size"), or two of them.
+  if (FINITE_VERB.test(rest)) return null;
+  if (/\b(and|then|or|but|while|before|after|until|so)\b/i.test(rest)) return null;
+
   const cut = rest.search(PREPOSITION);
   const object = cut > 0 ? rest.slice(0, cut).trim() : cut === 0 ? '' : rest.trim();
   const tail = cut >= 0 ? rest.slice(cut).trim() : '';
   if (!object) {
     // "Stir for 15 min" has no object: keep the doing word and say it plainly.
-    return `${upperFirst(participle(verb))} ${tail}`.trim().replace(/\s+/g, ' ') + '.';
+    return `${participle(verb)} ${tail}`.trim().replace(/\s+/g, ' ');
   }
-  // "Add the powder slowly to the vortex": the adverb belongs after the verb,
-  // not inside what the sentence is about.
+
+  // The adverb belongs after the verb, not inside what the sentence is about.
   const objectWords = object.split(/\s+/);
   const adverbs: string[] = [];
   while (objectWords.length > 1 && /ly$/i.test(objectWords[objectWords.length - 1])) {
     adverbs.unshift(objectWords.pop() as string);
   }
+  if (objectWords.length > 5) return null;
+  if (PARTICLE.test(objectWords[objectWords.length - 1])) return null;
+  if (ADVERBIAL.test(object)) return null;
+
   const subject = withArticle(objectWords.join(' '));
   const verbPhrase = `${isPlural(subject) ? 'were' : 'was'} ${participle(verb)}`;
   const after = [...adverbs, tail].filter(Boolean).join(' ');
-  return `${upperFirst(subject)} ${verbPhrase}${after ? ` ${after}` : ''}.`;
+  return `${subject} ${verbPhrase}${after ? ` ${after}` : ''}`;
+}
+
+/** "Cool the gel and add the drug" → both halves, each turned around. */
+function convertBothHalves(text: string): string | null {
+  const parts = text.split(/\s+(?:and then|and)\s+/i);
+  if (parts.length !== 2) return null;
+  const left = convert(parts[0].trim());
+  const right = convert(parts[1].trim());
+  return left && right ? `${left} and ${right}` : null;
+}
+
+/**
+ * Turns one instruction into one sentence of a Methods section.
+ * "Disperse the gellan gum in water at 90 °C"
+ *   → "The gellan gum was dispersed in water at 90 °C."
+ *
+ * A line it is not sure of is left word for word as the student wrote it,
+ * because a wrong rewrite is worse than an unchanged line. The draft says how
+ * many were left that way.
+ */
+export function pastTense(instruction: string): string {
+  const text = instruction.trim().replace(/\s+/g, ' ').replace(/[.;]+$/, '');
+  if (!text) return '';
+  const rewritten = convert(text) ?? convertBothHalves(text);
+  return `${upperFirst(rewritten ?? text)}.`;
+}
+
+/** Whether this line could be turned around, or had to be left as written. */
+export function wasRewritten(instruction: string): boolean {
+  const text = instruction.trim().replace(/\s+/g, ' ').replace(/[.;]+$/, '');
+  return !!text && (convert(text) ?? convertBothHalves(text)) !== null;
 }
 
 // ------------------------------------------------------- the draft itself
@@ -296,11 +335,21 @@ export function draftMethods(input: DraftInput): MethodsDraft {
   }
 
   const sentences: string[] = [];
+  let turned = 0;
+  let asWritten = 0;
+  const say = (line: string): string => {
+    const sentence = pastTense(line);
+    if (!sentence) return '';
+    if (wasRewritten(line)) turned += 1;
+    else asWritten += 1;
+    return sentence;
+  };
   steps.forEach((step) => {
     const lines: string[] = [];
-    lines.push(pastTense(step.text));
+    const first = say(step.text);
+    if (first) lines.push(first);
     for (const how of step.how ?? []) {
-      const sentence = pastTense(how);
+      const sentence = say(how);
       if (sentence) lines.push(sentence);
     }
     if (step.detail?.trim()) {
@@ -351,6 +400,11 @@ export function draftMethods(input: DraftInput): MethodsDraft {
   const mattering = steps.flatMap((s) => s.deviations ?? []).filter((d) => d.impact === 'yes').length;
   if (mattering) {
     notes.push(`${mattering} of the departures ${mattering === 1 ? 'is' : 'are'} marked as affecting the result — say so in the discussion as well.`);
+  }
+  if (asWritten) {
+    notes.push(
+      `${turned} line${turned === 1 ? ' was' : 's were'} turned into the past tense. ${asWritten} ${asWritten === 1 ? 'was' : 'were'} left exactly as you wrote ${asWritten === 1 ? 'it' : 'them'}, because ${asWritten === 1 ? 'it holds' : 'they hold'} more than one instruction, a list or a phrase the app would get wrong — those still read as instructions and need turning around by hand.`,
+    );
   }
   notes.push('Every sentence here is your own writing rearranged into the past tense. Read it through before you use it.');
 

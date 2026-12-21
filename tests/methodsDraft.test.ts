@@ -8,6 +8,7 @@ import {
   participle,
   pastTense,
   samplesMeasured,
+  wasRewritten,
 } from '../src/core/methodsDraft';
 import type { Step, StepsValue } from '../src/calc/steps';
 
@@ -81,6 +82,30 @@ describe('turning an instruction into a sentence', () => {
   it('leaves a sentence that is already written out alone', () => {
     expect(pastTense('The gel was left overnight.')).toBe('The gel was left overnight.');
     expect(pastTense('If the gel does not form, repeat step 3')).toBe('If the gel does not form, repeat step 3.');
+  });
+  it('leaves a line it is not sure of exactly as it was written', () => {
+    expect(pastTense('Set the bench up')).toBe('Set the bench up.');
+    expect(pastTense('Rinse all the glassware three times with distilled water')).toBe(
+      'Rinse all the glassware three times with distilled water.',
+    );
+    expect(pastTense('Pour 40 mL of water into the beaker, then set it on the hot plate')).toBe(
+      'Pour 40 mL of water into the beaker, then set it on the hot plate.',
+    );
+    expect(pastTense('Label the two product vials now: code, batch, date')).toBe(
+      'Label the two product vials now: code, batch, date.',
+    );
+  });
+  it('turns both halves of a two-part instruction around', () => {
+    expect(pastTense('Cool the dispersion to 40 °C and add the sumatriptan succinate')).toBe(
+      'The dispersion was cooled to 40 °C and the sumatriptan succinate was added.',
+    );
+    // Only when it is sure of both halves.
+    expect(pastTense('Set the bench up and weigh everything out')).toBe('Set the bench up and weigh everything out.');
+  });
+  it('says which lines it could turn around and which it could not', () => {
+    expect(wasRewritten('Disperse the gellan gum in water')).toBe(true);
+    expect(wasRewritten('Rinse all the glassware three times with distilled water')).toBe(false);
+    expect(wasRewritten('')).toBe(false);
   });
   it('leaves a whole clause alone rather than mangling it', () => {
     expect(pastTense('Decide 100 mL is the right size for development')).toBe(
@@ -177,7 +202,7 @@ describe('the whole draft', () => {
     expect(body).toContain('The low-acyl gellan gum was dispersed in water at 90 °C.');
     expect(body).toContain('The powder was added slowly to the vortex.');
     expect(body).toContain('Conditions: 0.4 % w/v, stirred for 20 min.');
-    expect(body).toContain('The dispersion was cooled to 40 °C');
+    expect(body).toContain('The dispersion was cooled to 40 °C and the sumatriptan succinate was added.');
     expect(body.split('\n')).toHaveLength(1);
   });
 

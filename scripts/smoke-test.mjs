@@ -2003,6 +2003,10 @@ check(/## Materials and equipment/.test(methodsDraft), 'the things it needs are 
 check(!/^\s*\d+\.\s/m.test(methodsDraft.split('## Procedure')[1] ?? ''), 'the procedure reads as prose, not as a numbered list');
 const draftNotes = await page.locator('.modal .banner.warn').innerText();
 check(/your own writing rearranged/.test(draftNotes), 'it says plainly that it is the student\u2019s own words, rearranged');
+check(
+  /\d+ lines? (?:was|were) turned into the past tense\. \d+ (?:was|were) left exactly as you wrote/.test(draftNotes),
+  `and counts what it left alone rather than risk mangling: ${(draftNotes.match(/\d+ lines? (?:was|were) turned[^.]*\. \d+ [^.]*\./) ?? [''])[0].slice(0, 100)}`,
+);
 await shot(page, '52-methods-draft');
 
 step = 'putting the draft into a chapter';

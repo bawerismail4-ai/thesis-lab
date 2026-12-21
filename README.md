@@ -777,6 +777,12 @@ in water at 90 °C.” Around that it gathers the materials and equipment named 
 recognises by name, how many samples readings were written for, and **everything you recorded as done
 differently**, with the reason.
 
+It only rewrites a line it is sure of — one instruction, one thing acted on. A line holding two
+instructions is turned around in both halves (“The dispersion was cooled to 40 °C and the sumatriptan
+succinate was added”); a line with a list, a colon or a phrase it would get wrong is left **word for word** as you
+wrote it, and the draft tells you how many lines that was, so you know what still needs turning around by
+hand.
+
 Nothing is invented: every sentence is your own writing rearranged. The draft comes with a short list of
 what it could not say — steps with no amounts or settings, steps not ticked off, departures marked as
 affecting the result — and you can copy it or drop it straight into the end of a chapter, where the thesis
