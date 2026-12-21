@@ -1289,6 +1289,23 @@ style you choose.
 
 **Sharing with my supervisor:** send a PDF. (A backup file would only open with *my* passcode.)
 
+## 📤 Getting your data out, in formats that outlive this app
+
+Backup → **Export everything (unencrypted)** writes a single ZIP folder
+holding, for every section, one `entries.csv` (one row per entry, one column
+per field, opens in Excel, Numbers, LibreOffice, `read.csv` in R or
+`pandas.read_csv` in Python), one `entries.json` with the raw values and
+nothing rounded or flattened, and one `fields.json` saying what each field id
+means. Every photograph and attachment goes into a `files/` folder with an
+`index.csv` saying which entry each one belongs to, the PDF report goes into
+`reports/`, and a `README.txt` at the top explains the whole layout.
+
+**That file has no passcode on it.** The app says so twice, asks for your
+passcode again before it will build one, and afterwards shows you the counts
+(sections, entries, photographs, reports) so you can check them against what
+the app is showing. Keep it off shared computers, and use the encrypted backup,
+not this, for moving your notebook between your own devices.
+
 ## 🛟 Keeping your work safe
 
 A small bar sits at the top of every screen and tells you how long it has been
@@ -1706,6 +1723,7 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 27: the way out — everything in CSV, JSON and plain folders.
 - [x] Step 26: data safety — the backup bar, one-tap backup, the storage promise, verified backups before any migration, and the check on opening.
       The number of rounds between a guessed passcode and the data went from **600,000 to 2,000,000**.
       A notebook made before the change is re-locked with the new figure the first time it is opened,

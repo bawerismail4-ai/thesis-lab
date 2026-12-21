@@ -22,7 +22,7 @@ const PASS = 'gel-2026!';
 mkdirSync(OUT, { recursive: true });
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
 
-/** Reads a .docx (a zip) the way Word does: from the directory at the end. */
+/** Reads a zip (a .docx, or the plain-formats export) from its directory. */
 function readDocx(buf) {
   let end = -1;
   for (let i = buf.length - 22; i >= 0; i--) if (buf.readUInt32LE(i) === 0x06054b50) { end = i; break; }
@@ -150,6 +150,77 @@ step = 'the backup bar and the storage promise';
   await page.getByText(/Backup saved|Backup shared/).waitFor({ timeout: 15000 });
   await bar.getByText(/Last backup: today/).waitFor({ timeout: 15000 });
   check(!(await bar.getAttribute('class')).includes('danger'), 'the bar goes quiet once a backup has been made');
+}
+
+step = 'the way out: everything in plain formats';
+// The one export with no passcode on it. It must warn, ask for the passcode
+// again, and then hand over a ZIP whose counts match what the app holds.
+await page.goto(URL0 + '#/backup');
+{
+  const card = page.locator('.card', { hasText: 'Export everything (unencrypted)' });
+  await card.waitFor();
+  const warn = await card.innerText();
+  check(/This file is not encrypted/.test(warn), 'it says in bold that the file is not encrypted');
+  check(/Anyone who gets hold of it can read every entry/.test(warn), 'and spells out what that means');
+  check(/use the encrypted backup above instead/i.test(warn), 'and points at the encrypted backup for moving between devices');
+
+  await card.getByRole('button', { name: 'Export everything…' }).click();
+  await card.getByLabel('Passcode').fill('not the passcode');
+  await card.getByRole('button', { name: 'Make the file' }).click();
+  await card.getByText('That is not the passcode for this notebook.').waitFor({ timeout: 15000 });
+  check(true, 'the wrong passcode is refused');
+
+  await card.getByLabel('Passcode').fill(PASS);
+  const dlZip = page.waitForEvent('download');
+  await card.getByRole('button', { name: 'Make the file' }).click();
+  const zipDl = await dlZip;
+  const zipPath = `${OUT}/${zipDl.suggestedFilename()}`;
+  await zipDl.saveAs(zipPath);
+  check(/^thesis-lab-everything-\d{4}-\d{2}-\d{2}\.zip$/.test(zipDl.suggestedFilename()), `the plain-formats export saved: ${zipDl.suggestedFilename()}`);
+
+  const inside = readDocx(readFileSync(zipPath));
+  const names = [...inside.keys()];
+  const csvs = names.filter((n) => n.endsWith('/entries.csv'));
+  check(csvs.length > 0, `one spreadsheet per section (${csvs.length} of them)`);
+  check(names.some((n) => n.endsWith('/entries.json')), 'and the raw values in JSON beside each one');
+  check(names.some((n) => n.endsWith('/fields.json')), 'and a note of what every field means');
+  check(names.includes('README.txt'), 'with a README explaining the layout');
+
+  const readme = inside.get('README.txt').toString('utf8');
+  check(/NOT encrypted/.test(readme), 'the README repeats that nothing in here is encrypted');
+  check(/pandas\.read_csv/.test(readme), 'and says how to read it in Excel, R or Python');
+
+  // The counts in the file must match what the app holds. The encrypted
+  // backup counts the notebook by a completely different route, so it is a
+  // fair check on the export rather than the same sum done twice.
+  const said = readme.match(/(\d+) sections, (\d+) entries, (\d+) photographs/);
+  const prep = page.locator('.card', { hasText: 'Make a backup' });
+  await prep.getByRole('button', { name: /Prepare backup/ }).click();
+  const ready = await prep.getByText(/Backup ready:/).innerText({ timeout: 30000 });
+  const counted = ready.match(/Backup ready: (\d+) items, (\d+) files/);
+  check(Number(said[2]) === Number(counted[1]), `the export holds every entry the encrypted backup holds (${said[2]})`);
+  check(Number(said[3]) === Number(counted[2]), `and every photograph and attachment (${said[3]})`);
+
+  let rows = 0;
+  for (const name of csvs) {
+    const text = inside.get(name).toString('utf8').replace(/^\ufeff/, '');
+    rows += text.trimEnd().split('\r\n').length - 1;
+  }
+  check(rows === Number(counted[1]), `and every entry really is in a spreadsheet, once (${rows} rows)`);
+
+  const photos = names.filter((n) => n.startsWith('files/') && n !== 'files/index.csv');
+  check(Number(said[3]) === photos.length, `the photographs are in their own folder (${photos.length})`);
+  check(photos.length > 0 && inside.get(photos[0]).length > 0, 'and the photograph itself came through whole');
+  const index = inside.get('files/index.csv').toString('utf8');
+  const photoName = photos[0].slice('files/'.length);
+  check(
+    index.includes(photoName) && /Gelation temperature of F3/.test(index),
+    `with a list saying which entry each one belongs to (${photoName})`,
+  );
+  check(names.some((n) => n.startsWith('reports/') && n.endsWith('.pdf')), 'and the PDF report is in there too');
+
+  const after = await card.innerText();
+  check(/Exported /.test(after) && /Check these against what the app shows you/.test(after), 'the app shows the counts so they can be checked');
 }
 
 step = 'what the app says about automatic clean-up';

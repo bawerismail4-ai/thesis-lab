@@ -20,6 +20,7 @@ import { keepStrong } from '../ui/strengthen';
 import { useBackupStatus } from '../ui/protection';
 import { ProtectionCard } from '../ui/ProtectionCard';
 import { MergeReview } from '../ui/MergeReview';
+import { OpenExportCard } from '../ui/OpenExportCard';
 import { go } from '../ui/router';
 
 export { useBackupStatus } from '../ui/protection';
@@ -471,6 +472,8 @@ export function BackupPage() {
       </div>
 
       <AutoBackupCard onChanged={() => setReloadKey((n) => n + 1)} />
+
+      <OpenExportCard />
 
       <KeptBackupsCard
         reloadKey={reloadKey}
