@@ -17,6 +17,8 @@ const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
 const OUT = process.argv[2] ?? 'big-out';
 const PASS = 'gel-2026!';
 const COUNT = Number(process.env.COUNT ?? 3000);
+/** How many rounds of PBKDF2 the app itself uses (src/core/crypto.ts). */
+const ROUNDS = Number(process.env.ROUNDS ?? 2_000_000);
 const SLOW = Number(process.env.SLOW ?? 6);
 mkdirSync(OUT, { recursive: true });
 
@@ -166,7 +168,7 @@ await timed('change log', async () => {
 //     loading the records, drawing the screen. That part IS slowed here.
 step = 'the passcode step itself';
 const cdp = await ctx2.newCDPSession(p2);
-const kdf = async () =>
+const kdf = async (howMany) =>
   p2.evaluate(async (rounds) => {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode('gel-2026!'), 'PBKDF2', false, ['deriveBits']);
     const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -177,7 +179,7 @@ const kdf = async () =>
     };
     await once();
     return Math.round([await once(), await once(), await once()].sort((a, b) => a - b)[1]);
-  }, 600000);
+  }, howMany);
 const plainJs = () =>
   p2.evaluate(() => {
     const t = performance.now();
@@ -185,16 +187,19 @@ const plainJs = () =>
     for (let i = 0; i < 3e7; i++) x += i % 7;
     return Math.round(performance.now() - t);
   });
-const kdfFast = await kdf();
+const was = await kdf(600_000);
+const kdfFast = await kdf(ROUNDS);
 const jsFast = await plainJs();
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
-const kdfSlow = await kdf();
+const kdfSlow = await kdf(ROUNDS);
 const jsSlow = await plainJs();
-timings['600,000 rounds, full speed'] = kdfFast;
-timings['600,000 rounds, pretend slow phone'] = kdfSlow;
+timings['600,000 rounds (what the app used to do)'] = was;
+timings[`${ROUNDS.toLocaleString('en-GB')} rounds, full speed`] = kdfFast;
+timings[`${ROUNDS.toLocaleString('en-GB')} rounds, pretend slow phone`] = kdfSlow;
 timings['plain javascript, full speed'] = jsFast;
 timings['plain javascript, pretend slow phone'] = jsSlow;
-note(`600,000 rounds: ${kdfFast} ms at full speed, ${kdfSlow} ms with the processor told to be ${SLOW}x slower`);
+note(`600,000 rounds, the old figure: ${was} ms`);
+note(`${ROUNDS.toLocaleString('en-GB')} rounds: ${kdfFast} ms at full speed, ${kdfSlow} ms with the processor told to be ${SLOW}x slower`);
 note(`plain javascript for comparison: ${jsFast} ms then ${jsSlow} ms`);
 check(jsSlow > jsFast * 2, `the pretend slow phone really is slower at javascript (${Math.round((jsSlow / jsFast) * 10) / 10}x)`);
 check(
@@ -202,7 +207,8 @@ check(
   'the passcode step is barely touched by it, because it runs in the browser\u2019s own compiled code: ' +
     'a real phone is the only way to measure it properly',
 );
-check(kdfFast < 2000, `the 600,000-round passcode step takes ${kdfFast} ms on this computer`);
+check(kdfFast > was * 2, `the new figure really is ${Math.round((kdfFast / was) * 10) / 10}x the work of the old one (${was} ms \u2192 ${kdfFast} ms)`);
+check(kdfFast < 3000, `the ${ROUNDS.toLocaleString('en-GB')}-round passcode step takes ${kdfFast} ms on this computer`);
 
 step = 'unlocking a notebook of thousands of entries';
 await p2.goto(URL0 + '#/');
@@ -225,6 +231,53 @@ check(
   `opening ${COUNT} entries took ${(timings[`unlock with everything ${SLOW}x slower`] / 1000).toFixed(1)} s on the pretend slow phone`,
 );
 await p2.screenshot({ path: `${OUT}/big-dashboard.png` });
+
+// ------------------------------- a notebook made before the rounds were raised
+// The app used to use 600,000 rounds of PBKDF2. A notebook made then has to go
+// on opening with the same passcode, and then quietly move up to the figure the
+// app uses now. This makes a backup file locked the old way and walks a fresh
+// device through it.
+step = 'a backup made by the older version';
+const oldFile = `${OUT}/old-rounds.tlbackup`;
+const madeOld = execFileSync('npx', ['vite-node', 'scripts/big-backup.ts', small, PASS, '20', oldFile, 'notebook', '600000'], {
+  encoding: 'utf8',
+  cwd: new URL('..', import.meta.url).pathname,
+});
+note(madeOld.trim());
+check(/600000 rounds/.test(madeOld), 'a backup file locked the old way was made');
+
+const ctx3 = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+const p3 = watch(await ctx3.newPage());
+await p3.goto(URL0);
+await p3.getByText('Create passcode').waitFor({ timeout: 30000 });
+const fc3 = p3.waitForEvent('filechooser');
+await p3.getByRole('button', { name: /Restore from backup file/ }).click();
+await (await fc3).setFiles(oldFile);
+await p3.getByLabel('Backup passcode').fill(PASS);
+await p3.getByRole('button', { name: 'Restore' }).click();
+await p3.getByText('Thesis progress').waitFor({ timeout: 120000 });
+check(true, 'the old backup opens with the passcode it was made with');
+
+await p3.getByText(/Passcode protection strengthened/).waitFor({ timeout: 120000 });
+check(true, 'and the app says it has strengthened the protection');
+await p3.goto(URL0 + '#/settings');
+await p3.getByText(/rounds of work for every single guess/).waitFor({ timeout: 30000 });
+const strength = await p3.locator('main').innerText();
+check(/2,000,000 rounds of work/.test(strength), `settings shows the new figure: ${/([\d,]+) rounds of work/.exec(strength)?.[1]}`);
+check(!/still on the old figure/.test(strength), 'and no longer says it is on the old figure');
+
+// It has to keep opening, with the same passcode, after the move.
+await p3.goto(URL0 + '#/');
+await p3.getByRole('button', { name: 'Lock', exact: true }).click();
+await p3.getByLabel('Passcode', { exact: true }).fill(PASS);
+await timed('unlock after the move to 2,000,000 rounds', async () => {
+  await p3.getByRole('button', { name: 'Unlock' }).click();
+  await p3.getByText('Thesis progress').waitFor({ timeout: 120000 });
+});
+await p3.goto(URL0 + '#/s/notebook');
+await p3.locator('ul.list li').first().waitFor({ timeout: 30000 });
+check((await p3.locator('ul.list li').count()) >= 20, 'and everything that was in the old backup is still there');
+await ctx3.close();
 
 // ----------------------------------------------------------------- the budgets
 // What a person would put up with. These are generous on purpose: they are

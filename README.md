@@ -1096,7 +1096,7 @@ The other way to reach your supervisor: a small locked file you send yourself.
 
 The file is an ordinary `.json`, so no phone or mail server refuses it. From the outside it holds
 nothing but the locked bytes: not your name, not the date of the conversation, not a single word of
-it. The code is stretched 600 000 rounds before it becomes a key, so guessing it is slow. Opening the
+it. The code is stretched 2 000 000 rounds before it becomes a key, so guessing it is slow. Opening the
 same file twice is safe — nothing is doubled.
 
 ## 🙈 Hiding the screen, and the panic button
@@ -1314,14 +1314,36 @@ A whole PhD is thousands of entries. The app is tested with **3,000**:
   re-sorting starts again at the top.
 - **Search** (🔍 in the menu) lists the first 200 matches and then asks you for another word.
 - Opening a section of 3,000 entries takes about a tenth of a second on a laptop; typing in the
-  filter box answers in about a third of a second. The passcode step itself (600,000 rounds) takes
-  about a tenth of a second — on a phone, expect a few times that, so under a second.
+  filter box answers in about a third of a second. The passcode step itself (2,000,000 rounds) takes
+  about a third of a second on a laptop — on a phone, expect a second or so.
 
 ## 🔄 Updating the app
 
 New versions are published automatically. When one is ready, a blue bar appears:
 **“A new version of the app is ready”**. Tap **Update now**. Your data is not affected. (Making a
 backup first is a good habit.)
+
+## 🔐 How hard the passcode is to guess
+
+Your passcode is never stored. What is stored is the result of putting it through **2,000,000 rounds**
+of a deliberately slow calculation (PBKDF2-SHA-256). Anyone trying to guess has to do all 2,000,000
+rounds again for every single guess.
+
+It used to be 600,000 — the lowest figure the OWASP guidance accepts. On a modern phone or laptop,
+which does this kind of arithmetic in hardware, 600,000 rounds take about a tenth of a second, so the
+figure was raised. The cost to you is about a third of a second when you unlock; the cost to someone
+guessing is more than three times what it was.
+
+**A notebook made before the change moves up by itself.** The first time you unlock it, the app
+re-locks everything with the new figure and says *“Passcode protection strengthened to 2,000,000
+rounds.”* Your passcode does not change. Your paper recovery key still works. Backup files made
+before the change still restore — each file remembers the figure it was made with, and the notebook
+is moved up again right after it is restored. If the app is closed half way through, nothing has
+changed and it tries again next time.
+
+Settings → 🔒 Security shows the figure your device is on.
+
+**The passcode itself still matters most.** Three ordinary words beat any number of rounds.
 
 ## 🙈 Forgot the passcode?
 
@@ -1366,7 +1388,7 @@ then restore your latest backup (it needs the passcode that was active when that
 Built with React, TypeScript, Vite, Dexie (IndexedDB) and a Workbox service worker. The serif font is Tinos
 (Apache 2.0) and the spell checker is nspell with dictionary-en (MIT AND BSD); both are bundled, so nothing is
 fetched at run time. Encryption uses
-the browser’s Web Crypto API: PBKDF2-SHA-256 (600 000 rounds) derives an AES-GCM-256 key. Every stored
+the browser’s Web Crypto API: PBKDF2-SHA-256 (2 000 000 rounds) derives an AES-GCM-256 key. Every stored
 row, photo and history entry is encrypted separately, and a Content-Security-Policy blocks all network
 connections to other sites.
 
@@ -1646,4 +1668,9 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       can say.
       **3.** **Thousands of entries**: a section draws 100 at a time with *Show 100 more*, the searchable
       text of each entry is worked out once and remembered, and the timings are measured and kept with
-      `npm run test:big` — including how long the 600,000-round passcode step really takes.
+      `npm run test:big` — including how long the passcode step really takes.
+- [x] Step 25: a harder passcode to guess.
+      The number of rounds between a guessed passcode and the data went from **600,000 to 2,000,000**.
+      A notebook made before the change is re-locked with the new figure the first time it is opened,
+      without changing the passcode or the paper recovery key, and backups made before the change
+      still restore.

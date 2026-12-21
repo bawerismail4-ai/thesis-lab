@@ -4,6 +4,7 @@ import { looksLikeRecoveryCode } from '../core/recovery';
 import { dropAllDrafts } from '../ui/drafts';
 import { pickFile } from '../ui/files';
 import { vault } from '../ui/store';
+import { keepStrong } from '../ui/strengthen';
 import { finishedWhileAway } from '../core/timers';
 
 const MIN_LEN = 6;
@@ -91,6 +92,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
     setBusy(false);
     if (ok) {
       saveTries({ fails: 0, waitUntil: 0 });
+      void keepStrong(vault, pass);
       return;
     }
     const f = fails + 1;
@@ -113,6 +115,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
         setCodeErr('That recovery key does not match this device. Check it letter by letter.');
       } else {
         saveTries({ fails: 0, waitUntil: 0 });
+        void keepStrong(vault, found);
       }
     } catch (x) {
       setCodeErr(`Could not open: ${(x as Error).message}`);
@@ -298,6 +301,9 @@ function RestoreOnNewDevice({ bytes, onCancel }: { bytes: Uint8Array; onCancel: 
     try {
       await restoreBackup(vault, bytes, pass);
       dropAllDrafts();
+      // A backup made before the rounds went up carries the old figure with
+      // it, so the notebook is moved up again straight away.
+      void keepStrong(vault, pass);
     } catch (x) {
       setErr(x instanceof BackupError ? x.message : `Restore failed: ${(x as Error).message}`);
       setBusy(false);

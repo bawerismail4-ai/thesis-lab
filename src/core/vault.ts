@@ -629,6 +629,37 @@ export class Vault {
     return (await this.unlock(pass)) ? pass : null;
   }
 
+  /**
+   * Lock the notebook again with more rounds, without changing the passcode.
+   *
+   * The key itself comes from the passcode, so more rounds means a different
+   * key, which means everything has to be written out again under it. That is
+   * done in one go: either the whole notebook moves across or none of it does,
+   * so an interrupted upgrade leaves the old passcode working exactly as before.
+   *
+   * Returns true when it did the work, false when there was nothing to do (the
+   * notebook is already at that strength) or the passcode was wrong. The
+   * paper recovery key is left alone, because it holds the passcode, which has
+   * not changed.
+   */
+  async strengthen(passcode: string, iterations = DEFAULT_ITERATIONS): Promise<boolean> {
+    const meta = await readVaultMeta(this.db);
+    if (!meta || meta.iterations >= iterations) return false;
+    if (!this.unlocked) return false;
+    if (!(await checkVerifier(await deriveKey(passcode, meta.salt, meta.iterations), meta.verifier))) return false;
+    const snap = await this.snapshot();
+    const salt = randomBytes(16);
+    const key = await deriveKey(passcode, salt, iterations);
+    const verifier = await makeVerifier(key);
+    await this.replaceAll(snap, key, { salt, iterations, verifier });
+    return true;
+  }
+
+  /** How many rounds this device's passcode is protected with. */
+  async iterations(): Promise<number | null> {
+    return (await readVaultMeta(this.db))?.iterations ?? null;
+  }
+
   async changePasscode(oldPass: string, newPass: string, iterations = DEFAULT_ITERATIONS): Promise<boolean> {
     if (!(await this.verifyPasscode(oldPass))) return false;
     const snap = await this.snapshot();

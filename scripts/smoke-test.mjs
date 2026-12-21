@@ -1325,7 +1325,7 @@ const msgOutside = JSON.parse(readFileSync(msgPath, 'utf8'));
 check(JSON.stringify(Object.keys(msgOutside).sort()) === JSON.stringify(['app', 'data', 'iv', 'kdf', 'v']), 'the outside of the file says nothing but how to unlock it');
 const msgRaw = readFileSync(msgPath, 'utf8');
 check(!/mucosa|buffer|Supervisor|release study/i.test(msgRaw), 'none of the words of the conversation can be read in the file');
-check(msgOutside.kdf.iterations === 600000, 'the code is stretched 600 000 rounds, so guessing it is slow');
+check(msgOutside.kdf.iterations === 2_000_000, 'the code is stretched 2 000 000 rounds, so guessing it is slow');
 await page.waitForTimeout(500);
 check(/no internet/.test(await page.locator('.link-panel').last().innerText()), 'the card stays where it was after saving');
 
@@ -1395,6 +1395,17 @@ await page.evaluate(() => {
 await page.waitForTimeout(400);
 check(!(await page.evaluate(() => document.body.classList.contains('privacy-hidden'))), 'coming back uncovers it');
 check(await page.getByText('Gelation temperature of F3').isVisible(), 'and the page is readable again');
+
+step = 'how hard the passcode is to guess';
+await page.goto(URL0 + '#/settings');
+// The figure is read out of the database after the page is drawn.
+await page.getByText(/rounds of work for every single guess/).waitFor({ timeout: 15000 });
+const guard = await page.locator('main').innerText();
+check(
+  /2,000,000 rounds of work for every single guess/.test(guard),
+  'settings says how much work a guess costs',
+);
+check(!/still on the old figure/.test(guard), 'a notebook made today is already at that figure');
 
 step = 'the panic lock';
 await page.goto(URL0 + '#/settings');

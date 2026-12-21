@@ -27,7 +27,7 @@ import {
 } from '../src/net/offlineMessages';
 import { MAX_ATTACHMENT, MAX_MESSAGE } from '../src/net/chat';
 
-const IT = 1000; // the app uses 600 000; fewer rounds keep the tests quick
+const IT = 1000; // the app uses 2 000 000; fewer rounds keep the tests quick
 let n = 0;
 const freshVault = () => new Vault(new ThesisDB(`msgfile-${++n}`));
 

@@ -3,7 +3,19 @@
 //   so guessing passcodes is slow.
 // - Data is encrypted with AES-GCM (256-bit), which also detects tampering.
 
-export const DEFAULT_ITERATIONS = 600_000;
+/**
+ * How many rounds of PBKDF2 stand between a guessed passcode and the data.
+ *
+ * Every round has to be done again for every guess, so this is what makes
+ * guessing slow. It was 600 000 (the figure OWASP recommends as a floor); on a
+ * modern processor, which does SHA-256 in hardware, that is only about a tenth
+ * of a second, so it was raised. A notebook locked with the old figure is
+ * re-locked with this one the first time it is opened — see Vault.strengthen.
+ */
+export const DEFAULT_ITERATIONS = 2_000_000;
+
+/** What the app used before. Notebooks made then are moved up to the figure above. */
+export const OLD_ITERATIONS = 600_000;
 const VERIFIER_TEXT = 'thesis-lab:passcode-ok';
 
 const enc = new TextEncoder();

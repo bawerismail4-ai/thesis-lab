@@ -43,7 +43,7 @@ export class MessageFileError extends Error {}
 /**
  * A code for a file sent to someone you are not linked with: sixteen letters
  * and digits in groups of four, about 79 bits. It is slow to try codes against
- * the file, because the key is worked out with 600 000 rounds.
+ * the file, because the key is worked out with 2 000 000 rounds.
  */
 export function newFileCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));

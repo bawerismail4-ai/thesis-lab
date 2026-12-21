@@ -4,7 +4,7 @@ import { ThesisDB } from '../src/core/db';
 import { Vault } from '../src/core/vault';
 import { createBackup, restoreBackup, BackupError } from '../src/core/backup';
 
-// Fewer key-derivation rounds keep the tests fast; the app uses 600 000.
+// Fewer key-derivation rounds keep the tests fast; the app uses 2 000 000.
 const IT = 1000;
 let n = 0;
 const freshVault = () => new Vault(new ThesisDB(`test-${++n}`));

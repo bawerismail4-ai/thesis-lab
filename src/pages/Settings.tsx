@@ -4,6 +4,8 @@ import { toast, usePrefs, useVault, vault } from '../ui/store';
 import { addMyFix, myFixes, myWords, removeMyFix } from '../ui/spell';
 import { BackupStatusText } from './Backup';
 import { RecoveryKeyCard } from './Recovery';
+import { DEFAULT_ITERATIONS } from '../core/crypto';
+import { roundsText } from '../ui/strengthen';
 
 export function SettingsPage() {
   const { prefs, setPrefs } = usePrefs();
@@ -99,6 +101,7 @@ export function SettingsPage() {
             </span>
           </span>
         </label>
+        <PasscodeStrength />
         <ChangePasscode />
         <RecoveryKeyCard />
       </div>
@@ -190,6 +193,26 @@ export function SettingsPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** How hard this device makes guessing the passcode. Nothing to set, just to see. */
+function PasscodeStrength() {
+  const v = useVault();
+  const [rounds, setRounds] = useState<number | null>(null);
+  useEffect(() => {
+    void v.iterations().then(setRounds);
+  }, [v, v.version]);
+  if (rounds === null) return null;
+  const behind = rounds < DEFAULT_ITERATIONS;
+  return (
+    <p className="small muted">
+      Guessing your passcode means doing <strong>{roundsText(rounds)}</strong> rounds of work for every single
+      guess.{' '}
+      {behind
+        ? `This notebook is still on the old figure; it moves up to ${roundsText(DEFAULT_ITERATIONS)} the next time you unlock it.`
+        : 'A long passcode of ordinary words is still the best protection there is.'}
+    </p>
   );
 }
 

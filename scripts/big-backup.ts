@@ -2,7 +2,11 @@
  * Makes a big backup file out of a small one, to see how the app copes with a
  * notebook the size of a whole PhD.
  *
- *   npx vite-node scripts/big-backup.ts <in.tlbackup> <passcode> <count> <out.tlbackup> [section]
+ *   npx vite-node scripts/big-backup.ts <in.tlbackup> <passcode> <count> <out.tlbackup> [section] [rounds]
+ *
+ * With `rounds`, the file is also re-locked with that many rounds of PBKDF2 and
+ * a fresh salt, which is how a backup made by an older version of the app is
+ * imitated for testing.
  *
  * It opens the real backup with its real passcode, adds `count` made-up
  * entries to one section, chains each of them into the tamper-evident ledger
@@ -12,13 +16,13 @@
  */
 import { writeFileSync, readFileSync } from 'node:fs';
 import { openBackup, packSnapshot, BACKUP_FORMAT_VERSION } from '../src/core/backup';
-import { encryptBytes, toB64 } from '../src/core/crypto';
+import { deriveKey, encryptBytes, makeVerifier, randomBytes, toB64 } from '../src/core/crypto';
 import { linkEntry } from '../src/core/ledger';
 import type { LedgerEntry } from '../src/core/ledger';
 import type { Rec, SectionSchema } from '../src/core/types';
 import { COL_SCHEMA } from '../src/core/types';
 
-const [inPath, passcode, countArg, outPath, sectionArg] = process.argv.slice(2);
+const [inPath, passcode, countArg, outPath, sectionArg, roundsArg] = process.argv.slice(2);
 if (!inPath || !passcode || !countArg || !outPath) throw new Error('usage: big-backup.ts <in> <passcode> <count> <out> [section]');
 const count = Number(countArg);
 const section = sectionArg ?? 'notebook';
@@ -65,9 +69,22 @@ for (const rec of made) {
 }
 
 const payload = packSnapshot({ ...snapshot, records: [...snapshot.records, ...made], ledger });
-const sealed = await encryptBytes(key, payload);
+
+// Normally the file keeps the key it already had. With `rounds`, it is locked
+// again with a different number of rounds, under the same passcode.
+let outKey = key;
+let outHeader = { ...header };
+if (roundsArg) {
+  const rounds = Number(roundsArg);
+  const salt = randomBytes(16);
+  outKey = await deriveKey(passcode, salt, rounds);
+  const verifier = await makeVerifier(outKey);
+  outHeader = { ...header, salt: toB64(salt), iterations: rounds, verifier: { iv: toB64(verifier.iv), ct: toB64(verifier.ct) } };
+}
+
+const sealed = await encryptBytes(outKey, payload);
 const enc = new TextEncoder();
-const head = enc.encode(JSON.stringify({ ...header, version: BACKUP_FORMAT_VERSION, iv: toB64(sealed.iv) }));
+const head = enc.encode(JSON.stringify({ ...outHeader, version: BACKUP_FORMAT_VERSION, iv: toB64(sealed.iv) }));
 const u32 = (n: number) => {
   const b = new Uint8Array(4);
   new DataView(b.buffer).setUint32(0, n);
@@ -80,4 +97,7 @@ out.set(u32(head.length), magic.length);
 out.set(head, magic.length + 4);
 out.set(new Uint8Array(sealed.ct), magic.length + 4 + head.length);
 writeFileSync(outPath, out);
-console.log(`${outPath}: ${snapshot.records.length + made.length} records (${made.length} new in "${schema.name}"), ${(out.length / 1e6).toFixed(1)} MB`);
+console.log(
+  `${outPath}: ${snapshot.records.length + made.length} records (${made.length} new in "${schema.name}"), ` +
+    `${(out.length / 1e6).toFixed(1)} MB, ${outHeader.iterations} rounds`,
+);

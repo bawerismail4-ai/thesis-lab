@@ -16,6 +16,7 @@ import { AUTO_EVERY_HOURS, runAutoBackup } from '../ui/autoBackup';
 import { formatBytes, pickFile, saveFile } from '../ui/files';
 import { timeAgo } from '../ui/components';
 import { toast, usePrefs, vault } from '../ui/store';
+import { keepStrong } from '../ui/strengthen';
 import { useBackupStatus } from '../ui/protection';
 import { ProtectionCard } from '../ui/ProtectionCard';
 import { MergeReview } from '../ui/MergeReview';
@@ -410,6 +411,7 @@ export function BackupPage() {
     try {
       const info = await restoreBackup(vault, restoreBytes, pass);
       dropAllDrafts();
+      await keepStrong(vault, pass);
       await live.restart(vault);
       toast(`Restored ${info.records} items and ${info.files} files.`);
       setRestoreBytes(null);
