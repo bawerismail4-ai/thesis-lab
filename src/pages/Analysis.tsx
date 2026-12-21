@@ -14,7 +14,9 @@ import {
   type ModelType,
   type ResponseGoal,
 } from '../calc/rsm';
+import { designAnalysis, fromKinetics } from '../calc/analyses';
 import { blendingReading } from '../calc/mixture';
+import { CrossCheckButton } from '../ui/CrossCheck';
 import { AnovaTable, Diagnostics } from '../ui/AnovaView';
 import { RheologyBench } from './Rheology';
 import { ContourPlot, SurfacePlot3D, TernaryPlot } from '../ui/SurfacePlots';
@@ -208,10 +210,28 @@ function Kinetics() {
             {display.equation} · {display.kLabel} = {fmt(display.k, 4)} · R² = {fmt(display.r2, 5)}
           </p>
           {display.note && <p className="small muted">{display.note}</p>}
+          <CrossCheckButton
+            analysis={fromKinetics(
+              `${display.name} fit${chosen ? ` \u2014 ${recordTitle(chosen.rec, chosen.schema)}` : ''}`,
+              display.points.map((pt) => pt.x),
+              display.points.map((pt) => pt.y),
+              display,
+              axisNames(display.axes),
+            )}
+          />
         </div>
       )}
     </div>
   );
+}
+
+/**
+ * The model’s own description of its plot, e.g. “ln(100 − Q) against time”,
+ * split into the two axis names the other program will need.
+ */
+function axisNames(axes: string): [string, string] {
+  const m = axes.split(/\s+against\s+|\s+vs\.?\s+/i);
+  return m.length >= 2 ? [m[1].trim(), m[0].trim()] : ['x', 'y'];
 }
 
 /** The transformed points with the fitted straight line through them. */
@@ -408,7 +428,10 @@ function Surface() {
                 <p className="small muted">Terms dropped as not significant: {fit.reducedFrom.join(', ')}.</p>
               )}
               {fit.anova ? (
-                <AnovaTable anova={fit.anova} unit={design.responses[fit.responseIndex]?.unit} />
+                <>
+                  <AnovaTable anova={fit.anova} unit={design.responses[fit.responseIndex]?.unit} />
+                  <CrossCheckButton analysis={designAnalysis(design, fit)} />
+                </>
               ) : (
                 <p className="small muted">
                   Not enough runs left over to test the terms. Add more runs, or choose a simpler model.

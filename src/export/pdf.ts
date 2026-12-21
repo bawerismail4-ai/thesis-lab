@@ -23,6 +23,10 @@ import { referenceSections, writingSections } from '../core/detect';
 import { stepsProgress, stepsRows, type StepsValue } from '../calc/steps';
 import { IMPACT_WORDS, allDeviations, deviationText, deviationsOf } from '../core/deviations';
 import { scheduleProgress, scheduleRows, type ScheduleValue } from '../calc/schedule';
+import { checkRows, summary as checkSummary, summaryText as checkSummaryText } from '../core/crosscheck';
+import { ledgerRows, problemText, verifyChain } from '../core/ledger';
+import { approvalRows, approvalSummary } from '../core/signoff';
+import { outstandingRows, standing, standingText, totals, verifiedRows } from '../core/verify';
 import { readingRows } from '../core/capture';
 import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
@@ -37,6 +41,14 @@ export interface PdfOptions {
   references?: CitationStyle | 'none';
   /** The list of everything that was done differently (whole-thesis report). */
   deviations?: boolean;
+  /** The tamper-evident record of changes (whole-thesis report). */
+  changeRecord?: boolean;
+  /** The list of procedures and references still to be checked against their source. */
+  verification?: boolean;
+  /** The comparison of this app’s statistics against R, Minitab or the like. */
+  crossCheck?: boolean;
+  /** The supervisor’s signatures. */
+  signOff?: boolean;
   thesisTitle?: string;
   author?: string;
 }
@@ -858,6 +870,136 @@ class Report {
     );
   }
 
+  /**
+   * What has been checked against its source and what has not. A supervisor
+   * reading the thesis can see at a glance which procedures and references
+   * still rest on nothing but memory.
+   */
+  verificationChecklist() {
+    const list = standing(this.vault);
+    const t = totals(list);
+    if (!t.total) return;
+    this.newPage();
+    this.heading('Checked against the source', 1);
+    this.text(
+      'Each procedure and each reference is either a draft or has been checked against the paper or protocol it ' +
+        'came from. A checked item that was edited afterwards is shown as needing checking again.',
+      9,
+      { color: MUTED },
+    );
+    this.text(standingText(t), 10, { bold: true, gap: 1 });
+    const usable = this.W - 2 * M;
+    const out = outstandingRows(list);
+    if (out.length) {
+      this.heading('Still to check', 2);
+      this.table(['Section', 'Item', 'State'], out, { widths: { 0: usable * 0.26, 1: usable * 0.48, 2: usable * 0.26 } });
+    } else {
+      this.text('Nothing is outstanding: every procedure and reference has been checked against its source.', 10, { gap: 1 });
+    }
+    const done = verifiedRows(list, (ms) => new Date(ms).toISOString().slice(0, 10));
+    if (done.length) {
+      this.heading('Already checked', 2);
+      this.table(['Section', 'Item', 'Checked on', 'Note'], done, {
+        widths: { 0: usable * 0.22, 1: usable * 0.32, 2: 24, 3: usable * 0.46 - 24 },
+      });
+    }
+  }
+
+  /**
+   * Every statistic that was worked out twice, by this app and by something
+   * else, side by side. This is the page an examiner asks for when a result
+   * turns on a p-value.
+   */
+  crossChecks() {
+    const s = checkSummary(this.vault);
+    if (!s.total) return;
+    const rows = checkRows(this.vault, (ms) => new Date(ms).toISOString().slice(0, 10));
+    this.newPage();
+    this.heading('Statistics checked in a second program', 1);
+    this.text(
+      'Each analysis below was worked out twice: once by this notebook, with its own arithmetic, and once ' +
+        'independently in the program named, on the same data. Agreement means the figure does not depend on ' +
+        'either program being right.',
+      9,
+      { color: MUTED },
+    );
+    this.text(checkSummaryText(s), 10, { bold: true, gap: 1 });
+    const usable = this.W - 2 * M;
+    const rest = usable - 24;
+    this.table(['Analysis', 'Program', 'Quantity', 'This notebook', 'The other program', 'Agree?', 'Date'], rows, {
+      widths: {
+        0: rest * 0.21,
+        1: rest * 0.1,
+        2: rest * 0.21,
+        3: rest * 0.13,
+        4: rest * 0.13,
+        5: rest * 0.22,
+        6: 24,
+      },
+    });
+  }
+
+  /**
+   * Which procedures and batches a supervisor has read and signed, and whether
+   * each still matches the text that was signed.
+   */
+  signOff() {
+    const rows = approvalRows(this.vault, (ms) => new Date(ms).toISOString().slice(0, 10));
+    if (!rows.length) return;
+    this.newPage();
+    this.heading('Signed off by the supervisor', 1);
+    this.text(
+      'Each signature below was made on the supervisor\u2019s own device and checked here against their public key. ' +
+        'A signature covers the text as it stood when it was signed; anything edited since is marked.',
+      9,
+      { color: MUTED },
+    );
+    this.text(approvalSummary(this.vault), 10, { bold: true, gap: 1 });
+    const usable = this.W - 2 * M;
+    this.table(['Section', 'Item', 'Signed by', 'Decision', 'Date', 'Still matches?', 'Comment'], rows, {
+      widths: {
+        0: usable * 0.14,
+        1: usable * 0.2,
+        2: usable * 0.14,
+        3: usable * 0.14,
+        4: 22,
+        5: usable * 0.12,
+        6: usable * 0.26 - 22,
+      },
+    });
+  }
+
+  /**
+   * The tamper-evident record, in short: whether the chain holds, and the
+   * most recent links. A reader can check the claim against the app itself.
+   */
+  async changeRecord() {
+    const entries = this.vault.ledgerEntries();
+    if (!entries.length) return;
+    const result = await verifyChain(entries);
+    this.newPage();
+    this.heading('Record of changes', 1);
+    this.text(
+      'Every change to this notebook is written into a chain, each link carrying the fingerprint of the one ' +
+        'before it, so an entry that is altered or removed can be found. This is ordinary good practice, not a ' +
+        'regulated audit trail.',
+      9,
+      { color: MUTED },
+    );
+    this.text(problemText(result.problem, (ms) => new Date(ms).toISOString().slice(0, 10)), 10, { bold: true, gap: 1 });
+    const shown = Math.min(entries.length, 200);
+    this.text(
+      `${entries.length} change${entries.length === 1 ? '' : 's'} recorded` +
+        (shown < entries.length ? `; the most recent ${shown} are listed.` : '.'),
+      9,
+      { color: MUTED },
+    );
+    const usable = this.W - 2 * M;
+    this.table(['#', 'Date', 'What changed', 'Kind', 'Record', 'Link'], ledgerRows(entries, (ms) => new Date(ms).toISOString().slice(0, 10), 200), {
+      widths: { 0: 10, 1: 22, 2: usable - 10 - 22 - 18 - 26 - 26, 3: 18, 4: 26, 5: 26 },
+    });
+  }
+
   overview(schema: SectionSchema, recs: Rec[]) {
     const short = schema.fields.filter(
       (f) => f.id !== schema.titleField && ['text', 'number', 'replicates', 'date', 'select', 'checkbox'].includes(f.type),
@@ -1027,6 +1169,10 @@ export async function buildPdf(vault: Vault, scope: PdfScope, opts: PdfOptions):
       await r.section(s, 1);
     }
     if (opts.deviations !== false) r.deviationSummary();
+    if (opts.verification !== false) r.verificationChecklist();
+    if (opts.crossCheck !== false) r.crossChecks();
+    if (opts.signOff !== false) r.signOff();
+    if (opts.changeRecord !== false) await r.changeRecord();
     if (opts.references && opts.references !== 'none') r.references(opts.references);
     name = 'complete-thesis';
   }

@@ -12,6 +12,15 @@ import {
 import { ThesisDB, readVaultMeta, type HistoryRow, type SealedRow, type VaultMeta } from './db';
 import { newId } from './id';
 import {
+  checkRecord,
+  digestRecord,
+  linkEntry,
+  verifyChain,
+  type ChainResult,
+  type LedgerEntry,
+  type LedgerOp,
+} from './ledger';
+import {
   COL_SCHEMA,
   COL_SECRET,
   COL_SETTINGS,
@@ -33,6 +42,8 @@ export interface Snapshot {
   records: Rec[];
   history: Change[];
   files: { id: string; bytes: Uint8Array }[];
+  /** The tamper-evident ledger. Absent in backups made before it existed. */
+  ledger?: LedgerEntry[];
 }
 
 /**
@@ -45,6 +56,8 @@ export class Vault {
   private key: CryptoKey | null = null;
   private records = new Map<string, Rec>();
   private history: (Change & { seq: number })[] = [];
+  /** The append-only chain. Never pruned, never rewritten. */
+  private ledger: LedgerEntry[] = [];
   private listeners = new Set<() => void>();
   private queue: Promise<unknown> = Promise.resolve();
   private fileUrls = new Map<string, string>();
@@ -90,6 +103,7 @@ export class Vault {
     this.key = key;
     this.records.clear();
     this.history = [];
+    this.ledger = [];
     const now = Date.now();
     await this.writeOps(
       defaultRecords(now).map((r) => ({ put: r })),
@@ -115,6 +129,8 @@ export class Vault {
     const hist = await Promise.all(
       hrows.map(async (h) => ({ ...(await decryptJSON<Change>(key, h)), seq: h.seq! })),
     );
+    const lrows = await this.db.ledger.orderBy('seq').toArray();
+    this.ledger = await Promise.all(lrows.map((l) => decryptJSON<LedgerEntry>(key, l)));
     // Tidy up encrypted files nothing refers to any more (deleted photos,
     // pictures picked and then not saved). Done before the app opens, so no
     // form can be holding one of them.
@@ -143,6 +159,7 @@ export class Vault {
     this.key = null;
     this.records.clear();
     this.history = [];
+    this.ledger = [];
     this.fileUrls.forEach((u) => URL.revokeObjectURL(u));
     this.fileUrls.clear();
     this.emit();
@@ -223,12 +240,27 @@ export class Vault {
     const hrows: HistoryRow[] = recordHistory
       ? await Promise.all(changes.map((c) => encryptJSON(key, c)))
       : [];
+    // Every change is chained into the ledger, whether or not it can be
+    // undone: a change the app makes on its own is still a change.
+    const entries = await this.chainEntries(
+      changes.map((c) => ({
+        at,
+        label,
+        recordId: c.recordId,
+        col: (c.after ?? c.before)?.col ?? '',
+        op: (c.after ? 'put' : 'delete') as LedgerOp,
+        after: c.after,
+      })),
+    );
+    const lrows = await Promise.all(entries.map((e) => encryptJSON(key, e)));
     let seqs: number[] = [];
-    await this.db.transaction('rw', this.db.records, this.db.history, async () => {
+    await this.db.transaction('rw', this.db.records, this.db.history, this.db.ledger, async () => {
       if (puts.length) await this.db.records.bulkPut(puts);
       if (dels.length) await this.db.records.bulkDelete(dels);
       if (hrows.length) seqs = (await this.db.history.bulkAdd(hrows, { allKeys: true })) as number[];
+      if (lrows.length) await this.db.ledger.bulkAdd(lrows);
     });
+    this.ledger.push(...entries);
     for (const op of ops) {
       if ('put' in op) this.records.set(op.put.id, op.put);
       else this.records.delete(op.del);
@@ -238,6 +270,30 @@ export class Vault {
       await this.pruneHistory();
     }
     this.emit();
+  }
+
+  /**
+   * Builds the next few links of the chain, each pointing at the one before.
+   * Never removes anything: the ledger only ever grows.
+   */
+  private async chainEntries(
+    items: { at: number; label: string; recordId: string; col: string; op: LedgerOp; after: Rec | null }[],
+  ): Promise<LedgerEntry[]> {
+    const out: LedgerEntry[] = [];
+    let previous = this.ledger[this.ledger.length - 1];
+    for (const it of items) {
+      const entry = await linkEntry(previous, {
+        at: it.at,
+        label: it.label,
+        recordId: it.recordId,
+        col: it.col,
+        op: it.op,
+        digest: it.after ? await digestRecord(it.after) : null,
+      });
+      out.push(entry);
+      previous = entry;
+    }
+    return out;
   }
 
   private async pruneHistory() {
@@ -352,6 +408,21 @@ export class Vault {
         else this.records.delete(c.recordId);
       }
       this.history = this.history.filter((h) => h.group !== last.group);
+      // Undoing removes the step from the undo list, but not from the ledger:
+      // the ledger records that the undo happened, as its own change.
+      const at = Date.now();
+      const entries = await this.chainEntries(
+        [...group].reverse().map((c) => ({
+          at,
+          label: `Undone: ${c.label}`,
+          recordId: c.recordId,
+          col: (c.before ?? c.after)?.col ?? '',
+          op: 'undo' as LedgerOp,
+          after: c.before,
+        })),
+      );
+      await this.db.ledger.bulkAdd(await Promise.all(entries.map((e) => encryptJSON(key, e))));
+      this.ledger.push(...entries);
       this.emit();
       return last.label;
     });
@@ -433,6 +504,7 @@ export class Vault {
       records: [...this.records.values()],
       history: this.history.map(({ seq: _seq, ...c }) => c),
       files,
+      ledger: [...this.ledger],
     };
   }
 
@@ -440,22 +512,36 @@ export class Vault {
    * Replace all data on this device with a snapshot, encrypted with the
    * given key and passcode settings. Used by restore and passcode change.
    */
-  replaceAll(snap: Snapshot, key: CryptoKey, meta: VaultMeta): Promise<void> {
+  replaceAll(snap: Snapshot, key: CryptoKey, meta: VaultMeta, note?: { label: string; op: LedgerOp }): Promise<void> {
     return this.serial(async () => {
       const recRows = await Promise.all(snap.records.map(async (r) => ({ id: r.id, ...(await encryptJSON(key, r)) })));
       const fileRows = await Promise.all(snap.files.map(async (f) => ({ id: f.id, ...(await encryptBytes(key, f.bytes)) })));
       const hist = snap.history.slice(-MAX_HISTORY);
       const histRows = await Promise.all(hist.map((h) => encryptJSON(key, h)));
+      // The ledger travels with the data. Changing the passcode re-encrypts it
+      // and leaves the chain itself untouched, because the chain is over what
+      // the entries say, not over how they are stored. A restore takes on the
+      // backup's chain and then records that the restore happened.
+      this.ledger = [...(snap.ledger ?? [])];
+      const extra = note ? await this.chainEntries([{ at: Date.now(), label: note.label, recordId: '', col: '', op: note.op, after: null }]) : [];
+      const ledgerRows = await Promise.all([...this.ledger, ...extra].map((e) => encryptJSON(key, e)));
       let seqs: number[] = [];
-      await this.db.transaction('rw', [this.db.records, this.db.files, this.db.history, this.db.meta], async () => {
-        await this.db.records.clear();
-        await this.db.files.clear();
-        await this.db.history.clear();
-        await this.db.records.bulkPut(recRows);
-        await this.db.files.bulkPut(fileRows);
-        seqs = (await this.db.history.bulkAdd(histRows, { allKeys: true })) as number[];
-        await this.db.meta.put({ key: 'vault', value: meta });
-      });
+      await this.db.transaction(
+        'rw',
+        [this.db.records, this.db.files, this.db.history, this.db.meta, this.db.ledger],
+        async () => {
+          await this.db.records.clear();
+          await this.db.files.clear();
+          await this.db.history.clear();
+          await this.db.ledger.clear();
+          await this.db.records.bulkPut(recRows);
+          await this.db.files.bulkPut(fileRows);
+          seqs = (await this.db.history.bulkAdd(histRows, { allKeys: true })) as number[];
+          if (ledgerRows.length) await this.db.ledger.bulkAdd(ledgerRows);
+          await this.db.meta.put({ key: 'vault', value: meta });
+        },
+      );
+      this.ledger.push(...extra);
       this.fileUrls.forEach((u) => URL.revokeObjectURL(u));
       this.fileUrls.clear();
       this.key = key;
@@ -463,6 +549,22 @@ export class Vault {
       this.history = hist.map((h, i) => ({ ...h, seq: seqs[i] }));
       this.emit();
     });
+  }
+
+  // ---------- the tamper-evident ledger ----------
+  /** Every entry of the chain, oldest first. */
+  ledgerEntries(): LedgerEntry[] {
+    return [...this.ledger];
+  }
+
+  /** Walks the chain and reports the first break, if there is one. */
+  checkLedger(): Promise<ChainResult> {
+    return verifyChain(this.ledger);
+  }
+
+  /** Does what is stored now match what the ledger last saw of it? */
+  ledgerCheckRecord(recordId: string) {
+    return checkRecord(this.ledger, this.records.get(recordId) ?? null, recordId);
   }
 
   // ---------- the paper recovery key ----------
@@ -525,12 +627,18 @@ export class Vault {
   /** Delete everything on this device (cannot be undone). */
   async eraseEverything(): Promise<void> {
     this.lock();
-    await this.db.transaction('rw', [this.db.records, this.db.files, this.db.history, this.db.meta], async () => {
-      await this.db.records.clear();
-      await this.db.files.clear();
-      await this.db.history.clear();
-      await this.db.meta.clear();
-    });
+    await this.db.transaction(
+      'rw',
+      [this.db.records, this.db.files, this.db.history, this.db.meta, this.db.ledger],
+      async () => {
+        await this.db.records.clear();
+        await this.db.files.clear();
+        await this.db.history.clear();
+        await this.db.meta.clear();
+        await this.db.ledger.clear();
+      },
+    );
+    this.ledger = [];
     this.emit();
   }
 

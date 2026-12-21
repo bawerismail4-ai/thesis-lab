@@ -22,6 +22,17 @@ export interface MetaRow {
 }
 
 /**
+ * One entry of the tamper-evident ledger, encrypted like everything else.
+ * The chain is over the decrypted contents, so it can be checked once the
+ * app is unlocked.
+ */
+export interface LedgerRow {
+  seq?: number;
+  iv: Uint8Array;
+  ct: ArrayBuffer;
+}
+
+/**
  * One kept backup. `bytes` is the finished backup file, which is already
  * encrypted with the passcode that was in use when it was made, so nothing
  * here is readable without that passcode.
@@ -45,6 +56,7 @@ export class ThesisDB extends Dexie {
   history!: Table<HistoryRow, number>;
   meta!: Table<MetaRow, string>;
   backups!: Table<BackupRow, string>;
+  ledger!: Table<LedgerRow, number>;
 
   constructor(name = 'thesis-lab') {
     super(name);
@@ -58,6 +70,13 @@ export class ThesisDB extends Dexie {
     // database in place; nothing already stored is touched or re-encrypted.
     this.version(2).stores({
       backups: 'id, createdAt',
+    });
+    // Version 3 only adds the append-only ledger. As before, Dexie upgrades
+    // in place: nothing already stored is touched or re-encrypted, and a
+    // notebook that was written before this version simply has no ledger
+    // entries for its earlier changes, which the check says plainly.
+    this.version(3).stores({
+      ledger: '++seq',
     });
   }
 }

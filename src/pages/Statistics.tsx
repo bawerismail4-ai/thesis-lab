@@ -22,6 +22,20 @@ import {
   varianceRatioTest,
   type TestResult,
 } from '../calc/tests';
+import {
+  fromAnova,
+  fromArrhenius,
+  fromCalibration,
+  fromCorrelation,
+  fromGrubbs,
+  fromNormality,
+  fromOneSample,
+  fromPaired,
+  fromShelfLife,
+  fromSimilarity,
+  fromTwoSample,
+} from '../calc/analyses';
+import { CrossCheckButton } from '../ui/CrossCheck';
 import { dataSources, parseNumbers, type DataSource } from '../ui/numbers';
 import { useVault } from '../ui/store';
 
@@ -213,6 +227,17 @@ function Compare({ sources }: { sources: DataSource[] }) {
         </label>
       )}
       <Answer result={result} />
+      <CrossCheckButton
+        analysis={
+          !result
+            ? null
+            : kind === 'one'
+              ? fromOneSample(`One group against ${claimed}`, av, Number(claimed), result)
+              : kind === 'paired'
+                ? fromPaired('Before and after, same samples', av, bv, result)
+                : fromTwoSample('Two groups compared', av, bv, ['Group 1', 'Group 2'], result, welch)
+        }
+      />
       {spread && (
         <p className="small muted">
           <strong>Spread check:</strong> {spread.verdict}
@@ -275,6 +300,13 @@ function Groups({ sources }: { sources: DataSource[] }) {
       {result ? (
         <>
           <Answer result={result} />
+          <CrossCheckButton
+            analysis={fromAnova(
+              `${result.groups.length} groups compared`,
+              names.map((n, i) => ({ name: n, values: parseNumbers(texts[i] ?? '') })).filter((g) => g.values.length >= 2),
+              result,
+            )}
+          />
           <h3>The groups</h3>
           <div className="table-wrap series-view">
             <table className="data">
@@ -439,6 +471,7 @@ function CalibrationBench({ sources }: { sources: DataSource[] }) {
             LOD and LOQ here follow the ICH Q2 formula from the residual standard deviation of the line. State in the
             thesis which of the ICH approaches you used.
           </p>
+          <CrossCheckButton analysis={fromCalibration('Calibration curve', parseNumbers(xs), parseNumbers(ys), c)} />
         </>
       ) : (
         <p className="small muted">Three or more standards are needed, with a reading for each.</p>
@@ -482,6 +515,9 @@ function Profiles({ sources }: { sources: DataSource[] }) {
         ) : (
           <p className="small muted">Three or more time points are needed in each profile.</p>
         )}
+        {sim && (
+          <CrossCheckButton analysis={fromSimilarity('Release profiles compared (f1, f2)', parseNumbers(ref), parseNumbers(test), sim)} />
+        )}
       </div>
       <div className="card">
         <h2>Correlation between two measurements</h2>
@@ -502,6 +538,14 @@ function Profiles({ sources }: { sources: DataSource[] }) {
           </div>
         ) : (
           <p className="small muted">Three or more pairs are needed.</p>
+        )}
+        {p && (
+          <CrossCheckButton
+            analysis={fromCorrelation('Correlation between two measurements', parseNumbers(cx), parseNumbers(cy), p, [
+              'First measurement',
+              'Second measurement',
+            ])}
+          />
         )}
       </div>
     </>
@@ -551,6 +595,11 @@ function Quality({ sources }: { sources: DataSource[] }) {
       ) : (
         <p className="small muted">Five or more readings are needed to judge normality; three for Grubbs' test.</p>
       )}
+      {n ? (
+        <CrossCheckButton analysis={fromNormality('Normality of the readings', values, n)} />
+      ) : g ? (
+        <CrossCheckButton analysis={fromGrubbs('Outlier check (Grubbs)', values, g)} />
+      ) : null}
     </div>
   );
 }
@@ -599,6 +648,7 @@ function Stability({ sources }: { sources: DataSource[] }) {
         ) : (
           <p className="small muted">Three or more time points with a result are needed.</p>
         )}
+        {life && <CrossCheckButton analysis={fromShelfLife('Shelf life (ICH Q1E)', parseNumbers(times), parseNumbers(values), life)} />}
       </div>
       <div className="card">
         <h2>Arrhenius: carrying an accelerated result to room temperature</h2>
@@ -626,6 +676,7 @@ function Stability({ sources }: { sources: DataSource[] }) {
         ) : (
           <p className="small muted">Two or more temperatures with a positive rate constant are needed.</p>
         )}
+        {arr && <CrossCheckButton analysis={fromArrhenius('Arrhenius fit', parseNumbers(temps), parseNumbers(rates), arr)} />}
       </div>
     </>
   );

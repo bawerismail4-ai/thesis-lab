@@ -5,6 +5,9 @@ import type { FieldValue, Rec, SectionSchema } from '../core/types';
 import { applyUpdate } from '../core/types';
 import { Empty, explainError, Modal, timeAgo } from '../ui/components';
 import { FieldDisplay, FieldInput } from '../ui/fields';
+import { RecordIntegrity } from '../ui/LedgerCheck';
+import { SignOffBadge, SignOffCard } from '../ui/SignOffCard';
+import { VerifyBadge, VerifyCard } from '../ui/VerifyCard';
 import { referenceSections, writingSections } from '../core/detect';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
@@ -158,7 +161,11 @@ function SectionList({ schema }: { schema: SectionSchema }) {
                   <a href={href('s', schema.id, 'r', r.id)}>
                     <div className="spread">
                       <span className="item-title">{recordTitle(r, schema)}</span>
-                      {sf && statusChip(r.data[sf.id])}
+                      <span className="row" style={{ gap: '0.3rem' }}>
+                        <VerifyBadge rec={r} />
+                        <SignOffBadge rec={r} />
+                        {sf && statusChip(r.data[sf.id])}
+                      </span>
                     </div>
                     <div className="small muted row" style={{ gap: '0.4rem' }}>
                       {d && df ? <span>{df.type === 'date' ? formatDate(d) : d}</span> : <span>Edited {timeAgo(r.updatedAt)}</span>}
@@ -228,7 +235,10 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
           🗑 Delete
         </button>
       </div>
+      <VerifyCard rec={rec} />
+      <SignOffCard rec={rec} />
       <div className="card">
+        <RecordIntegrity recordId={rec.id} />
         <dl className="kv">
           {schema.fields
             .filter((f) => f.id !== schema.titleField && (showEmpty || !isEmpty(rec.data[f.id])))

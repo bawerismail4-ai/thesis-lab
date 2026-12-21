@@ -55,6 +55,9 @@ export function Layout({ children }: { children: ReactNode }) {
         figures: 'Figures and tables',
         timers: 'Timers',
         today: 'Today',
+        verification: 'Checked against the source',
+        crosscheck: 'Checked in another program',
+        signoff: 'Supervisor sign-off',
       }[a] ?? ''
     );
   })();
@@ -81,6 +84,9 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/modelling', '🫀', 'In-silico modelling')}
         {link('#/supervisor', '💬', 'Supervisor')}
         {link('#/qbd', '🎯', 'Quality by Design')}
+        {link('#/verification', '✅', 'Checked against the source')}
+        {link('#/crosscheck', '🔁', 'Checked in another program')}
+        {link('#/signoff', '✍️', 'Supervisor sign-off')}
         {link('#/citations', '📚', 'Citations')}
         {link('#/import-references', '📥', 'Import references')}
         {link('#/import-data', '📊', 'Import measurements')}

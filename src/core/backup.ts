@@ -3,6 +3,7 @@ import type { VaultMeta } from './db';
 import type { Change, Rec } from './types';
 import type { Snapshot, Vault } from './vault';
 import { openRecovery, type RecoveryBlob } from './recovery';
+import type { LedgerEntry } from './ledger';
 
 // Backup file layout (one binary file, fully encrypted):
 //   "TLBACKUP" (8 bytes) | header length (4 bytes) | header (JSON, readable)
@@ -14,10 +15,15 @@ const MAGIC = 'TLBACKUP';
 /**
  * 1 - the original layout.
  * 2 - the same, plus an optional `recovery` block in the readable header, so a
- *     backup can also be opened with the paper recovery key. Version 1 files
- *     still restore exactly as before; nothing was re-encrypted.
+ *     backup can also be opened with the paper recovery key.
+ * 3 - the same again, plus the tamper-evident ledger inside the encrypted
+ *     payload, so the chain of changes survives moving to another device.
+ *
+ * Versions 1 and 2 still restore exactly as before — a file without a ledger
+ * simply restores without one — and nothing has been re-encrypted. The
+ * encryption itself has not changed since version 1.
  */
-export const BACKUP_FORMAT_VERSION = 2;
+export const BACKUP_FORMAT_VERSION = 3;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -37,6 +43,8 @@ interface PayloadIndex {
   records: Rec[];
   history: Change[];
   files: { id: string; offset: number; length: number }[];
+  /** Version 3 and later. Older backups have none, and restore without one. */
+  ledger?: LedgerEntry[];
 }
 
 export interface BackupInfo {
@@ -69,7 +77,7 @@ export function packSnapshot(snap: Snapshot): Uint8Array {
     offset += f.bytes.byteLength;
     return e;
   });
-  const index: PayloadIndex = { records: snap.records, history: snap.history, files };
+  const index: PayloadIndex = { records: snap.records, history: snap.history, files, ledger: snap.ledger ?? [] };
   const json = enc.encode(JSON.stringify(index));
   return concat([u32(json.byteLength), json, ...snap.files.map((f) => f.bytes)]);
 }
@@ -81,6 +89,7 @@ export function unpackSnapshot(buf: Uint8Array): Snapshot {
   return {
     records: index.records,
     history: index.history ?? [],
+    ledger: index.ledger ?? [],
     files: index.files.map((f) => ({ id: f.id, bytes: buf.slice(base + f.offset, base + f.offset + f.length) })),
   };
 }
@@ -205,7 +214,10 @@ export async function restoreBackup(vault: Vault, bytes: Uint8Array, passcode: s
     iterations: header.iterations,
     verifier: { iv: fromB64(header.verifier.iv), ct: fromB64(header.verifier.ct).slice().buffer },
   };
-  await vault.replaceAll(snapshot, key, meta);
+  await vault.replaceAll(snapshot, key, meta, {
+    label: `Everything replaced from a backup made ${new Date(header.createdAt).toISOString().slice(0, 10)}`,
+    op: 'restore',
+  });
   await vault.setMeta('lastBackupAt', header.createdAt);
   return { createdAt: header.createdAt, ...countSnapshot(snapshot) };
 }

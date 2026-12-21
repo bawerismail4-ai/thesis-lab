@@ -15,6 +15,9 @@ app, and works with **no internet connection**.
 - **One exception, and only if I switch it on:** the live chat with my supervisor (see below). Those messages are
   locked on the device first and passed on by relay servers that cannot read them. My thesis data — batches, results,
   notebook, designs — never travels, whether the chat is on or off.
+- **Files I hand over are files, not traffic.** The cross-check code for R, the request a supervisor
+  reads and the signature they send back are all saved as ordinary files that I carry across myself.
+  The app never sends them; it only writes them and reads them.
 - **A passcode locks the app** every time it opens, and again after a few minutes without use.
 - **Everything saved is encrypted** with the passcode (AES-GCM, 256-bit). Without the passcode the
   stored data is unreadable.
@@ -892,6 +895,111 @@ There is one setting worth reading: **“While bench mode is on, do not lock the
 is off unless you turn it on. It is convenient with wet gloves and **less safe** — anyone who picks
 up the device while bench mode is on can read everything. The app still locks when you press 🔒.
 
+## ✅ Checked against the source
+
+Menu → **Checked against the source**, and a card on every reference and every procedure.
+
+A reference typed off a reading list, or a method copied out of a review, is a **draft** until
+somebody has sat down with the paper itself. Most of what goes wrong in a bibliography goes wrong
+right there: a year off by one, a volume from the wrong issue, a method quoted at second hand from a
+review that quoted it wrong.
+
+So each reference and each procedure carries one of three states:
+
+- **○ Draft** — nobody has confirmed it against the paper.
+- **✓ Verified** — you ticked, one by one, that you checked it.
+- **! Changed since it was verified** — it was checked, and has been edited since. What was checked
+  is no longer what is there, so it goes back in the queue.
+
+To mark one, press **Mark as verified** and tick every box. The button does nothing until all of
+them are ticked — the app cannot know whether you opened the paper, so this is you saying you did.
+For a reference the four are: you opened the paper itself and not an abstract; the authors, year,
+title, journal, volume, issue and pages match exactly; the DOI opens that same paper; and what you
+wrote that it says is what it says, on the page you noted. For a procedure they are about the
+source of each step, the numbers and their units, having worked through it at the bench, and the
+gaps somebody else would fall into.
+
+The **Checked against the source** screen lists what is still outstanding, worst first (edited-since
+before never-checked), with a progress bar. Everything on it is printed in the whole-thesis report,
+so the list of what still rests on memory is in front of you rather than in your head.
+
+## 🔁 Checked in another program (R, Minitab…)
+
+Menu → **Checked in another program**, and a **Cross-check** button under every statistic.
+
+Every number in a thesis that came out of a program should have come out of two. This app works its
+statistics out with its own arithmetic; R and Minitab work them out with theirs. If the two agree to
+the fourth figure, the number is almost certainly right. If they disagree, one of them is wrong and
+it matters which.
+
+1. Work the statistic out as usual — a t-test, an ANOVA, a calibration curve, f1/f2, a shelf life,
+   an Arrhenius fit, a release-kinetics model, a design-of-experiments ANOVA.
+2. Press **🔁 Cross-check** under the answer and choose R or Minitab.
+3. For R you get a block of code: your very numbers as vectors, then the same test with the same
+   assumptions (`var.equal = FALSE` when the app used Welch, the same model formula for a design).
+   For Minitab you get the columns to paste and the menu path to click. **Copy** it, or save it as a
+   file. Nothing is sent anywhere — you carry the text across yourself.
+4. Press **✚ Keep this to compare**. The data and the app's own answer are saved as they stand.
+5. Run it in the other program, come back, and type what it printed beside what the app printed.
+
+The app then says, number by number, **✓ agrees** or **⚠ off by x %**, against a tolerance you set
+(1 % by default, which forgives the rounding both programs do). One thing no tolerance excuses: if
+the app says p < 0.05 and the other program says p > 0.05, it is reported as **a different
+conclusion** in red, with a note telling you not to report either until you know which is right.
+
+Each check also writes the sentence for your Methods section — *"…was calculated in this notebook
+and repeated independently in R (4.4.1) on 2026-06-01; all 6 reported quantities agreed to within
+1 %"* — and the whole comparison table goes into the thesis report.
+
+## ✍️ Supervisor sign-off (no internet)
+
+Menu → **Supervisor sign-off**, and a card on every procedure and batch.
+
+A signature your supervisor makes on their own device and you carry across on a file. Nothing goes
+over the internet, and nothing can be signed in your supervisor's name except by their own copy of
+this app.
+
+**Your supervisor, once:** they open the app, go to **✍️ I am the supervisor**, type their name and
+press **Make my signing key**. The secret half never leaves that device and is never shown on the
+screen. They read you the **fingerprint** — eight groups like `A3F2 91BC 7D04 5E66` — out loud, not
+by message.
+
+**Each time:**
+
+1. You open the procedure or batch and press **Send for sign-off**. A readable file is saved, holding
+   the whole entry in plain words plus a fingerprint of exactly that text.
+2. You give them the file — email, a message, a USB stick, whatever suits.
+3. They open it under **I am the supervisor**, read it on screen, add a comment if they want, and
+   press **✓ Approve and sign** or **✎ Ask for changes and sign**. A small signed file is saved.
+4. They send it back. You press **Record the reply** on the same entry.
+
+The app checks the signature itself. If anyone changed a word of that file after it was signed —
+the comment, the decision, the name on it, which entry it is about — it is **refused** and nothing is
+recorded. If the key is one you have not trusted before, the app shows you its fingerprint and asks
+you to confirm it before accepting anything from it.
+
+Because the signature covers a fingerprint of the text, **editing the procedure afterwards shows the
+approval as lapsed**: what was approved is not what is there now. A supervisor's approval should
+mean a particular text, not a moving one. Every signature on file is kept, the newest decides, and
+the whole list is printed in the thesis report.
+
+## 🔗 The record of changes
+
+Menu → **Changes & undo**, under the undo button.
+
+Beside the ordinary undo history, the app keeps a second record that is never pruned and never
+rewritten: every write is a link carrying the fingerprint of the link before it. Change a link, or
+take one out of the middle, and every link after it stops matching.
+
+The card says **✓ The chain holds — every change links to the one before it. Nothing has been
+altered or removed**, or names the first link that is wrong and what sort of wrong it is. Under it
+is a plain list of how many changes each section has had and when it was last touched, and on a
+record with a problem a one-line warning appears on the record itself.
+
+It is ordinary good practice, not a regulated audit trail, and it is honest about one limit: it can
+prove that nothing in the middle was altered, not that nothing was ever written at the very end.
+The chain travels inside the encrypted backup and is printed in the thesis report.
+
 ## 📊 Import measurements from an instrument
 
 Menu → **Import measurements** (or the **📊 Import** button at the top of any section).
@@ -1319,3 +1427,21 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       **5.** **Bench mode**: 48-px targets, stronger contrast, the screen kept awake, a keypad of big keys
       under every number box, and a voice note on every files field — with an optional, clearly-labelled
       setting to hold off the automatic lock while it is on.
+- [x] Step 21: scientific trust.
+      **1.** **Checked against the source**: every reference and every procedure is a draft until you tick,
+      one by one, that you have opened the paper itself and that the details and the claim match. Editing it
+      afterwards puts it back, because what was checked is no longer what is there. A checklist screen shows
+      what is still outstanding, and the list goes into the thesis report.
+      **2.** **Checked in another program**: under every statistic, a button that writes the data out as R
+      code or as columns for Minitab, with the same test and the same assumptions. You run it there, type
+      what it printed beside what the app printed, and the app says number by number whether they agree
+      inside a tolerance — and shouts when the two programs disagree about significance. The comparison and
+      a ready sentence for the Methods section go into the report.
+      **3.** **Supervisor sign-off that works offline**: you export a readable file of a procedure or a
+      batch; your supervisor opens it in their own copy of the app, reads it and signs it with a key held
+      only on their device; you import the small signed file back. The app checks the signature itself,
+      refuses anything altered after signing, asks you to confirm an unfamiliar key by its fingerprint, and
+      shows the approval as lapsed if the text is edited afterwards.
+      **4.** An **append-only, hash-chained record of changes**: every write is a link carrying the
+      fingerprint of the link before it, so an entry altered or removed behind the app’s back can be found
+      and named. It is never pruned, travels inside the encrypted backup, and is printed in the report.

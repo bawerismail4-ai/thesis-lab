@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { LedgerCheck } from '../ui/LedgerCheck';
 import { recordTitle, searchText } from '../core/records';
 import { Empty, timeAgo } from '../ui/components';
 import { href } from '../ui/router';
@@ -68,6 +69,7 @@ export function HistoryPage() {
       <button className="primary" onClick={undo} disabled={!changes.length}>
         ↩️ Undo last change
       </button>
+      <LedgerCheck />
       <div className="card" style={{ marginTop: '1rem' }}>
         {changes.length === 0 ? (
           <p className="muted small">No changes yet.</p>

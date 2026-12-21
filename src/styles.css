@@ -910,3 +910,14 @@ table.merge-diff td:first-child {
 .due.soon { border-left-color: var(--border); }
 .due-icon { font-size: 1.3rem; }
 .due-body { flex: 1; min-width: 0; }
+
+/* Checked against the source (Stage D) */
+.verify-card {
+  border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius);
+  padding: 0.75rem 1rem; margin-bottom: 1rem; background: var(--surface);
+}
+.verify-card.draft { border-left-color: var(--border); }
+.verify-card.verified { border-left-color: var(--ok); background: var(--ok-soft); }
+.verify-card.lapsed { border-left-color: var(--warn); background: var(--warn-soft); }
+.verify-checks { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.6rem 0; }
+.verify-checks .check { align-items: flex-start; }

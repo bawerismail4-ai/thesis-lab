@@ -1624,6 +1624,180 @@ await page.locator('.topbar button[aria-label="Leave bench mode"]').click();
 await page.waitForTimeout(400);
 check((await page.evaluate(() => document.documentElement.dataset.bench)) === 'off', 'and it turns off again');
 
+// ---------------------------------------------------------------- stage D
+step = 'checked against the source';
+await page.goto(URL0 + '#/s/library/new');
+await page.getByLabel('Title', { exact: true }).fill('Ion-triggered gellan gels for nasal delivery');
+await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+await page.waitForTimeout(700);
+const vcard = page.locator('.verify-card').first();
+check((await vcard.innerText()).includes('Draft'), 'a new reference starts as a draft');
+await vcard.getByRole('button', { name: 'Mark as verified' }).click();
+await page.waitForTimeout(300);
+const ticks = vcard.locator('input[type=checkbox]');
+const tickCount = await ticks.count();
+check(tickCount === 4, 'four things have to be true before a reference counts as checked');
+check(await vcard.getByRole('button', { name: 'Mark as verified' }).isDisabled(), 'and the button will not work until they are ticked');
+for (let i = 0; i < tickCount; i++) await ticks.nth(i).check();
+await vcard.locator('input[placeholder^="e.g. checked against"]').fill('Checked against the PDF, p. 4');
+await page.waitForTimeout(200);
+await vcard.getByRole('button', { name: 'Mark as verified' }).click();
+await page.waitForTimeout(800);
+check((await page.locator('.verify-card').first().innerText()).includes('Verified'), 'ticking them all marks it verified');
+await shot(page, '44-verified');
+await page.goto(URL0 + '#/verification');
+await page.waitForTimeout(600);
+const standing = await page.locator('main').innerText();
+check(/\b1 of \d+ checked/.test(standing), `the checklist counts it (${(standing.match(/\d+ of \d+ checked/g) || []).join('; ')})`);
+await page.goto(URL0 + '#/s/library');
+await page.waitForTimeout(400);
+const vrow = page.locator('.list li').filter({ hasText: 'Ion-triggered gellan gels for nasal delivery' }).first();
+check((await vrow.innerText()).includes('Verified'), 'and the list shows it at a glance');
+await vrow.locator('a').first().click();
+await page.waitForTimeout(500);
+await page.getByRole('link', { name: /Edit/ }).first().click();
+await page.waitForTimeout(500);
+await page.getByLabel('Title', { exact: true }).fill('Ion-triggered gellan gels for intranasal delivery');
+await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+await page.waitForTimeout(900);
+check(
+  (await page.locator('.verify-card').first().innerText()).includes('Changed since it was verified'),
+  'editing a checked entry puts it back to needing a check',
+);
+
+step = 'checked in another program';
+await page.goto(URL0 + '#/analysis?tab=stats');
+await page.waitForTimeout(600);
+await page.getByLabel('Group 1', { exact: true }).fill('120.4, 118.9, 121.2, 119.6');
+await page.getByLabel('Group 2', { exact: true }).fill('142.1, 139.8, 144.0, 141.3');
+await page.waitForTimeout(400);
+await page.getByRole('button', { name: 'Cross-check' }).click();
+await page.waitForTimeout(400);
+const rCode = await page.locator('textarea[aria-label="What to paste into the other program"]').inputValue();
+check(/^# /.test(rCode) && rCode.includes('g1 <- c(120.4, 118.9, 121.2, 119.6)'), 'the R block carries the very numbers on the screen');
+check(rCode.includes('t.test(g1, g2, var.equal = FALSE)'), 'and asks R for the same test, with the same assumption');
+await page.getByRole('button', { name: /Keep this to compare/ }).click();
+await page.waitForTimeout(800);
+await page.getByRole('link', { name: /Type the answer in/ }).click();
+await page.waitForTimeout(800);
+check(/Nothing typed in from R yet/.test(await page.locator('main').innerText()), 'the check waits for the other program');
+await page.getByLabel('Test statistic from R').fill('-21.642');
+await page.getByLabel('Degrees of freedom from R').fill('4.7562');
+await page.getByLabel('p-value from R').fill('6.3e-06');
+await page.getByLabel('Difference between the means from R').fill('-21.775');
+await page.getByLabel('Confidence range, lower from R').fill('-24.4017');
+await page.getByLabel('Confidence range, upper from R').fill('-19.1483');
+await page.getByLabel('Name this check').fill('F3 vs F5 viscosity');
+await page.waitForTimeout(400);
+check(/All 6 numbers agree with R inside 1%/.test(await page.locator('.banner').first().innerText()), 'numbers that match are called agreed');
+check((await page.locator('.chip.ok').count()) >= 6, 'every line is ticked off');
+await shot(page, '45-crosscheck');
+await page.getByLabel('p-value from R').fill('0.42');
+await page.waitForTimeout(400);
+await page.getByText(/disagree about whether the result is significant/).waitFor({ timeout: 10000 });
+const clash = await page.locator('main').innerText();
+check(/does not agree with R inside 1%/.test(clash) && /disagree about whether the result is significant/.test(clash), 'a p-value on the other side of 0.05 is called out, not averaged over');
+await page.getByLabel('p-value from R').fill('6.3e-06');
+await page.waitForTimeout(300);
+await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+await page.waitForTimeout(800);
+await page.goto(URL0 + '#/crosscheck');
+await page.waitForTimeout(500);
+check(/1 analysis cross-checked: 1 agree/.test(await page.locator('main').innerText()), 'the cross-check list keeps score');
+
+step = 'supervisor sign-off';
+await page.goto(URL0 + '#/signoff');
+await page.waitForTimeout(500);
+await page.getByRole('button', { name: /I am the supervisor/ }).click();
+await page.waitForTimeout(300);
+await page.getByLabel(/Your name, as it should appear/).fill('Dr A. Supervisor');
+await page.getByRole('button', { name: /Make my signing key/ }).click();
+await page.waitForTimeout(800);
+const keyCard = await page.locator('.card').first().innerText();
+const fprint = (keyCard.match(/Fingerprint: ([0-9A-F ]{19})/) || [])[1];
+check(!!fprint, `the supervisor gets a key with a fingerprint to read out (${fprint})`);
+check(!/[0-9a-f]{64}/.test(keyCard), 'the secret half is never put on the screen');
+
+await page.goto(URL0 + '#/s/methods/new');
+await page.waitForTimeout(500);
+await page.getByLabel('Method name').fill('Preparation of the gellan gel');
+await page.getByLabel('Purpose').fill('Make 50 mL of F3 for the release study.');
+await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+await page.waitForTimeout(800);
+const methodUrl = page.url();
+check((await page.locator('.verify-card').nth(1).innerText()).includes('Not sent for approval'), 'a new procedure has no sign-off');
+const askDl = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Send for sign-off' }).click();
+const askPath = `${OUT}/approval-request.tlask`;
+await (await askDl).saveAs(askPath);
+const ask = JSON.parse(readFileSync(askPath, 'utf8'));
+check(ask.format === 'thesis-lab-approval-request' && /Make 50 mL/.test(ask.summary), 'the request carries the text to be read, in the clear');
+check(/^[0-9a-f]{64}$/.test(ask.digest), 'and a fingerprint of exactly what is being approved');
+
+const fcAsk = page.waitForEvent('filechooser');
+await page.goto(URL0 + '#/signoff');
+await page.waitForTimeout(400);
+await page.getByRole('button', { name: /I am the supervisor/ }).click();
+await page.waitForTimeout(300);
+await page.getByRole('button', { name: /Open a request from your student/ }).click();
+await (await fcAsk).setFiles(askPath);
+await page.waitForTimeout(700);
+check(/Make 50 mL of F3/.test(await page.locator('main').innerText()), 'the supervisor reads the whole thing before signing');
+await page.getByLabel(/Comment \(optional/).fill('Clear enough to follow');
+const sigDl = page.waitForEvent('download');
+await page.getByRole('button', { name: /Approve and sign/ }).click();
+const sigPath = `${OUT}/approval.tlsign`;
+await (await sigDl).saveAs(sigPath);
+const signed = JSON.parse(readFileSync(sigPath, 'utf8'));
+check(signed.decision === 'approved' && /^[0-9a-f]{128}$/.test(signed.signature), 'the signature comes back as a small signed file');
+check(signed.digest === ask.digest, 'and it signs the fingerprint of what was actually read');
+
+const forgedPath = `${OUT}/forged.tlsign`;
+writeFileSync(forgedPath, readFileSync(sigPath, 'utf8').replace('Clear enough to follow', 'Perfect, nothing to change'));
+await page.goto(methodUrl);
+await page.waitForTimeout(600);
+const fcForged = page.waitForEvent('filechooser');
+await page.getByRole('button', { name: 'Record the reply' }).click();
+await (await fcForged).setFiles(forgedPath);
+await page.locator('.toast').getByText(/does not match its contents/).waitFor({ timeout: 15000 });
+check(true, 'a file edited after signing is refused');
+await page.locator('.toast button[aria-label="Close"]').click();
+await page.waitForTimeout(300);
+check((await page.locator('.verify-card').nth(1).innerText()).includes('Not sent for approval'), 'and nothing is recorded from it');
+
+let askedAbout = '';
+page.once('dialog', (d) => {
+  askedAbout = d.message();
+  d.accept();
+});
+const fcSig = page.waitForEvent('filechooser');
+await page.getByRole('button', { name: 'Record the reply' }).click();
+await (await fcSig).setFiles(sigPath);
+await page.waitForTimeout(1500);
+check(
+  askedAbout.includes(fprint) && /out loud, not by message/.test(askedAbout),
+  'a key you have not trusted before is shown by fingerprint and has to be accepted',
+);
+check((await page.locator('.verify-card').nth(1).innerText()).includes('Read and approved'), 'the real signature is recorded');
+await shot(page, '46-signoff');
+await page.getByRole('link', { name: /Edit/ }).first().click();
+await page.waitForTimeout(500);
+await page.getByLabel('Purpose').fill('Make 100 mL instead.');
+await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+await page.waitForTimeout(1000);
+check(
+  (await page.locator('.verify-card').nth(1).innerText()).includes('Edited since it was approved'),
+  'editing it afterwards shows that the signature no longer covers it',
+);
+
+step = 'the tamper-evident record of changes';
+await page.goto(URL0 + '#/history');
+await page.waitForTimeout(900);
+await page.getByText('The chain holds.').waitFor({ timeout: 20000 });
+const chain = await page.locator('main').innerText();
+check(/Nothing has been altered or removed/.test(chain), 'the chain of changes verifies: nothing altered or removed');
+check(/\d+ changes?/.test(chain), 'and it says how many changes it covers');
+
 await ctx.close();
 
 step = 'restore on a new device';

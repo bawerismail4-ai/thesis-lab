@@ -14,6 +14,9 @@ import { RecoveryPage } from './pages/Recovery';
 import { ImportDataPage } from './pages/ImportData';
 import { TimersPage } from './ui/timers';
 import { TodayPage } from './pages/Today';
+import { CrossCheckPage } from './pages/CrossCheck';
+import { SignOffPage } from './pages/SignOff';
+import { VerificationPage } from './pages/Verification';
 import { HistoryPage, SearchPage } from './pages/Misc';
 import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
@@ -145,6 +148,12 @@ function Page() {
       return <TimersPage />;
     case 'today':
       return <TodayPage />;
+    case 'verification':
+      return <VerificationPage />;
+    case 'crosscheck':
+      return <CrossCheckPage />;
+    case 'signoff':
+      return <SignOffPage />;
     case 'recovery':
       return <RecoveryPage />;
     case 'settings':
