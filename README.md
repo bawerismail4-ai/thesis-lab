@@ -1289,6 +1289,42 @@ style you choose.
 
 **Sharing with my supervisor:** send a PDF. (A backup file would only open with *my* passcode.)
 
+## 🛟 Keeping your work safe
+
+A small bar sits at the top of every screen and tells you how long it has been
+since your last backup. It is quiet for the first three days, turns **amber**
+after three, and turns **red** after seven — and after seven it also announces
+itself to a screen reader, so it is hard to miss. **Back up now** on that bar
+saves an encrypted backup in one tap: on a phone it opens the usual share
+sheet, so you can put it in Files, iCloud Drive, Google Drive, or email it to
+yourself; on a laptop it downloads. The bar stays silent while the notebook is
+empty, because then there is nothing to lose.
+
+The app also asks your browser, the first time you open it, to promise not to
+delete your data when it is tidying up space. Settings → **Storage on this
+device** shows the answer in plain words, warns you clearly if the browser said
+no, and lets you ask again (installing the app to the Home Screen usually turns
+a no into a yes). That promise is a second line of defence, never the first
+one: the backup file is the first one.
+
+Two things can rewrite everything stored on the device at once — moving an
+older notebook up to the current passcode strength, and any future change to
+the shape of the database. Before either happens, the app now makes a full
+encrypted backup, **opens it again to prove it works**, counts the entries in
+it against the entries on the device, and only then goes ahead. If the copy
+cannot be made or cannot be opened, nothing is changed at all and it tries
+again next time. These safety copies are kept on the device and are never
+cleared away by the usual rolling clear-out.
+
+Finally, every time you unlock, the app looks itself over: it checks that every
+stored row could be read, that every entry is shaped like an entry, and that
+every photograph an entry points at is still there. If anything is wrong it
+says so at the top of the screen in plain language, tells you nothing has been
+deleted, and tells you what to do. If a row cannot be read, the app also stops
+its usual tidy-up of unused photographs that time round, so the photographs
+belonging to a damaged entry survive until you have restored a backup. When
+everything is fine it says nothing at all, and Settings shows the result.
+
 ## 👓 Reading the screen
 
 The app is built to be read, not squinted at.
@@ -1670,6 +1706,7 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 26: data safety — the backup bar, one-tap backup, the storage promise, verified backups before any migration, and the check on opening.
       The number of rounds between a guessed passcode and the data went from **600,000 to 2,000,000**.
       A notebook made before the change is re-locked with the new figure the first time it is opened,
       without changing the passcode or the paper recovery key, and backups made before the change

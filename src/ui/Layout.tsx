@@ -5,6 +5,8 @@ import { useVault, vault } from './store';
 import { useBackupStatus } from '../pages/Backup';
 import { TimerBar } from './timers';
 import { BenchBanner, BenchToggle } from './bench';
+import { BackupBar } from './BackupBar';
+import { SelfCheckBar } from './SelfCheckBar';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -125,6 +127,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </button>
       </header>
       <main>
+        <SelfCheckBar />
+        <BackupBar />
         <BenchBanner />
         {children}
       </main>

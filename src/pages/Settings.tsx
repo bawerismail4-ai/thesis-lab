@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { formatBytes } from '../ui/files';
+import { storageFacts, type StorageFacts } from '../core/storage';
+import { ensurePersistence, persistenceNote } from '../ui/storageCheck';
+import { useSelfCheck } from '../ui/SelfCheckBar';
 import { toast, usePrefs, useVault, vault } from '../ui/store';
 import { addMyFix, myFixes, myWords, removeMyFix } from '../ui/spell';
 import { BackupStatusText } from './Backup';
@@ -268,39 +271,77 @@ function ChangePasscode() {
 }
 
 function StorageInfo() {
-  const [info, setInfo] = useState<{ usage?: number; quota?: number; persisted?: boolean }>({});
-  useEffect(() => {
-    (async () => {
-      const est = await navigator.storage?.estimate?.();
-      const persisted = await navigator.storage?.persisted?.();
-      setInfo({ usage: est?.usage, quota: est?.quota, persisted });
-    })();
+  const [facts, setFacts] = useState<StorageFacts | null>(null);
+  const [busy, setBusy] = useState(false);
+  const refresh = useCallback(async () => {
+    setFacts(await storageFacts());
   }, []);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
   const ask = async () => {
-    const ok = await navigator.storage?.persist?.();
-    setInfo((i) => ({ ...i, persisted: ok }));
-    toast(ok ? 'Storage is now protected.' : 'The browser did not allow it. Installing the app to the home screen usually helps.');
+    setBusy(true);
+    const state = await ensurePersistence(vault);
+    await refresh();
+    setBusy(false);
+    toast(
+      state === 'persisted'
+        ? 'The browser has promised to keep your data on this device.'
+        : 'The browser did not agree. Installing the app to the Home Screen usually helps.',
+      { kind: state === 'persisted' ? 'ok' : 'error' },
+    );
   };
+  const note = facts ? persistenceNote(facts.persistence) : null;
+  const word =
+    facts?.persistence === 'persisted'
+      ? 'Yes — the browser has promised to keep it'
+      : facts?.persistence === 'not-persisted'
+        ? 'No — the browser has not promised'
+        : facts
+          ? 'This browser will not say'
+          : '…';
   return (
     <div className="card">
       <h2>📦 Storage on this device</h2>
-      {info.usage != null && (
+      {facts?.usage != null && (
         <p className="small">
-          Using {formatBytes(info.usage)}
-          {info.quota ? ` of about ${formatBytes(info.quota)} available` : ''}.
+          Using {formatBytes(facts.usage)}
+          {facts.quota ? ` of about ${formatBytes(facts.quota)} available` : ''}.
         </p>
       )}
       <p className="small">
-        Protected from automatic clean-up: <strong>{info.persisted ? 'Yes' : 'Not confirmed'}</strong>
+        Kept safe from automatic clean-up: <strong>{word}</strong>
       </p>
-      {!info.persisted && (
-        <button onClick={ask}>Ask the browser to protect my data</button>
+      {note?.warning && (
+        <div className={`banner ${facts?.persistence === 'not-persisted' ? 'warn' : ''}`} style={{ marginTop: '0.5rem' }}>
+          <div className="small">{note.warning}</div>
+        </div>
       )}
+      {facts && facts.persistence !== 'persisted' && (
+        <button onClick={ask} disabled={busy}>
+          {busy ? 'Asking…' : 'Ask the browser again'}
+        </button>
+      )}
+      <SelfCheckLine />
       <p className="small muted" style={{ marginTop: '0.75rem' }}>
-        Browsers can delete data of websites that are not installed or not used for weeks (especially Safari on iPhone).
-        Installing the app and making regular backups keeps your work safe.
+        Browsers can delete the data of websites that are not installed or have not been opened for weeks
+        (Safari on iPhone especially). Installing the app and saving a backup file every week is what makes
+        your work safe — this promise is only a second line of defence.
       </p>
     </div>
+  );
+}
+
+/** What the app found when it last looked itself over. */
+function SelfCheckLine() {
+  const report = useSelfCheck();
+  if (!report) return null;
+  const mark = report.level === 'ok' ? '✅' : report.level === 'notice' ? '🟠' : '🔴';
+  return (
+    <p className="small" style={{ marginTop: '0.5rem' }}>
+      Check on opening: <strong>{mark} {report.headline}</strong>
+      {report.advice ? ` ${report.advice}` : ''}
+    </p>
   );
 }
 

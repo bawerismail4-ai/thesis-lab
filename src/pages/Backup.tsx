@@ -237,7 +237,9 @@ function KeptBackupsCard({ reloadKey, onRestore }: { reloadKey: number; onRestor
               <li key={b.id}>
                 <div>
                   <strong>{new Date(b.createdAt).toLocaleString()}</strong>{' '}
-                  <span className="chip">{b.how === 'auto' ? 'automatic' : 'by hand'}</span>
+                  <span className="chip">
+                    {b.how === 'auto' ? 'automatic' : b.how === 'safety' ? 'safety copy' : 'by hand'}
+                  </span>
                   <div className="small muted">
                     {b.records} entries · {b.files} files · {formatBytes(b.size)} · {timeAgo(b.createdAt)}
                     {b.savedTo ? ` · also written to the folder as ${b.savedTo}` : ''}

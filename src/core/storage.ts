@@ -175,3 +175,54 @@ export function spaceLine(f: StorageFacts): string | null {
   const used = pct < 0.1 ? 'under 0.1 %' : `${pct.toFixed(pct < 10 ? 1 : 0)} %`;
   return `Using ${mb(f.usage)} of the ${mb(f.quota)} this browser allows — ${used} of it.`;
 }
+
+// ---------------------------------------------------------------------------
+// The banner that sits on every screen
+// ---------------------------------------------------------------------------
+
+export type BannerLevel = 'none' | 'ok' | 'warn' | 'danger';
+
+export interface BackupBanner {
+  level: BannerLevel;
+  /** Whole days since the last backup; Infinity when there has never been one. */
+  days: number;
+  /** The short line shown on the bar. */
+  text: string;
+  /** Whether the bar should be announced to a screen reader as important. */
+  alert: boolean;
+}
+
+/** Amber at this many days without a backup. */
+export const BACKUP_WARN_DAYS = 3;
+/** Red at this many. */
+export const BACKUP_DANGER_DAYS = 7;
+
+/**
+ * One line about the age of the last backup, for the bar that is on every
+ * screen. Quiet for the first three days, amber to seven, red after that, and
+ * red straight away when there is work on the device and no backup at all.
+ *
+ * It is deliberately not silent when all is well: a bar that only appears when
+ * something is wrong teaches you to ignore the place it appears in.
+ */
+export function backupBanner(input: {
+  lastBackupAt: number | null;
+  records: number;
+  now?: number;
+}): BackupBanner {
+  const now = input.now ?? Date.now();
+  if (input.records === 0) return { level: 'none', days: Infinity, text: '', alert: false };
+  if (input.lastBackupAt === null) {
+    return { level: 'danger', days: Infinity, text: 'No backup yet', alert: true };
+  }
+  const exact = (now - input.lastBackupAt) / 86_400_000;
+  const whole = Math.max(0, Math.floor(exact));
+  const when = whole === 0 ? 'today' : whole === 1 ? 'yesterday' : `${whole} days ago`;
+  const level: BannerLevel = exact >= BACKUP_DANGER_DAYS ? 'danger' : exact >= BACKUP_WARN_DAYS ? 'warn' : 'ok';
+  return {
+    level,
+    days: whole,
+    text: `Last backup: ${when}`,
+    alert: level === 'danger',
+  };
+}

@@ -44,11 +44,17 @@ export interface BackupRow {
   size: number;
   records: number;
   files: number;
-  /** How it was made: by hand, or by the automatic backup. */
-  how: 'manual' | 'auto';
+  /**
+   * How it was made: by hand, by the automatic backup, or as the safety copy
+   * taken just before the app changed something about how data is stored.
+   */
+  how: 'manual' | 'auto' | 'safety';
   /** Where a copy of it also went, if anywhere. */
   savedTo?: string;
 }
+
+/** The shape this build expects. Raised whenever a version is added below. */
+export const DB_VERSION = 3;
 
 export class ThesisDB extends Dexie {
   records!: Table<SealedRow, string>;
@@ -78,6 +84,10 @@ export class ThesisDB extends Dexie {
     this.version(3).stores({
       ledger: '++seq',
     });
+    // Anything added below must also raise DB_VERSION, and must keep to the
+    // same rule: add tables, never rewrite rows. A migration that does rewrite
+    // rows has to make a verified backup first, which cannot be done here,
+    // because the browser runs this before anyone has typed a passcode.
   }
 }
 

@@ -38,6 +38,12 @@ const MAX_HISTORY = 3000;
 
 export type Op = { put: Rec } | { del: string };
 
+/** A stored row that could not be read back. */
+export interface DamagedRow {
+  table: 'records' | 'history' | 'ledger' | 'files';
+  id: string;
+}
+
 export interface Snapshot {
   records: Rec[];
   history: Change[];
@@ -73,6 +79,12 @@ export class Vault {
     return () => this.listeners.delete(fn);
   };
   getVersion = () => this.version;
+  /**
+   * Rows that would not decrypt when the notebook was opened. Normally empty.
+   * See selfCheck() in core/selfCheck.ts, which turns this into a sentence.
+   */
+  damaged: DamagedRow[] = [];
+
   /** One section's records, kept until the next write. See list(). */
   private lists = new Map<string, Rec[]>();
   private listsAt = -1;
@@ -127,18 +139,47 @@ export class Vault {
   }
 
   private async loadWithKey(key: CryptoKey) {
+    // Anything that will not decrypt is set aside rather than allowed to stop
+    // the whole notebook from opening. The passcode has already been checked
+    // against the verifier by this point, so a row that fails here is a
+    // damaged row, not a wrong passcode. What was set aside is reported by
+    // selfCheck() so it can be said out loud instead of silently lost.
+    const damaged: DamagedRow[] = [];
     const rows = await this.db.records.toArray();
-    const recs = await Promise.all(rows.map((r) => decryptJSON<Rec>(key, r)));
+    const recs: Rec[] = [];
+    for (const r of rows) {
+      try {
+        recs.push(await decryptJSON<Rec>(key, r));
+      } catch {
+        damaged.push({ table: 'records', id: r.id });
+      }
+    }
     const hrows = await this.db.history.orderBy('seq').toArray();
-    const hist = await Promise.all(
-      hrows.map(async (h) => ({ ...(await decryptJSON<Change>(key, h)), seq: h.seq! })),
-    );
+    const hist: (Change & { seq: number })[] = [];
+    for (const h of hrows) {
+      try {
+        hist.push({ ...(await decryptJSON<Change>(key, h)), seq: h.seq! });
+      } catch {
+        damaged.push({ table: 'history', id: String(h.seq) });
+      }
+    }
     const lrows = await this.db.ledger.orderBy('seq').toArray();
-    this.ledger = await Promise.all(lrows.map((l) => decryptJSON<LedgerEntry>(key, l)));
+    this.ledger = [];
+    for (const l of lrows) {
+      try {
+        this.ledger.push(await decryptJSON<LedgerEntry>(key, l));
+      } catch {
+        damaged.push({ table: 'ledger', id: String(l.seq) });
+      }
+    }
+    this.damaged = damaged;
     // Tidy up encrypted files nothing refers to any more (deleted photos,
     // pictures picked and then not saved). Done before the app opens, so no
     // form can be holding one of them.
-    await this.removeUnusedFiles(recs, hist);
+    // If anything was set aside, the tidy-up is skipped: a photo that belongs
+    // to a record we could not read would otherwise look unreferenced and be
+    // deleted, turning a problem that can be repaired into one that cannot.
+    if (damaged.length === 0) await this.removeUnusedFiles(recs, hist);
     this.key = key;
     this.records = new Map(recs.map((r) => [r.id, r]));
     this.history = hist;

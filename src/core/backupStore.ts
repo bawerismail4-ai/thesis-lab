@@ -19,7 +19,7 @@ export interface KeptBackup {
   size: number;
   records: number;
   files: number;
-  how: 'manual' | 'auto';
+  how: 'manual' | 'auto' | 'safety';
   savedTo?: string;
 }
 
@@ -45,6 +45,10 @@ export function backupId(createdAt: number, suffix = ''): string {
  */
 export function toPrune(list: KeptBackup[], keep: number, keepDays = 7): string[] {
   const sorted = [...list].sort((a, b) => b.createdAt - a.createdAt);
+  // Safety copies, taken just before the app changed how data is stored, are
+  // never thrown away automatically. They are the only way back if a change
+  // of that kind went wrong, and there are only ever a handful of them.
+  const safety = new Set(sorted.filter((b) => b.how === 'safety').map((b) => b.id));
   const keptIds = new Set(sorted.slice(0, Math.max(1, keep)).map((b) => b.id));
   const dayOf = (t: number) => new Date(t).toDateString();
   const seenDays = new Set<string>();
@@ -54,7 +58,7 @@ export function toPrune(list: KeptBackup[], keep: number, keepDays = 7): string[
     seenDays.add(day);
     if (seenDays.size <= keepDays) keptIds.add(b.id);
   }
-  return sorted.filter((b) => !keptIds.has(b.id)).map((b) => b.id);
+  return sorted.filter((b) => !keptIds.has(b.id) && !safety.has(b.id)).map((b) => b.id);
 }
 
 export async function listKeptBackups(db: ThesisDB): Promise<KeptBackup[]> {
@@ -76,13 +80,13 @@ export async function keepBackup(
   db: ThesisDB,
   bytes: Uint8Array,
   info: BackupInfo,
-  how: 'manual' | 'auto',
+  how: 'manual' | 'auto' | 'safety',
   keep: number,
   savedTo?: string,
 ): Promise<KeptBackup> {
   const copy = bytes.slice();
   const row: BackupRow = {
-    id: backupId(info.createdAt, how === 'auto' ? 'auto' : ''),
+    id: backupId(info.createdAt, how === 'manual' ? '' : how),
     createdAt: info.createdAt,
     bytes: copy.buffer as ArrayBuffer,
     size: bytes.byteLength,

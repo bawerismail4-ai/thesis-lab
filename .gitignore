@@ -1,6 +1,8 @@
 node_modules
 dist
 smoke-out
+quality-out
+big-out
 *.tlbackup
 *.log
 *.tsbuildinfo

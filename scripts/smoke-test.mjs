@@ -130,6 +130,40 @@ await page.getByRole('heading', { name: 'Gelation temperature of F3' }).waitFor(
 check(await page.getByText('In progress').first().isVisible(), 'status preset to In progress');
 await shot(page, '03-entry');
 
+step = 'the backup bar and the storage promise';
+// With work in the notebook and no backup yet, the bar on every screen must
+// be red and must say so out loud (role=alert), including on a phone where
+// nothing backs itself up.
+{
+  const bar = page.locator('.backup-bar');
+  await bar.waitFor();
+  check(await bar.innerText().then((t) => /No backup yet/.test(t)), 'the bar says no backup has been made yet');
+  check((await bar.getAttribute('class')).includes('danger'), 'and shows it in red');
+  check((await bar.getAttribute('role')) === 'alert', 'and a screen reader is told about it');
+  check(await bar.getByRole('button', { name: 'Back up now' }).isVisible(), 'with one tap to save a backup');
+
+  // One tap. On a phone with a share sheet this opens it; here it downloads.
+  const dl1 = page.waitForEvent('download');
+  await bar.getByRole('button', { name: 'Back up now' }).click();
+  const got = await dl1;
+  check(got.suggestedFilename().endsWith('.tlbackup'), `one tap saved a backup file: ${got.suggestedFilename()}`);
+  await page.getByText(/Backup saved|Backup shared/).waitFor({ timeout: 15000 });
+  await bar.getByText(/Last backup: today/).waitFor({ timeout: 15000 });
+  check(!(await bar.getAttribute('class')).includes('danger'), 'the bar goes quiet once a backup has been made');
+}
+
+step = 'what the app says about automatic clean-up';
+await page.goto(URL0 + '#/settings');
+await page.getByText('Storage on this device').waitFor();
+{
+  const txt = await page.locator('main').innerText();
+  check(/Kept safe from automatic clean-up:/.test(txt), 'Settings says whether the browser promised to keep the data');
+  check(/Yes — the browser has promised|No — the browser has not promised|This browser will not say/.test(txt), `and gives a straight answer: ${(txt.match(/Kept safe from automatic clean-up: ?(.*)/) || [])[1] || '?'}`);
+  await page.getByText(/Check on opening:/).waitFor({ timeout: 15000 });
+  const after = await page.locator('main').innerText();
+  check(/Check on opening: ✅ Everything opened cleanly/.test(after), 'and reports that everything opened cleanly');
+}
+
 step = 'replicates mean and SD';
 await page.goto(URL0 + '#/s/preformulation/new');
 await page.getByLabel('Study').selectOption('Melting point');
@@ -1497,7 +1531,7 @@ const download = await dl;
 const backupPath = `${OUT}/${download.suggestedFilename()}`;
 await download.saveAs(backupPath);
 check(download.suggestedFilename().endsWith('.tlbackup'), `backup file saved: ${download.suggestedFilename()}`);
-await page.getByText('Last backup:').waitFor();
+await page.getByText(/Last backup: just now/).waitFor();
 await page.getByText('How safe your data is').waitFor();
 const prot = await page.locator('main').innerText();
 check(/Protected|At risk|Storage not pinned|Nothing to lose yet/.test(prot), 'the backup page says how safe the data is');

@@ -237,6 +237,19 @@ label.check.tall input { margin-top: 0.2rem; }
    the screen itself, which matters at the largest text size on a small phone. */
 .banner > div { flex: 1; min-width: min(12rem, 100%); }
 
+/* The backup bar, on every screen. Quiet for three days, amber to seven, then red. */
+.backup-bar {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.4rem 0.7rem; margin-bottom: 0.75rem;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--surface); font-size: 0.85rem;
+}
+.backup-bar-text { flex: 1; min-width: min(10rem, 100%); }
+.backup-bar.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
+.backup-bar.danger { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); font-weight: 600; }
+.backup-bar button { min-height: 2.1rem; }
+.backup-bar-more { align-self: center; color: var(--primary-strong); }
+
 .list { list-style: none; padding: 0; margin: 0; }
 .list > li > a, .list > li > .item {
   display: block; padding: 0.75rem 0.25rem; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none;

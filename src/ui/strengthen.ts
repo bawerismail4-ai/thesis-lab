@@ -7,7 +7,10 @@
 // first time it is opened: it costs one write of everything, happens once, and
 // does not change the passcode or the paper recovery key.
 import { DEFAULT_ITERATIONS } from '../core/crypto';
+import { DB_VERSION } from '../core/db';
+import { safetyBackup, safetyBackupAfterUpgrade } from '../core/safety';
 import type { Vault } from '../core/vault';
+import { loadPrefs } from '../core/prefs';
 import { toast } from './store';
 
 /** For the message: "2,000,000". */
@@ -25,6 +28,28 @@ export function roundsText(n: number): string {
  */
 export async function keepStrong(vault: Vault, passcode: string): Promise<boolean> {
   try {
+    const keep = loadPrefs().keepBackups;
+
+    // Is the passcode behind the current number of rounds? If so every row is
+    // about to be written again, and that must not happen without a backup
+    // that has been opened and checked first.
+    const rounds = await vault.iterations();
+    const behind = rounds !== null && rounds < DEFAULT_ITERATIONS;
+
+    // A restore point is also wanted when the database itself was upgraded
+    // while the app was shut; see safetyBackupAfterUpgrade for why it cannot
+    // be taken any earlier. One copy covers both, so it is made only once.
+    const upgraded = await safetyBackupAfterUpgrade(vault, passcode, DB_VERSION, keep);
+    if (upgraded && !upgraded.ok) toast(upgraded.message, { kind: 'error' });
+
+    if (!behind) return false;
+
+    const safe = upgraded?.ok ? upgraded : await safetyBackup(vault, passcode, keep);
+    if (!safe.ok) {
+      toast(`${safe.message} The passcode strengthening will be tried again later.`, { kind: 'error' });
+      return false;
+    }
+
     const moved = await vault.strengthen(passcode);
     if (moved) {
       toast(`Passcode protection strengthened to ${roundsText(DEFAULT_ITERATIONS)} rounds.`);

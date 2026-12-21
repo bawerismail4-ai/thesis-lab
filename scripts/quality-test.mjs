@@ -179,6 +179,12 @@ check(
   'the half-written entry was not lost while it waited',
 );
 
+// Save it, so this notebook has something in it worth backing up: the bar
+// stays silent while there is nothing to lose.
+await ip.locator('#f-title').fill('Left half written while the phone was in a bag');
+await ip.getByRole('button', { name: 'Save' }).click();
+await ip.getByRole('heading', { name: 'Left half written while the phone was in a bag' }).waitFor({ timeout: 20000 });
+
 step = 'days later';
 // Wind the stored backup date back nine days, which is what a week away does.
 const wound = await ip.evaluate(
@@ -209,6 +215,13 @@ await ip.getByRole('button', { name: 'Unlock' }).click();
 await ip.getByText('Thesis progress').waitFor({ timeout: 30000 });
 const board = await ip.locator('main').innerText();
 check(/backup/i.test(board), 'nine days later the dashboard brings the backup up by itself');
+// The bar follows you onto every screen, not just the dashboard, and after
+// nine days it is red.
+await ip.goto(URL0 + '#/s/notebook');
+await ip.locator('.backup-bar').waitFor({ timeout: 15000 });
+const barText = await ip.locator('.backup-bar').innerText();
+const barClass = await ip.locator('.backup-bar').getAttribute('class');
+check(/9 days ago/.test(barText) && barClass.includes('danger'), `the bar is red on every screen after nine days (${barText.replace(/\n/g, ' ')})`);
 await ip.goto(URL0 + '#/backup');
 await ip.waitForTimeout(600);
 check(/9 days ago|days ago/.test(await ip.locator('main').innerText()), 'and the backup page says how long it has been');

@@ -5,6 +5,7 @@ import { dropAllDrafts } from '../ui/drafts';
 import { pickFile } from '../ui/files';
 import { vault } from '../ui/store';
 import { keepStrong } from '../ui/strengthen';
+import { ensurePersistence } from '../ui/storageCheck';
 import { finishedWhileAway } from '../core/timers';
 
 const MIN_LEN = 6;
@@ -93,6 +94,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
     if (ok) {
       saveTries({ fails: 0, waitUntil: 0 });
       void keepStrong(vault, pass);
+      void ensurePersistence(vault);
       return;
     }
     const f = fails + 1;
@@ -222,6 +224,9 @@ function Setup() {
     setErr('');
     try {
       await vault.setup(p1);
+      // First run: ask the browser to keep this app's data before anything is
+      // written into it. The answer is shown in Settings either way.
+      void ensurePersistence(vault);
     } catch (x) {
       setBusy(false);
       setErr(`Could not set up: ${(x as Error).message}`);
