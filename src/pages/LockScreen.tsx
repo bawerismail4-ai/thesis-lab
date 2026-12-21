@@ -4,6 +4,7 @@ import { looksLikeRecoveryCode } from '../core/recovery';
 import { dropAllDrafts } from '../ui/drafts';
 import { pickFile } from '../ui/files';
 import { vault } from '../ui/store';
+import { finishedWhileAway } from '../core/timers';
 
 const MIN_LEN = 6;
 
@@ -134,6 +135,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
 
   return (
     <form onSubmit={submit}>
+      <TimersFinished />
       <p className="muted" style={{ textAlign: 'center' }}>
         Enter your passcode to unlock.
       </p>
@@ -343,5 +345,30 @@ function RestoreOnNewDevice({ bytes, onCancel }: { bytes: Uint8Array; onCancel: 
         </details>
       )}
     </form>
+  );
+}
+
+/**
+ * "A timer has finished" on the lock screen.
+ *
+ * Only the end times are kept outside the encrypted store, never the names, so
+ * this can say that something is due without saying what the experiment is.
+ */
+function TimersFinished() {
+  const [n, setN] = useState(() => finishedWhileAway());
+  useEffect(() => {
+    const t = setInterval(() => setN(finishedWhileAway()), 5000);
+    return () => clearInterval(t);
+  }, []);
+  if (n < 1) return null;
+  return (
+    <div className="banner warn" style={{ marginBottom: '0.75rem' }}>
+      <div>
+        <strong>
+          ⏱ {n} timer{n === 1 ? '' : 's'} finished.
+        </strong>
+        <div className="small">Unlock to see which.</div>
+      </div>
+    </div>
   );
 }

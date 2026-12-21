@@ -5,6 +5,7 @@ import { designText, isDesign, type DesignValue } from '../calc/doe';
 import type { FieldDef, FieldValue, FileRef, Rec, SectionSchema } from './types';
 import type { Vault } from './vault';
 import { isSteps, stepsText, usedSteps, type StepsValue } from '../calc/steps';
+import { isSchedule, scheduleText, usedPulls, type ScheduleValue } from '../calc/schedule';
 import { isCriteria, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 import { isRisk, rankRisks, usedRisk, type RiskValue } from '../calc/risk';
 
@@ -22,6 +23,7 @@ export function recordDate(rec: Rec, schema?: SectionSchema): string | undefined
 export function isEmpty(v: FieldValue): boolean {
   if (v == null || v === '') return true;
   if (isSteps(v)) return usedSteps(v).length === 0;
+  if (isSchedule(v)) return usedPulls(v).length === 0;
   if (isCriteria(v)) return usedCriteria(v).length === 0;
   if (isRisk(v)) return usedRisk(v).length === 0;
   if (isComposition(v)) return usedRows(v).length === 0;
@@ -65,6 +67,8 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
       return designText(v as DesignValue);
     case 'steps':
       return stepsText(v as StepsValue);
+    case 'schedule':
+      return scheduleText(v as ScheduleValue);
     case 'risk':
       return rankRisks(v as RiskValue)
         .map(

@@ -9,6 +9,8 @@ import { daysUntil, inventorySections } from '../core/detect';
 import { BackupStatusText, useBackupStatus } from './Backup';
 import { ProtectionBadge } from '../ui/ProtectionCard';
 import { newId } from '../core/id';
+import { dayPlan, daySummary, dueCount, piles } from '../core/day';
+import { allTimers } from '../ui/timers';
 
 export function Dashboard() {
   const v = useVault();
@@ -78,6 +80,8 @@ export function Dashboard() {
           </a>
         </div>
       )}
+
+      <DueToday />
 
       <div className="quick">
         {has('notebook') && (
@@ -378,5 +382,30 @@ function Expiring() {
         </>
       )}
     </section>
+  );
+}
+
+/** What is due, in one line, with a way through to the Today screen. */
+function DueToday() {
+  const v = useVault();
+  const { prefs } = usePrefs();
+  const list = dayPlan(v, { warnDays: prefs.expiryWarnDays, timers: allTimers(v) });
+  const n = dueCount(list);
+  const p = piles(list);
+  if (!list.length) return null;
+  const first = [...p.overdue, ...p.now, ...p.today, ...p.soon].slice(0, 3);
+  return (
+    <div className={`banner ${p.overdue.length ? 'warn' : 'info'}`}>
+      <div>
+        <strong>{daySummary(list)}</strong>
+        <div className="small">
+          {first.map((d) => d.what).join(' · ')}
+          {list.length > first.length ? ` · and ${list.length - first.length} more` : ''}
+        </div>
+      </div>
+      <a className="btn primary" href="#/today">
+        {n ? 'See today' : 'See the week'}
+      </a>
+    </div>
   );
 }

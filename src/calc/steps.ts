@@ -63,6 +63,8 @@ export interface Step {
   done?: boolean;
   /** Result boxes for this step. */
   capture?: StepCapture;
+  /** Times this step was done differently from what is written, and why. */
+  deviations?: import('../core/deviations').Deviation[];
   /** What has been written in them, one entry per sample. */
   readings?: StepReading[];
 }
@@ -111,6 +113,13 @@ export function stepsText(v?: StepsValue | null): string {
       if (s.watch?.trim()) bits.push(`[watch out: ${s.watch.trim()}]`);
       if (s.tip?.trim()) bits.push(`[tip: ${s.tip.trim()}]`);
       if (s.gate?.trim()) bits.push(`[gate: ${s.gate.trim()}]`);
+      // Deviations are searchable: the reason a reading is odd is often here.
+      for (const d of s.deviations ?? []) {
+        const extra = [d.sample?.trim() && `on ${d.sample.trim()}`, d.why?.trim() && `because ${d.why.trim()}`]
+          .filter(Boolean)
+          .join(' ');
+        bits.push(`[done differently: ${d.text.trim()}${extra ? ` ${extra}` : ''}]`);
+      }
       return bits.join(' ');
     })
     .join('\n');

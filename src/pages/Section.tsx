@@ -238,6 +238,7 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
                   field={f}
                   value={rec.data[f.id]}
                   recordName={recordTitle(rec, schema)}
+                  where={{ col: rec.col, recId: rec.id }}
                   onChange={
                     f.type === 'steps'
                       ? (val) => {

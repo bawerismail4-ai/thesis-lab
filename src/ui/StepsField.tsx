@@ -22,6 +22,9 @@ import { CorrectingText } from './autocorrect';
 import { FieldInput } from './fields';
 import { href } from './router';
 import { toast, useVault, vault } from './store';
+import { DeviationButton, DeviationList } from './DeviationNote';
+import { StepTimerButtons } from './timers';
+import type { Deviation } from '../core/deviations';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -374,12 +377,15 @@ export function StepsDisplay({
   onChange,
   procedure,
   showProgress = true,
+  where,
 }: {
   value: StepsValue | undefined;
   onChange?: (v: StepsValue) => void;
   procedure?: string;
   /** Off when the steps are only being previewed, not worked through. */
   showProgress?: boolean;
+  /** The entry these steps live in, so a timer and a note know where they came from. */
+  where?: { col: string; recId: string };
 }) {
   const rows = usedSteps(value);
   if (!rows.length) return <span className="muted">No steps yet.</span>;
@@ -474,6 +480,30 @@ export function StepsDisplay({
                 procedure={procedure ?? 'this procedure'}
                 onChange={onChange ? (readings) => edit(i, (row) => ({ ...row, readings })) : undefined}
               />
+            )}
+            <DeviationList
+              list={r.deviations ?? []}
+              onRemove={
+                onChange
+                  ? (id) => edit(i, (row) => ({ ...row, deviations: (row.deviations ?? []).filter((d) => d.id !== id) }))
+                  : undefined
+              }
+            />
+            {onChange && where && (
+              <div className="step-tools row wrap">
+                <StepTimerButtons
+                  label={`${procedure ?? 'Step'} — step ${i + 1}`}
+                  text={[r.text, r.detail, ...(r.how ?? []), r.time].filter(Boolean).join(' ')}
+                  from={{ col: where.col, recId: where.recId, step: i, stepText: r.text.slice(0, 60) }}
+                />
+                <DeviationButton
+                  suggestSample={readingsOf(r)[0]?.sample}
+                  linkTo={[r.capture?.into, where.col].filter((x): x is string => !!x)}
+                  onAdd={(d: Deviation) =>
+                    edit(i, (row) => ({ ...row, deviations: [...(row.deviations ?? []), d] }))
+                  }
+                />
+              </div>
             )}
           </li>
         ))}

@@ -3,6 +3,8 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { href, useRoute } from './router';
 import { useVault, vault } from './store';
 import { useBackupStatus } from '../pages/Backup';
+import { TimerBar } from './timers';
+import { BenchBanner, BenchToggle } from './bench';
 
 export function Layout({ children }: { children: ReactNode }) {
   const v = useVault();
@@ -51,6 +53,8 @@ export function Layout({ children }: { children: ReactNode }) {
         qbd: 'Quality by Design',
         supervisor: 'Supervisor',
         figures: 'Figures and tables',
+        timers: 'Timers',
+        today: 'Today',
       }[a] ?? ''
     );
   })();
@@ -63,6 +67,7 @@ export function Layout({ children }: { children: ReactNode }) {
           Thesis Lab
         </div>
         {link('#/', '🏠', 'Dashboard')}
+        {link('#/today', '📆', 'Today')}
         {link('#/search', '🔍', 'Search')}
         {groups.map(([group, list]) => (
           <div key={group}>
@@ -82,6 +87,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/procedures', '📋', 'Ready-made procedures')}
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/calculators', '🧮', 'Calculators')}
+        {link('#/timers', '⏱', 'Timers')}
         {link('#/export', '📄', 'Export PDF')}
         {link('#/backup', backup.overdue ? '⚠️' : '💾', 'Backup')}
         {link('#/history', '↩️', 'Changes & undo')}
@@ -102,11 +108,16 @@ export function Layout({ children }: { children: ReactNode }) {
         <a className="btn ghost icon-btn" href="#/search" aria-label="Search">
           🔍
         </a>
+        <BenchToggle />
         <button className="ghost icon-btn" aria-label="Lock" title="Lock now" onClick={() => vault.lock()}>
           🔒
         </button>
       </header>
-      <main>{children}</main>
+      <main>
+        <BenchBanner />
+        {children}
+      </main>
+      <TimerBar />
     </div>
   );
 }

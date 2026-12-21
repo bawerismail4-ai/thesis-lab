@@ -7,6 +7,9 @@ import { SeriesDisplay, SeriesInput } from './SeriesField';
 import { CompositionDisplay, CompositionInput } from './CompositionField';
 import { DesignDisplay, DesignInput } from './DesignField';
 import { StepsDisplay, StepsInput } from './StepsField';
+import { KeypadButton, VoiceNoteButton } from './bench';
+import { ScheduleDisplay, ScheduleInput } from './ScheduleField';
+import type { ScheduleValue } from '../calc/schedule';
 import { CriteriaDisplay, CriteriaInput } from './CriteriaField';
 import { RiskInput, RiskDisplay } from './RiskField';
 import type { StepsValue } from '../calc/steps';
@@ -145,6 +148,14 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
           {help}
         </div>
       );
+    case 'schedule':
+      return (
+        <div className="field">
+          {label}
+          <ScheduleInput value={value as ScheduleValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
+          {help}
+        </div>
+      );
     case 'criteria':
       return (
         <div className="field">
@@ -190,6 +201,7 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
         <div className="field">
           {label}
           <Files value={(value as FileRef[]) ?? []} onChange={onChange} editable />
+          <VoiceNoteButton onAdd={(f) => onChange([...(((value as FileRef[]) ?? [])), f])} />
           {help}
         </div>
       );
@@ -206,7 +218,12 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
 
 function NumberBox({ id, value, onChange }: { id?: string; value: number | null; onChange: (v: number | null) => void }) {
   const [raw, setRaw] = useState(value == null ? '' : String(value));
+  const type = (t: string) => {
+    setRaw(t);
+    onChange(parseNum(t));
+  };
   return (
+    <>
     <input
       id={id}
       type="text"
@@ -217,6 +234,8 @@ function NumberBox({ id, value, onChange }: { id?: string; value: number | null;
         onChange(parseNum(e.target.value));
       }}
     />
+    <KeypadButton value={raw} onChange={type} />
+    </>
   );
 }
 
@@ -252,6 +271,8 @@ function Replicates({ value, unit, onChange }: { value: number[]; unit?: string;
   };
   const nums = raw.map(parseNum).filter((n): n is number => n !== null);
   const s = summarize(nums);
+  // In bench mode the keypad writes into whichever box was last touched.
+  const [here, setHere] = useState(0);
   return (
     <div>
       <div className="rep-grid">
@@ -263,10 +284,15 @@ function Replicates({ value, unit, onChange }: { value: number[]; unit?: string;
             aria-label={`Value ${i + 1}`}
             placeholder={`#${i + 1}`}
             value={r}
+            onFocus={() => setHere(i)}
             onChange={(e) => update(raw.map((x, j) => (j === i ? e.target.value : x)))}
           />
         ))}
       </div>
+      <KeypadButton
+        value={raw[Math.min(here, raw.length - 1)] ?? ''}
+        onChange={(t) => update(raw.map((x, j) => (j === Math.min(here, raw.length - 1) ? t : x)))}
+      />
       <div className="spread">
         <span className="result">
           {s.n ? `Mean ± SD: ${meanSdText(nums, unit)}` : 'Enter values; mean and SD appear here'}
@@ -433,12 +459,15 @@ export function FieldDisplay({
   value,
   onChange,
   recordName,
+  where,
 }: {
   field: FieldDef;
   value: FieldValue;
   onChange?: (v: FieldValue) => void;
   /** The record this field belongs to, named when a result is copied elsewhere. */
   recordName?: string;
+  /** Where the record is, so a step can start a timer or note a difference. */
+  where?: { col: string; recId: string };
 }) {
   const v = useVault();
   if (isEmpty(value)) return <span className="muted">—</span>;
@@ -478,9 +507,12 @@ export function FieldDisplay({
         <StepsDisplay
           value={value as StepsValue}
           procedure={recordName}
+          where={where}
           onChange={onChange ? (v) => onChange(v as FieldValue) : undefined}
         />
       );
+    case 'schedule':
+      return <ScheduleDisplay value={value as ScheduleValue} />;
     case 'criteria':
       return <CriteriaDisplay value={value as CriteriaValue} />;
     case 'risk':

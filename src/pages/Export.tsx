@@ -19,6 +19,7 @@ export function ExportPage() {
   const [charts, setCharts] = useState(true);
   const [kinetics, setKinetics] = useState(true);
   const [lists, setLists] = useState(true);
+  const [devs, setDevs] = useState(true);
   const [refStyle, setRefStyle] = useState<CitationStyle | 'none'>('vancouver');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ blob: Blob; name: string; url: string } | null>(null);
@@ -34,7 +35,7 @@ export function ExportPage() {
       const { buildPdf } = await import('../export/pdf');
       const s = v.settings();
       const scope = kind === 'record' && rec ? { kind, id: rec.id } : kind === 'section' ? { kind, id: section } : { kind: 'all' as const };
-      const out = await buildPdf(v, scope as never, { photos, charts, kinetics, lists, references: refStyle, thesisTitle: s.thesisTitle, author: [s.author, s.supervisor && `Supervisor: ${s.supervisor}`, s.institution].filter(Boolean).join(' · ') });
+      const out = await buildPdf(v, scope as never, { photos, charts, kinetics, lists, deviations: devs, references: refStyle, thesisTitle: s.thesisTitle, author: [s.author, s.supervisor && `Supervisor: ${s.supervisor}`, s.institution].filter(Boolean).join(' · ') });
       setResult({ ...out, url: URL.createObjectURL(out.blob) });
     } catch (e) {
       toast(`Could not create the PDF: ${(e as Error).message}`, { kind: 'error' });
@@ -91,6 +92,10 @@ export function ExportPage() {
             <label className="check">
               <input type="checkbox" checked={lists} onChange={(e) => setLists(e.target.checked)} />
               <span>Include the numbered list of figures and tables (from your thesis chapters)</span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={devs} onChange={(e) => setDevs(e.target.checked)} />
+              <span>Include the list of everything that was done differently from the written procedure</span>
             </label>
             <label className="field">
               <span className="lbl">Reference list at the end</span>

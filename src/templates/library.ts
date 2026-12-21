@@ -606,6 +606,12 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'gelTemp', label: 'Gelation temperature', type: 'replicates', unit: '°C' },
       { id: 'viscosity', label: 'Viscosity', type: 'replicates', unit: 'cP' },
       { id: 'contentOverTime', label: 'Drug content over time', type: 'series', xLabel: 'Time', xUnit: 'months', unit: '% of initial' },
+      {
+        id: 'plan',
+        label: 'Plan of time points',
+        type: 'schedule',
+        help: 'Press “Make a whole plan at once” and pick the ICH set. Each pull date then appears on the Today screen when it falls due.',
+      },
       photos,
       notes,
     ],

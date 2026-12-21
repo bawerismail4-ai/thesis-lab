@@ -7,6 +7,7 @@ import type { SeriesValue } from '../calc/series';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
 import type { StepsValue } from '../calc/steps';
+import type { ScheduleValue } from '../calc/schedule';
 import type { CriteriaValue } from '../calc/qbd';
 import type { RiskValue } from '../calc/risk';
 
@@ -19,6 +20,7 @@ export type FieldType =
   | 'composition'
   | 'design'
   | 'steps'
+  | 'schedule'
   | 'criteria'
   | 'risk'
   | 'date'
@@ -75,6 +77,7 @@ export type FieldValue =
   | CompositionValue
   | DesignValue
   | StepsValue
+  | ScheduleValue
   | CriteriaValue
   | RiskValue
   | null

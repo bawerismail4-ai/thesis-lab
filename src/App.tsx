@@ -12,6 +12,8 @@ import { ExportPage } from './pages/Export';
 import { SettingsPage } from './pages/Settings';
 import { RecoveryPage } from './pages/Recovery';
 import { ImportDataPage } from './pages/ImportData';
+import { TimersPage } from './ui/timers';
+import { TodayPage } from './pages/Today';
 import { HistoryPage, SearchPage } from './pages/Misc';
 import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
@@ -139,6 +141,10 @@ function Page() {
       return <HistoryPage />;
     case 'import-data':
       return <ImportDataPage />;
+    case 'timers':
+      return <TimersPage />;
+    case 'today':
+      return <TodayPage />;
     case 'recovery':
       return <RecoveryPage />;
     case 'settings':
@@ -152,6 +158,10 @@ function Page() {
 function useAutoLock() {
   const { prefs } = usePrefs();
   useEffect(() => {
+    // Bench mode can hold the lock off while the screen is kept awake: you
+    // cannot type a passcode with wet gloves on. It is off unless asked for,
+    // and it never changes what is stored — only when the app locks itself.
+    if (prefs.bench && prefs.benchNoLock) return;
     const limit = prefs.autoLockMinutes * 60_000;
     let last = Date.now();
     let hiddenAt: number | null = null;
@@ -178,5 +188,5 @@ function useAutoLock() {
       document.removeEventListener('visibilitychange', vis);
       clearInterval(t);
     };
-  }, [prefs.autoLockMinutes]);
+  }, [prefs.autoLockMinutes, prefs.bench, prefs.benchNoLock]);
 }

@@ -16,10 +16,14 @@ export interface Prefs {
   autoBackup: boolean;
   /** How many of the most recent backups to keep on the device. */
   keepBackups: number;
+  /** Bench mode: big targets, strong contrast, the screen kept awake. */
+  bench: boolean;
+  /** In bench mode, hold off the automatic lock while the screen is kept awake. */
+  benchNoLock: boolean;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5 };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false };
 
 export function loadPrefs(): Prefs {
   try {
@@ -44,6 +48,7 @@ export function applyPrefs(p: Prefs) {
     p.theme === 'dark' || (p.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.font = p.font ?? 'serif';
+  root.dataset.bench = p.bench ? 'on' : 'off';
   root.style.fontSize = `${p.fontScale * 100}%`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121a26' : '#ffffff');
 }

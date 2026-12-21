@@ -21,6 +21,8 @@ import { buildReferenceList, type CitationStyle } from '../calc/citations';
 import { listItems, type ChapterLines } from '../calc/lists';
 import { referenceSections, writingSections } from '../core/detect';
 import { stepsProgress, stepsRows, type StepsValue } from '../calc/steps';
+import { IMPACT_WORDS, allDeviations, deviationText, deviationsOf } from '../core/deviations';
+import { scheduleProgress, scheduleRows, type ScheduleValue } from '../calc/schedule';
 import { readingRows } from '../core/capture';
 import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
@@ -33,6 +35,8 @@ export interface PdfOptions {
   lists?: boolean;
   /** Reference list style, or 'none' to leave it out. */
   references?: CitationStyle | 'none';
+  /** The list of everything that was done differently (whole-thesis report). */
+  deviations?: boolean;
   thesisTitle?: string;
   author?: string;
 }
@@ -616,6 +620,16 @@ class Report {
     this.y = y0 + h;
   }
 
+  /** A plan of time points, with what is done and what is still to come. */
+  scheduleTable(field: FieldDef, value: ScheduleValue) {
+    const rows = scheduleRows(value);
+    if (!rows.length) return;
+    const p = scheduleProgress(value);
+    this.ensure(20);
+    this.text(`${field.label} - ${p.done} of ${p.total} time points done`, 10, { bold: true, gap: 1 });
+    this.table(['When', 'What', 'Done?', 'Note'], rows);
+  }
+
   /** A procedure as a numbered table, with its decision gates. */
   stepsTable(field: FieldDef, value: StepsValue) {
     const rows = stepsRows(value);
@@ -629,6 +643,23 @@ class Report {
     this.table(['#', 'Step', 'What you need, and what to do', 'Before going on'], rows, {
       widths: { 0: 7, 1: (usable - 7) * 0.26, 2: (usable - 7) * 0.46, 3: (usable - 7) * 0.28 },
     });
+    // Anything that was done differently, under the step it belongs to.
+    const devs = deviationsOf(value);
+    if (devs.length) {
+      this.ensure(20);
+      this.text(`Done differently (${devs.length})`, 10, { bold: true, gap: 1 });
+      this.table(
+        ['Step', 'When', 'Sample', 'What was done, and why', 'Judged to'],
+        devs.map((d) => [
+          String(d.step),
+          new Date(d.dev.at).toISOString().slice(0, 10),
+          d.dev.sample?.trim() || '-',
+          deviationText(d.dev),
+          d.dev.impact ? IMPACT_WORDS[d.dev.impact] : IMPACT_WORDS.maybe,
+        ]),
+        { widths: { 0: 11, 1: 22, 2: (usable - 33) * 0.16, 3: (usable - 33) * 0.54, 4: (usable - 33) * 0.3 } },
+      );
+    }
     // What was written down under the steps, as it was recorded at the bench.
     const results = readingRows(value);
     if (results.length) {
@@ -722,6 +753,7 @@ class Report {
     const compositions: { f: FieldDef; v: CompositionValue }[] = [];
     const designs: { f: FieldDef; v: DesignValue }[] = [];
     const procedures: { f: FieldDef; v: StepsValue }[] = [];
+    const plans: { f: FieldDef; v: ScheduleValue }[] = [];
     const targets: { f: FieldDef; v: CriteriaValue }[] = [];
     const risks: { f: FieldDef; v: RiskValue }[] = [];
     for (const f of schema.fields) {
@@ -738,6 +770,10 @@ class Report {
       }
       if (f.type === 'steps') {
         procedures.push({ f, v: v as StepsValue });
+        continue;
+      }
+      if (f.type === 'schedule') {
+        plans.push({ f, v: v as ScheduleValue });
         continue;
       }
       if (f.type === 'criteria') {
@@ -773,6 +809,7 @@ class Report {
       !risks.length
     )
       this.text('(no details entered)', 9, { color: MUTED });
+    for (const { f, v } of plans) this.scheduleTable(f, v);
     for (const { f, v } of procedures) this.stepsTable(f, v);
     for (const { f, v } of targets) this.criteriaTable(f, v);
     for (const { f, v } of risks) this.riskTable(f, v);
@@ -788,6 +825,37 @@ class Report {
       if (this.opts.kinetics !== false) this.kineticsTable(f, v);
     }
     if (this.opts.photos && photoRefs.length) await this.photos(photoRefs);
+  }
+
+  /**
+   * Everything that was done differently, in one place. A reader of the thesis
+   * should not have to find these scattered through the procedures.
+   */
+  deviationSummary() {
+    const all = allDeviations(this.vault);
+    if (!all.length) return;
+    this.newPage();
+    this.heading('What was done differently', 1);
+    const matters = all.filter((d) => d.dev.impact === 'yes').length;
+    this.text(
+      `${all.length} difference${all.length === 1 ? '' : 's'} between what the procedures say and what was actually done` +
+        `${matters ? `, of which ${matters} ${matters === 1 ? 'was' : 'were'} judged to affect the result` : ''}. ` +
+        'Each one is also printed under its own step.',
+      9,
+      { color: MUTED },
+    );
+    const usable = this.W - 2 * M;
+    this.table(
+      ['Date', 'Procedure and step', 'Sample', 'What was done, and why', 'Judged to'],
+      all.map((d) => [
+        new Date(d.dev.at).toISOString().slice(0, 10),
+        `${d.procedure}\nstep ${d.step}: ${d.stepText}`,
+        d.dev.sample?.trim() || '-',
+        deviationText(d.dev),
+        d.dev.impact ? IMPACT_WORDS[d.dev.impact] : IMPACT_WORDS.maybe,
+      ]),
+      { widths: { 0: 22, 1: (usable - 22) * 0.24, 2: (usable - 22) * 0.1, 3: (usable - 22) * 0.44, 4: (usable - 22) * 0.22 } },
+    );
   }
 
   overview(schema: SectionSchema, recs: Rec[]) {
@@ -958,6 +1026,7 @@ export async function buildPdf(vault: Vault, scope: PdfScope, opts: PdfOptions):
       r.newPage();
       await r.section(s, 1);
     }
+    if (opts.deviations !== false) r.deviationSummary();
     if (opts.references && opts.references !== 'none') r.references(opts.references);
     name = 'complete-thesis';
   }

@@ -15,6 +15,7 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'composition', label: 'Composition table', hint: 'Ingredients with amounts and automatic % w/w' },
   { type: 'design', label: 'Experimental design', hint: 'Factors, levels and a generated run table (Box-Behnken, central composite)' },
   { type: 'steps', label: 'Step-by-step procedure', hint: 'Numbered steps with settings, critical steps and decision gates' },
+  { type: 'schedule', label: 'Plan of time points', hint: 'When each sample is due \u2014 stability pulls, release sampling, overnight checks' },
   { type: 'criteria', label: 'Quality targets (pass / fail)', hint: 'Limits your results are checked against, e.g. gelation 28–34 °C' },
   { type: 'risk', label: 'Risk assessment (fishbone and FMEA)', hint: 'Causes of variation, scored and ranked, with the control that lowered each one' },
   { type: 'date', label: 'Date', hint: 'Pick a day' },

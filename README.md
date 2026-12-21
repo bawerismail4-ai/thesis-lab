@@ -794,6 +794,104 @@ Menu → **Add / edit sections** (or the **✏️ Fields** button inside a secti
 - Rename, reorder (↑ ↓) or remove (🗑) fields. Then press **Save changes**.
 - **+ Add a new section** creates a section of your own. Deleting a section can be undone.
 
+## 📆 Today — what is due
+
+Menu → **Today** (and the same line appears at the top of the dashboard).
+
+One screen for the morning. Nothing on it is a separate to-do list: everything
+shown is already written somewhere in the app, gathered and put in order.
+
+- **Time points that are due** — the pull dates of a stability study, the sampling times of a
+  release run, an overnight check (see the next section).
+- **Tasks and meetings** from *Meetings & tasks* that are late, due today or due this week.
+- **Reagents** that have expired or are about to.
+- **Timers** still running, and timers that have gone off.
+
+They are grouped as **Late**, **Within the hour**, **Today** and **This week**. A time point can be
+ticked off straight from here, and ticking it here ticks it off in the study itself.
+
+## 🧪 Plan of time points
+
+A new kind of field, so the app knows when a sample is due. Add it to a section in
+**Add / edit sections** → the section → **+ Add field** → *Plan of time points*. The **Stability**
+ready-made section already has one.
+
+Press **📅 Make a whole plan at once**, choose a ready-made set, give it a starting date and the
+whole plan appears:
+
+| Plan | Time points |
+|---|---|
+| In vitro release / diffusion run | 5, 10, 15, 30, 45, 60, 90, 120, 180, 240 min |
+| Short release run | 5, 10, 15, 30, 45, 60, 90, 120 min |
+| ICH long-term stability | 0, 3, 6, 9, 12 months |
+| ICH accelerated stability | 0, 1, 2, 3, 6 months |
+| Short-term stability | 0, 1, 2, 4 weeks |
+| Overnight, then the next morning | 1, 12, 24 h |
+| Once a day for a week | days 1–7 |
+| My own time points… | whatever you type: `0, 1, 2, 4, 8, 24` |
+
+Months are counted by the calendar, not as 30 days, so a 3-month pull from 14 March falls on
+14 June. Each point gets a sensible name (*“F3 — Pull the 3-month sample”*), its own date, a tick
+box and a space for a note. Dates you can change one by one afterwards.
+
+## ⚠️ “I did this differently”
+
+Under every step of every procedure there is now a button: **⚠️ I did this differently**.
+
+It asks four short questions — what you actually did, why, which sample, and whether you think it
+changed the result — and keeps the answer **with that step**. From then on:
+
+- it is shown under the step, in amber, or in red when you said it does affect the result;
+- the **search** finds it, so months later the reason an odd reading happened is still there;
+- it can point at the **entry it produced**, so the reading and its explanation stay joined;
+- it is **printed in the report** twice: under its own step, and in one table of everything that
+  was done differently, near the end of the whole-thesis PDF (tick box on the Export page).
+
+This is the part of a thesis that is usually lost. A reading that disagrees with the rest is not a
+problem if you can say *why*; it is a problem if you cannot.
+
+## ⏱ Timers
+
+Menu → **Timers**, or the **⏱ Timer** button on any step of a procedure.
+
+- **As many at once as the bench needs.** Each shows what it is for.
+- **They survive the phone locking.** A timer is kept as the clock time it ends at, not as a number
+  counted down by the screen — so it is still right after the phone has been in a pocket for an
+  hour, after the app has been closed, and after the browser has thrown the page out of memory.
+- Started from a step, it offers the lengths the step itself mentions (*“stir for 30 min”* gives a
+  **30 min** button), and it remembers which step it came from.
+- **Pause**, **+1 min**, **+5 min**, **↻ Again** for the next replicate.
+- When one finishes the app beeps, buzzes, flashes the bar at the bottom, and — if you allow it —
+  shows the phone's own notification. Nothing is sent anywhere; it is your device telling you.
+- **Privacy:** only the *end times* are written outside the encrypted store, never the names. So
+  the lock screen can say *“⏱ 2 timers finished — unlock to see which”* without saying what the
+  experiment was.
+
+On an iPhone, notifications work only after the app has been added to the Home Screen, and a phone
+that has been asleep for a long time may show them when you next open the app rather than at the
+exact second.
+
+## 🧤 Bench mode
+
+The **🧤** button at the top of every screen, or **Settings → 🧤 Bench mode**.
+
+For working at a fume hood with gloves on:
+
+- **Everything grows** — buttons and boxes at least 48 px tall, bigger text, bigger tick boxes.
+- **Stronger colours**, because soft greys disappear under strip lighting and behind a sash.
+- **The screen is kept awake** while it is on (where the browser allows it).
+- **🔢 Keypad** under every number and every replicate box: twelve big keys, so a number can be
+  typed with a gloved finger instead of a phone keyboard. What you type goes through the normal
+  field, with its unit, its checks and its mean ± SD.
+- **🎤 Voice note** on every *files* field: speak an observation instead of typing it. The recording
+  is encrypted and kept on the device like any other file; nothing is sent anywhere and nothing is
+  transcribed.
+- A blue strip across the top says it is on, so it is never on by accident.
+
+There is one setting worth reading: **“While bench mode is on, do not lock the app by itself.”** It
+is off unless you turn it on. It is convenient with wet gloves and **less safe** — anyone who picks
+up the device while bench mode is on can read everything. The app still locks when you press 🔒.
+
 ## 📊 Import measurements from an instrument
 
 Menu → **Import measurements** (or the **📊 Import** button at the top of any section).
@@ -1052,9 +1150,14 @@ src/core/       instruments.ts    the instrument list, the column-mapping guesse
                 importing.ts      turns a mapped table into entries, with provenance
                 checking.ts       what is possible, what is usual, and the comparison with your last
                                   five entries
+                timers.ts         bench timers kept as the clock time they end at
+                deviations.ts     what was done differently, and where it is written
+                day.ts            gathers everything that is due into the Today screen
 src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
                 table.ts          reads pasted or loaded CSV/TSV: delimiter, header row, decimal
                                   commas, units beside numbers, clock times, missing-value words
+                schedule.ts       plans of time points: the ready-made ICH and release sets, calendar
+                                  arithmetic, and how urgent each point is from today
                 rheology.ts       five flow models chosen by corrected AIC, apparent viscosity,
                                   hysteresis loop area, three-interval structure recovery, the
                                   G'/G'' crossover, the linear viscoelastic limit and sprayability
@@ -1198,3 +1301,21 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       down the column, Enter on the last row makes a new one and fills in the next time point, arrow keys
       move between cells, and a block of cells copied from Excel pastes straight in, growing the rows and
       replicate columns as needed.
+- [x] Step 20: the working day.
+      **1.** A **Today** screen: the pull dates of a stability study, the sampling times of a release run,
+      tasks and meetings that are late or due, reagents running out, and timers still running — grouped as
+      late / within the hour / today / this week, each tickable from there. The same line sits on the
+      dashboard. Nothing is kept twice: it is all gathered from what is already written.
+      **2.** A new **Plan of time points** field. One press builds a whole ICH long-term or accelerated set,
+      a release run, an overnight check or your own list of offsets, counted by the calendar rather than in
+      blocks of 30 days, each point named the way it is said out loud.
+      **3.** **“I did this differently”** on every step: what you actually did, why, which sample, and
+      whether you think it changed the result. Kept with the step, found by the search, able to point at the
+      entry it produced, and printed in the report both under its step and in one table of its own.
+      **4.** **Timers** that survive the phone locking, because each is kept as the clock time it ends at.
+      Several at once, started from a step with the lengths that step mentions, with pause, +1 min and start
+      again. They beep, buzz and notify. Only the end times are written outside the encrypted store, so the
+      lock screen can say a timer finished without saying what the experiment was.
+      **5.** **Bench mode**: 48-px targets, stronger contrast, the screen kept awake, a keypad of big keys
+      under every number box, and a voice note on every files field — with an optional, clearly-labelled
+      setting to hold off the automatic lock while it is on.

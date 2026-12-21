@@ -45,6 +45,34 @@ export function SettingsPage() {
       </div>
 
       <div className="card">
+        <h2>🧤 Bench mode</h2>
+        <p className="small muted">
+          For working at the bench with gloves on: everything is bigger, the colours are stronger, the screen is kept
+          awake, numbers can be typed on a keypad of big buttons, and an observation can be spoken instead of typed.
+          Turn it on and off at any time with the 🧤 button at the top of the screen.
+        </p>
+        <label className="check">
+          <input type="checkbox" checked={prefs.bench} onChange={(e) => setPrefs({ bench: e.target.checked })} />
+          <span>Bench mode on</span>
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={prefs.benchNoLock}
+            onChange={(e) => setPrefs({ benchNoLock: e.target.checked })}
+          />
+          <span>
+            While bench mode is on, do not lock the app by itself
+            <span className="help">
+              Convenient with wet gloves, and less safe: anyone who picks up the device while bench mode is on can read
+              everything. The app still locks when you press 🔒, and bench mode turns itself off at nothing — remember
+              to leave it when you leave the bench.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      <div className="card">
         <h2>🔒 Security</h2>
         <label className="field">
           <span className="lbl">Lock automatically after</span>

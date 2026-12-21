@@ -1472,6 +1472,158 @@ await page.getByLabel(/paste the cells here/).fill('Sample\tTime (h)\tVessel 1\t
 await page.getByText(/arrangement you set last time/).waitFor();
 check(true, 'the same instrument file lands by itself the second time');
 
+// ---------------------------------------------------------------- stage C
+step = 'timers that survive the screen locking';
+await page.goto(URL0 + '#/timers');
+await page.getByLabel('What is it for').fill('F3 — hold at 34 °C');
+await page.getByLabel('How long').fill('90 s');
+await page.getByRole('button', { name: 'Start', exact: true }).click();
+await page.waitForTimeout(1200);
+const tLeft = await page.locator('.timer-big').first().innerText();
+check(/^1:2\d$/.test(tLeft), 'a timer counts down by the clock');
+check((await page.locator('.timer-bar').count()) === 1, 'and follows you around the app in a bar at the bottom');
+await page.getByRole('button', { name: '+1 min' }).first().click();
+await page.waitForTimeout(300);
+check(/^2:2\d$/.test(await page.locator('.timer-big').first().innerText()), '“+1 min” adds a minute to a running timer');
+const ends = await page.evaluate(() => localStorage.getItem('thesis-lab-timer-ends'));
+check(!!ends && !ends.includes('34') && !ends.includes('F3'), 'the unencrypted alarm list holds end times only, never the name');
+await page.getByRole('button', { name: '⏸ Pause' }).first().click();
+await page.waitForTimeout(600);
+const held = await page.locator('.timer-big').first().innerText();
+await page.waitForTimeout(2500);
+check((await page.locator('.timer-big').first().innerText()) === held, 'a paused timer holds its time');
+await page.getByRole('button', { name: '▶️ Carry on' }).first().click();
+await page.waitForTimeout(1200);
+check((await page.locator('.timer-big').first().innerText()) !== held, 'and starts again from where it stopped');
+
+await page.getByLabel('What is it for').fill('short one');
+await page.getByLabel('How long').fill('3 s');
+await page.getByRole('button', { name: 'Start', exact: true }).click();
+await page.waitForTimeout(4200);
+check((await page.locator('.timer-card.ringing').count()) >= 1, 'a timer that finishes says so loudly');
+check(/Time!/.test(await page.locator('.timer-bar').first().innerText()), 'and the bar at the bottom says “Time!”');
+await shot(page, '40-timers');
+for (const btn of ['✓ Got it']) {
+  const b = page.getByRole('button', { name: btn }).first();
+  if (await b.count()) await b.click();
+}
+await page.waitForTimeout(400);
+
+step = 'the plan of time points';
+await page.goto(URL0 + '#/sections');
+await page.getByText('+ Add a ready-made section').click();
+await page.waitForTimeout(500);
+const stabilityRow = page.locator('.field-row').filter({ hasText: /Storage studies: how the batch behaves/ });
+if (await stabilityRow.count()) {
+  await stabilityRow.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.waitForTimeout(900);
+}
+const closeLib = page.getByRole('button', { name: 'Close' }).first();
+if (await closeLib.count()) await closeLib.click();
+await page.goto(URL0 + '#/s/eval-stability');
+await page.waitForTimeout(600);
+const firstStab = page.getByText('+ Add the first one', { exact: true });
+if (await firstStab.count()) await firstStab.click();
+await page.waitForTimeout(600);
+await page.getByLabel('Sample').first().fill('F3 at 40 °C');
+await page.getByRole('button', { name: /Make a whole plan at once/ }).click();
+await page.waitForTimeout(300);
+await page.getByLabel('What kind of plan').selectOption('stability-accel');
+await page.getByLabel('Which sample (optional)').fill('F3');
+const back32 = new Date(Date.now() - 32 * 86400000);
+const pad2 = (n) => String(n).padStart(2, '0');
+await page.getByLabel('Starting').fill(`${back32.getFullYear()}-${pad2(back32.getMonth() + 1)}-${pad2(back32.getDate())}T09:00`);
+await page.getByRole('button', { name: /Add 5 time points/ }).click();
+await page.waitForTimeout(500);
+check((await page.locator('.pull').count()) === 5, 'one press makes the whole ICH accelerated plan');
+check(
+  /Pull the 1-month sample/.test(await page.locator('.pull .pull-label').nth(1).inputValue()),
+  'and each pull date is named the way it is said out loud',
+);
+check((await page.locator('.pull.overdue').count()) >= 2, 'the pulls whose date has gone are marked late');
+await page.getByRole('button', { name: /^Save$/ }).first().click();
+await page.waitForTimeout(900);
+
+step = 'the Today screen';
+await page.goto(URL0 + '#/today');
+await page.getByText('📆 Today').waitFor();
+check(/late/.test(await page.locator('.card p strong').first().innerText()), 'Today says in one line what is late');
+check((await page.locator('.due.overdue').count()) >= 2, 'the late pulls are listed');
+check(
+  /F3 at 40/.test(await page.locator('.due .small.muted').first().innerText()),
+  'each one says which study and which section it came from',
+);
+await shot(page, '41-today');
+const dueBefore = await page.locator('.due').count();
+await page.getByRole('button', { name: 'Done', exact: true }).first().click();
+await page.waitForTimeout(800);
+check((await page.locator('.due').count()) === dueBefore - 1, 'ticking one off here ticks it off in the study itself');
+await page.goto(URL0 + '#/');
+await page.getByText('Thesis progress').waitFor();
+check(
+  (await page.locator('.banner').filter({ hasText: /late|due/ }).count()) >= 1,
+  'and the dashboard carries the same line',
+);
+
+step = 'I did this differently';
+await page.goto(URL0 + '#/s/procedures');
+await page.waitForTimeout(700);
+const anyProc = page.locator('.list a, .item-title').first();
+if (await anyProc.count()) {
+  await anyProc.click();
+  await page.waitForTimeout(700);
+  const devBtn = page.getByRole('button', { name: /I did this differently/ }).first();
+  if (await devBtn.count()) {
+    await devBtn.click();
+    await page.getByLabel('What did you actually do?').fill('The bath read 92 °C, not 90');
+    await page.getByLabel('Why? (optional)').fill('the thermostat drifts');
+    await page.getByLabel('Which sample? (optional)').fill('F3');
+    await page.getByLabel('Do you think it changed the result?').selectOption('yes');
+    await page.getByRole('button', { name: 'Save the note' }).click();
+    await page.waitForTimeout(900);
+    check((await page.locator('.deviation').count()) >= 1, 'a one-tap note records what was done differently');
+    check(
+      /does affect the result/i.test(await page.locator('.deviation').first().innerText()),
+      'and whether you think it changed the result',
+    );
+    await shot(page, '42-deviation');
+    await page.goto(URL0 + '#/search');
+    await page.getByPlaceholder(/Search everything/).fill('thermostat drifts');
+    await page.waitForTimeout(900);
+    check(
+      (await page.locator('main').innerText()).includes('92'),
+      'the search finds it, so the reason an odd reading happened is never lost',
+    );
+  }
+}
+
+step = 'bench mode';
+await page.goto(URL0 + '#/');
+await page.locator('.topbar button[aria-label="Bench mode"]').click();
+await page.waitForTimeout(500);
+check((await page.evaluate(() => document.documentElement.dataset.bench)) === 'on', 'bench mode turns on from the top bar');
+const btnH = await page.locator('.quick a.btn').first().evaluate((el) => el.getBoundingClientRect().height);
+check(btnH >= 44, `the buttons grow to a size a gloved finger can hit (${Math.round(btnH)} px)`);
+await page.goto(URL0 + '#/s/eval-stability');
+await page.waitForTimeout(500);
+await page.getByText('F3 at 40 °C').first().click();
+await page.waitForTimeout(500);
+await page.getByText('✏️ Edit').click();
+await page.waitForTimeout(700);
+const phBench = page.locator('.field').filter({ has: page.getByText('pH', { exact: true }) }).first();
+await phBench.getByRole('button', { name: /Keypad/ }).click();
+await page.waitForTimeout(250);
+for (const k of ['6', '.', '4']) await phBench.getByRole('button', { name: k, exact: true }).click();
+await page.waitForTimeout(400);
+check((await phBench.getByLabel('Value 1', { exact: true }).inputValue()) === '6.4', 'the keypad of big keys types into the real box');
+check(/6\.4/.test(await phBench.locator('.result').first().innerText()), 'and the value is summarised like any other');
+const keyH = await phBench.locator('.keypad-key').first().evaluate((el) => el.getBoundingClientRect().height);
+check(keyH >= 48, `each key is big enough for a gloved finger (${Math.round(keyH)} px)`);
+await shot(page, '43-bench');
+await page.locator('.topbar button[aria-label="Leave bench mode"]').click();
+await page.waitForTimeout(400);
+check((await page.evaluate(() => document.documentElement.dataset.bench)) === 'off', 'and it turns off again');
+
 await ctx.close();
 
 step = 'restore on a new device';
