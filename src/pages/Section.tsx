@@ -9,7 +9,9 @@ import { referenceSections, writingSections } from '../core/detect';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { differs, draftKey, dropDraft, keepDraft, peekDraft } from '../ui/drafts';
+import { SOURCE_KEY } from '../core/importing';
 import { SpellCheckButton } from './SpellCheck';
+import { useChecker } from '../ui/checks';
 
 function statusField(s: SectionSchema) {
   return s.fields.find((f) => f.type === 'select' && f.label.toLowerCase().includes('status'));
@@ -87,6 +89,13 @@ function SectionList({ schema }: { schema: SectionSchema }) {
               🖼️ Figures
             </a>
           )}
+          <a
+            className="btn"
+            href={`#/import-data?section=${encodeURIComponent(schema.id)}`}
+            title="Paste a block of cells, or open a CSV an instrument wrote"
+          >
+            📊 Import
+          </a>
           <a className="btn" href={href('sections', schema.id)} title="Change the fields of this section">
             ✏️ Fields
           </a>
@@ -246,6 +255,9 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
           </button>
         )}
       </div>
+      {typeof rec.data[SOURCE_KEY] === 'string' && (
+        <p className="small muted">📊 {String(rec.data[SOURCE_KEY])}</p>
+      )}
       <p className="small muted">
         Created {new Date(rec.createdAt).toLocaleString()} · Last edited {new Date(rec.updatedAt).toLocaleString()}
       </p>
@@ -342,6 +354,7 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
   });
   const [data, setData] = useState<Rec['data']>(() => restored ?? saved);
   const [saving, setSaving] = useState(false);
+  const check = useChecker(v, schema, rec?.id);
   const dirty = differs(data, saved);
 
   // Hold on to anything unsaved: the app may lock itself while you write.
@@ -408,7 +421,13 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
       </h1>
       <div className="card">
         {schema.fields.map((f) => (
-          <FieldInput key={f.id} field={f} value={data[f.id]} onChange={(val) => setData((d) => ({ ...d, [f.id]: applyUpdate(val, d[f.id]) }))} />
+          <FieldInput
+            key={f.id}
+            field={f}
+            value={data[f.id]}
+            check={check}
+            onChange={(val) => setData((d) => ({ ...d, [f.id]: applyUpdate(val, d[f.id]) }))}
+          />
         ))}
         <p className="small muted">
           Need another field? <a href={href('sections', schema.id)}>Change the fields of {schema.name}</a> (save first).

@@ -794,6 +794,70 @@ Menu → **Add / edit sections** (or the **✏️ Fields** button inside a secti
 - Rename, reorder (↑ ↓) or remove (🗑) fields. Then press **Save changes**.
 - **+ Add a new section** creates a section of your own. Deleting a section can be undone.
 
+## 📊 Import measurements from an instrument
+
+Menu → **Import measurements** (or the **📊 Import** button at the top of any section).
+
+Instead of typing a dissolution run or an HPLC sequence by hand, give the app the file the machine
+produced, or simply copy the cells out of Excel and paste them.
+
+1. **Choose where it goes** — the section (for example *In vitro release*) and the instrument
+   (HPLC, dissolution, rheometer, texture analyser, plate reader, pH meter, or *Other*).
+2. **Give it the numbers** — **Open a file** (`.csv`, `.tsv` or `.txt`), or paste straight into the
+   box. Excel files (`.xlsx`) are not read directly: in Excel use *Save As → CSV*, or select the
+   cells and paste them, which is usually quicker.
+3. **Check the columns.** The app skips the machine's heading lines, finds the real header row and
+   suggests what each column is: the sample name, the time axis, a reading, or *Ignore*. Change any
+   of them from the drop-down.
+4. **Look at the preview** before anything is saved: the entries that will be created, the values
+   in them, any cell it could not read, and a tick box per entry so you can leave one out. Then
+   press **Save**.
+
+Points worth knowing:
+
+- **The mapping is remembered per instrument and per section.** The second file from the same
+  machine lands by itself; a small banner says it was remembered, and **Forget it and guess again**
+  clears it.
+- **Awkward files are read properly:** decimal commas (`6,42`), thousands separators, units written
+  beside the number (`6.42 pH`), clock times (`00:30` becomes 30 min), and preamble lines above the
+  table.
+- **Empty is empty.** `n.d.`, `n/a`, `<LOQ`, `BQL`, `—` and `###` are kept as *missing*, never
+  turned into zero.
+- **One paste can become several entries.** Rows are grouped by the sample-name column, so a
+  sequence with F1, F2 and F3 in it creates three entries.
+- **Where the numbers came from is kept.** Each imported entry shows a line such as
+  *“Imported from release-run-3.csv (dissolution), 21 Dec 2026, 36 rows”*, on screen and in the PDF
+  report.
+- If an entry with that name already exists you can choose to add the readings to it instead of
+  making a second one.
+
+## ⚠️ Checks while you type
+
+Numbers are checked as they are entered — in the normal editor and in the import preview. Nothing is
+ever blocked; the app only puts a short line under the box:
+
+- **Against your own acceptance criteria.** If the Quality by Design section says pH must be
+  4.5–6.5, a pH of 7.1 is flagged as outside what you asked for.
+- **Against what is physically possible or usual.** A pH of 64 cannot be real; a pH of 9.2 is
+  possible but unusual for a nasal gel, so it gets a quieter note. The same for gelation
+  temperature and time, percentages, osmolality, viscosity, droplet size, spray angle, zeta
+  potential, mucoadhesion, volumes, masses, concentrations and times.
+- **Against your last five entries.** A value ten times larger or a tenth the size of the recent
+  ones is almost always a decimal point in the wrong place, and it says so in those words. Values
+  far outside the recent spread get a milder note.
+
+## ⌨️ Quick entry for long studies
+
+Time-course tables (release profiles, rheology sweeps) now behave like a spreadsheet:
+
+- **Enter** moves down the column, **Shift+Enter** up, **↑ ↓** move between rows, **← →** move
+  between columns when the cursor is at the edge of the box.
+- **Enter on the last row makes a new one** and fills in the next time point by itself, continuing
+  the spacing you have been using (5, 10, 15 → 20).
+- **Paste a block of cells** copied from Excel and the whole block lands at once — extra rows and
+  extra replicate columns are created as needed, and a pasted header row is dropped.
+- **+ 5 rows** adds five empty rows. The mean ± SD updates as you go.
+
 ## 💾 Backups: please do this every week
 
 Menu → **Backup**:
@@ -984,7 +1048,13 @@ when it comes back.
 src/core/       encryption, storage (vault), backup, records, preferences
 src/templates/  starting sections, the ready-made template library, and twenty-one written
                 experimental procedures (all editable in the app)
+src/core/       instruments.ts    the instrument list, the column-mapping guesser and the saved mapping
+                importing.ts      turns a mapped table into entries, with provenance
+                checking.ts       what is possible, what is usual, and the comparison with your last
+                                  five entries
 src/calc/       statistics, profiles, calculators, designs, kinetics, regression, optimisation
+                table.ts          reads pasted or loaded CSV/TSV: delimiter, header row, decimal
+                                  commas, units beside numbers, clock times, missing-value words
                 rheology.ts       five flow models chosen by corrected AIC, apparent viscosity,
                                   hysteresis loop area, three-interval structure recovery, the
                                   G'/G'' crossover, the linear viscoelastic limit and sprayability
@@ -1112,3 +1182,19 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       **5.** A printable one-page **recovery sheet**, and an optional **recovery key** of eight groups written
       on paper that opens the app, or a backup file, when the passcode has been forgotten. The backup format
       moved to version 2 to carry that key; version 1 files still restore, which the tests check.
+- [x] Step 19: getting numbers in without typing them.
+      **1.** An **Import measurements** page that reads a CSV, TSV or pasted block from the HPLC,
+      dissolution bath, rheometer, texture analyser, plate reader or pH meter — machine preamble skipped,
+      header row found, decimal commas and units beside numbers understood, clock times converted,
+      `n.d.`/`<LOQ`/`—` kept as missing rather than zero. The column mapping is guessed, correctable, and
+      **remembered per instrument and per section**, so the next file from the same machine lands by itself.
+      One paste can become several entries, grouped by the sample-name column, and each entry keeps a
+      provenance line (file name, instrument, date, number of rows) shown on screen and in the PDF.
+      **2.** **Unit-aware checks while typing**, in the editor and in the import preview: against your own
+      acceptance criteria, against what is physically possible or usual for that kind of measurement, and
+      against your last five entries — a value ten times larger or a tenth the size is called out as a
+      probable decimal slip. Nothing is ever blocked from being saved.
+      **3.** **Quick entry** for long studies: the time-course table works like a spreadsheet — Enter walks
+      down the column, Enter on the last row makes a new one and fills in the next time point, arrow keys
+      move between cells, and a block of cells copied from Excel pastes straight in, growing the rows and
+      replicate columns as needed.

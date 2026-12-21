@@ -19,6 +19,7 @@ import { formatBytes, nameForMime, pickFile, safeUrl, shrinkImage } from './file
 import { href } from './router';
 import { toast, useVault, vault } from './store';
 import { CorrectingText } from './autocorrect';
+import { ValueChecks, type Checker } from './checks';
 
 export function parseNum(s: string): number | null {
   const t = s.trim().replace(',', '.');
@@ -31,9 +32,11 @@ interface InputProps {
   field: FieldDef;
   value: FieldValue;
   onChange: (v: Update<FieldValue>) => void;
+  /** Optional second opinion on the number that was typed. */
+  check?: Checker;
 }
 
-export function FieldInput({ field, value, onChange }: InputProps) {
+export function FieldInput({ field, value, onChange, check }: InputProps) {
   const id = `f-${field.id}`;
   const label = (
     <span className="lbl">
@@ -41,7 +44,12 @@ export function FieldInput({ field, value, onChange }: InputProps) {
       {field.unit && field.type !== 'replicates' ? ` (${field.unit})` : ''}
     </span>
   );
-  const help = field.help ? <span className="help">{field.help}</span> : null;
+  const help = (
+    <>
+      {field.help ? <span className="help">{field.help}</span> : null}
+      {check ? <ValueChecks checks={check(field, value)} /> : null}
+    </>
+  );
 
   switch (field.type) {
     case 'longtext':

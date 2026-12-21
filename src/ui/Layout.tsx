@@ -78,6 +78,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/qbd', '🎯', 'Quality by Design')}
         {link('#/citations', '📚', 'Citations')}
         {link('#/import-references', '📥', 'Import references')}
+        {link('#/import-data', '📊', 'Import measurements')}
         {link('#/procedures', '📋', 'Ready-made procedures')}
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/calculators', '🧮', 'Calculators')}

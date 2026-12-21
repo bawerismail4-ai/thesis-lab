@@ -11,6 +11,7 @@ import { fitResponse, type ResponseFit } from '../calc/rsm';
 import { contourLevels, contourSegments, heatRgb, surfaceGrid } from '../calc/surface';
 import { pText, significance } from '../calc/distributions';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
+import { SOURCE_KEY } from '../core/importing';
 import type { FieldDef, FileRef, Rec, SectionSchema } from '../core/types';
 import type { Vault } from '../core/vault';
 
@@ -760,6 +761,8 @@ class Report {
       }
       rows.push([f.label + (f.type === 'number' && f.unit ? ` (${f.unit})` : ''), valueText(f, v, this.vault)]);
     }
+    const source = rec.data[SOURCE_KEY];
+    if (typeof source === 'string' && source.trim()) rows.push(['Source of the data', source]);
     if (rows.length) this.table([], rows, { kv: true });
     else if (
       !profiles.length &&

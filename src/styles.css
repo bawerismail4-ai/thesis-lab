@@ -652,3 +652,18 @@ table.merge-diff td:first-child {
     margin: 14mm;
   }
 }
+
+/* Second opinion on a number that was just typed */
+.value-checks {
+  border-left: 3px solid var(--primary);
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  margin-top: 0.35rem;
+}
+.value-checks.warn {
+  border-left-color: var(--danger);
+}
+.value-checks p {
+  margin: 0.15rem 0;
+}

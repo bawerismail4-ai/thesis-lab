@@ -117,6 +117,8 @@ export const COL_SCHEMA = '_schema';
 export const COL_SETTINGS = '_settings';
 /** Encrypted odds and ends that are not thesis data (e.g. the supervisor link). */
 export const COL_SECRET = '_secret';
+/** Saved column arrangements for importing instrument files. */
+export const COL_MAPPING = '_mapping';
 export const SETTINGS_ID = 'settings';
 
 

@@ -11,6 +11,7 @@ import { BackupPage } from './pages/Backup';
 import { ExportPage } from './pages/Export';
 import { SettingsPage } from './pages/Settings';
 import { RecoveryPage } from './pages/Recovery';
+import { ImportDataPage } from './pages/ImportData';
 import { HistoryPage, SearchPage } from './pages/Misc';
 import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
@@ -136,6 +137,8 @@ function Page() {
       return <SupervisorPage />;
     case 'history':
       return <HistoryPage />;
+    case 'import-data':
+      return <ImportDataPage />;
     case 'recovery':
       return <RecoveryPage />;
     case 'settings':

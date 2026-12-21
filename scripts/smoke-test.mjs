@@ -30,7 +30,7 @@ async function newPage(ctx) {
 }
 
 // A tiny photo made on the fly.
-const ctx = await browser.newContext({ ...phone, acceptDownloads: true, permissions: ['microphone'], userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 TestPhoneSize' });
+const ctx = await browser.newContext({ ...phone, acceptDownloads: true, permissions: ['microphone', 'clipboard-read', 'clipboard-write'], userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130 TestPhoneSize' });
 const page = await newPage(ctx);
 
 step = 'first start';
@@ -1385,6 +1385,93 @@ await shot(page, '07-dark');
 await page.goto(URL0 + '#/settings');
 await page.getByLabel('Theme').selectOption('light');
 await page.goto(URL0 + '#/');
+step = 'quick entry: keyboard and paste';
+await page.goto(URL0 + '#/s/eval-release/new');
+await page.getByLabel('Sample', { exact: true }).fill('F4 \u2013 typed with the keyboard');
+const cellAt = (r, c) => page.locator(`input[data-cell="${r},${c}"]`);
+await cellAt(0, 0).click();
+await page.keyboard.type('0');
+await page.keyboard.press('ArrowRight');
+await page.keyboard.type('0');
+await page.keyboard.press('Enter');
+await page.keyboard.type('11.5');
+await page.keyboard.press('Enter');
+await page.keyboard.type('23.1');
+check((await cellAt(1, 1).inputValue()) === '11.5' && (await cellAt(2, 1).inputValue()) === '23.1',
+  'Enter walks down the column, as in a spreadsheet');
+const before = await page.locator('input[data-cell$=",0"]').count();
+await cellAt(before - 1, 1).click();
+await page.keyboard.press('Enter');
+const after = await page.locator('input[data-cell$=",0"]').count();
+check(after === before + 1, 'Enter on the last row makes a new one');
+check((await cellAt(after - 1, 0).inputValue()) !== '', 'and fills in the next time point by itself');
+await page.evaluate(() => navigator.clipboard.writeText('Time\tA\tB\n0.25\t5.1\t5.4\n0.75\t18.2\t17.9\n1.5\t33.0\t32.1'));
+await cellAt(0, 0).click();
+await page.keyboard.press('Control+V');
+await page.waitForTimeout(300);
+check((await cellAt(2, 0).inputValue()) === '1.5' && (await cellAt(2, 2).inputValue()) === '32.1',
+  'a block of cells copied from a spreadsheet pastes straight in');
+check(await page.getByText('5.25 \u00b1 0.212').isVisible(), 'and the mean \u00b1 SD follows at once');
+await shot(page, '09b-quick-entry');
+
+step = 'numbers that look wrong';
+await page.goto(URL0 + '#/s/eval-ph/new');
+await page.getByLabel('Value 1').first().fill('64');
+await page.getByText(/outside what .pH readings. can be/).waitFor();
+check(true, 'an impossible pH is caught while it is typed');
+await page.getByLabel('Value 1').first().fill('9.2');
+await page.getByText(/Unusual for .pH readings./).waitFor();
+check(true, 'a possible but strange pH gets a quieter note');
+await page.getByLabel('Value 1').first().fill('6.4');
+await page.waitForTimeout(200);
+check((await page.locator('.value-checks').count()) === 0, 'an ordinary pH is left alone');
+await shot(page, '09c-value-check');
+
+step = 'import measurements from an instrument file';
+await page.goto(URL0 + '#/import-data');
+await page.getByLabel('Section').selectOption('eval-release');
+await page.getByRole('button', { name: /Dissolution \/ release/ }).click();
+await page.getByLabel(/paste the cells here/).fill(
+  [
+    'Dissolution tester DT-8, method SUMA-REL-02',
+    'Operator: BI',
+    '',
+    'Sample\tTime (h)\tVessel 1\tVessel 2',
+    'F5\t0\t0\t0',
+    'F5\t0,5\t12,4\t11,9',
+    'F5\t1\t24,8\tn.d.',
+    'F6\t0,5\t9,8\t10,1',
+  ].join('\n'),
+);
+await page.getByText(/Read 4 rows and 4 columns/).waitFor();
+check(true, 'the machine notes above the table are skipped');
+check(
+  (await page.locator('table.data tbody tr').nth(1).locator('select').inputValue()) === 'time:profile',
+  'the time column is found by itself',
+);
+check(
+  (await page.locator('table.data tbody tr').nth(2).locator('select').inputValue()) === 'value:profile',
+  'and the vessel columns are read as readings',
+);
+await page.getByText(/could not be read as a number/).waitFor();
+check(true, 'a cell that says "n.d." is left empty, not turned into zero');
+await page.getByRole('button', { name: /^Save 2 entries/ }).click();
+await page.getByText(/2 new entries/).waitFor({ timeout: 30000 });
+check(true, 'one paste became two entries, one per sample');
+await page.goto(URL0 + '#/s/eval-release');
+await page.getByText('F5', { exact: true }).click();
+await page.getByText(/Imported from pasted cells/).waitFor();
+check(true, 'each imported entry says where its numbers came from');
+await shot(page, '09d-import');
+
+step = 'the import remembers the columns';
+await page.goto(URL0 + '#/import-data');
+await page.getByLabel('Section').selectOption('eval-release');
+await page.getByRole('button', { name: /Dissolution \/ release/ }).click();
+await page.getByLabel(/paste the cells here/).fill('Sample\tTime (h)\tVessel 1\tVessel 2\nF7\t0,5\t11\t12');
+await page.getByText(/arrangement you set last time/).waitFor();
+check(true, 'the same instrument file lands by itself the second time');
+
 await ctx.close();
 
 step = 'restore on a new device';
