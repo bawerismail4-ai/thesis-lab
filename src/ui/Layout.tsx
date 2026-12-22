@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { href, useRoute } from './router';
+import { back, href, useCanGoBack, useRoute } from './router';
 import { useVault, vault } from './store';
-import { useUnsavedWork } from './editing';
+import { useUnsavedWork, useWorkWorthKeeping } from './editing';
 import { useBackupStatus } from '../pages/Backup';
 import { TimerBar } from './timers';
 import { BenchBanner, BenchToggle } from './bench';
@@ -21,6 +21,23 @@ export function Layout({ children }: { children: ReactNode }) {
   const isActive = (h: string) => (h === '#/' ? cur === '#/' : cur === h || cur.startsWith(h + '/'));
   const backup = useBackupStatus();
   const chatOn = useChatEnabled() === true;
+  const canBack = useCanGoBack();
+  const unsaved = useWorkWorthKeeping();
+  // Shown everywhere except the dashboard: either there is history to step
+  // back through, or there is a level to go up to. Both are "back" to the
+  // student, and having the button appear and disappear would be worse than
+  // either.
+  const showBack = cur !== '#/';
+  const goBack = () => {
+    if (
+      unsaved &&
+      !window.confirm('You are part-way through an entry. Leaving now loses what you have typed. Leave anyway?')
+    ) {
+      return;
+    }
+    setOpen(false);
+    back(route.path);
+  };
 
   const link = (to: string, icon: string, label: string) => (
     <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={() => setOpen(false)}>
@@ -130,6 +147,16 @@ export function Layout({ children }: { children: ReactNode }) {
         <button className="ghost icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
           ☰
         </button>
+        {showBack && (
+          <button
+            className="ghost icon-btn back-btn"
+            aria-label={canBack ? 'Back' : 'Up a level'}
+            title={canBack ? 'Back' : 'Up a level'}
+            onClick={goBack}
+          >
+            ←
+          </button>
+        )}
         <span className="title">{pageTitle}</span>
         <a className="btn ghost icon-btn" href="#/search" aria-label="Search">
           🔍

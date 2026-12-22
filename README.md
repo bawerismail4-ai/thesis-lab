@@ -464,6 +464,24 @@ That is not just tedious. It is the usual way a thesis ends up with figures that
 no longer agree with its own tables: the chart is drawn once, a reading is
 corrected a month later, and nobody redraws the chart.
 
+## Getting back
+
+Every screen except the dashboard has a **←** button in the top bar, next to the
+menu. It takes you back to where you came from — so going from one section to
+another to check something, and then back, is two taps rather than a trip
+through the whole menu.
+
+It steps back through everywhere you have been this session, not just one hop.
+If you arrived somewhere with nothing behind you — the app had restarted, or you
+opened a link straight into an entry — the button goes **up a level** instead:
+out of an entry to its section, out of a section to the dashboard. Either way
+there is always a way out.
+
+If you are part-way through writing an entry, it asks before leaving. It only
+asks when there is really something to lose: a form you opened and did not type
+in is let go without a question, because a warning you see every time is a
+warning you stop reading.
+
 ## Batch flow: a batch that fails goes no further
 
 **Batch flow** (in the menu) follows every batch through your tests and shows,

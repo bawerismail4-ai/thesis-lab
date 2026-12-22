@@ -405,9 +405,27 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
     else dropDraft(key);
   }, [data, dirty, key]);
 
+  // Is there anything here the student would be sorry to lose?
+  //
+  // A new entry arrives with its date already filled in, so it counts as
+  // changed the instant it opens. That must not be enough to put a
+  // "leave anyway?" question in their way every time they open a form and
+  // close it again - so for a NEW entry, look for something actually entered,
+  // ignoring the fields the app filled in itself. For an entry that already
+  // exists, any change at all is their work.
+  const worthKeeping = useMemo(() => {
+    if (rec) return dirty;
+    return schema.fields.some((f) => {
+      if (f.id === schema.dateField) return false;
+      if (isEmpty(data[f.id])) return false;
+      // A field the app pre-filled is not something they typed.
+      return differs({ [f.id]: data[f.id] }, { [f.id]: saved[f.id] });
+    });
+  }, [rec, dirty, schema, data, saved]);
+
   // And let the rest of the app know, so that an update does not restart the
   // page out from under a half-written entry.
-  useUnsavedMark(key, dirty);
+  useUnsavedMark(key, dirty, worthKeeping);
 
   // The browser's own "leave this page?" question, for a reload or a closed tab.
   useEffect(() => {

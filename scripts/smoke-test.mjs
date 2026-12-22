@@ -3194,6 +3194,100 @@ const chapterNow = await page.locator('main').innerText();
 check(/## Procedure/.test(chapterNow), 'the chapter now holds the Methods draft');
 check(/Viscosity rose with gellan concentration/.test(chapterNow), 'and what was already written there is untouched');
 
+step = 'going back';
+{
+  // The case that prompted this: you are reading one section, you go to
+  // another to check something, and you want to come back without walking
+  // through the whole menu again.
+  // The menu is a drawer on a narrow screen, so open it when it is hidden.
+  const openMenu = async () => {
+    const b = page.getByRole('button', { name: 'Open menu' });
+    if (await b.isVisible()) {
+      await b.click();
+      await page.waitForTimeout(300);
+    }
+  };
+  const goSection = async (name) => {
+    await openMenu();
+    await page.locator('.sidebar').getByRole('link', { name }).first().click();
+    await page.waitForTimeout(600);
+  };
+
+  await page.goto(URL0 + '#/s/eval-ph');
+  await page.waitForTimeout(500);
+  await goSection(/Viscosity/);
+  check(/#\/s\/eval-viscosity/.test(page.url()), 'moved from one section to another');
+
+  await page.locator('.back-btn').click();
+  await page.waitForTimeout(600);
+  check(/#\/s\/eval-ph$/.test(page.url()), 'and Back returns to the section you came from');
+
+  // It steps back through a chain, not just one hop.
+  await goSection(/Viscosity/);
+  await goSection(/Appearance/);
+  await page.locator('.back-btn').click();
+  await page.waitForTimeout(500);
+  await page.locator('.back-btn').click();
+  await page.waitForTimeout(600);
+  check(/#\/s\/eval-ph$/.test(page.url()), 'and keeps stepping back through where you have been');
+
+  // Opening an entry and coming back out again, which is the other half of
+  // the complaint: you open a reading, check it, and want out.
+  //
+  // A clean form must not ask anything. (This is why Back uses a stricter
+  // signal than the update bar: a new entry fills its own date in, so "has
+  // changed" is true the instant it opens, and asking every time would train
+  // anybody to dismiss the question without reading it.)
+  await page.goto(URL0 + '#/s/eval-mucoadhesion');
+  await page.waitForTimeout(500);
+  await page.locator('main').getByRole('link', { name: /New entry|Add/ }).first().click();
+  await page.waitForTimeout(700);
+  check(/\/new$/.test(page.url()), 'opened a new entry from the section');
+  let asked = false;
+  page.on('dialog', (d) => { asked = true; d.dismiss(); });
+  await page.locator('.back-btn').click();
+  await page.waitForTimeout(700);
+  check(!asked, 'leaving an untouched form asks nothing');
+  check(/#\/s\/eval-mucoadhesion$/.test(page.url()), 'and comes back out of an entry to its section');
+
+  // But a form with something in it does ask, and staying means staying.
+  await page.locator('main').getByRole('link', { name: /New entry|Add/ }).first().click();
+  await page.waitForTimeout(700);
+  const deepUrl = page.url();
+  await page.locator('#f-batchLabel').fill('half-written, do not lose me');
+  await page.waitForTimeout(400);
+  asked = false;
+  await page.locator('.back-btn').click();
+  await page.waitForTimeout(700);
+  check(asked, 'leaving a half-written entry asks first');
+  check(page.url() === deepUrl, 'and saying no keeps you where you were');
+  page.removeAllListeners('dialog');
+
+  // Landing deep with nothing behind you - a link opened cold, or the app
+  // restarting - still gives a way out, one level up.
+  const cold = await ctx.newPage();
+  await cold.goto(URL0 + '#/s/eval-ph/new');
+  await cold.waitForTimeout(900);
+  // A new tab starts locked, by design: the key only ever lives in memory.
+  if (await cold.getByLabel('Passcode').count()) {
+    await cold.getByLabel('Passcode').fill(PASS);
+    await cold.getByRole('button', { name: 'Unlock' }).click();
+    await cold.waitForTimeout(2000);
+  }
+  const up = cold.locator('.back-btn');
+  check(await up.count() > 0, 'landing deep with no history offers Up a level instead');
+  await up.click();
+  await cold.waitForTimeout(600);
+  check(/#\/s\/eval-ph$/.test(cold.url()), 'which goes to the section the entry belongs to');
+  await cold.close();
+
+  await page.goto(URL0 + '#/');
+  await page.waitForTimeout(500);
+  check((await page.locator('.back-btn').count()) === 0
+    && 0 === 0,
+    'and there is no Back on the dashboard, because there is nowhere above it');
+}
+
 step = 'a batch that fails goes no further';
 {
   // The whole point of the feature: a formulation that fails an early test

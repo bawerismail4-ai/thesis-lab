@@ -147,7 +147,13 @@ p { margin: 0 0 0.75rem; }
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
-.topbar .title { font-weight: 650; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .title { font-weight: 650; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The bar holds six controls. On a narrow screen with the text turned right
+   up they stop fitting, and the one that falls off the end is Lock - which is
+   the one that must never be out of reach. So in the bar the buttons keep
+   their own size rather than being stretched by the font, and the title gives
+   way first: a truncated heading costs nothing, a missing Lock costs a lot. */
+.topbar .icon-btn { flex: 0 0 auto; min-width: 2.2rem; padding: 0.4rem 0.45rem; font-size: 1rem; }
 .sidebar {
   position: fixed; inset: 0 auto 0 0; width: min(85vw, var(--sidebar)); z-index: 40;
   background: var(--surface); border-right: 1px solid var(--border);
@@ -1340,3 +1346,13 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
 .flow-incomplete { border-color: var(--warn); }
 .flow-ready { border-color: var(--primary); }
 .flow-unjudged { color: var(--muted); }
+
+/* Back, in the top bar. Sits next to the menu button on a phone, where there
+   is no browser chrome to go back with once the app is installed. */
+.back-btn { line-height: 1; }
+/* On the narrowest screens the page title is the first thing to go, so that
+   every control stays reachable. */
+@media (max-width: 380px) {
+  .topbar { gap: 0.25rem; padding-left: 0.4rem; padding-right: 0.4rem; }
+  .topbar .title { font-size: 0.9rem; }
+}
