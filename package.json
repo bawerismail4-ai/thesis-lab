@@ -1,7 +1,7 @@
 {
   "name": "thesis-lab",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,8 @@
     "test:privacy": "node scripts/privacy-test.mjs",
     "test:big": "node scripts/big-data-test.mjs",
     "test:reconnect": "node scripts/reconnect-test.mjs",
-    "test:photos": "node scripts/photo-bench.mjs"
+    "test:photos": "node scripts/photo-bench.mjs",
+    "test:update": "node scripts/update-test.mjs"
   },
   "dependencies": {
     "@noble/curves": "^2.5.0",

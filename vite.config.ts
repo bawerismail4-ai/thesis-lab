@@ -34,7 +34,13 @@ import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    // The day this copy of the app was built. Shown on the What's new screen,
+    // so "am I running the version I think I am?" has an answer on the device
+    // itself, with no internet and nothing to look up.
+    __BUILT_AT__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     csp(),

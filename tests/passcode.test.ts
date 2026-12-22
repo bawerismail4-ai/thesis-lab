@@ -72,6 +72,9 @@ describe('suggesting a passphrase', () => {
       for (const p of parts) expect(WORDS).toContain(p);
       expect(passcodeRule(phrase).ok).toBe(true);
       expect(strength(phrase, R).score).toBe(4);
+      // A suggestion must never contain a word about this project: the meter
+      // charges those less, because they are the first a guesser would try.
+      for (const p of parts) expect(PROJECT_WORDS.has(p)).toBe(false);
     }
   });
 

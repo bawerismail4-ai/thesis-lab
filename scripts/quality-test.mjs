@@ -97,6 +97,7 @@ const PAGES = [
   ['#/sections', 'Add and edit sections'],
   ['#/search', 'Search'],
   ['#/device-check', 'Device check'],
+  ['#/whats-new', 'What changed'],
   ['#/settings', 'Settings'],
 ];
 

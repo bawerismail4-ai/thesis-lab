@@ -225,6 +225,9 @@ export function SettingsPage() {
           256-bit). No cloud, no analytics, no AI. The app makes no internet connections at all unless you switch on
           the supervisor conversation under Advanced, and even then only your messages travel — never your data.
         </p>
+        <a className="btn" href="#/whats-new">
+          What changed, and which version this is
+        </a>
       </div>
     </div>
   );

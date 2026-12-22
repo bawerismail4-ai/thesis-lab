@@ -12,6 +12,7 @@ import { ExportPage } from './pages/Export';
 import { SettingsPage } from './pages/Settings';
 import { RecoveryPage } from './pages/Recovery';
 import { DeviceCheckPage } from './pages/DeviceCheck';
+import { WhatsNewPage } from './pages/WhatsNew';
 import { ImportDataPage } from './pages/ImportData';
 import { TimersPage } from './ui/timers';
 import { TodayPage } from './pages/Today';
@@ -171,6 +172,8 @@ function Page() {
       return <SignOffPage />;
     case 'recovery':
       return <RecoveryPage />;
+    case 'whats-new':
+      return <WhatsNewPage />;
     case 'device-check':
       return <DeviceCheckPage />;
     case 'settings':

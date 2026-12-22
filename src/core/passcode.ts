@@ -301,10 +301,20 @@ function randomBelow(max: number): number {
 }
 
 /** Words drawn at random from the list, with no word twice. */
+/**
+ * Six words drawn at random: the strongest thing most people will ever
+ * willingly type, and easy to remember because it is nonsense you can picture.
+ *
+ * Words to do with this project are left out of the draw. The meter itself
+ * charges them less, because anyone guessing at a thesis notebook would try
+ * "gellan" and "mannitol" early, and it would be absurd for the app to suggest
+ * a phrase its own meter then marks down.
+ */
 export function suggestPassphrase(count = 6): string {
+  const pool = WORDS.filter((w) => !PROJECT_WORDS.has(w));
   const out: string[] = [];
   while (out.length < count) {
-    const w = WORDS[randomBelow(WORDS.length)];
+    const w = pool[randomBelow(pool.length)];
     if (!out.includes(w)) out.push(w);
   }
   return out.join(' ');

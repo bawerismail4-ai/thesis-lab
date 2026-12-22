@@ -2,12 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { href, useRoute } from './router';
 import { useVault, vault } from './store';
+import { useUnsavedWork } from './editing';
 import { useBackupStatus } from '../pages/Backup';
 import { TimerBar } from './timers';
 import { BenchBanner, BenchToggle } from './bench';
 import { BackupBar } from './BackupBar';
 import { SelfCheckBar } from './SelfCheckBar';
 import { RecoveryBar } from './RecoveryBar';
+import { UpdatedBar } from './UpdatedBar';
 import { useChatEnabled } from './useAdvanced';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
 
@@ -133,6 +135,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>
         <SelfCheckBar />
         <RecoveryBar />
+        <UpdatedBar />
         <BackupBar />
         <BenchBanner />
         {children}
@@ -144,21 +147,49 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-/** Shown when a new version has been downloaded (rendered on every screen). */
+/**
+ * Shown when a new version has been downloaded (rendered on every screen).
+ *
+ * Nothing is installed behind the user's back: the new version waits until
+ * they say so. Restarting reloads the page, which means typing the passcode
+ * again and losing anything half-written — unsaved work is held in memory
+ * only, on purpose, so that nothing unencrypted is ever written to the device.
+ * So when something is part-written the bar says so, and asks again before it
+ * restarts.
+ */
 export function UpdateBanner() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW();
+  const unsaved = useUnsavedWork();
   if (!needRefresh) return null;
+  const restart = () => {
+    if (
+      unsaved &&
+      !window.confirm(
+        'You are part-way through an entry. Restarting now loses what you have typed. Save it first, or restart anyway?',
+      )
+    ) {
+      return;
+    }
+    void updateServiceWorker(true);
+  };
   return (
-    <div className="banner info update-banner">
+    <div className={`banner update-banner ${unsaved ? 'warn' : 'info'}`} role="status">
       <div>
-        <strong>A new version of the app is ready.</strong>
-        <div className="small">Your data is not affected.</div>
+        <strong>Update available — restart to use it.</strong>
+        <div className="small">
+          {unsaved
+            ? 'You are part-way through an entry. Save it first: a restart loses anything unsaved.'
+            : 'Your notebook is not touched. You will type your passcode again.'}
+        </div>
+        <a className="small" href="#/whats-new">
+          What changed?
+        </a>
       </div>
-      <button className="primary" onClick={() => updateServiceWorker(true)}>
-        Update now
+      <button className="primary" onClick={restart}>
+        Restart now
       </button>
       <button className="ghost" onClick={() => setNeedRefresh(false)}>
         Later

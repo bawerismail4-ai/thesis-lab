@@ -294,6 +294,18 @@ await page.goto(URL0 + '#/backup');
   check(/Exported /.test(after) && /Check these against what the app shows you/.test(after), 'the app shows the counts so they can be checked');
 }
 
+step = 'which version is on this device, and what changed in it';
+await page.goto(URL0 + '#/whats-new');
+{
+  await page.getByRole('heading', { name: /What changed/ }).waitFor({ timeout: 15000 });
+  const txt = await page.locator('main').innerText();
+  check(/Thesis Lab \d+\.\d+\.\d+/.test(txt), `the screen names the version on the device (${(txt.match(/Thesis Lab \d+\.\d+\.\d+/) || [])[0]})`);
+  check(/Built /.test(txt), 'and the day this copy was built, with no internet needed to find out');
+  check(/the version you are running/.test(txt), 'and marks that version in the list of changes');
+  check(/waits until you choose to restart/i.test(txt), 'and says plainly that an update never takes over by itself');
+  check(/Save this list as a text file/.test(txt), 'with a way to keep the list outside the app');
+}
+
 step = 'the one list the machines cannot fill in';
 await page.goto(URL0 + '#/device-check');
 {

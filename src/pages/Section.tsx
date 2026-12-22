@@ -14,6 +14,7 @@ import { MethodsDraftCard } from '../ui/MethodsDraftCard';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { differs, draftKey, dropDraft, keepDraft, peekDraft } from '../ui/drafts';
+import { useUnsavedMark } from '../ui/editing';
 import { SOURCE_KEY } from '../core/importing';
 import { SpellCheckButton } from './SpellCheck';
 import { useChecker } from '../ui/checks';
@@ -403,6 +404,10 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
     if (dirty) keepDraft(key, data);
     else dropDraft(key);
   }, [data, dirty, key]);
+
+  // And let the rest of the app know, so that an update does not restart the
+  // page out from under a half-written entry.
+  useUnsavedMark(key, dirty);
 
   // The browser's own "leave this page?" question, for a reload or a closed tab.
   useEffect(() => {

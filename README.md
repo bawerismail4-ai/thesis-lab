@@ -1514,11 +1514,40 @@ gives you something to keep with the thesis or send to your supervisor.
 The answers describe the device, not your work, so they stay on that device and never travel in a
 backup. Do the list once on each phone, tablet or laptop you use.
 
-## 🔄 Updating the app
+## 🔄 Updating the app, and which version you are on
 
-New versions are published automatically. When one is ready, a blue bar appears:
-**“A new version of the app is ready”**. Tap **Update now**. Your data is not affected. (Making a
-backup first is a good habit.)
+New versions are published automatically, but **nothing is ever installed behind your back**. When a
+new version has finished downloading, a bar appears on every screen:
+
+> **Update available — restart to use it.** Your notebook is not touched. You will type your
+> passcode again. · *What changed?*
+
+The old version keeps running until you tap **Restart now**, or **Later** to put it off. Two things
+are worth knowing:
+
+- Restarting reloads the app, so you type your **passcode** again. That is on purpose: the key to
+  your data lives only in the phone's memory while the app is open.
+- Anything **half-written** is held in memory too, so a restart would lose it. If you are part-way
+  through an entry, the bar turns amber and says so, and tapping **Restart now** asks you again
+  before it does anything. Save the entry first and the restart costs you nothing.
+
+Your notebook is never touched by an update: it stays on the device, encrypted, exactly as it was.
+After an update the app tells you once — *"The app has been updated to version 1.0.0. It was 0.9.0
+when you last used it."* — with a button to **🆕 What changed**.
+
+**🆕 What changed** (in the menu, and from Settings → About) shows the version on this device, the
+day that copy was built, and a plain-language list of what every version brought. It needs no
+internet: the answer to *"which version did I use for that batch?"* is on the device itself. **Save
+this list as a text file** keeps a copy with your thesis.
+
+### How this was tested
+
+`npm run test:update` builds the app twice, serves the first build to a real browser, lets it
+install itself, then swaps the folder underneath exactly the way a deployment does. It proves, end
+to end: the app runs with the network switched off; entries written offline are saved; a new
+version waits instead of taking over; a half-written entry is defended; after the restart every
+entry is still there word for word; and the new version runs offline too. All 24 of those checks
+pass.
 
 ## 🔐 Choosing a passcode
 
@@ -1905,6 +1934,11 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 33: deployment safety — the update bar now says **"Update available — restart to use
+      it"**, warns when an entry is half-written and asks again before restarting, and a new
+      **What changed** screen names the version on the device, the day it was built and what each
+      version brought. Proved end to end by building the app twice and swapping one for the other
+      under a running browser, with the network off for part of it.
 - [x] Step 32: a **device check** screen — the nine things only a real phone can prove (installing,
       no internet, camera, voice note, a timer through a locked screen, a backup that opens again, the
       passcode, a PDF, a Word file), each with what to do and what you should see, ticks and notes kept
