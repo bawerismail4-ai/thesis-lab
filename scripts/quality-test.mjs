@@ -259,6 +259,29 @@ step = 'no stray codes where words should be';
     if (hits) found.push(`${human}: ${[...new Set(hits)].join(' ')}`);
   }
   check(found.length === 0, found.length ? `screens showing a raw code: ${found.join(' | ')}` : `none of the ${PAGES.length} screens shows a raw code instead of a character`);
+
+  // A link whose path has been escaped goes nowhere, and looks fine on the
+  // page: the words are right and only the address is wrong. The app builds
+  // every internal address from parts, so a "%2F" or a "%23" in one means a
+  // path was handed in whole to a function that escapes what it is given.
+  const broken = [];
+  for (const [route, human] of PAGES) {
+    await raw.goto(URL0 + route);
+    await raw.waitForTimeout(250);
+    await raw.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    const bad = await raw.evaluate(() =>
+      [...document.querySelectorAll('a[href]')]
+        .map((a) => a.getAttribute('href') || '')
+        .filter((h) => /%2F|%23/i.test(h)),
+    );
+    if (bad.length) broken.push(`${human}: ${[...new Set(bad)].join(' ')}`);
+  }
+  check(
+    broken.length === 0,
+    broken.length
+      ? `screens with an escaped link that goes nowhere: ${broken.join(' | ')}`
+      : `every link on all ${PAGES.length} screens has a real address, not an escaped one`,
+  );
   await rawCtx.close();
 }
 

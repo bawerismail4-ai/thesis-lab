@@ -7,10 +7,10 @@
 // which screens have no rule written down yet.
 
 import { useMemo } from 'react';
-import { findings, isScreening, judgeAll, type ScreeningValue } from '../calc/preform';
-import { pairingsFor, type Screen } from '../core/observers';
-import { screeningSections } from '../core/detect';
-import { recordTitle, sortRecords } from '../core/records';
+import { findings, judgeAll, type ScreeningValue } from '../calc/preform';
+import { pairingsFor, screensIn, type Screen } from '../core/observers';
+import { designSpace, spaceText } from '../core/designSpace';
+import { recordTitle } from '../core/records';
 import { PREFORM_SECTIONS } from '../templates/preform-sections';
 import { Empty } from '../ui/components';
 import { href } from '../ui/router';
@@ -23,18 +23,7 @@ const STAGES = PREFORM_SECTIONS.map((s) => ({ id: s.id, name: s.name, icon: s.ic
 export function PreformulationPage() {
   const v = useVault();
 
-  const screens = useMemo<Screen[]>(() => {
-    const out: Screen[] = [];
-    for (const { schema, fields } of screeningSections(v)) {
-      for (const rec of sortRecords(v.list(schema.id), schema)) {
-        for (const field of fields) {
-          const value = rec.data[field.id];
-          if (isScreening(value) && value.rows.length > 0) out.push({ schema, rec, field, value });
-        }
-      }
-    }
-    return out;
-  }, [v]);
+  const screens = useMemo<Screen[]>(() => screensIn(v), [v]);
 
   const have = new Set(v.schemas().map((s) => s.id));
   const missing = PREFORM_SECTIONS.filter((s) => !have.has(s.id));
@@ -57,6 +46,19 @@ export function PreformulationPage() {
   };
 
   const pairings = useMemo(() => pairingsFor(screens), [screens]);
+  // What the screening has actually earned: the overlap of every rule that
+  // speaks to each factor, with the table each end came from.
+  const space = useMemo(() => designSpace(screens), [screens]);
+  const copySpace = async () => {
+    try {
+      await navigator.clipboard.writeText(spaceText(space));
+      toast('The justification is on the clipboard, ready to paste into your methods chapter.');
+    } catch {
+      toast('This browser would not let the app use the clipboard. Open the entry and copy it by hand.', {
+        kind: 'error',
+      });
+    }
+  };
   const withRule = screens.filter((s) => s.value.rule?.clauses.length);
   const noRule = screens.filter((s) => !s.value.rule?.clauses.length);
 
@@ -101,11 +103,52 @@ export function PreformulationPage() {
           <h2>The ten stages</h2>
           <div className="stage-map">
             {STAGES.map((s, i) => (
-              <a key={s.id} className="stage-chip" href={href(`#/s/${s.id}`)}>
+              <a key={s.id} className="stage-chip" href={href('s', s.id)}>
                 <span className="stage-no">{i + 1}</span> {s.icon} {s.name}
                 <span className="small muted"> · {v.list(s.id).length}</span>
               </a>
             ))}
+          </div>
+        </div>
+      )}
+
+      {space.length > 0 && (
+        <div className="card">
+          <h2>The design space your screening has earned</h2>
+          <p className="small muted">
+            Every preformulation procedure ends by telling you to write the range you found into the design. This reads
+            it off the tables instead, so the range in the thesis is the range in the notebook. The floor is the
+            strictest any screen demands and the ceiling the lowest any screen allows, because the space is what every
+            screen agrees on &mdash; not what the most generous one would permit.
+          </p>
+          {space.map((f) => (
+            <div className="found-block" key={f.key}>
+              <p className={f.impossible ? 'warn-text' : 'found-line'}>{f.line}</p>
+              {f.caveats.map((c) => (
+                <p className="small muted" key={c}>
+                  {c}
+                </p>
+              ))}
+              <p className="small">
+                {f.from.map((r) => (
+                  <span key={r.recId + r.fieldLabel}>
+                    <a href={href('s', r.sectionId, 'r', r.recId)}>{r.title}</a>
+                    {' \u00b7 '}
+                    {r.passed} of {r.passed + r.failed} levels met the rule
+                    {r.ruleSetAt ? `, fixed ${new Date(r.ruleSetAt).toLocaleDateString()}` : ', with no date on the rule'}
+                    {'. '}
+                  </span>
+                ))}
+              </p>
+            </div>
+          ))}
+          <div className="row wrap gap">
+            <button type="button" onClick={copySpace}>
+              Copy the justification for the thesis
+            </button>
+            <a className="btn" href={href('design')}>
+              Build a design from these ranges
+            </a>
           </div>
         </div>
       )}
@@ -120,7 +163,7 @@ export function PreformulationPage() {
           </p>
           {pairings.map((p) => (
             <p className="small" key={`${p.recId}-${p.first}-${p.second}`}>
-              <a href={href(`#/s/${p.sectionId}/${p.recId}`)}>{p.title}</a> &middot; {p.column} on &ldquo;{p.scaleName}
+              <a href={href('s', p.sectionId, 'r', p.recId)}>{p.title}</a> &middot; {p.column} on &ldquo;{p.scaleName}
               &rdquo;: <strong>{p.result.same} of {p.result.compared}</strong> tubes graded the same (
               {p.result.percent === null ? 'n/a' : `${p.result.percent.toFixed(0)} %`})
               {p.result.worstGap !== null && p.result.worstGap > 0
@@ -161,7 +204,7 @@ export function PreformulationPage() {
               <ul className="small">
                 {noRule.map((s) => (
                   <li key={`${s.rec.id}-${s.field.id}`}>
-                    <a href={href(`#/s/${s.schema.id}/${s.rec.id}`)}>
+                    <a href={href('s', s.schema.id, 'r', s.rec.id)}>
                       {recordTitle(s.rec, s.schema)} — {s.field.label}
                     </a>{' '}
                     ({s.value.rows.length} rows, {filledRows(s.value)} filled in)
@@ -191,7 +234,7 @@ function ScreenCard({ screen }: { screen: Screen }) {
     <div className="card">
       <div className="spread">
         <h3>
-          <a href={href(`#/s/${schema.id}/${rec.id}`)}>{recordTitle(rec, schema)}</a>
+          <a href={href('s', schema.id, 'r', rec.id)}>{recordTitle(rec, schema)}</a>
           <span className="small muted"> · {field.label}</span>
         </h3>
         <span className="small muted">

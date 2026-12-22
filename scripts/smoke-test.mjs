@@ -441,6 +441,26 @@ step = 'the screen survives being saved and reopened';
   check(/Rule, fixed/.test(bench), 'with the date the rule was fixed beside it');
 }
 
+step = 'the design space the screening earned, carried into the design';
+{
+  // The procedures all end by telling the student to write the range they
+  // found into the design. The app should read it instead of asking them to
+  // retype it, because a retyped 0.4 is how a 0.3 gets into a thesis.
+  const bench = await page.locator('main').innerText();
+  check(/design space your screening has earned/i.test(bench), 'the workbench names the design space the screening earned');
+  check(/Gellan gum: 0.4 to 1 % w\/v/.test(bench), 'with the range read off the table, not typed in');
+  check(/levels met the rule/.test(bench), 'and says how many levels met the rule');
+  // The link to the entry has to actually go there.
+  const link = page.locator('.found-block a').first();
+  const target = await link.getAttribute('href');
+  check(!/%2F|%23/i.test(target || ''), 'the link to the screening table is a real address, not an escaped one');
+  await link.click();
+  await page.getByRole('heading', { name: 'Gellan ladder against simulated nasal fluid' }).waitFor({ timeout: 15000 });
+  check(true, 'and it opens the table the range came from');
+  await page.goto(URL0 + '#/preformulation');
+  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+}
+
 step = 'a photograph of the tube, kept against the row it belongs to';
 {
   // A grade given by eye is an assertion until the tube is beside it, so the

@@ -33,6 +33,8 @@ import { readingRows } from '../core/capture';
 import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
 import { findings, judgeAll, scaleById, type ScreeningValue } from '../calc/preform';
+import { designSpace } from '../core/designSpace';
+import { screensIn } from '../core/observers';
 
 export interface PdfOptions {
   photos: boolean;
@@ -302,6 +304,33 @@ class Report {
               ],
         ),
       );
+      // Where each range came from. A design space taken from a published
+      // paper can never carry this line, which is exactly why it is worth
+      // printing: it is the answer to "why these limits?".
+      const space = designSpace(screensIn(this.vault));
+      const cited: string[] = [];
+      for (const f of d.factors) {
+        const match = space.find(
+          (x) => x.name.trim().toLowerCase() === f.name.trim().toLowerCase() && !x.impossible,
+        );
+        if (!match) continue;
+        if (f.low !== match.low || f.high !== match.high) continue;
+        const ends = new Set(
+          [match.floorFrom, match.ceilingFrom].filter(Boolean).map((r) => `"${r!.fieldLabel}" in ${r!.title}`),
+        );
+        const when = match.floorFrom?.ruleSetAt ?? match.ceilingFrom?.ruleSetAt;
+        cited.push(
+          `${f.name}: from ${[...ends].join(' and ')}` +
+            `${when ? `, against a rule fixed on ${new Date(when).toISOString().slice(0, 10)}` : ''}.`,
+        );
+      }
+      if (cited.length) {
+        this.text(
+          `These limits were fixed by the screening, not taken from the literature. ${cited.join(' ')}`,
+          8,
+          { color: MUTED },
+        );
+      }
     }
     if (!d.runs.length) return;
     const head = [

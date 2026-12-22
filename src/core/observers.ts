@@ -7,12 +7,15 @@
 
 import {
   agreement,
+  isScreening,
   scaleById,
   type Agreement,
   type ObsColumn,
   type ScreeningValue,
 } from '../calc/preform';
-import { recordTitle } from './records';
+import { recordTitle, sortRecords } from './records';
+import { screeningSections } from './detect';
+import type { Vault } from './vault';
 import type { FieldDef, Rec, SectionSchema } from './types';
 
 /** One screening table, with the entry and section it belongs to. */
@@ -74,3 +77,23 @@ export function pairingsFor(screens: Screen[]): Pairing[] {
   return out;
 }
 
+
+
+/**
+ * Every screening table in the notebook that has anything in it, in the order
+ * the sections and entries are shown. Kept here rather than in the page, so
+ * that the design builder and the workbench read exactly the same list and
+ * cannot disagree about what has been screened.
+ */
+export function screensIn(v: Vault): Screen[] {
+  const out: Screen[] = [];
+  for (const { schema, fields } of screeningSections(v)) {
+    for (const rec of sortRecords(v.list(schema.id), schema)) {
+      for (const field of fields) {
+        const value = rec.data[field.id];
+        if (isScreening(value) && value.rows.length > 0) out.push({ schema, rec, field, value });
+      }
+    }
+  }
+  return out;
+}

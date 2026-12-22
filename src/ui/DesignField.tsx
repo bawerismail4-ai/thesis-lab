@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   actualValue,
   designSummary,
@@ -19,6 +19,9 @@ import { checkBounds, outOfBounds } from '../calc/mixture';
 import { aliasStructure, fractionChoices, generatorsFor, LETTERS, PB_SIZES, pbNote, pbSizeFor, resolutionMeaning, ROMAN, word } from '../calc/screening';
 import { fmt } from '../calc/stats';
 import { newId } from '../core/id';
+import { applyRanges, designSpace, factorsFor } from '../core/designSpace';
+import { screensIn } from '../core/observers';
+import { toast, useVault } from './store';
 import type { FieldDef, Update } from '../core/types';
 import { parseNum } from './fields';
 
@@ -77,6 +80,28 @@ function newFactor(n: number): Factor {
 
 export function DesignInput({ value, onChange }: { field: FieldDef; value: DesignValue | undefined; onChange: (v: Update<DesignValue>) => void }) {
   const d: DesignValue = value && Array.isArray(value.factors) ? value : emptyDesign();
+  // What the screening tables have earned. Offered, never applied by itself:
+  // the student accepts it, and then owns it.
+  const vault = useVault();
+  const space = useMemo(() => designSpace(screensIn(vault)), [vault]);
+  const offers = useMemo(() => factorsFor(space), [space]);
+  const impossible = space.filter((f) => f.impossible);
+  const useScreened = () => {
+    const result = applyRanges<Factor>(d.factors, offers, maxFactors(d.type), (o) => ({
+      id: newId(),
+      name: o.name,
+      ...(o.unit ? { unit: o.unit } : {}),
+      low: o.low,
+      high: o.high,
+      center: o.center,
+    }));
+    set({ factors: result.factors });
+    toast(
+      result.updated + result.added === 0
+        ? 'Nothing to take: the screening has not fixed a range yet.'
+        : 'The ranges came from your screening tables. Check them before you build the design.',
+    );
+  };
   const [error, setError] = useState('');
   const set = (patch: Partial<DesignValue>) => onChange({ ...d, ...patch });
   const k = d.factors.length;
@@ -227,6 +252,34 @@ export function DesignInput({ value, onChange }: { field: FieldDef; value: Desig
             + {mix ? 'Component' : 'Factor'}
           </button>
         </div>
+        {offers.length > 0 && (
+          <div className="rule-box set">
+            <p className="small">
+              Your screening has already fixed {offers.length === 1 ? 'a range' : 'ranges'} by experiment:{' '}
+              {offers.map((o, i) => (
+                <span key={o.id}>
+                  {i > 0 ? '; ' : ''}
+                  <strong>
+                    {o.name} {fmt(o.low)} to {fmt(o.high)}
+                    {o.unit ? ` ${o.unit}` : ''}
+                  </strong>
+                </span>
+              ))}
+              . Taking {offers.length === 1 ? 'it' : 'them'} from the table rather than retyping is how the range in
+              the thesis stays the range in the notebook.
+            </p>
+            <button type="button" onClick={useScreened}>
+              Use the {offers.length === 1 ? 'range' : 'ranges'} my screening found
+            </button>
+          </div>
+        )}
+        {impossible.length > 0 && (
+          <p className="warn-text small">
+            {impossible.map((f) => f.line).join(' ')} Nothing is offered for{' '}
+            {impossible.length === 1 ? 'that factor' : 'those factors'}, because a design cannot be built inside a
+            window that does not exist.
+          </p>
+        )}
         {k === 0 ? (
           <p className="small muted">
             {mix

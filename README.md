@@ -179,6 +179,44 @@ the date the rule was fixed, and any stand-in notes. Screens with **no rule writ
 are listed separately, in a warning card, so you can see at a glance which of your screens
 could not be used to justify a choice.
 
+### From the screening straight into the design
+
+Every preformulation procedure ends with the same instruction: *write the range you found
+into the design*. That is a retyping job, and retyping is how a 0.4 becomes a 0.3 and
+nobody notices until the thesis no longer matches the notebook.
+
+So the app reads it instead. At the bottom of the **⚗️ Preformulation** screen there is a
+card called **The design space your screening has earned**, which says, for each factor,
+something like:
+
+> Gellan gum: 0.4 to 0.7 % w/v, the floor from "Gellan ladder on nasal fluid" and the
+> ceiling from "Spray ladder through the pump".
+
+Two things about how it works are worth knowing:
+
+- **It takes the overlap, not the generous end.** A gelation screen sets the *floor* — the
+  lowest concentration that still sets. A spray ladder sets the *ceiling* — the highest
+  that still sprays. Where two screens both demand a floor, the stricter one wins. The
+  design space is what every screen agrees on.
+- **If there is no overlap, it says so.** If nothing both sets and sprays, the card says
+  the formulation as conceived cannot work, and offers nothing to the design builder — a
+  design cannot be built inside a window that does not exist. That is a real finding, and
+  finding it now costs you ten days instead of a block of optimisation batches.
+
+**Copy the justification for the thesis** puts a paragraph on the clipboard naming, for
+each end of each range, the table it came from, how many levels met the rule, and the date
+the rule was fixed. That paragraph is the answer to *"why these limits?"*, and it is the
+one thing a range copied out of a paper can never have.
+
+Then, in **Experimental design**, the factor list offers a button: **Use the ranges my
+screening found**. A factor you have already named keeps its place and takes the screened
+numbers; anything else is added after it; a factor the screening says nothing about is left
+exactly as it was. Nothing is applied until you press it, and nothing is ever removed.
+
+The PDF prints the same provenance under the factor table, but only where the design's
+numbers still match the screening — so if you widen a range by hand afterwards, the app
+stops claiming the screening justified it.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
