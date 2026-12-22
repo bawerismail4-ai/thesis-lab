@@ -83,7 +83,7 @@ export function ReviewCard({ rec, schema }: { rec: Rec; schema: SectionSchema })
           <div>
             <p className="small">
               This records <strong>your own account</strong> of a review: who went through this procedure with you and
-              when. It is not a signature the app can check \u2014 for that, use the offline{' '}
+              when. It is not a signature the app can check — for that, use the offline{' '}
               <a href="#/signoff">supervisor sign-off</a>, where your supervisor signs it with their own key.
             </p>
             <label className="field">

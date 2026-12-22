@@ -46,7 +46,7 @@ export function WhatsNewPage() {
         <p className="small muted">
           New versions arrive by themselves when you open the app with internet. Nothing is installed behind your back:
           a bar appears saying a new version is ready, and it waits until you choose to restart. Your notebook is never
-          touched by an update \u2014 it stays on this device, encrypted, exactly as it was.
+          touched by an update — it stays on this device, encrypted, exactly as it was.
         </p>
         <div className="row">
           <button onClick={() => saveFile(new TextEncoder().encode(changelogText(now)), 'thesis-lab-changes.txt', 'text/plain')}>

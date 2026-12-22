@@ -48,7 +48,7 @@ export function RecoveryBar() {
     return (
       <div className="banner page-bar danger" role="alert">
         <div>
-          <strong>🔑 Make your paper recovery key.</strong> Nobody \u2014 not this app, not a company, not anyone \u2014 can
+          <strong>🔑 Make your paper recovery key.</strong> Nobody — not this app, not a company, not anyone — can
           open your notebook without your passcode. A recovery key is a long code you write on paper and keep away from
           this device; it is the only way back in if the passcode ever slips your mind. It takes about two minutes.
         </div>
@@ -78,7 +78,7 @@ export function RecoveryBar() {
     <div className="banner page-bar warn" role="alert">
       <div>
         <strong>🖨️ Print your recovery sheet and put it somewhere safe.</strong> A key written on a scrap of paper next
-        to the laptop is not insurance. Print the sheet, or copy the key into a notebook you keep elsewhere \u2014 then tick
+        to the laptop is not insurance. Print the sheet, or copy the key into a notebook you keep elsewhere — then tick
         this off.
       </div>
       <a className="btn small" href="#/recovery">

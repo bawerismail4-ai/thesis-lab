@@ -241,6 +241,27 @@ await idleCtx.close();
 // Every control a person can reach has to have a name that is spoken. A name
 // can come from its own writing, an aria-label, or the label tied to it. A
 // placeholder is NOT a name: it disappears the moment you start typing.
+// Text that was meant to carry a dash, an apostrophe or a symbol but shows
+// the code for it instead. One of these on a screen looks like a broken app,
+// and they are invisible to anybody reading the source.
+step = 'no stray codes where words should be';
+{
+  const rawCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  const raw = await openApp(rawCtx);
+  const found = [];
+  for (const [route, human] of PAGES) {
+    await raw.goto(URL0 + route);
+    await raw.waitForTimeout(350);
+    await raw.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    await raw.waitForTimeout(150);
+    const text = await raw.evaluate(() => document.body.innerText);
+    const hits = text.match(/\\u[0-9a-fA-F]{4}/g);
+    if (hits) found.push(`${human}: ${[...new Set(hits)].join(' ')}`);
+  }
+  check(found.length === 0, found.length ? `screens showing a raw code: ${found.join(' | ')}` : `none of the ${PAGES.length} screens shows a raw code instead of a character`);
+  await rawCtx.close();
+}
+
 step = 'names for a screen reader';
 const srCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
 const sr = await openApp(srCtx);
