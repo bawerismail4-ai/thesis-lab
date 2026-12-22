@@ -262,6 +262,51 @@ refit with a different one. And it stays judged at the settings the batch was ac
 made at: change a goal next week, and the batch you made last week was still made where
 it was made.
 
+### ⚖️ The weighing sheet, and the amount that is too small to weigh
+
+A formulation is written in concentrations; a balance takes masses. Turning one into the
+other is arithmetic you do at the bench, usually in a hurry, and it is where a ten-fold
+slip lives. **Calculators → ⚖️ Weighing sheet** does it: type the formulation once, choose
+the batch size, and it tells you what to put on the balance.
+
+It also does the thing this tool really exists for. **An amount can be too small for the
+balance it is weighed on.** A two-decimal balance asked for 6 mg does not give you
+approximately 6 mg; it gives you a number with no information in it, and every result
+from that batch inherits the error. So the sheet checks each amount against *your*
+balance, and says so.
+
+**How the limit is worked out.** Two rules, and the app obeys whichever is stricter:
+
+- **USP <41>**: twice the balance's repeatability, divided by the amount weighed, must not
+  exceed 0.10 % — which makes the smallest usable mass **2000 × the repeatability standard
+  deviation**.
+- **The classical pharmacy rule**: the sensitivity requirement divided by the error you
+  will accept. For a Class A balance with a 6 mg sensitivity requirement and 5 % allowed
+  error, that is 120 mg.
+
+If you have never measured your balance's repeatability, the chapter has an answer for
+that too: it puts a floor of 0.41 × the scale interval under the standard deviation, so
+the minimum weight is **820 × the scale interval** — 82 mg on a four-place balance reading
+to 0.1 mg. The app uses that floor and says it is doing so, because it is the most
+favourable figure the rule allows: weigh one mass ten times, enter the standard deviation,
+and the honest answer can only come out the same or higher, never lower.
+
+**When an amount is below the limit, it gives you the aliquot.** Weigh a larger amount,
+triturate it evenly with a diluent to a known total, weigh out part of that mixture. The
+app works out all three numbers so that *both* weighings clear the minimum — which is what
+sets how much diluent you need — and it tells you how much diluent the aliquot carries
+into your batch, which is the part that gets forgotten.
+
+Two more things it will not do: it will not weigh a **% w/v against a batch given as a
+mass** (a percentage w/v is grams per 100 mL, so it needs a volume), and it will not guess
+at a unit it does not recognise. In both cases it says what is wrong instead of producing
+a number.
+
+Your balance is remembered on the device, not in the notebook — a balance belongs to the
+bench, not to the data. And the same sheet appears under **Analysis → Find the best
+combination → ⚖️ Weigh this batch**, with the optimised formulation already in it, so the
+settings the design found are never retyped on their way to the balance.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap

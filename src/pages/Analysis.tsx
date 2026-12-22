@@ -28,6 +28,7 @@ import { Empty } from '../ui/components';
 import { href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { confirmBatch, confirmText } from '../calc/confirm';
+import { WeighSheetCalc } from './WeighSheet';
 import { StatisticsBench } from './Statistics';
 
 interface Holder {
@@ -789,9 +790,24 @@ function Surface() {
                 </p>
               </div>
             </div>
-          ) : (
-            <p className="small muted">Choose a goal for at least one response.</p>
+          ) : null}
+          {best && (
+            <details style={{ marginTop: '0.75rem' }}>
+              <summary>⚖️ Weigh this batch</summary>
+              <p className="small muted">
+                The settings above are concentrations. This turns them into what goes on the balance for the batch size
+                you choose, and checks each amount against your balance before you make the mistake, not after.
+              </p>
+              <WeighSheetCalc
+                prefill={design.factors.map((f, i) => ({
+                  name: f.name,
+                  value: best.actual[i] === null ? best.coded[i] : (best.actual[i] as number),
+                  unit: f.unit ?? '% w/v',
+                }))}
+              />
+            </details>
           )}
+          {!best && <p className="small muted">Choose a goal for at least one response.</p>}
 
           {(best || design.confirm) && (
             <div className="card" style={{ marginTop: '1rem' }}>

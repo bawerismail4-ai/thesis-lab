@@ -28,6 +28,7 @@ import {
   TonicityCalc,
   UnitConvertCalc,
 } from './NasalCalculators';
+import { WeighSheetCalc } from './WeighSheet';
 
 export function Num({ label, value, onChange, unit, placeholder }: { label: string; value: string; onChange: (s: string) => void; unit?: string; placeholder?: string }) {
   return (
@@ -46,7 +47,7 @@ export function Answer({ children }: { children: React.ReactNode }) {
 }
 
 export function CalculatorsPage() {
-  const [group, setGroup] = useState<'general' | 'nasal' | 'analysis'>('general');
+  const [group, setGroup] = useState<'general' | 'nasal' | 'analysis' | 'weigh'>('general');
   return (
     <div>
       <h1>Calculators</h1>
@@ -60,6 +61,9 @@ export function CalculatorsPage() {
         </button>
         <button className={group === 'analysis' ? 'primary' : ''} onClick={() => setGroup('analysis')}>
           ⚗️ Release and permeation
+        </button>
+        <button className={group === 'weigh' ? 'primary' : ''} onClick={() => setGroup('weigh')}>
+          ⚖️ Weighing sheet
         </button>
       </div>
       {group === 'general' && (
@@ -88,6 +92,7 @@ export function CalculatorsPage() {
           <PermeationCalc />
         </>
       )}
+      {group === 'weigh' && <WeighSheetCalc />}
     </div>
   );
 }

@@ -1277,3 +1277,24 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
 .found-block p {
   margin: 0 0 0.25rem;
 }
+
+/* The weighing sheet: one row per ingredient, wrapping on a phone. */
+.weigh-line {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.5fr auto;
+  gap: 0.5rem;
+  align-items: end;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.weigh-line .field {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .weigh-line {
+    grid-template-columns: 1fr 1fr;
+  }
+  .weigh-line .field:first-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -33,10 +33,18 @@ export interface Prefs {
    * backups slow. Turn it on for pictures that must be kept exactly as taken.
    */
   keepOriginals: boolean;
+  /**
+   * The balance in the laboratory, so the weighing sheet can tell you when an
+   * amount is too small for it. Kept per device, not in the notebook: the
+   * balance belongs to the bench, not to the data.
+   */
+  balanceReadability: number;
+  /** Its repeatability as a standard deviation in milligrams, if measured. */
+  balanceRepeatability: number | null;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null };
 
 export function loadPrefs(): Prefs {
   try {

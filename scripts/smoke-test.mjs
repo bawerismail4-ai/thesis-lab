@@ -689,6 +689,39 @@ const perm = await page.locator('.calc-answer', { hasText: 'Flux =' }).innerText
 check(/12\.73/.test(perm) && /0\.5 h/.test(perm), `flux and lag time: ${perm.replace(/\s+/g, ' ').slice(0, 80)}`);
 await shot(page, '24-permeation');
 
+step = 'the weighing sheet, and the amount too small for the balance';
+{
+  // Concentrations on paper become masses at the balance. The arithmetic is
+  // easy; the mistake that matters is an amount below what the balance can be
+  // trusted to weigh, which puts an error into every result from the batch.
+  await page.getByRole('button', { name: /Weighing sheet/ }).click();
+  await page.getByPlaceholder('e.g. Gellan gum (low acyl)').fill('Gellan gum');
+  await page.getByPlaceholder('0.55').fill('0.55');
+  await page.waitForTimeout(400);
+  const sheet = page.locator('.card', { hasText: 'Weighing sheet' }).last();
+  let text = await sheet.innerText();
+  // 0.55 % w/v of 50 mL = 275 mg.
+  check(/275 mg/.test(text), 'a percentage of the batch volume becomes a mass on the balance');
+  check(/82 mg/.test(text), 'and the minimum weight for a four-place balance is worked out: 82 mg');
+  check(/820 x the scale interval/.test(text), 'with the rule it came from spelled out');
+
+  // Shrink the batch until the amount falls under the balance's minimum.
+  await page.getByLabel('Batch size').fill('2');
+  await page.waitForTimeout(400);
+  text = await sheet.innerText();
+  check(/BELOW/.test(text), 'a batch too small for the balance is called out, not rounded over');
+  check(/aliquot/i.test(text), 'and an aliquot scheme is offered in its place');
+  check(/Mix until it is even/.test(text), 'with the warning that a badly mixed trituration is worse than none');
+
+  // A unit it cannot read must not produce a number.
+  await page.getByLabel('Batch size').fill('50');
+  await page.locator('.weigh-line select').first().selectOption('% w/w');
+  await page.waitForTimeout(400);
+  text = await sheet.innerText();
+  check(/grams per 100 g/.test(text), 'a percentage w/w against a volume batch is refused, with the reason');
+  await shot(page, '24b-weighing');
+}
+
 step = 'dilution planner and units';
 await page.getByRole('button', { name: /Making up solutions/ }).click();
 await page.getByLabel('Stock concentration (µg/mL)').fill('100');
@@ -833,6 +866,20 @@ await page.getByText('Suggested formulation').waitFor();
 const suggestion = await page.locator('.banner', { hasText: 'Suggested formulation' }).innerText();
 check(/Gellan gum: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
 await shot(page, '14-surface');
+
+step = 'weighing the optimum the design found';
+{
+  // The optimum is a set of concentrations; the bench needs masses. This is
+  // the same tool as on the calculators screen, carried here with the
+  // optimum already in it, so the numbers are not retyped.
+  await page.getByText('Weigh this batch').click();
+  await page.waitForTimeout(500);
+  const weigh = page.locator('.card', { hasText: 'Weighing sheet' }).last();
+  const text = await weigh.innerText();
+  check(/Gellan gum/.test(text), 'the optimum arrives in the weighing sheet without being retyped');
+  check(/weigh/i.test(text) && /mg|g\b/.test(text), 'and is turned into what goes on the balance');
+  await page.getByText('Weigh this batch').click();
+}
 
 step = 'the confirmation batch, judged against the model itself';
 {
