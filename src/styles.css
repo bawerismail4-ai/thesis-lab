@@ -65,6 +65,125 @@
   unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
 }
 
+
+/* Four more faces to choose from, all under the SIL Open Font License and all
+   bundled with the app: nothing is fetched from a font service, here or ever,
+   so the app looks the same with no internet and no request leaves the device.
+   Latin only - anything outside it (Greek letters such as mu) falls through to
+   Tinos, which carries the fuller character set. */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/source-serif-4-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/source-serif-4-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/source-serif-4-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/source-serif-4-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/lora-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/lora-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/lora-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/lora-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/ibm-plex-sans-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/ibm-plex-sans-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/ibm-plex-sans-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/ibm-plex-sans-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/inter-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/inter-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/inter-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/inter-700-italic.woff2') format('woff2');
+}
+
 /* "Clean Lab" theme: white and soft blue, with a dark variant. */
 :root {
   --bg: #f6f9fd;
@@ -115,6 +234,157 @@
   color-scheme: dark;
 }
 
+
+/* ---------------------------------------------------------------------------
+   The palettes.
+
+   "Clean Lab" above is the one the app ships with and stays the default. Each
+   of the others is a complete set of the same variables, so nothing elsewhere
+   in the stylesheet has to know which one is on. A light palette is chosen
+   with data-palette and a dark one with data-dark; the light/dark switch
+   itself is still data-theme, so the two choices are independent - you can
+   have a warm paper by day and a true black at night.
+
+   Every pairing of text on background here was checked against the
+   accessibility suite rather than chosen by eye. */
+
+/* Graphite: neutral greys and a single restrained blue. The most sober of the
+   four - nothing competes with the data. */
+:root[data-theme='light'][data-palette='graphite'] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #dde1e7;
+  --line-strong: #8b94a3;
+  --text: #15181d;
+  --muted: #5c646f;
+  --primary: #2f5fb3;
+  --primary-strong: #24498a;
+  --primary-soft: #e8eefa;
+  --on-primary: #ffffff;
+  --ok: #1d7a53;
+  --warn: #8a5a0b;
+  --danger: #b3261e;
+  --danger-soft: #fbeae9;
+  --warn-soft: #fbf2e2;
+  --ok-soft: #e6f3ed;
+  --shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 2px 10px rgb(0 0 0 / 4%);
+}
+
+/* Oxford: warm paper and a deep navy, the colours of a printed thesis. */
+:root[data-theme='light'][data-palette='oxford'] {
+  --bg: #f7f4ee;
+  --surface: #fffdf9;
+  --surface-2: #f1ece2;
+  --border: #e0d8ca;
+  --line-strong: #94886f;
+  --text: #1b1a16;
+  --muted: #615a4c;
+  --primary: #1f4068;
+  --primary-strong: #16314f;
+  --primary-soft: #e6ecf4;
+  --on-primary: #fffdf9;
+  --ok: #26684a;
+  --warn: #8a5a0b;
+  --danger: #a32920;
+  --danger-soft: #f8e7e5;
+  --warn-soft: #f7efdd;
+  --ok-soft: #e4efe8;
+  --shadow: 0 1px 2px rgb(60 48 24 / 7%), 0 2px 10px rgb(60 48 24 / 5%);
+}
+
+/* Instrument: cool blue-grey with a teal accent, the look of laboratory
+   software rather than of a document. */
+:root[data-theme='light'][data-palette='instrument'] {
+  --bg: #eef2f5;
+  --surface: #ffffff;
+  --surface-2: #e6ecf1;
+  --border: #d2dce4;
+  --line-strong: #7c8f9e;
+  --text: #0f1b23;
+  --muted: #53646f;
+  --primary: #0d6b73;
+  --primary-strong: #09545b;
+  --primary-soft: #dcf0f1;
+  --on-primary: #ffffff;
+  --ok: #1a7350;
+  --warn: #8a5a0b;
+  --danger: #ad2a22;
+  --danger-soft: #f9e8e7;
+  --warn-soft: #f8f1e1;
+  --ok-soft: #e3f1ea;
+  --shadow: 0 1px 2px rgb(10 40 60 / 7%), 0 2px 10px rgb(10 40 60 / 5%);
+}
+
+/* Carbon: neutral dark grey. No blue cast, so photographs of gels and plates
+   are judged on their own colour rather than the screen's. */
+:root[data-theme='dark'][data-dark='carbon'] {
+  --bg: #141516;
+  --surface: #1d1f21;
+  --surface-2: #26292c;
+  --border: #383c40;
+  --line-strong: #7b838b;
+  --text: #ecedee;
+  --muted: #a2a8ae;
+  --primary: #78a9f0;
+  --primary-strong: #9cc0f5;
+  --primary-soft: #23303f;
+  --on-primary: #10161d;
+  --ok: #52c08a;
+  --warn: #dba44c;
+  --danger: #ef7a72;
+  --danger-soft: #3a2220;
+  --warn-soft: #39301c;
+  --ok-soft: #19302a;
+  --shadow: none;
+}
+
+/* Ink: true black. On a phone with an OLED screen the background is switched
+   off rather than lit, which saves the battery and is the easiest of the four
+   on the eyes in a dark room. */
+:root[data-theme='dark'][data-dark='ink'] {
+  --bg: #000000;
+  --surface: #0c0e11;
+  --surface-2: #15181c;
+  --border: #272c33;
+  --line-strong: #6e7782;
+  --text: #e9ecf0;
+  --muted: #9aa3ae;
+  --primary: #7ab0f2;
+  --primary-strong: #a0c7f7;
+  --primary-soft: #16222f;
+  --on-primary: #000000;
+  --ok: #4ec58c;
+  --warn: #dfa750;
+  --danger: #f17f77;
+  --danger-soft: #2d1a19;
+  --warn-soft: #2c2415;
+  --ok-soft: #122820;
+  --shadow: none;
+}
+
+/* Dusk: warm and low-contrast, for working late without the screen glaring. */
+:root[data-theme='dark'][data-dark='dusk'] {
+  --bg: #17141a;
+  --surface: #211d26;
+  --surface-2: #2a2531;
+  --border: #3d3647;
+  --line-strong: #887e97;
+  --text: #ece7f0;
+  --muted: #a79eb3;
+  --primary: #c2a0e8;
+  --primary-strong: #d4bbf1;
+  --primary-soft: #2f2740;
+  --on-primary: #15121a;
+  --ok: #68c398;
+  --warn: #dda85e;
+  --danger: #ef8585;
+  --danger-soft: #3a2126;
+  --warn-soft: #39301f;
+  --ok-soft: #1c3029;
+  --shadow: none;
+}
+
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -126,7 +396,28 @@ body {
   line-height: 1.5;
   -webkit-tap-highlight-color: transparent;
 }
+/* The typefaces you can choose between.
+   Every stack ends in Tinos, which has the Greek and the symbols the others
+   were subset out of, then in a generic family - so a character missing from
+   your choice still appears, rather than becoming a box. */
 :root[data-font='sans'] { --font-body: var(--font-sans); --font-size-base: 1rem; }
+:root[data-font='source'] {
+  --font-body: 'Source Serif 4', 'Tinos', Georgia, serif;
+  --font-size-base: 1.0625rem;
+}
+:root[data-font='lora'] {
+  --font-body: 'Lora', 'Tinos', Georgia, serif;
+  --font-size-base: 1.03125rem;
+}
+:root[data-font='plex'] {
+  --font-body: 'IBM Plex Sans', 'Tinos', system-ui, sans-serif;
+  --font-size-base: 1rem;
+}
+:root[data-font='inter'] {
+  --font-body: 'Inter', 'Tinos', system-ui, sans-serif;
+  --font-size-base: 1rem;
+  font-feature-settings: 'cv05' 1, 'ss01' 1;
+}
 a { color: var(--primary-strong); }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5rem; }
 h1 { font-size: 1.5rem; }
@@ -1356,3 +1647,71 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
   .topbar { gap: 0.25rem; padding-left: 0.4rem; padding-right: 0.4rem; }
   .topbar .title { font-size: 0.9rem; }
 }
+
+/* A monogram in place of an emoji: the section's initials in a tinted square.
+   Sized to the same box an emoji occupied, so nothing shifts when the style
+   is changed. */
+.mono-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 1.55em;
+  flex: 0 0 auto;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+  font-family: var(--font-sans);
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.nav a.active .mono-ico { background: var(--surface); }
+/* With icons turned off, the gap they left goes too. */
+:root[data-icons='none'] .nav a { gap: 0; }
+/* Line icons for the interface's own buttons. They sit on the text baseline
+   and take the text colour, so they work in every palette. */
+.glyph { display: block; flex: 0 0 auto; }
+.topbar .icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* The Appearance screen: every choice drawn in the thing it offers. */
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+  text-align: left;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.choice:hover { border-color: var(--line-strong); }
+.choice.chosen { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); }
+.choice-name { font-weight: 700; }
+.choice-note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+.font-sample { display: block; }
+.font-sample-big { display: block; font-size: 1.25rem; line-height: 1.3; }
+.font-sample-small { display: block; font-size: 0.86rem; line-height: 1.5; margin-top: 0.2rem; }
+.swatch-row { display: flex; gap: 0.25rem; }
+.swatch { width: 1.5rem; height: 1.5rem; border-radius: 5px; border: 1px solid rgb(0 0 0 / 12%); }
+.palette-sample {
+  display: block;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 0.85rem;
+}
+.sample-rows { display: flex; flex-direction: column; gap: 0.35rem; }
+.sample-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
+.glyph-demo { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 3.5rem; }

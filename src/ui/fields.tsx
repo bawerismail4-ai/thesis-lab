@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { meanSdText, summarize, fmt } from '../calc/stats';
 import { recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
 import type { FieldDef, FieldValue, FileRef, Update } from '../core/types';
@@ -29,6 +29,57 @@ import { MicroDisplay, MicroField } from './MicroField';
 import { CharacterisationDisplay, CharacterisationField } from './CharacterisationField';
 export { Photos, thumbRef, useFileUrl } from './photos';
 import { ValueChecks, type Checker } from './checks';
+
+/**
+ * A box for a number that accepts decimals.
+ *
+ * Use this rather than <input type="number">. A bare type="number" carries an
+ * implied step of 1, so the browser treats 1.5 as invalid: on most browsers
+ * reading .value then gives back an empty string, and the half you typed is
+ * silently thrown away. For a laboratory notebook, where almost every reading
+ * has a decimal point in it, that is the worst possible default.
+ *
+ * It keeps what you typed as text while you type, so part-finished numbers
+ * ("1.", "-", "0.") stay on screen instead of being rewritten under your
+ * fingers, and reports the value only once it is a number. A comma is read as
+ * a decimal point, because many keyboards give a comma there.
+ */
+export function DecimalBox({
+  value,
+  onChange,
+  id,
+  ariaLabel,
+  placeholder,
+}: {
+  value: number | null;
+  onChange: (n: number | null) => void;
+  id?: string;
+  ariaLabel?: string;
+  placeholder?: string;
+}) {
+  const [raw, setRaw] = useState(value == null ? '' : String(value));
+  // Follow the value when it is changed from outside (a preset, a reset
+  // button), but never while it still matches what is on screen - that would
+  // rewrite "1." to "1" mid-keystroke.
+  useEffect(() => {
+    if (parseNum(raw) !== value) setRaw(value == null ? '' : String(value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      value={raw}
+      onChange={(e) => {
+        setRaw(e.target.value);
+        onChange(parseNum(e.target.value));
+      }}
+    />
+  );
+}
 
 export function parseNum(s: string): number | null {
   const t = s.trim().replace(',', '.');

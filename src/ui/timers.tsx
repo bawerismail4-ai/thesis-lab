@@ -32,6 +32,7 @@ import {
 import { href } from './router';
 import { toast, useVault, vault } from './store';
 import type { Vault } from '../core/vault';
+import { Icon } from './Icon';
 
 /** Every timer kept in the vault, in the order they should be looked at. */
 export function allTimers(v: Vault, now = Date.now()): Timer[] {
@@ -247,7 +248,7 @@ function TimerCard({ t }: { t: Timer }) {
           ↻ Again
         </button>
         <button className="ghost danger" onClick={() => void remove(t)}>
-          🗑 Remove
+          Remove
         </button>
       </div>
     </div>
@@ -327,7 +328,7 @@ export function TimersPage() {
   return (
     <>
       <section className="card">
-        <h2>⏱ Timers</h2>
+        <h2><Icon glyph={"\u23f1"} label="Timers" /> Timers</h2>
         <p className="small muted">
           As many at once as the bench needs. Each one is kept as the time it ends at, so it is still right after the
           phone has locked, after the app has been closed, and after a day in a pocket.

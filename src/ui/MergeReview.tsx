@@ -208,8 +208,8 @@ export function MergeReview({ bytes, onCancel }: { bytes: Uint8Array; onCancel: 
   return (
     <div>
       <div className="merge-counts">
-        <span className="chip">➕ New in the backup: {plan.counts.added}</span>
-        <span className="chip">🖥️ Only on this device: {plan.counts.kept}</span>
+        <span className="chip">New in the backup: {plan.counts.added}</span>
+        <span className="chip">Only on this device: {plan.counts.kept}</span>
         <span className="chip">⚖️ Different on both: {plan.counts.conflict}</span>
         <span className="chip">= Identical: {plan.counts.same}</span>
       </div>
@@ -236,12 +236,12 @@ export function MergeReview({ bytes, onCancel }: { bytes: Uint8Array; onCancel: 
       )}
 
       <List
-        title="➕ Will be added from the backup"
+        title="Will be added from the backup"
         items={added}
         note="These are not on this device at all, so they are simply added."
       />
       <List
-        title="🖥️ Only on this device"
+        title="Only on this device"
         items={kept}
         note="The backup does not have these. They stay exactly as they are — a merge never deletes anything."
       />

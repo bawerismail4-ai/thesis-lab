@@ -5,6 +5,7 @@ import { href } from '../ui/router';
 import { useVault } from '../ui/store';
 import { STATUS_WORDS, standing, standingText, totals, verificationOf } from '../core/verify';
 import { VerifyBadge } from '../ui/VerifyCard';
+import { Icon } from '../ui/Icon';
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -16,7 +17,7 @@ export function VerificationPage() {
   return (
     <>
       <section className="card">
-        <h2>✅ Checked against the source</h2>
+        <h2><Icon glyph={"\u2705"} label="Checked against the source" /> Checked against the source</h2>
         <p className="small muted">
           A reference typed from a reading list, or a method copied out of a review, is a <strong>draft</strong> until
           somebody has sat down with the paper itself. This page says which ones have been. Editing a verified entry

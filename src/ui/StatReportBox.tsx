@@ -36,12 +36,12 @@ export function StatReportView({ report }: { report: StatReport }) {
       </p>
       {doubtful.length > 0 && (
         <p className="small warn-text">
-          ⚠️ {doubtful.length === 1 ? 'One assumption of this test is doubtful' : `${doubtful.length} assumptions of this test are doubtful`}:{' '}
+          ⚠ {doubtful.length === 1 ? 'One assumption of this test is doubtful' : `${doubtful.length} assumptions of this test are doubtful`}:{' '}
           {doubtful.map((a) => a.name.toLowerCase()).join('; ')}. Open the list below before quoting the p-value.
         </p>
       )}
       <details>
-        <summary className="small">🧾 Assumptions checked, and what worked this out</summary>
+        <summary className="small">Assumptions checked, and what worked this out</summary>
         <ul className="small assumption-list">
           {report.assumptions.map((a) => (
             <li key={a.name}>

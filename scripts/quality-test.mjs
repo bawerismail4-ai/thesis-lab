@@ -99,6 +99,9 @@ const PAGES = [
   ['#/device-check', 'Device check'],
   ['#/whats-new', 'What changed'],
   ['#/settings', 'Settings'],
+  ['#/appearance', 'Appearance'],
+  ['#/flow', 'Batch flow'],
+  ['#/characterisation', 'Characterisation'],
 ];
 
 /** How far the page sticks out past the edge of the screen, in pixels. */
@@ -143,7 +146,7 @@ await sp.screenshot({ path: `${OUT}/small-320.png` });
 
 // ------------------------------------------------- the largest text size
 step = 'the largest text size';
-await sp.goto(URL0 + '#/settings');
+await sp.goto(URL0 + '#/appearance');
 await sp.getByLabel('Text size').fill('1.375');
 await sp.getByLabel('Text size').dispatchEvent('change');
 await sp.waitForTimeout(300);

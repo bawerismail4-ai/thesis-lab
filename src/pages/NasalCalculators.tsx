@@ -27,6 +27,7 @@ import { parseNum } from '../ui/fields';
 import { parseNumbers } from '../ui/numbers';
 import { Answer, Num } from './Calculators';
 import { WorkedExampleBox } from '../ui/WorkedExampleBox';
+import { Icon } from '../ui/Icon';
 
 const n = (s: string) => parseNum(s);
 
@@ -49,7 +50,7 @@ export function TonicityCalc() {
 
   return (
     <div className="card">
-      <h2>💧 Isotonicity</h2>
+      <h2><Icon glyph={"\u1f4a7"} label="Isotonicity" /> Isotonicity</h2>
       <p className="small muted">
         How much sodium chloride a formulation still needs, by the sodium chloride equivalent method. Nasal mucosa
         tolerates roughly 0.8 to 1.5 times isotonic.
@@ -263,7 +264,7 @@ export function SprayDoseCalc() {
   });
   return (
     <div className="card">
-      <h2>👃 Dose per actuation</h2>
+      <h2><Icon glyph={"\u1f443"} label="Dose per actuation" /> Dose per actuation</h2>
       <div className="grid two">
         <Num label="Drug concentration" value={conc} onChange={setConc} unit="mg/mL" />
         <label className="field">
@@ -325,7 +326,7 @@ export function EntrapmentCalc() {
   });
   return (
     <div className="card">
-      <h2>🧬 Entrapment efficiency and drug loading</h2>
+      <h2><Icon glyph={"\u1f9ec"} label="Entrapment efficiency and drug loading" /> Entrapment efficiency and drug loading</h2>
       <p className="small muted">
         The indirect method: weigh in the drug, measure what is left free in the supernatant, and the difference is what
         the particles hold. All the amounts must be in the same unit.
@@ -369,7 +370,7 @@ export function MucoadhesionCalc() {
   const r = mucoadhesion({ weightGrams: n(weight) ?? -1, contactAreaCm2: a ?? 0, travelMm: n(travel) ?? undefined });
   return (
     <div className="card">
-      <h2>🪝 Mucoadhesive force</h2>
+      <h2><Icon glyph={"\u1fa9d"} label="Mucoadhesive force" /> Mucoadhesive force</h2>
       <p className="small muted">
         The weight that had to be added before the gel let go of the mucosa, turned into force, stress and work of
         adhesion.
@@ -427,7 +428,7 @@ export function ReleaseCalc() {
   });
   return (
     <div className="card">
-      <h2>🧪 Absorbance to cumulative release</h2>
+      <h2><Icon glyph={"\u1f9ea"} label="Absorbance to cumulative release" /> Absorbance to cumulative release</h2>
       <p className="small muted">
         Puts back the drug carried away in every sample, which is the correction a release study needs when the medium
         is replaced each time.
@@ -508,7 +509,7 @@ export function DiffusionCellCalc() {
   });
   return (
     <div className="card">
-      <h2>⚗️ Diffusion cell: flux and lag time</h2>
+      <h2><Icon glyph={"\u2697\ufe0f"} label="Diffusion cell: flux and lag time" /> Diffusion cell: flux and lag time</h2>
       <div className="grid two">
         <Num label="Bore diameter" value={diameter} onChange={setDiameter} unit="cm" />
         <Num label="…or the area directly" value={area} onChange={setArea} unit="cm²" />
@@ -574,7 +575,7 @@ export function SerialDilutionCalc() {
   });
   return (
     <div className="card">
-      <h2>🧫 Dilution plan for a set of standards</h2>
+      <h2><Icon glyph={"\u1f9eb"} label="Dilution plan for a set of standards" /> Dilution plan for a set of standards</h2>
       <div className="grid two">
         <Num label="Stock concentration" value={stock} onChange={setStock} unit="µg/mL" />
         <Num label="Final volume of each standard" value={volume} onChange={setVolume} unit="mL" />
@@ -636,7 +637,7 @@ export function UnitConvertCalc() {
   const weight = n(mw);
   return (
     <div className="card">
-      <h2>🔁 Unit conversions</h2>
+      <h2><Icon glyph={"\u1f501"} label="Unit conversions" /> Unit conversions</h2>
       <div className="grid two">
         <label className="field">
           <span className="lbl">Convert</span>

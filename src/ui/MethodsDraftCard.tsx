@@ -41,7 +41,7 @@ export function MethodsDraftCard({ rec, schema }: { rec: Rec; schema: SectionSch
           the steps, the amounts, the equipment, the samples measured and anything done differently. It is a draft to
           edit, not a finished text.
         </p>
-        <button onClick={() => setOpen(true)}>✍️ Write the Methods draft</button>
+        <button onClick={() => setOpen(true)}>Write the Methods draft</button>
       </div>
       {open && (
         <Modal onClose={() => setOpen(false)}>

@@ -12,6 +12,7 @@ import {
 } from '../calc/characterisation';
 import { parseNum } from '../ui/fields';
 import { toast } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 const AGREEMENT: Record<Expected['agreement'], { label: string; cls: string }> = {
   consistent: { label: 'sources agree', cls: 'small muted' },
@@ -80,7 +81,7 @@ export function CharacterisationForm({
   return (
     <div>
       <div className="card">
-        <h2>🔎 Characterisation</h2>
+        <h2><Icon glyph={"\u1f50e"} label="Characterisation" /> Characterisation</h2>
         <label className="field">
           <span className="lbl">Technique</span>
           <select value={v.technique} onChange={(e) => set({ technique: e.target.value as Technique, readings: {} })}>

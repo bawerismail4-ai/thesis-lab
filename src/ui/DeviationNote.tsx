@@ -38,7 +38,7 @@ export function DeviationList({
         return (
           <li key={d.id} className={`deviation${d.impact === 'yes' ? ' matters' : ''}`}>
             <div className="spread">
-              <strong className="small">⚠️ Done differently</strong>
+              <strong className="small">Done differently</strong>
               <span className="small muted">{when(d.at)}</span>
             </div>
             <p className="small">{deviationText(d)}</p>
@@ -106,7 +106,7 @@ export function DeviationButton({
   if (!open) {
     return (
       <button className="ghost small" onClick={() => setOpen(true)} title="Write down what you did differently">
-        ⚠️ I did this differently
+        ⚠ I did this differently
       </button>
     );
   }

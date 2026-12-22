@@ -14,6 +14,7 @@ import { BackupStatusText } from './Backup';
 import { RecoveryKeyCard } from './Recovery';
 import { DEFAULT_ITERATIONS } from '../core/crypto';
 import { roundsText } from '../ui/strengthen';
+import { Icon } from '../ui/Icon';
 
 export function SettingsPage() {
   const { prefs, setPrefs } = usePrefs();
@@ -24,42 +25,22 @@ export function SettingsPage() {
       <ThesisDetails />
 
       <div className="card">
-        <h2>🎨 Appearance</h2>
-        <label className="field">
-          <span className="lbl">Theme</span>
-          <select value={prefs.theme} onChange={(e) => setPrefs({ theme: e.target.value as typeof prefs.theme })}>
-            <option value="system">Match this device</option>
-            <option value="light">Light (Clean Lab)</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
-        <label className="field">
-          <span className="lbl">Font</span>
-          <select value={prefs.font} onChange={(e) => setPrefs({ font: e.target.value as typeof prefs.font })}>
-            <option value="serif">Serif (Times-like) – thesis style</option>
-            <option value="sans">Plain device font</option>
-          </select>
-          <span className="help">The serif font is built into the app, so it also works with no internet.</span>
-        </label>
-        <label className="field">
-          <span className="lbl">Text size: {Math.round(prefs.fontScale * 100)} %</span>
-          <input
-            type="range"
-            min={0.875}
-            max={1.375}
-            step={0.125}
-            value={prefs.fontScale}
-            onChange={(e) => setPrefs({ fontScale: Number(e.target.value) })}
-          />
-        </label>
+        <h2>Appearance</h2>
+        <p className="small muted">
+          The typeface, the colours by day and at night, the section icons and the text size all live on their own
+          screen, where each choice is shown drawn in the thing it offers rather than named.
+        </p>
+        <a className="btn" href="#/appearance">
+          Choose how the app looks
+        </a>
       </div>
 
       <div className="card">
-        <h2>🧤 Bench mode</h2>
+        <h2><Icon glyph={"\u1f9e4"} label="Bench mode" /> Bench mode</h2>
         <p className="small muted">
           For working at the bench with gloves on: everything is bigger, the colours are stronger, the screen is kept
           awake, numbers can be typed on a keypad of big buttons, and an observation can be spoken instead of typed.
-          Turn it on and off at any time with the 🧤 button at the top of the screen.
+          Turn it on and off at any time with the button at the top of the screen.
         </p>
         <label className="check">
           <input type="checkbox" checked={prefs.bench} onChange={(e) => setPrefs({ bench: e.target.checked })} />
@@ -75,7 +56,7 @@ export function SettingsPage() {
             While bench mode is on, do not lock the app by itself
             <span className="help">
               Convenient with wet gloves, and less safe: anyone who picks up the device while bench mode is on can read
-              everything. The app still locks when you press 🔒, and bench mode turns itself off at nothing — remember
+              everything. The app still locks when you press •, and bench mode turns itself off at nothing — remember
               to leave it when you leave the bench.
             </span>
           </span>
@@ -83,7 +64,7 @@ export function SettingsPage() {
       </div>
 
       <div className="card">
-        <h2>🔒 Security</h2>
+        <h2><Icon glyph={"\u1f512"} label="Security" /> Security</h2>
         <label className="field">
           <span className="lbl">Lock automatically after</span>
           <select value={prefs.autoLockMinutes} onChange={(e) => setPrefs({ autoLockMinutes: Number(e.target.value) })}>
@@ -115,7 +96,7 @@ export function SettingsPage() {
       </div>
 
       <div className="card">
-        <h2>🕶️ Privacy on screen</h2>
+        <h2><Icon glyph={"\u1f576\ufe0f"} label="Privacy on screen" /> Privacy on screen</h2>
         <label className="check tall">
           <input
             type="checkbox"
@@ -144,7 +125,7 @@ export function SettingsPage() {
       </div>
 
       <div className="card">
-        <h2>💾 Backup reminder</h2>
+        <h2><Icon glyph={"\u1f4be"} label="Backup reminder" /> Backup reminder</h2>
         <p className="small">
           <BackupStatusText />
         </p>
@@ -164,7 +145,7 @@ export function SettingsPage() {
       </div>
 
       <div className="card">
-        <h2>📷 Photographs</h2>
+        <h2><Icon glyph={"\u1f4f7"} label="Photographs" /> Photographs</h2>
         <p className="small muted">
           Every photograph is made smaller before it is stored: about 1600 pixels on the long side, which is roughly
           fifteen times smaller than the picture your phone takes and still clear enough to read a label or see a gel.
@@ -190,7 +171,7 @@ export function SettingsPage() {
       <WritingHelp />
 
       <div className="card">
-        <h2>⏳ Expiry warning</h2>
+        <h2><Icon glyph={"\u23f3"} label="Expiry warning" /> Expiry warning</h2>
         <p className="small muted">
           Materials with an expiry date are shown on the dashboard this long before they run out.
         </p>
@@ -207,7 +188,7 @@ export function SettingsPage() {
       </div>
 
       <div className="card">
-        <h2>🗂 Sections &amp; templates</h2>
+        <h2><Icon glyph={"\u1f5c2"} label="Sections &amp; templates" /> Sections &amp; templates</h2>
         <p className="small muted">Add, rename, reorder or remove sections and their fields.</p>
         <a className="btn" href="#/sections">
           Edit sections &amp; fields
@@ -343,7 +324,7 @@ function AdvancedCard() {
 
   return (
     <div className="card" id="advanced">
-      <h2>⚙️ Advanced</h2>
+      <h2><Icon glyph={"\u2699\ufe0f"} label="Advanced" /> Advanced</h2>
       <p className="small muted">
         Things that are off until you ask for them. The switch below is remembered on this device only: it is not
         carried in a backup, so restoring your notebook onto another phone does not switch it on there.
@@ -352,7 +333,7 @@ function AdvancedCard() {
         <button onClick={() => setOpen(true)}>Show advanced settings…</button>
       ) : (
         <>
-          <h3>💬 Supervisor conversation</h3>
+          <h3><Icon glyph={"\u1f4ac"} label="Supervisor conversation" /> Supervisor conversation</h3>
           <div className="banner warn">
             <div>{CHAT_WARNING}</div>
           </div>
@@ -407,7 +388,7 @@ function StorageInfo() {
           : '…';
   return (
     <div className="card">
-      <h2>📦 Storage on this device</h2>
+      <h2><Icon glyph={"\u1f4e6"} label="Storage on this device" /> Storage on this device</h2>
       {facts?.usage != null && (
         <p className="small">
           Using {formatBytes(facts.usage)}
@@ -441,7 +422,7 @@ function StorageInfo() {
 function SelfCheckLine() {
   const report = useSelfCheck();
   if (!report) return null;
-  const mark = report.level === 'ok' ? '✅' : report.level === 'notice' ? '🟠' : '🔴';
+  const mark = report.level === 'ok' ? '✓' : report.level === 'notice' ? '🟠' : '🔴';
   return (
     <p className="small" style={{ marginTop: '0.5rem' }}>
       Check on opening: <strong>{mark} {report.headline}</strong>
@@ -454,9 +435,9 @@ function InstallHelp() {
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone;
   return (
     <div className="card">
-      <h2>📱 Install on your device</h2>
+      <h2><Icon glyph={"\u1f4f1"} label="Install on your device" /> Install on your device</h2>
       {standalone ? (
-        <p className="small">✅ The app is installed and running from your home screen.</p>
+        <p className="small">✓ The app is installed and running from your home screen.</p>
       ) : (
         <ul className="small" style={{ paddingLeft: '1.2rem', margin: 0 }}>
           <li>
@@ -500,7 +481,7 @@ function ThesisDetails() {
   );
   return (
     <div className="card">
-      <h2>🎓 Thesis details</h2>
+      <h2><Icon glyph={"\u1f393"} label="Thesis details" /> Thesis details</h2>
       <p className="small muted">Shown on the dashboard and on PDF reports.</p>
       {field('thesisTitle', 'Thesis title')}
       {field('author', 'Your name')}
@@ -545,7 +526,7 @@ function WritingHelp() {
 
   return (
     <div className="card">
-      <h2>✍️ Writing help</h2>
+      <h2><Icon glyph={"\u270d\ufe0f"} label="Writing help" /> Writing help</h2>
       <label className="check">
         <input type="checkbox" checked={prefs.autocorrect} onChange={(e) => setPrefs({ autocorrect: e.target.checked })} />
         <span>Correct my spelling automatically when I leave a box</span>
@@ -553,7 +534,7 @@ function WritingHelp() {
       <p className="small muted">
         Common mistypings (including lab words such as “viscocity” or “poloxomer”), double spaces and missing
         capitals are fixed. Links, file names, batch codes and numbers are never touched, and every correction can be
-        undone right under the box. For a full check, use <strong>🔤 Check spelling</strong> while editing an entry –
+        undone right under the box. For a full check, use <strong>Check spelling</strong> while editing an entry –
         it uses an English dictionary stored inside the app.
       </p>
       {Object.keys(fixes).length > 0 && (

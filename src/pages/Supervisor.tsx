@@ -153,7 +153,7 @@ export function SupervisorPage() {
         <br />
         <span className="small">
           Open <a href="#/sections">Add / edit sections</a> → <strong>+ Add a ready-made section</strong> →{' '}
-          <strong>💬 Supervisor</strong>.
+          <strong>Supervisor</strong>.
         </span>
       </Empty>
     );
@@ -240,7 +240,7 @@ export function SupervisorPage() {
           open={filtersOpen || filtering}
           onToggle={(e) => setFiltersOpen(e.currentTarget.open)}
         >
-          <summary className="small">🔍 Search, filter and topics</summary>
+          <summary className="small">Search, filter and topics</summary>
         <input
           type="search"
           aria-label="Search the conversation"
@@ -562,7 +562,7 @@ function Bubble({
                 onEdit();
               }}
             >
-              ✏️ Edit it
+              Edit it
             </button>
             <button
               onClick={() => {
@@ -582,7 +582,7 @@ function Bubble({
                 void remove();
               }}
             >
-              🗑 Delete it
+              Delete it
             </button>
           </div>
         </Modal>
@@ -594,12 +594,12 @@ function Bubble({
 /** Playing a voice note (decrypted only while the app is open). */
 export function VoiceNote({ fileRef }: { fileRef: FileRef }) {
   const url = useFileUrl(fileRef);
-  if (!url) return <span className="small muted">🎤 {fileRef.name}</span>;
+  if (!url) return <span className="small muted">{fileRef.name}</span>;
   return (
     <div className="voice-note">
       <audio controls src={url} preload="metadata" />
       <span className="small muted">
-        🎤 {fileRef.name} · {formatBytes(fileRef.size)}
+        {fileRef.name} · {formatBytes(fileRef.size)}
       </span>
     </div>
   );
@@ -695,7 +695,7 @@ function Attachments({
               <Photos value={[f]} onChange={() => setPhotos(photos.filter((_, j) => j !== i))} editable={false} />
               <div className="row">
                 <button className="ghost small" onClick={() => setEdit({ ref: f, index: i })}>
-                  ✏️ Edit picture
+                  Edit picture
                 </button>
                 <button className="ghost small" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>
                   Remove
@@ -721,7 +721,7 @@ function Attachments({
       ))}
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button className="small" onClick={addPhotos} disabled={busy}>
-          📷 Picture
+          Picture
         </button>
         <button className="small" onClick={addFiles} disabled={busy}>
           📎 File
@@ -730,7 +730,7 @@ function Attachments({
           (recordingFor ? (
             <>
               <button className="small danger" onClick={stopVoice}>
-                ⏹ Stop ({clockTime(recordingFor)})
+                Stop ({clockTime(recordingFor)})
               </button>
               <button
                 className="ghost small"
@@ -744,7 +744,7 @@ function Attachments({
             </>
           ) : (
             <button className="small" onClick={startVoice}>
-              🎤 Voice note
+              Voice note
             </button>
           ))}
       </div>
@@ -813,7 +813,7 @@ function EditMessage({ rec, onClose }: { rec: Rec; onClose: () => void }) {
             <div key={f.fileId} className="attach-photo">
               <Photos value={[f]} />
               <button className="ghost small" onClick={() => setEdit({ ref: f, index: i })}>
-                ✏️ Edit picture
+                Edit picture
               </button>
             </div>
           ))}

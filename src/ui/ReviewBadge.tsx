@@ -17,7 +17,7 @@ export function ReviewBadge({ rec }: { rec: Rec }) {
   const tone = s.level === 'signed' ? 'ok' : s.level === 'recorded' ? 'ok' : 'danger';
   return (
     <span className={`chip ${tone}`} title={s.detail}>
-      {s.level === 'signed' ? '🔏' : s.level === 'recorded' ? '✅' : '⚠️'} {s.badge}
+      {s.level === 'signed' ? '✓' : s.level === 'recorded' ? '✓' : '⚠'} {s.badge}
     </span>
   );
 }
@@ -55,7 +55,7 @@ export function ReviewCard({ rec, schema }: { rec: Rec; schema: SectionSchema })
     <div className={`card review-card ${s.warn ? 'warn' : 'ok'}`}>
       <div className="spread">
         <h2 style={{ margin: 0 }}>
-          {s.level === 'signed' ? '🔏' : s.level === 'recorded' ? '✅' : '⚠️'} {s.badge}
+          {s.level === 'signed' ? '✓' : s.level === 'recorded' ? '✓' : '⚠'} {s.badge}
         </h2>
       </div>
       <p className="small">{s.detail}</p>

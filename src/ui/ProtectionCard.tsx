@@ -12,10 +12,10 @@ const CHIP: Record<ProtectionLevel, string> = {
 };
 
 const ICON: Record<ProtectionLevel, string> = {
-  protected: '🛡️',
-  watch: '🛡️',
-  'at-risk': '⚠️',
-  empty: '📓',
+  protected: '\u2713',
+  watch: '\u26a0',
+  'at-risk': '⚠',
+  empty: '\u2022',
 };
 
 /** One line with a coloured word: for the dashboard. */

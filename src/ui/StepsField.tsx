@@ -25,6 +25,8 @@ import { toast, useVault, vault } from './store';
 import { DeviationButton, DeviationList } from './DeviationNote';
 import { StepTimerButtons } from './timers';
 import type { Deviation } from '../core/deviations';
+import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -69,7 +71,7 @@ export function StepsInput({ value, onChange }: { value: StepsValue | undefined;
                 ↓
               </button>
               <button type="button" className="ghost small" aria-label={`Remove step ${i + 1}`} onClick={() => remove(i)}>
-                🗑
+                <Glyph name="trash" size={16} />
               </button>
             </span>
           </div>
@@ -130,7 +132,7 @@ export function StepsInput({ value, onChange }: { value: StepsValue | undefined;
             </label>
           </div>
           <label className="field">
-            <span className="lbl">💡 Tip – the trick that is not in the paper</span>
+            <span className="lbl">Tip – the trick that is not in the paper</span>
             <CorrectingText
               value={row.tip ?? ''}
               onChange={(t) => set(i, { tip: t })}
@@ -165,7 +167,7 @@ export function StepsInput({ value, onChange }: { value: StepsValue | undefined;
           + Add step
         </button>
         <button type="button" className="ghost" onClick={() => setPaste((p) => !p)}>
-          📋 Paste a list
+          Paste a list
         </button>
       </div>
       {paste && (
@@ -264,7 +266,7 @@ function CaptureEditor({
           <option value="">Keep it here only</option>
           {sections.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.icon} {s.name}
+              <Icon glyph={s.icon} label={s.name} /> {s.name}
             </option>
           ))}
         </select>
@@ -337,7 +339,7 @@ function CaptureEditor({
                   aria-label={`Remove box ${i + 1}`}
                   onClick={() => onChange({ ...capture, fields: fields.filter((_, j) => j !== i) })}
                 >
-                  🗑
+                  <Glyph name="trash" size={16} />
                 </button>
               </td>
             </tr>
@@ -441,7 +443,7 @@ export function StepsDisplay({
             </div>
             {r.needs && r.needs.length > 0 && (
               <div className="step-needs">
-                <strong className="small">🧰 Have these in front of you</strong>
+                <strong className="small">Have these in front of you</strong>
                 <ul>
                   {r.needs.map((n, k) => (
                     <li key={k}>{n}</li>
@@ -459,17 +461,17 @@ export function StepsDisplay({
             {r.detail && <p className="step-detail">{r.detail}</p>}
             {r.watch && (
               <p className="step-watch">
-                <strong>⚠ Watch out:</strong> {r.watch}
+                <strong>Watch out:</strong> {r.watch}
               </p>
             )}
             {r.tip && (
               <p className="step-tip">
-                <strong>💡 Tip:</strong> {r.tip}
+                <strong>Tip:</strong> {r.tip}
               </p>
             )}
             {r.gate && (
               <p className="step-gate">
-                <strong>✔ Before going on:</strong> {r.gate}
+                <strong>Before going on:</strong> {r.gate}
               </p>
             )}
             {r.capture && (
@@ -623,7 +625,7 @@ function StepResults({
   return (
     <div className="capture">
       <div className="spread">
-        <strong>📝 {capture.label || 'Write the result here'}</strong>
+        <strong>{capture.label || 'Write the result here'}</strong>
         {target && (
           <a className="small" href={href('s', target.id)}>
             {target.icon} {target.name} →
@@ -725,7 +727,7 @@ function ReadingBox({
             </a>
           )}
           <button type="button" className="ghost small" aria-label="Remove this result" onClick={onRemove}>
-            🗑
+            <Glyph name="trash" size={16} />
           </button>
         </span>
       </div>

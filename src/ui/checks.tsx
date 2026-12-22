@@ -93,7 +93,7 @@ export function ValueChecks({ checks }: { checks: Check[] }) {
     <div className={`value-checks ${level}`} role="status">
       {checks.map((c, i) => (
         <p key={i} className="small">
-          {c.level === 'warn' ? '⚠️' : '🔎'} {c.text}
+          {c.level === 'warn' ? '⚠' : '🔎'} {c.text}
         </p>
       ))}
     </div>

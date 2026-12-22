@@ -12,6 +12,7 @@ import { calibration } from '../calc/tests';
 import { parseNumbers } from '../ui/numbers';
 import { parseNum } from '../ui/fields';
 import { toast } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 const nums = (xs: number[]) => (xs.length ? xs.join(', ') : '');
 const mark = (o: Judged['outcome']) =>
@@ -80,7 +81,7 @@ export function ValidationForm({
   return (
     <div>
       <div className="card">
-        <h2>🔬 Validating the analytical procedure</h2>
+        <h2><Icon glyph={"\u1f52c"} label="Validating the analytical procedure" /> Validating the analytical procedure</h2>
         <p className="muted">
           Before any result from your assay means anything, the assay itself has to be shown fit for what you are using
           it for. The arithmetic is small; what matters is what the numbers are allowed to claim.

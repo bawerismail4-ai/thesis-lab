@@ -11,6 +11,7 @@ import { ProtectionBadge } from '../ui/ProtectionCard';
 import { newId } from '../core/id';
 import { dayPlan, daySummary, dueCount, piles } from '../core/day';
 import { allTimers } from '../ui/timers';
+import { Icon } from '../ui/Icon';
 
 export function Dashboard() {
   const v = useVault();
@@ -86,17 +87,17 @@ export function Dashboard() {
       <div className="quick">
         {has('notebook') && (
           <a className="btn" href={href('s', 'notebook', 'new') + `?type=Experiment&status=${encodeURIComponent('In progress')}&date=${today}`}>
-            <span className="ico">🧪</span>New experiment
+            <Icon glyph="🧪" label="New experiment" />New experiment
           </a>
         )}
         {has('notebook') && (
           <a className="btn" href={href('s', 'notebook', 'new') + `?type=Note&date=${today}`}>
-            <span className="ico">📝</span>New note
+            <Icon glyph="📝" label="New note" />New note
           </a>
         )}
         {has('library') && (
           <a className="btn" href={href('s', 'library', 'new') + '?read=' + encodeURIComponent('To read')}>
-            <span className="ico">📚</span>Add reference
+            <Icon glyph="📚" label="Add reference" />Add reference
           </a>
         )}
       </div>
@@ -105,7 +106,7 @@ export function Dashboard() {
         <Phases />
 
         <section className="card">
-          <h2>🔬 In progress</h2>
+          <h2><Icon glyph={"\u1f52c"} label="In progress" /> In progress</h2>
           {inProgress.length === 0 ? (
             <p className="muted small">Nothing in progress. Items with status “In progress” appear here.</p>
           ) : (
@@ -132,7 +133,7 @@ export function Dashboard() {
         <Expiring />
 
         <section className="card">
-          <h2>📈 Key results</h2>
+          <h2><Icon glyph={"\u1f4c8"} label="Key results" /> Key results</h2>
           {keyResults.length === 0 ? (
             <p className="muted small">
               No key results yet. In <a href="#/sections">Sections &amp; fields</a>, tick “Show on dashboard” for a number
@@ -161,7 +162,7 @@ export function Dashboard() {
 
         <section className="card">
           <div className="spread">
-            <h2>📅 Tasks &amp; meetings</h2>
+            <h2><Icon glyph={"\u1f4c5"} label="Tasks &amp; meetings" /> Tasks &amp; meetings</h2>
             {ms && (
               <a className="btn icon-btn" href={href('s', 'meetings', 'new') + `?kind=Task&status=${encodeURIComponent('To do')}`} aria-label="New task">
                 +
@@ -199,7 +200,7 @@ export function Dashboard() {
         </section>
 
         <section className="card">
-          <h2>💾 Backup</h2>
+          <h2><Icon glyph={"\u1f4be"} label="Backup" /> Backup</h2>
           <ProtectionBadge />
           <p className="small">
             <BackupStatusText />
@@ -210,7 +211,7 @@ export function Dashboard() {
         </section>
 
         <section className="card">
-          <h2>🕘 Recently changed</h2>
+          <h2><Icon glyph={"\u1f558"} label="Recently changed" /> Recently changed</h2>
           {recent.length === 0 ? (
             <p className="muted small">Nothing yet. Use the buttons above or open a section from the menu.</p>
           ) : (
@@ -252,7 +253,7 @@ function Phases() {
   return (
     <section className="card">
       <div className="spread">
-        <h2>🎓 Thesis progress</h2>
+        <h2><Icon glyph={"\u1f393"} label="Thesis progress" /> Thesis progress</h2>
         <button className="icon-btn" onClick={() => setEditing(structuredClone(phases))}>
           Edit
         </button>
@@ -342,7 +343,7 @@ function Expiring() {
 
   return (
     <section className="card">
-      <h2>⏳ Expiring materials</h2>
+      <h2><Icon glyph={"\u23f3"} label="Expiring materials" /> Expiring materials</h2>
       {items.length === 0 ? (
         <p className="muted small">
           Nothing expires in the next {prefs.expiryWarnDays} days. Materials with an expiry date are watched here.

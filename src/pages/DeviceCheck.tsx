@@ -13,6 +13,7 @@ import {
 import { appVersion } from '../calc/reporting';
 import { saveFile } from '../ui/files';
 import { toast, vault } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 const META_KEY = 'deviceCheck';
 
@@ -67,9 +68,9 @@ export function DeviceCheckPage() {
 
   return (
     <div>
-      <h1>📱 Device check</h1>
+      <h1><Icon glyph={"\u1f4f1"} label="Device check" /> Device check</h1>
       <div className={`card check-summary ${p.failed ? 'warn' : p.done ? 'ok' : ''}`}>
-        <h2>{p.done && !p.failed ? '✅ This device has been checked' : '🧪 What only you can check'}</h2>
+        <h2>{p.done && !p.failed ? '✓ This device has been checked' : 'What only you can check'}</h2>
         <p>
           The sums, the screens and the backup format are tested by machine every time the app is built. These{' '}
           {p.total} things are different: they need a real phone in a real hand. Work down the list once on each device
@@ -112,7 +113,7 @@ export function DeviceCheckPage() {
         return (
           <div key={c.id} className={`card check-item ${state}`}>
             <h2>
-              {state === 'worked' ? '✅' : state === 'failed' ? '❌' : '⬜'} {c.title}
+              {state === 'worked' ? '✓' : state === 'failed' ? '✗' : '⬜'} {c.title}
               {c.critical && <span className="chip warn">important</span>}
             </h2>
             <p className="small muted">{c.why}</p>

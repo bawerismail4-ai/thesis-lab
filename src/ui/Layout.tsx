@@ -12,6 +12,9 @@ import { RecoveryBar } from './RecoveryBar';
 import { UpdatedBar } from './UpdatedBar';
 import { useChatEnabled } from './useAdvanced';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
+import { Icon } from './Icon';
+import { Glyph } from './Glyph';
+
 
 export function Layout({ children }: { children: ReactNode }) {
   const v = useVault();
@@ -41,9 +44,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const link = (to: string, icon: string, label: string) => (
     <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={() => setOpen(false)}>
-      <span className="ico" aria-hidden="true">
-        {icon}
-      </span>
+      <Icon glyph={icon} label={label} />
       <span>{label}</span>
     </a>
   );
@@ -79,6 +80,7 @@ export function Layout({ children }: { children: ReactNode }) {
         supervisor: 'Supervisor',
         figures: 'Figures and tables',
         charts: 'Draw figures',
+        appearance: 'Appearance',
         flow: 'Batch flow',
         characterisation: 'Characterisation',
         thesis: 'Thesis builder (Word)',
@@ -100,52 +102,53 @@ export function Layout({ children }: { children: ReactNode }) {
           Thesis Lab
         </div>
         {link('#/', '🏠', 'Dashboard')}
-        {link('#/today', '📆', 'Today')}
-        {link('#/search', '🔍', 'Search')}
+        {link('#/today', '', 'Today')}
+        {link('#/search', '', 'Search')}
         {groups.map(([group, list]) => (
           <div key={group}>
             <div className="group">{group}</div>
             {list.map((s) => link(href('s', s.id), s.icon || '📁', s.name))}
           </div>
         ))}
-        {link('#/sections', '➕', 'Add / edit sections')}
+        {link('#/sections', '', 'Add / edit sections')}
         <div className="group">Tools</div>
         {link('#/analysis', '📊', 'Analysis')}
         {link('#/modelling', '🫀', 'In-silico modelling')}
         {chatOn && link('#/supervisor', '💬', 'Supervisor')}
         {link('#/preformulation', '⚗️', 'Preformulation')}
         {link('#/qbd', '🎯', 'Quality by Design')}
-        {link('#/verification', '✅', 'Checked against the source')}
+        {link('#/verification', '✓', 'Checked against the source')}
         {link('#/crosscheck', '🔁', 'Checked in another program')}
-        {link('#/signoff', '✍️', 'Supervisor sign-off')}
+        {link('#/signoff', '', 'Supervisor sign-off')}
         {link('#/citations', '📚', 'Citations')}
         {link('#/import-references', '📥', 'Import references')}
         {link('#/import-data', '📊', 'Import measurements')}
-        {link('#/procedures', '📋', 'Ready-made procedures')}
+        {link('#/procedures', '', 'Ready-made procedures')}
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/charts', '📈', 'Draw figures')}
         {link('#/flow', '🚦', 'Batch flow')}
         {link('#/characterisation', '🔎', 'Characterisation')}
-        {link('#/thesis', '📝', 'Thesis builder (Word)')}
+        {link('#/thesis', '', 'Thesis builder (Word)')}
         {link('#/compare', '🔬', 'Compare photos')}
         {link('#/calculators', '🧮', 'Calculators')}
         {link('#/timers', '⏱', 'Timers')}
         {link('#/export', '📄', 'Export PDF')}
-        {link('#/backup', backup.overdue ? '⚠️' : '💾', 'Backup')}
+        {link('#/backup', backup.overdue ? '⚠' : '', 'Backup')}
         {link('#/history', '↩️', 'Changes & undo')}
         {link('#/recovery', '🔑', 'Recovery sheet')}
-        {link('#/device-check', '📱', 'Device check')}
+        {link('#/device-check', '', 'Device check')}
+        {link('#/appearance', '🎨', 'Appearance')}
         {link('#/settings', '⚙️', 'Settings')}
         <div className="group" />
         <a href="#/" onClick={(e) => { e.preventDefault(); vault.lock(); }}>
-          <span className="ico">🔒</span>
+          <Glyph name="lock" />
           <span>Lock now</span>
         </a>
       </nav>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <header className="topbar">
         <button className="ghost icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
-          ☰
+          <Glyph name="menu" />
         </button>
         {showBack && (
           <button
@@ -154,16 +157,16 @@ export function Layout({ children }: { children: ReactNode }) {
             title={canBack ? 'Back' : 'Up a level'}
             onClick={goBack}
           >
-            ←
+            <Glyph name="back" />
           </button>
         )}
         <span className="title">{pageTitle}</span>
         <a className="btn ghost icon-btn" href="#/search" aria-label="Search">
-          🔍
+          <Glyph name="search" />
         </a>
         <BenchToggle />
         <button className="ghost icon-btn" aria-label="Lock" title="Lock now" onClick={() => vault.lock()}>
-          🔒
+          <Glyph name="lock" />
         </button>
       </header>
       <main>

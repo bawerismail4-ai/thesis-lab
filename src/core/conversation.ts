@@ -9,7 +9,7 @@ export const KINDS = ['Message', 'Question', 'Decision', 'Action'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const KIND_CHIP: Record<string, string> = {
-  Question: '❓ Question',
+  Question: 'Question',
   Decision: '✔ Decision',
   Action: '☑ Action',
 };

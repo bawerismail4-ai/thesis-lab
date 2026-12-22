@@ -120,7 +120,7 @@ export function Photos({ value, onChange, editable }: { value: FileRef[]; onChan
       )}
       {editable && (
         <button type="button" onClick={add} disabled={busy}>
-          📷 {busy ? 'Adding…' : 'Add photos'}
+          {busy ? 'Adding…' : 'Add photos'}
         </button>
       )}
     </div>

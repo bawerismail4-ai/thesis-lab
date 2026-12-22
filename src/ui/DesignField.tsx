@@ -372,7 +372,7 @@ export function DesignInput({ value, onChange }: { field: FieldDef; value: Desig
         {d.runs.length > 0 && (
           <>
             <button type="button" onClick={() => set({ order: randomOrder(d.runs.length) })}>
-              🎲 Randomise order
+              Randomise order
             </button>
             {d.order && (
               <button type="button" className="ghost" onClick={() => set({ order: undefined })}>

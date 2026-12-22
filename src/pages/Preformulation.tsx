@@ -15,6 +15,7 @@ import { PREFORM_SECTIONS } from '../templates/preform-sections';
 import { Empty } from '../ui/components';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 
 /** The stages, in the order the work is done, for the map at the top. */
@@ -64,7 +65,7 @@ export function PreformulationPage() {
 
   return (
     <div className="page">
-      <h1>⚗️ Preformulation and screening</h1>
+      <h1><Icon glyph={"\u2697\ufe0f"} label="Preformulation and screening" /> Preformulation and screening</h1>
       <p className="small muted">
         The work that comes before the formulation batches: each material on its own, then each with each, then whether
         the sol gels when it meets nasal fluid and whether it can be sprayed at all. Every ladder and matrix you have
@@ -84,7 +85,7 @@ export function PreformulationPage() {
           <ul className="small">
             {missing.map((s) => (
               <li key={s.id}>
-                {s.icon} <strong>{s.name}</strong> — {s.description}
+                <Icon glyph={s.icon} label={s.name} /> <strong>{s.name}</strong> — {s.description}
               </li>
             ))}
           </ul>
@@ -104,7 +105,7 @@ export function PreformulationPage() {
           <div className="stage-map">
             {STAGES.map((s, i) => (
               <a key={s.id} className="stage-chip" href={href('s', s.id)}>
-                <span className="stage-no">{i + 1}</span> {s.icon} {s.name}
+                <span className="stage-no">{i + 1}</span> <Icon glyph={s.icon} label={s.name} /> {s.name}
                 <span className="small muted"> · {v.list(s.id).length}</span>
               </a>
             ))}

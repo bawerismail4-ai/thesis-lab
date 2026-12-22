@@ -11,6 +11,7 @@ import {
 import { parseNum } from '../ui/fields';
 import { parseNumbers } from '../ui/numbers';
 import { toast } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 type Design = 'two' | 'paired' | 'anova' | 'proportion';
 
@@ -106,7 +107,7 @@ export function PowerBench() {
   return (
     <>
       <div className="card">
-        <h2>🧮 How many do I need?</h2>
+        <h2><Icon glyph={"\u1f9ee"} label="How many do I need?" /> How many do I need?</h2>
         <p className="muted">
           A study too small to see the difference it was built to find wastes the animals, the materials and the months.
           This works out the number before you start — and, just as usefully, what a number already fixed for you could

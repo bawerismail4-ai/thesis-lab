@@ -197,17 +197,17 @@ export function CitationsPage() {
         <textarea readOnly value={text} rows={Math.min(20, selected.length * 3 + 2)} aria-label="Reference list" />
         <div className="row" style={{ marginTop: '0.5rem' }}>
           <button className="primary" onClick={copy}>
-            📋 Copy
+            Copy
           </button>
           <button onClick={() => saveFile(new TextEncoder().encode(text), `references-${style}.txt`, 'text/plain')}>
-            💾 Save as text
+            Save as text
           </button>
           <button
             onClick={() =>
               saveFile(new TextEncoder().encode(toRis(sortReferences(selected.map((i) => i.ref), style))), 'references.ris', 'application/x-research-info-systems')
             }
           >
-            💾 Save as RIS
+            Save as RIS
           </button>
         </div>
         <p className="small muted">

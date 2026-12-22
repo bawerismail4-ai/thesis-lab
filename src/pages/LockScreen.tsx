@@ -330,7 +330,7 @@ function Setup() {
           if (f) setRestoreFile(new Uint8Array(await f.arrayBuffer()));
         }}
       >
-        📂 Restore from backup file
+        Restore from backup file
       </button>
     </form>
   );

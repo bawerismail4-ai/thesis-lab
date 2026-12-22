@@ -3,8 +3,18 @@
 
 export interface Prefs {
   theme: 'light' | 'dark' | 'system';
-  /** 'serif' is the bundled Times-like font; 'sans' is the plain system font. */
-  font: 'serif' | 'sans';
+  /**
+   * The typeface. 'serif' is Tinos, the bundled Times-like font the app ships
+   * with; 'sans' is whatever the device uses for its own screens. The rest are
+   * bundled too - nothing is ever fetched from a font service.
+   */
+  font: 'serif' | 'sans' | 'source' | 'lora' | 'plex' | 'inter';
+  /** Which light palette. 'lab' is the white-and-soft-blue the app ships with. */
+  palette: 'lab' | 'graphite' | 'oxford' | 'instrument';
+  /** Which dark palette, chosen separately from the light one. */
+  dark: 'midnight' | 'carbon' | 'ink' | 'dusk';
+  /** Emoji, initials in a tinted square, or no icons at all. */
+  icons: 'symbol' | 'mono' | 'none';
   fontScale: number; // 0.875 … 1.375
   autoLockMinutes: number;
   backupReminderDays: number;
@@ -44,7 +54,7 @@ export interface Prefs {
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'symbol', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null };
 
 export function loadPrefs(): Prefs {
   try {
@@ -69,7 +79,14 @@ export function applyPrefs(p: Prefs) {
     p.theme === 'dark' || (p.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.font = p.font ?? 'serif';
+  root.dataset.palette = p.palette ?? 'lab';
+  root.dataset.dark = p.dark ?? 'midnight';
+  root.dataset.icons = p.icons ?? 'symbol';
   root.dataset.bench = p.bench ? 'on' : 'off';
   root.style.fontSize = `${p.fontScale * 100}%`;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121a26' : '#ffffff');
+  // The browser paints the address bar and the task switcher with this, so it
+  // has to follow the palette or the app has a stripe of the wrong colour
+  // above it.
+  const bar = getComputedStyle(root).getPropertyValue('--surface').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar || (dark ? '#121a26' : '#ffffff'));
 }

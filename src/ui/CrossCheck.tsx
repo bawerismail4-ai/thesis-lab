@@ -61,7 +61,7 @@ export function CrossCheckButton({ analysis }: { analysis: Analysis | null }) {
   return (
     <div className="card soft">
       <div className="spread">
-        <strong>🔁 Check this in another program</strong>
+        <strong>Check this in another program</strong>
         <button className={open ? '' : 'primary'} onClick={() => setOpen(!open)}>
           {open ? 'Close' : 'Cross-check'}
         </button>
@@ -98,7 +98,7 @@ export function CrossCheckButton({ analysis }: { analysis: Analysis | null }) {
                 });
               }}
             >
-              📋 Copy
+              Copy
             </button>
             <button
               onClick={async () => {
@@ -106,7 +106,7 @@ export function CrossCheckButton({ analysis }: { analysis: Analysis | null }) {
                 toast('Saved as a file.');
               }}
             >
-              💾 Save as a file
+              Save as a file
             </button>
             {saved ? (
               <a className="btn primary" href={href('crosscheck') + `?id=${saved}`}>

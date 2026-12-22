@@ -49,7 +49,7 @@ const BENCHES: { id: Bench; icon: string; name: string; blurb: string }[] = [
   { id: 'groups', icon: '📶', name: 'Compare several', blurb: 'Three or more formulations at once, and which pairs differ.' },
   { id: 'calibration', icon: '📏', name: 'Calibration', blurb: 'Standard curve, R², LOD and LOQ, and reading back.' },
   { id: 'profiles', icon: '💧', name: 'Release profiles', blurb: 'f1 and f2 similarity, and correlation between two measurements.' },
-  { id: 'quality', icon: '🔍', name: 'Outliers & normality', blurb: 'Grubbs, Anderson-Darling and the confidence interval.' },
+  { id: 'quality', icon: '', name: 'Outliers & normality', blurb: 'Grubbs, Anderson-Darling and the confidence interval.' },
   { id: 'stability', icon: '⏳', name: 'Stability', blurb: 'Shelf life from the ICH confidence band, and Arrhenius.' },
   { id: 'power', icon: '🧮', name: 'How many?', blurb: 'Sample size before the study, and what a fixed number could actually detect.' },
 ];

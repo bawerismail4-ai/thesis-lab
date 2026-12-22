@@ -29,6 +29,7 @@ import {
   UnitConvertCalc,
 } from './NasalCalculators';
 import { WeighSheetCalc } from './WeighSheet';
+import { Icon } from '../ui/Icon';
 
 export function Num({ label, value, onChange, unit, placeholder }: { label: string; value: string; onChange: (s: string) => void; unit?: string; placeholder?: string }) {
   return (
@@ -115,7 +116,7 @@ function DilutionCalc() {
 
   return (
     <div className="card">
-      <h2>💧 Dilution (C1 × V1 = C2 × V2)</h2>
+      <h2><Icon glyph={"\u1f4a7"} label="Dilution (C1 × V1 = C2 × V2)" /> Dilution (C1 × V1 = C2 × V2)</h2>
       <p className="small muted">Fill in any three boxes and the fourth is calculated. Use the same units throughout.</p>
       <div className="grid two">
         <Num label="C1 – stock concentration" value={c1} onChange={setC1} placeholder="e.g. 10" />
@@ -157,7 +158,7 @@ function PercentCalc() {
   const vl = parseNum(vol);
   return (
     <div className="card">
-      <h2>⚖️ Percentage strength</h2>
+      <h2><Icon glyph={"\u2696\ufe0f"} label="Percentage strength" /> Percentage strength</h2>
       <p className="small muted">For % w/w (grams in grams) or % w/v (grams in mL).</p>
       <div className="grid two">
         <Num label="Strength wanted" value={percent} onChange={setPercent} unit="%" placeholder="e.g. 18" />
@@ -218,7 +219,7 @@ function BufferCalc() {
   const parts = vol !== null && vol > 0 ? scaleRecipe(recipe, vol) : [];
   return (
     <div className="card">
-      <h2>🧪 Buffers and media</h2>
+      <h2><Icon glyph={"\u1f9ea"} label="Buffers and media" /> Buffers and media</h2>
       <div className="grid two">
         <label className="field">
           <span className="lbl">Buffer</span>
@@ -284,7 +285,7 @@ function ShotWeightCalc() {
   });
   return (
     <div className="card">
-      <h2>⚖️ Shot weight uniformity</h2>
+      <h2><Icon glyph={"\u2696\ufe0f"} label="Shot weight uniformity" /> Shot weight uniformity</h2>
       <p className="small muted">
         Weigh what the pump actually delivers, one actuation at a time, and see whether the shots agree with each other.
       </p>
@@ -367,7 +368,7 @@ function ContentCalc() {
   const fromCurve = a !== null && sl !== null && sl !== 0 ? ((a - ic) / sl) * d : null;
   return (
     <div className="card">
-      <h2>💊 Drug content</h2>
+      <h2><Icon glyph={"\u1f48a"} label="Drug content" /> Drug content</h2>
       <h3>From a calibration curve (y = m·x + c)</h3>
       <div className="grid two">
         <Num label="Absorbance (y)" value={abs} onChange={setAbs} />
@@ -407,7 +408,7 @@ function PermeationCalc() {
   const j = am !== null && ar !== null && t !== null ? flux(am, ar, t) : null;
   return (
     <div className="card">
-      <h2>🫙 Flux and permeability</h2>
+      <h2><Icon glyph={"\u1fad9"} label="Flux and permeability" /> Flux and permeability</h2>
       <div className="grid two">
         <Num label="Amount permeated" value={amount} onChange={setAmount} unit="µg" />
         <Num label="Diffusion area" value={area} onChange={setArea} unit="cm²" />

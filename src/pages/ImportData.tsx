@@ -27,6 +27,7 @@ import { go, href, useRoute } from '../ui/router';
 import { toast, useVault, vault } from '../ui/store';
 import { ValueChecks, useChecker } from '../ui/checks';
 import type { Check } from '../core/checking';
+import { Icon } from '../ui/Icon';
 
 // Reading a file an instrument wrote, or a block of cells from Excel, and
 // putting the numbers where they belong — asking first, and only once per
@@ -181,7 +182,7 @@ export function ImportDataPage() {
           </div>
           <div className="row">
             <a className="btn primary" href={href('s', schema.id)}>
-              Open {schema.icon} {schema.name}
+              Open <Icon glyph={schema.icon} label={schema.name} /> {schema.name}
             </a>
             <button
               onClick={() => {
@@ -214,7 +215,7 @@ export function ImportDataPage() {
             <option value="">— choose a section —</option>
             {sections.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.icon} {s.name}
+                <Icon glyph={s.icon} label={s.name} /> {s.name}
               </option>
             ))}
           </select>
@@ -239,7 +240,7 @@ export function ImportDataPage() {
         <div className="card">
           <h2>2. The data</h2>
           <div className="row">
-            <button onClick={openFile}>📂 Open a CSV or TSV file…</button>
+            <button onClick={openFile}>Open a CSV or TSV file…</button>
             {fileName && <span className="small muted">{fileName}</span>}
           </div>
           <label className="field">

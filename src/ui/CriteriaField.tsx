@@ -10,6 +10,7 @@ import { newId } from '../core/id';
 import { useVault } from './store';
 import { parseNum } from './fields';
 import { CorrectingText } from './autocorrect';
+import { Glyph } from './Glyph';
 
 const RULES: { value: Rule; label: string }[] = [
   { value: 'between', label: 'between … and …' },
@@ -50,7 +51,7 @@ export function CriteriaInput({ value, onChange }: { value: CriteriaValue | unde
           <div className="spread">
             <strong className="step-no">Target {i + 1}</strong>
             <button type="button" className="ghost small" aria-label={`Remove target ${i + 1}`} onClick={() => remove(i)}>
-              🗑
+              <Glyph name="trash" size={16} />
             </button>
           </div>
           <label className="field">

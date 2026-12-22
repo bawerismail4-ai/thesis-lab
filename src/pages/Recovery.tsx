@@ -3,6 +3,7 @@ import { newRecoveryCode } from '../core/recovery';
 import { useBackupStatus } from '../ui/protection';
 import { toast, vault } from '../ui/store';
 import { timeAgo } from '../ui/components';
+import { Icon } from '../ui/Icon';
 
 /**
  * The recovery sheet: one page to print and keep with your thesis papers.
@@ -236,7 +237,7 @@ export function RecoveryKeyCard() {
 
   return (
     <div id="recovery-key" style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
-      <h3>🔑 Recovery key (on paper)</h3>
+      <h3><Icon glyph={"\u1f511"} label="Recovery key (on paper)" /> Recovery key (on paper)</h3>
       <p className="small">
         Without one, a forgotten passcode means the data is gone for good. A recovery key is a long code you write on
         paper; it opens this device, and any backup made after you create it, without the passcode.

@@ -65,7 +65,7 @@ const BENCHES: { id: Bench; icon: string; name: string; blurb: string }[] = [
   },
   {
     id: 'ivivc',
-    icon: '🔗',
+    icon: '',
     name: 'In vitro / in vivo',
     blurb:
       'Works out how much drug entered the blood over time and lines it up against how much the gel released in the beaker. A Level A correlation, with its prediction error.',
@@ -156,7 +156,7 @@ function Keep({ make }: { make: () => Parameters<typeof keepRun>[1] | null }) {
           }
         }}
       >
-        💾 Keep this run in the notebook
+        Keep this run in the notebook
       </button>
       <span className="small muted">Saved runs appear in the search and in the PDF report.</span>
     </div>

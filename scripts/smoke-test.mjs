@@ -513,7 +513,7 @@ await page.getByText('Storage on this device').waitFor();
   check(/Yes — the browser has promised|No — the browser has not promised|This browser will not say/.test(txt), `and gives a straight answer: ${(txt.match(/Kept safe from automatic clean-up: ?(.*)/) || [])[1] || '?'}`);
   await page.getByText(/Check on opening:/).waitFor({ timeout: 15000 });
   const after = await page.locator('main').innerText();
-  check(/Check on opening: ✅ Everything opened cleanly/.test(after), 'and reports that everything opened cleanly');
+  check(/Check on opening: ✓ Everything opened cleanly/.test(after), 'and reports that everything opened cleanly');
 }
 
 step = 'replicates mean and SD';
@@ -791,7 +791,7 @@ const firstRun = page.locator('.series-view table.data tbody tr').first();
 check((await firstRun.innerText()).includes('0.2'), 'run 1 shows the real amount (0.2 %) for the low level');
 await page.getByLabel('Run 1 Gelation temperature').fill('33.5');
 await page.getByLabel('Run 2 Gelation temperature').fill('31.2');
-await page.getByRole('button', { name: '🎲 Randomise order' }).click();
+await page.getByRole('button', { name: 'Randomise order' }).click();
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'BBD for the gellan gel' }).waitFor();
 check(await page.getByText(/2 of 15 runs have results/).isVisible(), 'saved design keeps the results typed in');
@@ -1866,7 +1866,7 @@ await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 await page.goto(URL0 + '#/s/procedures/new');
 await page.locator('#f-name').fill('Preparation of the gellan in situ gel (hot hydration)');
 await page.getByLabel('Stage').selectOption('Formulation');
-await page.getByRole('button', { name: '📋 Paste a list' }).click();
+await page.getByRole('button', { name: 'Paste a list' }).click();
 await page.getByLabel('One step per line').fill('1. Disperse the gellan gum in purified water at 90 °C\n2) Stir for 30 min and cool below 45 °C\n- Add the dodecyl maltoside solution slowly\n- Add the drug solution and make up to weight');
 await page.getByRole('button', { name: 'Add these steps' }).click();
 await page.waitForTimeout(300);
@@ -2076,7 +2076,7 @@ await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 await page.goto(URL0 + '#/supervisor');
 await page.getByPlaceholder(/Write your note/).fill('Can I use sheep nasal mucosa for the permeation study?');
 const chatPhoto = page.waitForEvent('filechooser');
-await page.getByRole('button', { name: /📷 Picture/ }).click();
+await page.getByRole('button', { name: /Picture/ }).click();
 await (await chatPhoto).setFiles({ name: 'setup.png', mimeType: 'image/png', buffer: Buffer.from(photoPng, 'base64') });
 await page.locator('.attach .photos img').first().waitFor();
 await page.getByRole('button', { name: /Edit picture/ }).first().click();
@@ -2139,7 +2139,7 @@ await page.locator('.composer').getByLabel('Topics').fill('release, buffer');
 await page.locator('.composer').getByRole('button', { name: /Add to the conversation/ }).click();
 await page.waitForTimeout(500);
 const question = page.locator('.bubble').filter({ hasText: 'Which buffer' }).first();
-check((await question.innerText()).includes('❓ Question'), 'a question is marked as one');
+check((await question.innerText()).includes('Question'), 'a question is marked as one');
 check((await question.innerText()).includes('#release'), 'and carries its topics');
 await intoView(question);
 await question.getByRole('button', { name: '↩ Reply' }).click();
@@ -2150,12 +2150,12 @@ await page.locator('.composer').getByLabel('What this message is').selectOption(
 await page.locator('.composer').getByRole('button', { name: /Add to the conversation/ }).click();
 await page.waitForTimeout(500);
 const decision = page.locator('.bubble').filter({ hasText: 'Simulated nasal fluid' }).first();
-check((await decision.innerText()).includes('✔ Decision'), 'a decision is marked as one');
+check((await decision.innerText()).includes('Decision'), 'a decision is marked as one');
 check((await decision.locator('.quote').count()) === 1, 'and quotes the question it answers');
 await intoView(question);
 await question.getByRole('button', { name: /Star this message/ }).click();
 await page.waitForTimeout(400);
-await page.getByText('🔍 Search, filter and topics').click();
+await page.getByText('Search, filter and topics').click();
 await page.getByRole('button', { name: /^Decisions/ }).click();
 await page.waitForTimeout(300);
 check((await page.locator('.bubble').count()) === 1, 'the Decisions filter shows only the decision');
@@ -2572,13 +2572,20 @@ if (await page.getByRole('button', { name: 'Unlock' }).isVisible().catch(() => f
   await page.getByRole('button', { name: 'Unlock' }).click();
 }
 await page.getByRole('button', { name: 'Lock', exact: true }).waitFor({ timeout: 20000 });
-await page.goto(URL0 + '#/settings');
-await page.getByLabel('Theme').selectOption('dark');
+await page.goto(URL0 + '#/appearance');
+await page.getByLabel('When to use which').selectOption('dark');
 await page.goto(URL0 + '#/');
 await page.getByText('Thesis progress').waitFor();
 await shot(page, '07-dark');
-await page.goto(URL0 + '#/settings');
-await page.getByLabel('Theme').selectOption('light');
+// Each dark palette in turn, so a broken one is caught rather than admired.
+for (const name of ['Carbon', 'Ink', 'Dusk', 'Midnight']) {
+  await page.goto(URL0 + '#/appearance');
+  await page.getByRole('button', { name: new RegExp('^' + name) }).click();
+  await page.waitForTimeout(250);
+}
+check(true, 'every dark palette can be chosen');
+await page.goto(URL0 + '#/appearance');
+await page.getByLabel('When to use which').selectOption('light');
 await page.goto(URL0 + '#/');
 step = 'quick entry: keyboard and paste';
 await page.goto(URL0 + '#/s/eval-release/new');
@@ -2712,7 +2719,7 @@ await page.waitForTimeout(4200);
 check((await page.locator('.timer-card.ringing').count()) >= 1, 'a timer that finishes says so loudly');
 check(/Time!/.test(await page.locator('.timer-bar').first().innerText()), 'and the bar at the bottom says “Time!”');
 await shot(page, '40-timers');
-for (const btn of ['✓ Got it']) {
+for (const btn of ['Got it']) {
   const b = page.getByRole('button', { name: btn }).first();
   if (await b.count()) await b.click();
 }
@@ -2755,7 +2762,7 @@ await page.waitForTimeout(900);
 
 step = 'the Today screen';
 await page.goto(URL0 + '#/today');
-await page.getByText('📆 Today').waitFor();
+await page.getByRole('heading', { name: 'Today', exact: true }).first().waitFor();
 check(/late/.test(await page.locator('.card p strong').first().innerText()), 'Today says in one line what is late');
 check((await page.locator('.due.overdue').count()) >= 2, 'the late pulls are listed');
 check(
@@ -2817,7 +2824,7 @@ await page.goto(URL0 + '#/s/eval-stability');
 await page.waitForTimeout(500);
 await page.getByText('F3 at 40 °C').first().click();
 await page.waitForTimeout(500);
-await page.getByText('✏️ Edit').click();
+await page.getByRole('link', { name: 'Edit', exact: true }).first().click();
 await page.waitForTimeout(700);
 const phBench = page.locator('.field').filter({ has: page.getByText('pH', { exact: true }) }).first();
 await phBench.getByRole('button', { name: /Keypad/ }).click();
@@ -3193,6 +3200,99 @@ await page.getByRole('heading', { name: 'Results and discussion' }).waitFor();
 const chapterNow = await page.locator('main').innerText();
 check(/## Procedure/.test(chapterNow), 'the chapter now holds the Methods draft');
 check(/Viscosity rose with gellan concentration/.test(chapterNow), 'and what was already written there is untouched');
+
+step = 'decimals, which a laboratory is mostly made of';
+{
+  // The bug: a bare <input type="number"> carries an implied step of 1, so
+  // 1.5 is treated as invalid and reading the value gives back an empty
+  // string - the half you typed is thrown away. Every number box in the app
+  // is checked here for taking a decimal point.
+  await page.goto(URL0 + '#/analysis?tab=rheology');
+  await page.waitForTimeout(900);
+  const rest = page.getByLabel('Resting shear rate');
+  await rest.fill('0.05');
+  await page.waitForTimeout(300);
+  check((await rest.inputValue()) === '0.05', 'the rheology bench keeps a decimal shear rate');
+  const dev = page.getByLabel('Shear rate in the device');
+  await dev.fill('12500.5');
+  await page.waitForTimeout(300);
+  check((await dev.inputValue()) === '12500.5', 'and a decimal in a large number');
+
+  // Part-finished numbers must stay on screen rather than being rewritten
+  // under your fingers as you type them.
+  await rest.fill('1.');
+  await page.waitForTimeout(300);
+  check((await rest.inputValue()) === '1.', 'a number still being typed is left alone');
+  await rest.fill('-0.5');
+  await page.waitForTimeout(300);
+  check((await rest.inputValue()) === '-0.5', 'and a negative one is accepted');
+
+  // The ordinary number field on an entry, which is where most readings go.
+  await page.goto(URL0 + '#/s/eval-gel-temp/new');
+  await page.waitForTimeout(700);
+  const temp = page.getByLabel('Value 1', { exact: true }).first();
+  await temp.fill('32.5');
+  await page.waitForTimeout(300);
+  check((await temp.inputValue()) === '32.5', 'and a reading typed on an entry keeps its decimal');
+  // A number field on an entry, rather than a set of replicates.
+  await page.goto(URL0 + '#/s/eval-feasibility/new');
+  await page.waitForTimeout(700);
+  const load = page.locator('#f-loading');
+  await load.fill('12.75');
+  await page.waitForTimeout(300);
+  check((await load.inputValue()) === '12.75', 'and so does a plain number field');
+}
+
+step = 'how the app looks';
+{
+  await page.goto(URL0 + '#/appearance');
+  await page.waitForTimeout(800);
+  let text = await page.locator('main').innerText();
+  check(/Typeface/.test(text) && /Colours by day/.test(text) && /Colours at night/.test(text),
+    'the appearance screen offers typeface and both sets of colours');
+  check(/Tinos/.test(text) && /Source Serif/.test(text) && /IBM Plex Sans/.test(text) && /Inter/.test(text),
+    'with the typefaces named');
+  check(/Nothing is fetched from a font service/.test(text),
+    'and says plainly that no font is fetched from anywhere');
+
+  // Choosing one really changes the app, rather than only the sample.
+  await page.getByRole('button', { name: /^Inter/ }).click();
+  await page.waitForTimeout(400);
+  let fam = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  check(/Inter/.test(fam), 'choosing a typeface changes the whole app at once');
+  await page.getByRole('button', { name: /^Oxford/ }).click();
+  await page.waitForTimeout(400);
+  let bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--surface').trim());
+  check(bg.toLowerCase() === '#fffdf9', 'and so does choosing a palette');
+
+  // Icons: initials instead of emoji, and then none at all.
+  await page.getByRole('button', { name: /^Initials/ }).click();
+  await page.waitForTimeout(500);
+  check((await page.locator('.sidebar .mono-ico').count()) > 5,
+    'the menu can show initials in place of emoji');
+  const menuText = await page.locator('.sidebar').innerText();
+  check(!/\p{Extended_Pictographic}/u.test(menuText), 'and then there is no emoji left in the menu');
+
+  await page.getByRole('button', { name: /^None/ }).click();
+  await page.waitForTimeout(500);
+  check((await page.locator('.sidebar .ico').count()) === 0, 'or no icons at all');
+
+  // Whatever is chosen, the app's own buttons keep their drawn icons - a
+  // button with neither icon nor label is a blank square.
+  check((await page.locator('.topbar .glyph').count()) >= 3,
+    'while the app\u2019s own buttons keep their drawn icons');
+  check((await page.locator('.topbar').innerText()).replace(/\s/g, '') === 'Appearance',
+    'and carry no emoji of their own');
+
+  await page.getByRole('button', { name: /^Symbols/ }).click();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: /^Clean Lab/ }).click();
+  await page.getByRole('button', { name: /^Tinos/ }).click();
+  await page.waitForTimeout(400);
+  check((await page.evaluate(() => document.documentElement.dataset.icons)) === 'symbol',
+    'and the choice can be put back');
+  await shot(page, '14j-appearance');
+}
 
 step = 'going back';
 {

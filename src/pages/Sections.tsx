@@ -5,6 +5,7 @@ import type { FieldDef, FieldType, SectionSchema } from '../core/types';
 import { Empty, Modal } from '../ui/components';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'text', label: 'Short text', hint: 'A name, code or short answer' },
@@ -88,7 +89,7 @@ function SectionsList() {
               <div className="item spread">
                 <a href={href('sections', s.id)} style={{ flex: 1, color: 'inherit', textDecoration: 'none' }}>
                   <span className="item-title">
-                    {s.icon} {s.name}
+                    <Icon glyph={s.icon} label={s.name} /> {s.name}
                   </span>
                   <br />
                   <span className="small muted">

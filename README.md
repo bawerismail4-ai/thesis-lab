@@ -464,6 +464,35 @@ That is not just tedious. It is the usual way a thesis ends up with figures that
 no longer agree with its own tables: the chart is drawn once, a reading is
 corrected a month later, and nobody redraws the chart.
 
+## How the app looks
+
+**Appearance** (in the menu) is where the typeface, the colours and the icons
+are chosen. Every option is shown drawn in the thing it offers rather than
+named, so the choice is made by looking.
+
+**Six typefaces.** Tinos (the Times New Roman look the app ships with), Source
+Serif, Lora, IBM Plex Sans, Inter, and your device's own font. All of them are
+built into the app — nothing is fetched from a font service, not on first use
+and not ever, so the app reads the same offline and no request leaves the
+device. The privacy check confirms it on every run.
+
+**Four sets of colours by day** — Clean Lab, Graphite, Oxford, Instrument — and
+**four at night** — Midnight, Carbon, Ink, Dusk. The two are chosen separately,
+so you can have warm paper by day and true black at night. Ink is worth knowing
+about on a phone: on an OLED screen a true black background is switched off
+rather than lit, which is easiest on the eyes in a dark room and kindest to the
+battery.
+
+**Three ways to show section icons.** *Symbols* is the emoji the app shipped
+with. *Initials* puts each section's initials in a small tinted square — drawn
+from the name, so a section you invent gets one automatically, and it looks the
+same on every device. *None* shows names alone, which is the most formal.
+
+The app's own buttons — menu, back, search, lock, bench — no longer use emoji at
+all. They are line art drawn inside the app, so they look the same everywhere
+and take whichever colours you chose. They stay whichever icon style you pick,
+because a button with no icon and no label is a blank square.
+
 ## Getting back
 
 Every screen except the dashboard has a **←** button in the top bar, next to the

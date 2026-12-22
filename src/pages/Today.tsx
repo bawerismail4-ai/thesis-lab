@@ -12,10 +12,11 @@ import { toast, usePrefs, useVault } from '../ui/store';
 import { allTimers, alarmsState, askForAlarms } from '../ui/timers';
 import { formatLeft } from '../core/timers';
 import { scheduleSections } from '../core/day';
+import { Icon } from '../ui/Icon';
 
 const ICON: Record<Due['kind'], string> = {
-  pull: '🧪',
-  task: '✅',
+  pull: '',
+  task: '✓',
   meeting: '👥',
   expiry: '⏳',
   timer: '⏱',
@@ -117,7 +118,7 @@ export function TodayPage() {
     <>
       <section className="card">
         <div className="spread">
-          <h2>📆 Today</h2>
+          <h2><Icon glyph={"\u1f4c6"} label="Today" /> Today</h2>
           <span className="small muted">{today}</span>
         </div>
         <p className={dueCount(list) ? '' : 'muted'}>
@@ -159,7 +160,7 @@ export function TodayPage() {
             A <strong>Plan of time points</strong> field turns “0, 1, 2, 3 and 6 months” into a list the app can remind
             you about. Add one to your stability or release section (<a href="#/sections">Add / edit sections</a> → the
             section → <strong>+ Add field</strong> → <em>Plan of time points</em>), then press{' '}
-            <strong>📅 Make a whole plan at once</strong>.
+            <strong>Make a whole plan at once</strong>.
           </p>
         </section>
       )}

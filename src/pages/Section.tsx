@@ -18,6 +18,7 @@ import { useUnsavedMark } from '../ui/editing';
 import { SOURCE_KEY } from '../core/importing';
 import { SpellCheckButton } from './SpellCheck';
 import { useChecker } from '../ui/checks';
+import { Icon } from '../ui/Icon';
 
 /** How many entries are drawn before a "show more" button appears. */
 const PAGE_SIZE = 100;
@@ -94,7 +95,7 @@ function SectionList({ schema }: { schema: SectionSchema }) {
     <div>
       <div className="spread" style={{ marginBottom: '0.5rem' }}>
         <h1>
-          {schema.icon} {schema.name}
+          <Icon glyph={schema.icon} label={schema.name} /> {schema.name}
         </h1>
         <div className="row">
           {referenceSections(v).some((x) => x.id === schema.id) && (
@@ -115,7 +116,7 @@ function SectionList({ schema }: { schema: SectionSchema }) {
             📊 Import
           </a>
           <a className="btn" href={href('sections', schema.id)} title="Change the fields of this section">
-            ✏️ Fields
+            Fields
           </a>
           <a className="btn primary" href={href('s', schema.id, 'new')}>
             + New
@@ -244,7 +245,7 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
     <div>
       <p className="small">
         <a href={href('s', schema.id)}>
-          ← {schema.icon} {schema.name}
+          ← <Icon glyph={schema.icon} label={schema.name} /> {schema.name}
         </a>
       </p>
       <div className="spread">
@@ -253,7 +254,7 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
       </div>
       <div className="row" style={{ marginBottom: '1rem' }}>
         <a className="btn primary" href={href('s', schema.id, 'r', rec.id, 'edit')}>
-          ✏️ Edit
+          Edit
         </a>
         <a className="btn" href={'#/export?record=' + rec.id}>
           📄 PDF
@@ -261,7 +262,7 @@ function RecordView({ schema, rec }: { schema: SectionSchema; rec: Rec }) {
         <button onClick={duplicate}>⧉ Duplicate</button>
         <button onClick={() => setShowHistory(true)}>🕘 Versions</button>
         <button className="danger" onClick={del}>
-          🗑 Delete
+          Delete
         </button>
       </div>
       {isProcedure && <ReviewCard rec={rec} schema={schema} />}

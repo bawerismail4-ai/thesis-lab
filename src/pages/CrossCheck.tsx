@@ -30,6 +30,7 @@ import { formatDate } from '../core/records';
 import { Empty } from '../ui/components';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault, vault } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 export function CrossCheckPage() {
   const v = useVault();
@@ -43,7 +44,7 @@ export function CrossCheckPage() {
   const s = summary(v);
   return (
     <div>
-      <h1>🔁 Checked in another program</h1>
+      <h1><Icon glyph={"\u1f501"} label="Checked in another program" /> Checked in another program</h1>
       <p className="muted">
         Every number in a thesis that came out of a program should have come out of two. This app works its statistics
         out with its own arithmetic; R and Minitab work them out with theirs. If the two agree, the number is almost
@@ -201,7 +202,7 @@ function OneCheck({ rec }: { rec: Rec }) {
               });
             }}
           >
-            📋 Copy
+            Copy
           </button>
           <button
             onClick={async () => {
@@ -209,7 +210,7 @@ function OneCheck({ rec }: { rec: Rec }) {
               toast('Saved as a file.');
             }}
           >
-            💾 Save as a file
+            Save as a file
           </button>
           <button
             onClick={async () => {
@@ -290,7 +291,7 @@ function OneCheck({ rec }: { rec: Rec }) {
             Save
           </button>
           <button className="ghost danger" onClick={remove}>
-            🗑 Delete this cross-check
+            Delete this cross-check
           </button>
         </div>
       </div>
@@ -304,7 +305,7 @@ function OneCheck({ rec }: { rec: Rec }) {
             toast(ok ? 'Sentence copied.' : 'Could not copy.', { kind: ok ? 'ok' : 'error' });
           }}
         >
-          📋 Copy the sentence
+          Copy the sentence
         </button>
       </div>
 

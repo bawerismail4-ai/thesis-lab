@@ -92,7 +92,7 @@ export const DEVICE_CHECKS: DeviceCheckItem[] = [
     steps: [
       'Turn on Settings → Bench mode.',
       'Open an entry with a long-text field (Lab notebook, for example).',
-      'Tap the 🎤 button, allow the microphone, say a sentence, and stop.',
+      'Tap the button, allow the microphone, say a sentence, and stop.',
       'Check the words that appear, then save.',
     ],
     expect: 'Your words appear in the box. If this browser cannot listen, the app says so instead of doing nothing.',

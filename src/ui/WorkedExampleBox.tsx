@@ -12,7 +12,7 @@ export function WorkedExampleBox({ id }: { id: string }) {
 export function WorkedExampleBody({ example: e }: { example: WorkedExample }) {
   return (
     <details className="worked">
-      <summary>📐 Worked example: {e.title}</summary>
+      <summary>Worked example: {e.title}</summary>
       <p className="small muted">{e.purpose}</p>
       <h4>What goes in</h4>
       <ul className="small">

@@ -39,7 +39,7 @@ export function LedgerCheck({ compact = false }: { compact?: boolean }) {
   return (
     <section className="card">
       <div className="spread">
-        <h2>{compact ? '🔗 Is the record whole?' : '🔗 Tamper-evident record of changes'}</h2>
+        <h2>{compact ? 'Is the record whole?' : 'Tamper-evident record of changes'}</h2>
         <button className="ghost small" onClick={run} disabled={busy}>
           {busy ? 'Checking…' : 'Check again'}
         </button>
@@ -118,7 +118,7 @@ export function RecordIntegrity({ recordId }: { recordId: string }) {
   if (state === 'unlogged') {
     return (
       <p className="small muted">
-        🔗 This entry is older than the change record, so there is nothing to compare it with.
+        This entry is older than the change record, so there is nothing to compare it with.
       </p>
     );
   }

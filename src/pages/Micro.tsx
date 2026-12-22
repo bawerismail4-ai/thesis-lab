@@ -11,6 +11,7 @@ import {
 import { parseNum } from '../ui/fields';
 import { parseNumbers } from '../ui/numbers';
 import { toast } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 function Line({
   label,
@@ -53,7 +54,7 @@ function PlateHelper() {
   }, [colonies, dilution, volume, low, high]);
   return (
     <details>
-      <summary>🧫 Work out CFU per millilitre from a plate</summary>
+      <summary>Work out CFU per millilitre from a plate</summary>
       <div className="row wrap gap">
         <Line label="Colonies counted" value={colonies} placeholder="120" onChange={setColonies} />
         <Line
@@ -139,7 +140,7 @@ export function MicroForm({ value, onChange }: { value: MicroValue; onChange: (v
   return (
     <div>
       <div className="card">
-        <h2>🦠 Preservative efficacy and microbial limits</h2>
+        <h2><Icon glyph={"\u1f9a0"} label="Preservative efficacy and microbial limits" /> Preservative efficacy and microbial limits</h2>
         <p className="muted">
           A multi-dose aqueous nasal gel is warm sugar water with a polymer in it. It will grow things. If your product
           is multi-dose it needs a preservative, and the preservative needs this test: a month of plate counts, and then

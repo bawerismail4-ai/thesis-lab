@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePrefs, toast, vault } from './store';
 import { canRecord, VoiceRecorder, voiceFileName } from './recorder';
 import type { FileRef } from '../core/types';
+import { Glyph } from './Glyph';
 
 /**
  * Keeps the screen on while bench mode is on.
@@ -62,7 +63,7 @@ export function canStayAwake(): boolean {
   return typeof navigator !== 'undefined' && 'wakeLock' in navigator;
 }
 
-/** The 🧤 button in the top bar. */
+/** The button in the top bar. */
 export function BenchToggle() {
   const { prefs, setPrefs } = usePrefs();
   return (
@@ -76,7 +77,7 @@ export function BenchToggle() {
         toast(prefs.bench ? 'Bench mode off' : 'Bench mode on — big buttons, the screen stays awake');
       }}
     >
-      🧤
+      <Glyph name="bench" />
     </button>
   );
 }
@@ -89,7 +90,7 @@ export function BenchBanner() {
   return (
     <div className="bench-banner">
       <span>
-        🧤 <strong>Bench mode</strong>
+        <Glyph name="bench" size={18} /> <strong>Bench mode</strong>
         <span className="small"> · {awake ? 'the screen stays awake' : 'the screen may still dim'}</span>
       </span>
       <button className="ghost small" onClick={() => setPrefs({ bench: false })}>
@@ -143,7 +144,7 @@ export function Keypad({ value, onChange, onDone }: { value: string; onChange: (
   );
 }
 
-/** The 🔢 button that opens the keypad under a number box, in bench mode only. */
+/** The button that opens the keypad under a number box, in bench mode only. */
 export function KeypadButton({ value, onChange }: { value: string; onChange: (s: string) => void }) {
   const { prefs } = usePrefs();
   const [open, setOpen] = useState(false);
@@ -151,7 +152,7 @@ export function KeypadButton({ value, onChange }: { value: string; onChange: (s:
   return (
     <>
       <button type="button" className="ghost small keypad-open" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? 'Hide keypad' : '🔢 Keypad'}
+        {open ? 'Hide keypad' : 'Keypad'}
       </button>
       {open && <Keypad value={value} onChange={onChange} onDone={() => setOpen(false)} />}
     </>
@@ -208,7 +209,7 @@ export function VoiceNoteButton({ onAdd }: { onAdd: (f: FileRef) => void }) {
   return (
     <>
       <button type="button" className={busy ? 'danger' : 'ghost'} onClick={() => void (busy ? stop() : start())}>
-        {busy ? `⏹ Stop (${seconds} s)` : '🎤 Voice note'}
+        {busy ? `Stop (${seconds} s)` : 'Voice note'}
       </button>
       {err && <p className="small" style={{ color: 'var(--danger)' }}>{err}</p>}
     </>

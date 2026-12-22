@@ -54,7 +54,7 @@ export function SuggestPassphrase({ onPick }: { onPick: (phrase: string) => void
   return (
     <div className="small muted" style={{ margin: '0.4rem 0 0.8rem' }}>
       <button type="button" className="small" onClick={() => onPick(suggestPassphrase(6))}>
-        🎲 Suggest a passphrase
+        Suggest a passphrase
       </button>{' '}
       Six ordinary words with spaces between them. Easier to remember than a jumble of symbols, and far harder to
       guess. Write it down and keep the paper somewhere only you can get to.

@@ -341,7 +341,7 @@ export function ImportReferencesPage() {
           </label>
           <div style={{ alignSelf: 'end' }}>
             <button className="primary" onClick={() => look(text)}>
-              🔍 See what is in it
+              See what is in it
             </button>
           </div>
         </div>

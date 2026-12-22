@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CHANGELOG, builtAt, changelogText, currentVersion, entryFor } from '../core/changelog';
 import { saveFile } from '../ui/files';
 import { vault } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 export const SEEN_VERSION_KEY = 'seenVersion';
 
@@ -33,7 +34,7 @@ export function WhatsNewPage() {
 
   return (
     <div>
-      <h1>🆕 What changed</h1>
+      <h1><Icon glyph={"\u1f195"} label="What changed" /> What changed</h1>
 
       <div className="card">
         <h2>The version on this device</h2>

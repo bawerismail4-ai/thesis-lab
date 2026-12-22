@@ -118,7 +118,7 @@ export function WritingPage() {
             🖼️ Figures
           </button>
           <button className={kind === 'table' ? 'primary' : ''} onClick={() => setKind('table')}>
-            🧾 Tables
+            Tables
           </button>
         </div>
         {items.length === 0 ? (
@@ -149,14 +149,14 @@ export function WritingPage() {
             </div>
             <div className="row" style={{ marginTop: '0.5rem' }}>
               <button className="primary" onClick={copy}>
-                📋 Copy list
+                Copy list
               </button>
               <button
                 onClick={() =>
                   saveFile(new TextEncoder().encode(text), `list-of-${kind}s.txt`, 'text/plain')
                 }
               >
-                💾 Save as text
+                Save as text
               </button>
             </div>
           </>

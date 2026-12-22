@@ -124,7 +124,7 @@ const png = await supervisor.evaluate(() => {
 });
 await supervisor.getByPlaceholder(/Write your note/).fill('A bit low. See the target window I marked.');
 const chooser = supervisor.waitForEvent('filechooser');
-await supervisor.getByRole('button', { name: /📷 Picture/ }).click();
+await supervisor.getByRole('button', { name: /Picture/ }).click();
 await (await chooser).setFiles({ name: 'target.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
 await supervisor.locator('.attach .photos img').first().waitFor();
 await supervisor.getByRole('button', { name: /➤ Send/ }).click();

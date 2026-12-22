@@ -195,7 +195,7 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
       <>
         <div className="card link-panel">
           <div className="spread">
-            <strong>🔒 The internet is off for this app</strong>
+            <strong>• The internet is off for this app</strong>
             <span className="chip">off</span>
           </div>
           <p className="small muted">
@@ -229,13 +229,13 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
       <>
         <div className="card link-panel">
           <div className="spread">
-            <strong>💬 Live chat with your supervisor</strong>
+            <strong>Live chat with your supervisor</strong>
             <span className="chip">on, not linked yet</span>
           </div>
           <p className="small muted">{consentLine(consent, dayText)} Now link the two apps, once.</p>
           <div className="row">
             <button className="primary" onClick={create} disabled={busy}>
-              🔗 Create a link for my supervisor
+              Create a link for my supervisor
             </button>
             <button onClick={() => setAsking('join')} disabled={busy}>
               📥 I was sent a link
@@ -314,7 +314,7 @@ export function LinkPanel({ joinFromLink }: { joinFromLink?: string }) {
             </p>
             <div className="row">
               <button className="small" onClick={copy}>
-                📋 Copy the link
+                Copy the link
               </button>
               {typeof navigator.share === 'function' && (
                 <button className="small" onClick={share}>

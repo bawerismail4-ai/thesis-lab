@@ -75,7 +75,7 @@ export const INSTRUMENTS: Instrument[] = [
   {
     id: 'ph',
     name: 'pH meter',
-    icon: '🧪',
+    icon: '',
     blurb: 'A list of readings, usually sample, pH and temperature.',
     values: /\b(ph|mv|potential|temperature|temp|conductivity|osmolality|mosm)\b/i,
     times: /\b(time|reading|no\.?|number)\b/i,

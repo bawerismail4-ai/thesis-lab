@@ -124,7 +124,7 @@ export function SignOffCard({ rec }: { rec: Rec }) {
     <div className={`verify-card ${state === 'approved' ? 'verified' : state === 'none' ? 'draft' : 'lapsed'}`}>
       <div className="spread">
         <strong>
-          ✍️ {STATE_MARK[state]} {STATE_WORDS[state]}
+          {STATE_MARK[state]} {STATE_WORDS[state]}
         </strong>
         <span className="row" style={{ gap: '0.4rem' }}>
           <button onClick={sendOut}>Send for sign-off</button>

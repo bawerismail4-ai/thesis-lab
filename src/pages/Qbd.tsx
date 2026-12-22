@@ -71,7 +71,7 @@ export function QbdPage() {
           🎯 Quality targets
         </button>
         <button className={tab === 'risk' ? 'primary' : ''} onClick={() => setTab('risk')}>
-          ⚠️ Risk tools
+          ⚠ Risk tools
         </button>
       </div>
       {tab === 'targets' ? <QualityCheck /> : <RiskTools />}

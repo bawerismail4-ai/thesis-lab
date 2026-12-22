@@ -26,7 +26,7 @@ import { toast, useVault } from '../ui/store';
 const STAGE_ICON: Record<ProcedureStage, string> = {
   Preformulation: '🔬',
   Formulation: '🧴',
-  Evaluation: '📐',
+  Evaluation: '',
   Stability: '⏳',
   'Quality by Design': '🎯',
 };
@@ -63,7 +63,7 @@ function Full({ t }: { t: ProcedureTemplate }) {
   const results = t.steps.filter((s) => s.capture);
   return (
     <div className="card" style={{ marginTop: '0.6rem' }}>
-      <Folded title="📋 Before you start — what it is for and what you need">
+      <Folded title="Before you start — what it is for and what you need">
         <Block title="Objective" body={t.objective} />
         <Block title="Scope" body={t.scope} />
         <Block title="Materials" body={t.materials} />
@@ -91,7 +91,7 @@ function Full({ t }: { t: ProcedureTemplate }) {
         <Block title="Based on these references" body={t.basedOn} />
         <Block title="References this follows" body={t.otherRefs} />
       </Folded>
-      <Folded title="📝 Notes">
+      <Folded title="Notes">
         <Block title="" body={t.notes} />
       </Folded>
     </div>
@@ -213,7 +213,7 @@ export function ProceduresPage() {
               changed, and a step you have reworded is left alone.
             </p>
             <button className="primary" onClick={() => void bringBoxes()}>
-              📝 Add the result boxes
+              Add the result boxes
             </button>
           </div>
         </div>
@@ -230,7 +230,7 @@ export function ProceduresPage() {
           </button>
         </p>
         <button className="primary" disabled={busy || !picked.size} onClick={() => add(chosen)}>
-          {busy ? 'Adding…' : `📋 Add ${picked.size || ''} to Experimental steps`}
+          {busy ? 'Adding…' : `Add ${picked.size || ''} to Experimental steps`}
         </button>
         <p className="small muted">
           They go in as one step, so a single undo takes them all back out. Adding a procedure you already have makes a

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { openExport, openExportFileName, type ExtraReport, type OpenExportCounts } from '../export/openData';
 import { saveFile, formatBytes } from './files';
 import { toast, vault } from './store';
+import { Icon } from './Icon';
 
 export function OpenExportCard() {
   const [open, setOpen] = useState(false);
@@ -66,7 +67,7 @@ export function OpenExportCard() {
 
   return (
     <div className="card">
-      <h2>📤 Export everything (unencrypted)</h2>
+      <h2><Icon glyph={"\u1f4e4"} label="Export everything (unencrypted)" /> Export everything (unencrypted)</h2>
       <p className="small muted">
         A single ZIP folder holding one spreadsheet (CSV) and one JSON file for every section, every photograph and
         attachment, the PDF report, and a README explaining the layout. It opens in Excel, Numbers, LibreOffice, R or

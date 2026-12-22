@@ -23,6 +23,7 @@ import { ProtectionCard } from '../ui/ProtectionCard';
 import { MergeReview } from '../ui/MergeReview';
 import { OpenExportCard } from '../ui/OpenExportCard';
 import { go } from '../ui/router';
+import { Icon } from '../ui/Icon';
 
 export { useBackupStatus } from '../ui/protection';
 
@@ -119,7 +120,7 @@ function AutoBackupCard({ onChanged }: { onChanged: () => void }) {
   if (!can) {
     return (
       <div className="card">
-        <h2>🔁 Automatic backup</h2>
+        <h2><Icon glyph={"\u1f501"} label="Automatic backup" /> Automatic backup</h2>
         <p className="small muted">
           This browser cannot be given a folder to write into — that is a Chrome and Edge feature on a laptop, and
           Safari on iPhone does not have it. On this device the app still keeps the last {prefs.keepBackups} backups in
@@ -131,7 +132,7 @@ function AutoBackupCard({ onChanged }: { onChanged: () => void }) {
 
   return (
     <div className="card">
-      <h2>🔁 Automatic backup to a folder</h2>
+      <h2><Icon glyph={"\u1f501"} label="Automatic backup to a folder" /> Automatic backup to a folder</h2>
       {!folderName ? (
         <>
           <p className="small muted">
@@ -222,7 +223,7 @@ function KeptBackupsCard({ reloadKey, onRestore }: { reloadKey: number; onRestor
 
   return (
     <div className="card">
-      <h2>🗂️ Backups kept on this device</h2>
+      <h2><Icon glyph={"\u1f5c2\ufe0f"} label="Backups kept on this device" /> Backups kept on this device</h2>
       {list.length === 0 ? (
         <p className="small muted">
           None yet. Every backup you make is also kept here, so you can go back to an earlier one if something is
@@ -322,12 +323,12 @@ function KeptBackupsCard({ reloadKey, onRestore }: { reloadKey: number; onRestor
                     style={{ marginTop: '0.5rem' }}
                   >
                     {report.error ? (
-                      <div>❌ {report.error}</div>
+                      <div>✗ {report.error}</div>
                     ) : (
                       <div>
                         {report.report!.ok
-                          ? '✅ This backup opens correctly and everything in it hangs together.'
-                          : '⚠️ This backup opens, but something is not right.'}
+                          ? '✓ This backup opens correctly and everything in it hangs together.'
+                          : '⚠ This backup opens, but something is not right.'}
                         <div className="small">
                           {report.report!.records} entries in {report.report!.sections} sections, {report.report!.files}{' '}
                           photos and files, {formatBytes(report.report!.bytes)}.
@@ -461,7 +462,7 @@ export function BackupPage() {
         </div>
       )}
       <div className="card">
-        <h2>💾 Make a backup</h2>
+        <h2><Icon glyph={"\u1f4be"} label="Make a backup" /> Make a backup</h2>
         <p>
           <BackupStatusText />
         </p>
@@ -517,7 +518,7 @@ export function BackupPage() {
       />
 
       <div className="card">
-        <h2>📂 Restore from a backup</h2>
+        <h2><Icon glyph={"\u1f4c2"} label="Restore from a backup" /> Restore from a backup</h2>
         <p className="small muted">
           Two ways to use a backup. <strong>Add what is missing</strong> brings in entries this device does not have
           and leaves everything else alone — use this to put the phone’s work and the laptop’s work together.{' '}

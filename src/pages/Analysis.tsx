@@ -73,7 +73,7 @@ export function AnalysisPage() {
           🌊 Rheology
         </button>
         <button className={tab === 'stats' ? 'primary' : ''} onClick={() => setTab('stats')}>
-          📐 Statistics
+          Statistics
         </button>
         <button className={tab === 'validation' ? 'primary' : ''} onClick={() => setTab('validation')}>
           🔬 Method validation
@@ -809,7 +809,7 @@ function Surface() {
           ) : null}
           {best && (
             <details style={{ marginTop: '0.75rem' }}>
-              <summary>⚖️ Weigh this batch</summary>
+              <summary>Weigh this batch</summary>
               <p className="small muted">
                 The settings above are concentrations. This turns them into what goes on the balance for the batch size
                 you choose, and checks each amount against your balance before you make the mistake, not after.

@@ -10,6 +10,7 @@ import {
 import { loadPrefs, savePrefs } from '../core/prefs';
 import { toast } from '../ui/store';
 import { parseNum } from '../ui/fields';
+import { Icon } from '../ui/Icon';
 
 /** A small labelled number box. Defined here rather than imported from the
  * calculators page, because that page imports this one. */
@@ -116,7 +117,7 @@ export function WeighSheetCalc({ prefill }: { prefill?: BatchIngredient[] }) {
 
   return (
     <div className="card">
-      <h2>⚖️ Weighing sheet</h2>
+      <h2><Icon glyph={"\u2696\ufe0f"} label="Weighing sheet" /> Weighing sheet</h2>
       <p className="muted">
         Write the formulation as concentrations and this works out what to put on the balance for the batch size you
         want. It also checks each amount against your balance, which is the part that matters: an amount below what a

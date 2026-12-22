@@ -22,6 +22,7 @@ import {
 } from '../calc/risk';
 import { newId } from '../core/id';
 import { CorrectingText } from './autocorrect';
+import { Glyph } from './Glyph';
 
 const SCORES: { key: 'severity' | 'occurrence' | 'detection'; label: string; scale: Record<number, string> }[] = [
   { key: 'severity', label: 'Severity', scale: SEVERITY_SCALE },
@@ -89,7 +90,7 @@ export function RiskInput({ value, onChange }: { value: RiskValue | undefined; o
                 )}
               </strong>
               <button type="button" className="ghost small" aria-label={`Remove cause ${i + 1}`} onClick={() => remove(i)}>
-                🗑
+                <Glyph name="trash" size={16} />
               </button>
             </div>
 

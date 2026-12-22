@@ -32,7 +32,7 @@ export function BackupBar() {
   return (
     <div className={`backup-bar ${bar.level}`} role={bar.alert ? 'alert' : undefined}>
       <span className="backup-bar-text">
-        {bar.level === 'danger' ? '🔴' : bar.level === 'warn' ? '🟠' : '💾'} {bar.text}
+        {bar.level === 'danger' ? '🔴' : bar.level === 'warn' ? '🟠' : ''} {bar.text}
       </span>
       <button className="small" onClick={save} disabled={busy}>
         {busy ? 'Saving…' : 'Back up now'}

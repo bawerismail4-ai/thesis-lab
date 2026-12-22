@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { usePrefs, vault } from './store';
 import { DoublePress, UNCOVER_DELAY_MS, setCovered, shouldCover } from './privacy';
+import { Glyph } from './Glyph';
 
 /** Locks the app at once and leaves the dashboard showing behind the lock screen. */
 export function panicNow() {
@@ -57,7 +58,7 @@ export function PrivacyCover() {
 
   return (
     <div className="privacy-cover" aria-hidden="true">
-      <span className="mark">🔒</span>
+      <span className="mark"><Glyph name="lock" size={34} /></span>
       <span className="name">Thesis Lab</span>
       <span className="small muted">Hidden while the app is in the background</span>
     </div>
@@ -74,7 +75,7 @@ export function PanicButton() {
       title="Lock now and hide this page"
       aria-label="Panic: lock now and hide this page"
     >
-      🛑
+      <Glyph name="alert" />
     </button>
   );
 }

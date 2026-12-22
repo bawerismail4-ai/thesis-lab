@@ -5,6 +5,7 @@
 // Everything is worked out on this device. Nothing is sent anywhere.
 
 import { useMemo, useState } from 'react';
+import { DecimalBox } from '../ui/fields';
 import { fmt } from '../calc/stats';
 import {
   analyseFlow,
@@ -152,22 +153,12 @@ function Flow() {
         <div className="grid two">
           <label className="field">
             <span className="lbl">Resting shear rate (1/s)</span>
-            <input
-              type="number"
-              aria-label="Resting shear rate"
-              value={restShear}
-              onChange={(e) => setRestShear(Number(e.target.value))}
-            />
+            <DecimalBox ariaLabel="Resting shear rate" value={restShear} onChange={(n) => setRestShear(n ?? 0)} />
             <span className="help">What the gel feels sitting on the mucosa. Set it from your own reference.</span>
           </label>
           <label className="field">
             <span className="lbl">Shear rate in the device (1/s)</span>
-            <input
-              type="number"
-              aria-label="Shear rate in the device"
-              value={deviceShear}
-              onChange={(e) => setDeviceShear(Number(e.target.value))}
-            />
+            <DecimalBox ariaLabel="Shear rate in the device" value={deviceShear} onChange={(n) => setDeviceShear(n ?? 0)} />
             <span className="help">What it feels passing through the actuator. Thousands, typically.</span>
           </label>
         </div>
@@ -354,12 +345,12 @@ function Thixotropy() {
         <div className="grid two">
           <label className="field">
             <span className="lbl">Resting viscosity (Pa·s)</span>
-            <input type="number" aria-label="Resting viscosity" value={baseline} onChange={(e) => setBaseline(Number(e.target.value))} />
+            <DecimalBox ariaLabel="Resting viscosity" value={baseline} onChange={(n) => setBaseline(n ?? 0)} />
             <span className="help">Mean of the first, undisturbed interval.</span>
           </label>
           <label className="field">
             <span className="lbl">Viscosity under high shear (Pa·s)</span>
-            <input type="number" aria-label="Viscosity under high shear" value={sheared} onChange={(e) => setSheared(Number(e.target.value))} />
+            <DecimalBox ariaLabel="Viscosity under high shear" value={sheared} onChange={(n) => setSheared(n ?? 0)} />
             <span className="help">Mean of the second interval.</span>
           </label>
         </div>
@@ -373,7 +364,7 @@ function Thixotropy() {
         />
         <label className="field">
           <span className="lbl">Recovery target (%)</span>
-          <input type="number" aria-label="Recovery target" value={target} onChange={(e) => setTarget(Number(e.target.value))} />
+          <DecimalBox ariaLabel="Recovery target" value={target} onChange={(n) => setTarget(n ?? 0)} />
           <span className="help">The percentage of resting viscosity you are calling recovered. Set it in advance and say so.</span>
         </label>
         {rec && (

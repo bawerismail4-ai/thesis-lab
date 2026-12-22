@@ -154,7 +154,7 @@ export function ScheduleInput({
           + Add one time point
         </button>
         <button type="button" className="ghost" onClick={() => setPlan(PLANS[0])}>
-          📅 Make a whole plan at once
+          Make a whole plan at once
         </button>
         {rows.some((r) => r.done) && (
           <button type="button" className="ghost small" onClick={() => set(v.rows.filter((r) => !r.done))}>

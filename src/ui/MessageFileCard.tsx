@@ -160,7 +160,7 @@ export function MessageFileCard({ col }: { col: string }) {
             </p>
             <div className="row">
               <button className="small" onClick={() => void rememberCode(newFileCode())} disabled={busy}>
-                🎲 New code
+                New code
               </button>
               <button className="primary" onClick={() => setDoing('send')} disabled={busy || !all.length}>
                 📤 Save a message file

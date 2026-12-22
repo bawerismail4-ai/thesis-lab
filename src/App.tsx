@@ -31,6 +31,7 @@ import { ThesisPage } from './pages/Thesis';
 import { WritingPage } from './pages/Writing';
 import { FiguresPage } from './pages/Figures';
 import { FlowPage } from './pages/Flow';
+import { AppearancePage } from './pages/Appearance';
 import { CharacterisationBench } from './pages/Characterisation';
 import { PreformulationPage } from './pages/Preformulation';
 import { QbdPage } from './pages/Qbd';
@@ -154,6 +155,8 @@ function Page() {
       return <WritingPage />;
     case 'charts':
       return <FiguresPage />;
+    case 'appearance':
+      return <AppearancePage />;
     case 'flow':
       return <FlowPage />;
     case 'characterisation':

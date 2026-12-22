@@ -26,6 +26,7 @@ import { Empty } from '../ui/components';
 import { pickFile, saveFile } from '../ui/files';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
+import { Icon } from '../ui/Icon';
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -33,7 +34,7 @@ export function SignOffPage() {
   const [tab, setTab] = useState<'mine' | 'supervisor' | 'keys'>('mine');
   return (
     <div>
-      <h1>✍️ Supervisor sign-off</h1>
+      <h1><Icon glyph={"\u270d\ufe0f"} label="Supervisor sign-off" /> Supervisor sign-off</h1>
       <p className="muted">
         A signature your supervisor makes on their own device, carried across on a file. Nothing goes over the internet,
         and nothing can be signed in your supervisor&rsquo;s name but by their own copy of this app.
@@ -43,7 +44,7 @@ export function SignOffPage() {
           📄 What has been signed
         </button>
         <button className={tab === 'supervisor' ? 'primary' : ''} onClick={() => setTab('supervisor')}>
-          ✍️ I am the supervisor
+          I am the supervisor
         </button>
         <button className={tab === 'keys' ? 'primary' : ''} onClick={() => setTab('keys')}>
           🔑 Keys I trust
@@ -209,7 +210,7 @@ function Supervisor() {
               toast(ok ? 'Public key copied.' : 'Could not copy.', { kind: ok ? 'ok' : 'error' });
             }}
           >
-            📋 Copy my public key
+            Copy my public key
           </button>
           <button
             className="ghost danger"
@@ -227,7 +228,7 @@ function Supervisor() {
       <div className="card">
         <h2>Read and sign</h2>
         <button className="primary" onClick={open}>
-          📂 Open a request from your student
+          Open a request from your student
         </button>
         {request && (
           <>
