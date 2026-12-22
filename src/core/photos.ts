@@ -9,6 +9,7 @@
 // under them means the same thing in each.
 
 import { formatDate, recordDate, recordTitle } from './records';
+import { isScreening } from '../calc/preform';
 import type { Rec } from './types';
 import type { Vault } from './vault';
 
@@ -59,22 +60,34 @@ export function photoItems(v: Vault): PhotoItem[] {
     const schema = v.schema(rec.col);
     if (!schema) continue;
     const scales = savedScales(rec);
-    for (const field of schema.fields) {
-      if (field.type !== 'photos' && field.type !== 'files') continue;
-      const refs = rec.data[field.id] as { fileId: string; name: string; mime?: string }[] | undefined;
-      if (!Array.isArray(refs)) continue;
-      for (const ref of refs) {
+    const take = (refs: unknown, extra?: string) => {
+      if (!Array.isArray(refs)) return;
+      for (const ref of refs as { fileId: string; name: string; mime?: string }[]) {
         if (!ref?.fileId || !isPicture(ref.mime, ref.name)) continue;
         out.push({
           fileId: ref.fileId,
           name: ref.name,
           mime: ref.mime,
           recordId: rec.id,
-          recordTitle: recordTitle(rec, schema),
+          recordTitle: extra ? `${recordTitle(rec, schema)} \u2014 ${extra}` : recordTitle(rec, schema),
           section: schema.name,
           date: recordDate(rec, schema),
           scale: scales[ref.fileId],
         });
+      }
+    };
+    for (const field of schema.fields) {
+      if (field.type === 'photos' || field.type === 'files') {
+        take(rec.data[field.id]);
+        continue;
+      }
+      // A screening table keeps a photograph on each row, so that the tube and
+      // the grade given to it cannot drift apart. Those pictures belong in the
+      // comparison sheet as much as any other, labelled with the row they came
+      // from: "0.5 % w/v" means more on a contact sheet than a file name does.
+      if (field.type === 'screening') {
+        const v = rec.data[field.id];
+        if (isScreening(v)) for (const row of v.rows) take(row.photos, row.label);
       }
     }
   }

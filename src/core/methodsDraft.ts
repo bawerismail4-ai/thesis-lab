@@ -12,6 +12,7 @@
 // not written down at the bench. It still has to be read and edited.
 
 import { isSteps, stepsFromText, usedSteps, type Step, type StepsValue } from '../calc/steps';
+import { findings, isScreening, judgeAll, scaleById, scaleMax, type ScreeningValue } from '../calc/preform';
 import { IMPACT_WORDS, type Deviation } from './deviations';
 import { INSTRUMENTS } from './instruments';
 import { recordTitle } from './records';
@@ -232,6 +233,13 @@ export interface DraftInput {
   extraMaterials?: string[];
   includeDeviations?: boolean;
   includeMaterials?: boolean;
+  /**
+   * Screening tables held on the same entry. A ladder or a combination matrix
+   * is a method in itself: it has a scale, a rule fixed on a date, and rows
+   * that passed or failed. Left out of the draft, the methods chapter would
+   * describe the steps and say nothing about how the result was judged.
+   */
+  screens?: { label: string; value: ScreeningValue }[];
 }
 
 export interface MethodsDraft {
@@ -332,6 +340,62 @@ export function draftMethods(input: DraftInput): MethodsDraft {
       heading: 'Equipment used',
       body: `The work used ${listWords(instruments)}.`,
     });
+  }
+
+  // How the looking was judged. This is written before the steps, because a
+  // reader needs to know what the grades mean before being told what was
+  // graded, and because the date the rule was fixed is the whole evidence
+  // that it was a criterion rather than a description of what survived.
+  for (const screen of input.screens ?? []) {
+    const v = screen.value;
+    if (!isScreening(v)) continue;
+    const said: string[] = [];
+    const judged = judgeAll(v);
+    const n = judged.length;
+    said.push(
+      `${n} ${n === 1 ? 'sample was' : 'samples were'} prepared, differing in ${v.varying || 'one factor'}` +
+        `${v.unit ? ` (${v.unit})` : ''}, and the same observations were recorded for each.`,
+    );
+    for (const c of v.columns) {
+      if (c.kind !== 'grade' || !c.scaleId) continue;
+      const scale = scaleById(c.scaleId, v.scales ?? []);
+      if (!scale) continue;
+      said.push(
+        `${c.label} was graded on ${scale.name}, from 0 to ${scaleMax(scale)}. ${scale.provenance}`,
+      );
+    }
+    const surrogate = v.columns.filter((c) => c.surrogate);
+    if (surrogate.length) {
+      said.push(
+        `${listWords(surrogate.map((c) => c.label))} ${surrogate.length === 1 ? 'is a visual' : 'are visual'} ` +
+          `stand-in${surrogate.length === 1 ? '' : 's'} and not ${surrogate.length === 1 ? 'an instrument reading' : 'instrument readings'}` +
+          `${surrogate.some((c) => c.surrogateNote) ? ` (${surrogate.filter((c) => c.surrogateNote).map((c) => `${c.label}: ${c.surrogateNote}`).join('; ')})` : ''}.`,
+      );
+    }
+    if (v.rule?.wording) {
+      const when = v.rule.setAt ? new Date(v.rule.setAt).toISOString().slice(0, 10) : null;
+      said.push(
+        `The criterion for going forward was fixed${when ? ` on ${when}` : ''}, before the observations were made: ${v.rule.wording.trim().replace(/\.$/, '')}.`,
+      );
+      const passed = judged.filter((r) => r.verdict === 'pass').length;
+      const failed = judged.filter((r) => r.verdict === 'fail').length;
+      said.push(
+        `${passed} of ${n} met it and ${failed} did not. Samples that did not meet it are reported in the table rather than omitted.`,
+      );
+    } else {
+      notes.push(
+        `"${screen.label}" has no written criterion. A screen with no rule fixed in advance can only be described, not used to justify a choice \u2014 write the rule into the table before it goes in the thesis.`,
+      );
+    }
+    const shot = v.rows.filter((r) => (r.photos?.length ?? 0) > 0).length;
+    if (shot) said.push(`${shot} of ${v.rows.length} samples ${shot === 1 ? 'was' : 'were'} photographed.`);
+    else if (v.columns.some((c) => c.kind === 'grade')) {
+      notes.push(
+        `"${screen.label}" has no photographs. A scale applied by eye is much easier to defend when the samples it was applied to can be seen.`,
+      );
+    }
+    said.push(findings(v).line);
+    parts.push({ heading: screen.label, body: said.join(' ') });
   }
 
   const sentences: string[] = [];
@@ -453,7 +517,12 @@ export function draftFromRecord(rec: Rec, schema: SectionSchema): DraftInput {
   }
   // Materials written in their own box belong with the ones under the steps.
   const extra = [fieldText(rec, schema, 'materials'), fieldText(rec, schema, 'equipment')].filter(Boolean).join('\n');
+  const screens = schema.fields
+    .filter((f) => f.type === 'screening')
+    .map((f) => ({ label: f.label, value: rec.data[f.id] as ScreeningValue }))
+    .filter((x) => isScreening(x.value));
   return {
+    screens,
     extraMaterials: lines(extra),
     title: recordTitle(rec, schema),
     version: fieldText(rec, schema, 'version'),

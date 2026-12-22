@@ -918,3 +918,349 @@ export const SPRAYABILITY_STEPS: Step[] = [
     ),
   }),
 ];
+
+// ---------------------------------------------------------------------------
+// 6. Irritation screening
+// ---------------------------------------------------------------------------
+
+export const HETCAM_STEPS: Step[] = [
+  b({
+    do: 'Settle the ethics and the scope before you order a single egg',
+    time: 'Weeks, not minutes: start it early',
+    needs: [
+      'Your institution\u2019s guidance on fertilised eggs and on ex vivo tissue',
+      'The written protocol you intend to follow',
+      'Your supervisor',
+    ],
+    how: [
+      'Find out whether your institution treats a fertilised egg at day 9 or 10 as an animal experiment. The answer differs between countries and sometimes between faculties.',
+      'If ex vivo nasal mucosa is to be used, find out where the tissue may come from and what paperwork the abattoir needs.',
+      'Get the approval reference in writing and put it in the app, in the ethics field of the irritation section.',
+    ],
+    watch:
+      'Work done before approval cannot be put in the thesis, however good it is. This is the one step in the whole project where starting early costs nothing and starting late costs everything.',
+    tip: 'Write the protocol first and attach it to the application. An application with a protocol is usually approved faster than one without.',
+    gate: 'An approval reference written down, before any material is ordered.',
+    critical: true,
+    logs: cap(
+      'Approval',
+      'pre-irritation',
+      [txt('ethics', 'Ethics approval reference'), txt('model', 'Model'), note('notes', 'Scope and conditions of the approval')],
+      'A reference you can quote in the methods chapter',
+    ),
+  }),
+  b({
+    do: 'Decide what the test can and cannot tell you, and write it down now',
+    time: '30 min',
+    how: [
+      'Write, in the protocol, that the egg membrane test is a screen and not a replacement for a mammalian irritation test.',
+      'Write that it is unsuitable for sticky, coloured or opaque samples, because the endpoints are read by looking through the membrane.',
+      'Decide in advance what you will do if your gel turns out to be too opaque to score: the ex vivo mucosa arm is the answer, and it should already be in the approval.',
+    ],
+    detail:
+      'A gellan gel is translucent rather than clear, and a gel that sets on the membrane is by design sticky. Both of those are in the stated limitations of the method, so the limitation has to be addressed rather than hoped past.',
+    watch:
+      'Running the test, getting a low score and presenting it as proof of safety is the error this step exists to prevent. The score is evidence; the sentence around it is what makes it honest.',
+    tip: 'A paragraph written now, before any result exists, is worth more than the same paragraph written afterwards, and reads very differently to an examiner.',
+    gate: 'The limitation written into the protocol before the first egg.',
+    critical: true,
+  }),
+  b({
+    do: 'Set the eggs up and find the membrane',
+    time: 'Half a day, plus nine days of incubation',
+    needs: [
+      'Fertilised hen eggs, incubated to day 9 or 10 at 37 \u00b0C and about 60 % humidity',
+      'An egg candler, or a bright torch in a dark room',
+      'Fine scissors, forceps and a scalpel',
+      'Warm saline',
+      'A camera on a stand, and a timer that films',
+    ],
+    how: [
+      'Candle each egg and reject any that is not viable or whose air cell is not where it should be.',
+      'Open the shell over the air cell, take the white membrane off wet with warm saline, and expose the chorioallantoic membrane without touching the vessels.',
+      'Discard any egg whose membrane bleeds while you are opening it: it cannot be scored.',
+      'Work at 37 \u00b0C and keep the membrane wet throughout.',
+    ],
+    watch:
+      'A membrane that dries out gives false positives for every endpoint. If you are slow, keep saline on it and accept fewer eggs per session rather than rushing.',
+    tip: 'Prepare more eggs than the design needs. Losing a third of them while learning is normal, and a design that needs every egg to work is a design that fails on the first day.',
+    gate: 'Intact, unbled, wet membranes, with the ones that failed counted and written down.',
+    critical: true,
+  }),
+  b({
+    do: 'Run the controls first, every single time',
+    time: '30 min',
+    needs: [
+      'Positive control, typically 0.1 M sodium hydroxide',
+      'Negative control, typically 0.9 % saline',
+      'A stopwatch, and the camera running',
+    ],
+    how: [
+      'Apply the positive control to one membrane and watch it. It should show haemorrhage quickly and unmistakably.',
+      'Apply the negative control to another. It should show nothing.',
+      'Only if both behave as they should, go on to the samples that day.',
+    ],
+    detail:
+      'The controls are not a formality: they are what tells you the eggs, the temperature and your eye are all working on this particular morning. A day whose positive control is slow is a day whose results you cannot use.',
+    watch:
+      'Running the controls at the end, or only on the first day, is the usual shortcut. It means a bad day is only discovered after the samples have been scored on it.',
+    tip: 'Film the controls as well as the samples. A reader who can see your positive control respond believes your negative result.',
+    gate: 'Positive control clearly positive and negative control clearly negative, that day.',
+    critical: true,
+  }),
+  b({
+    do: 'Apply the formulation and score it for five minutes',
+    time: '15 min per egg',
+    needs: ['The formulation, warmed to 37 \u00b0C', 'Stopwatch', 'Camera'],
+    how: [
+      'Put 0.3 mL of the formulation onto the membrane and start the clock.',
+      'Watch for the three endpoints and write down the second each one appears: haemorrhage, vessel lysis, coagulation.',
+      'Stop at five minutes whether or not anything has happened.',
+      'Rinse gently with warm saline and photograph the membrane.',
+    ],
+    detail:
+      'The score is worked out from how soon each endpoint appears, and published bands run roughly 0 to 0.9 none, 1 to 4.9 slight, 5 to 8.9 moderate and 9 or more severe. The bands differ between papers; cite the one you used and put the formula in the thesis.',
+    watch:
+      'Scoring from memory after the five minutes is over gives a rounder, kinder number than scoring with a stopwatch. Write the seconds down as they happen, or film it and score the film.',
+    tip: 'Score the films blind, in a shuffled order, and have a second person score them too. The app keeps both sets and works out the agreement.',
+    gate: 'Three timed endpoints per egg, with a photograph.',
+    critical: true,
+    logs: cap(
+      'The score',
+      'pre-irritation',
+      [
+        num('haemorrhage', 'Time to haemorrhage', 's'),
+        num('lysis', 'Time to lysis', 's'),
+        num('coagulation', 'Time to coagulation', 's'),
+        reps('score', 'Irritation score'),
+        screen('scores', 'Scores, sample against controls', 'One row per egg, sample and both controls'),
+        pics(),
+      ],
+      'A score in the "none" band, with the controls behaving',
+    ),
+  }),
+  b({
+    do: 'Test the parts as well as the whole',
+    time: 'A second session',
+    how: [
+      'Run the vehicle with no enhancer, the enhancer alone at its formulation level, and the complete formulation.',
+      'Score all three in the same session, against the same controls.',
+    ],
+    detail:
+      'Dodecyl maltoside is a surfactant and a permeation enhancer, and it is the component most likely to irritate. If the complete formulation scores badly, this is the experiment that says whether the enhancer, the polymer or the drug is responsible.',
+    watch:
+      'Testing only the finished formulation leaves you with a result and no explanation. One extra session gives you the explanation.',
+    tip: 'If the enhancer alone is the problem, the answer is usually a lower level rather than a different enhancer, and the permeation work will tell you whether you can afford it.',
+    gate: 'All three scored in one session against the same controls.',
+    logs: cap(
+      'Which part did it',
+      'pre-irritation',
+      [screen('scores', 'Vehicle, enhancer and whole formulation', 'One row each, same session'), note('notes', 'What the comparison showed')],
+      'The whole no worse than its parts',
+    ),
+  }),
+  b({
+    do: 'Confirm anything borderline on tissue, with an integrity marker',
+    time: 'A day, if the tissue is available',
+    needs: [
+      'Excised sheep or goat nasal mucosa, from an approved source, used fresh',
+      'A diffusion cell',
+      'Fluorescein, as a tissue-integrity marker',
+      'A micrometer for the thickness',
+    ],
+    how: [
+      'Measure and record the thickness of every piece of tissue you mount.',
+      'Check integrity with fluorescein before the experiment, and reject any piece that leaks.',
+      'Apply the formulation for the contact time a nasal dose would really have.',
+      'Fix, section and stain, and have the slides read by somebody who does not know which is which.',
+    ],
+    detail:
+      'A 2025 methods paper criticises ex vivo nasal work for exactly two things: variability between pieces of tissue, and no check that the tissue was intact. Correcting for thickness and using an integrity marker answers both, and citing that paper for having done so strengthens the methods chapter considerably.',
+    watch:
+      'Tissue that has been frozen, or that has sat about for hours, gives results that mean nothing. Fresh, and used the same day.',
+    tip: 'Only do this for a formulation that scored borderline, or for the one you are taking forward. It is slow, and the egg screen has already dealt with the obvious failures.',
+    gate: 'Thickness recorded and integrity confirmed for every piece, before any result is used.',
+    logs: cap(
+      'On tissue',
+      'pre-irritation',
+      [txt('integrity', 'Tissue integrity marker'), note('notes', 'Thickness, source and what the histology showed')],
+      'Intact tissue, and histology no different from the saline control',
+    ),
+  }),
+  b({
+    do: 'Write the safety paragraph with its limits attached',
+    time: '30 min',
+    how: [
+      'Give the score, the band it falls in, the paper the band comes from, and the controls.',
+      'Say how many eggs were used and how many were rejected, and why.',
+      'Say plainly that this is a screen, and what it does not establish.',
+    ],
+    watch:
+      'A safety claim with no stated limit is the kind of sentence that gets taken apart in a viva. A safety claim that states its own limit first is very hard to attack.',
+    gate: 'A paragraph that an examiner could not improve by adding a caveat.',
+  }),
+];
+
+// ---------------------------------------------------------------------------
+// 7. The stress battery
+// ---------------------------------------------------------------------------
+
+export const STRESS_STEPS: Step[] = [
+  b({
+    do: 'Choose what goes into the battery, and how many of each',
+    time: '30 min',
+    needs: ['Enough of each formulation for three vials per stress, plus three unstressed controls'],
+    how: [
+      'List the formulations that survived the screening so far. Do not stress the ones already ruled out.',
+      'Allow three vials per formulation per stress, and three more kept at room temperature as the control.',
+      'Make all of them from one batch, on one day.',
+    ],
+    detail:
+      'The published physical battery for a nasal in situ gel is six heating and cooling cycles between 4 and 40 \u00b0C, three freeze-thaw cycles between about minus 21 and 25 \u00b0C, and a spin, with a look at the sample after each.',
+    watch:
+      'Stressing a single vial gives you an anecdote. Three vials and an unstressed control from the same batch give you a comparison.',
+    tip: 'This is cheap and it is the fastest way to find a formulation that will embarrass you in six months. Run it on everything that is still alive.',
+    gate: 'Vials counted out, labelled and made from one batch.',
+    critical: true,
+    logs: cap(
+      'The battery',
+      'pre-stress',
+      [
+        txt('label', 'Study'),
+        txt('sample', 'Which formulation'),
+        num('heatCycles', 'Heating and cooling cycles'),
+        num('freezeCycles', 'Freeze-thaw cycles'),
+        txt('spin', 'Centrifugation'),
+      ],
+      'Three vials per stress, plus an unstressed control',
+    ),
+  }),
+  b({
+    do: 'Photograph every vial before anything is done to it',
+    time: '30 min',
+    needs: ['A black card and a white card', 'Camera on a stand at a fixed distance', 'A scale in shot'],
+    how: [
+      'Photograph each vial against both cards, in the same light, at the same distance.',
+      'Write the vial\u2019s label into the photograph\u2019s caption in the app straight away.',
+      'Note the starting clarity, colour and whether anything has already settled.',
+    ],
+    watch:
+      'A "before" photograph taken after the first stress is not a before photograph. This is the one step that cannot be repeated later.',
+    tip: 'Use the app\u2019s side-by-side comparison afterwards, which puts the before and after at the same scale with one scale bar. It is the single most convincing figure this battery produces.',
+    gate: 'Every vial photographed, against both cards, before any stress.',
+    critical: true,
+  }),
+  b({
+    do: 'Run the six heating and cooling cycles',
+    time: 'Six days, mostly unattended',
+    needs: ['A fridge at 4 \u00b0C and an oven at 40 \u00b0C', 'A log sheet or the app\u2019s timers'],
+    how: [
+      'Hold the vials at 4 \u00b0C for 24 h, then at 40 \u00b0C for 24 h. That is one cycle.',
+      'Repeat for six cycles.',
+      'Look at them and photograph them after every cycle, not only at the end.',
+    ],
+    watch:
+      'Only looking at the end tells you whether it failed, but not when. Looking after each cycle tells you how much margin there is, which is the more useful answer.',
+    tip: 'A formulation that goes cloudy on cycle five and clear again on cycle six is telling you something real about a reversible phase change. Note it rather than smoothing it over.',
+    gate: 'Six cycles logged, with a look and a photograph after each.',
+    logs: cap(
+      'After the heating and cooling',
+      'pre-stress',
+      [screen('afterEach', 'What each stress did', 'One row per cycle'), pics(), note('notes', 'Anything that changed and when')],
+      'No change in clarity, no separation, still gels on nasal fluid',
+    ),
+  }),
+  b({
+    do: 'Run the three freeze-thaw cycles',
+    time: 'Three days, mostly unattended',
+    needs: ['A freezer at about \u221221 \u00b0C', 'A bench at about 25 \u00b0C'],
+    how: [
+      'Freeze for 24 h, thaw at room temperature without heating, and look at it. That is one cycle.',
+      'Repeat three times.',
+      'Photograph after each thaw, and note how long it takes to become homogeneous again.',
+    ],
+    watch:
+      'Thawing in a warm bath to save time changes the result. Let it thaw at room temperature, which is also what would happen to a bottle left in a cold car.',
+    tip: 'This is the stress that most often finds something in a polymer gel, because ice crystals push the chains together. If anything is going to fail, expect it here.',
+    gate: 'Three cycles done, homogeneous again after each, or a finding recorded.',
+    critical: true,
+  }),
+  b({
+    do: 'Spin them',
+    time: '1 h',
+    needs: ['A centrifuge whose rotor is rated for the speed you intend', 'Balanced tubes'],
+    how: [
+      'Spin at the speed and time your protocol names, with the tubes balanced to within the manufacturer\u2019s tolerance.',
+      'Look for a layer, a pellet or any separation.',
+      'Photograph the tube before it is disturbed.',
+    ],
+    detail:
+      '13 000 rpm for 30 min is used in the nasal in situ gel literature, and 3 500 rpm is also reported. State the speed in g as well as in rpm, because rpm alone means nothing without the rotor radius.',
+    watch:
+      'Never run a rotor above its rating, and never run it unbalanced. This is the one genuinely dangerous step in the whole preformulation chapter.',
+    tip: 'Convert to relative centrifugal force and quote that. A reader with a different centrifuge can then repeat what you did.',
+    gate: 'No separation, no pellet, and the speed recorded in g.',
+    critical: true,
+    logs: cap(
+      'After the spin',
+      'pre-stress',
+      [txt('spin', 'Centrifugation'), pics(), note('notes', 'Any layer, pellet or separation')],
+      'One phase, nothing at the bottom',
+    ),
+  }),
+  b({
+    do: 'Check it still does its job after all that',
+    time: '45 min',
+    how: [
+      'Take the stressed vials and the unstressed controls and run both through the gelation grading at 1:4 with fresh simulated nasal fluid.',
+      'Spray both through a fresh pump and compare.',
+      'Assay both for drug content.',
+    ],
+    detail:
+      'A formulation that looks unchanged but no longer gels, or no longer sprays, has failed the battery. Appearance is the screen; function is the test.',
+    watch:
+      'Skipping this because the vials look fine is the mistake. The whole point of the stress is to find a change that is not visible.',
+    gate: 'Stressed and unstressed within one grade of each other, and the assay unchanged.',
+    critical: true,
+    logs: cap(
+      'Does it still work',
+      'pre-stress',
+      [
+        screen('afterEach', 'Stressed against unstressed', 'Gelation, spray and content, side by side'),
+        note('notes', 'Any functional difference'),
+      ],
+      'No difference the stress can be blamed for',
+    ),
+  }),
+  b({
+    do: 'Write the go/no-go rule into the app before you read the results',
+    time: '20 min',
+    how: [
+      'Open the screening table and write the rule in your own words: what a formulation must still do after the battery to go forward.',
+      'Add the clauses the app checks for you, column by column.',
+      'Save it. The app stamps the date, and the date is the point.',
+    ],
+    detail:
+      'A rule written before the data is a criterion. The same rule written afterwards is a description of what happened to pass. Your notebook can prove which this was, because the app recorded when you wrote it.',
+    watch:
+      'The temptation to adjust the rule once the results are in is strong and it is exactly what this is for. If you do change it, change it in the app, which keeps both versions and both dates, and explain the change in the thesis.',
+    tip: 'Rows that fail stay in the table and stay visible. Nothing is deleted. A screen that shows its failures is believed; one that shows only survivors is not.',
+    gate: 'A dated rule in the app before the stressed vials are scored.',
+    critical: true,
+  }),
+  b({
+    do: 'Settle the design space, and say what carries forward',
+    time: '45 min',
+    how: [
+      'Put the floor from the gelation screen, the ceiling from the spray ladder and the survivors of this battery side by side.',
+      'Write down the factor ranges the optimisation design will use, with the experiment that fixed each one.',
+      'List every formulation that was ruled out, and the rule that ruled it out.',
+    ],
+    detail:
+      'This is the end of preformulation and the beginning of the design of experiments. Everything after it is built on these three numbers, and each of them should be traceable to a table in the app.',
+    watch:
+      'A design space taken from a published paper rather than from your own screening is the single commonest weakness in this kind of thesis, and the easiest to attack. Yours is now measured.',
+    tip: 'Export the preformulation chapter from the app at this point. It is the cleanest moment to do it, and the draft will be most of what you need.',
+    gate: 'Factor ranges written down, each with the experiment behind it.',
+  }),
+];

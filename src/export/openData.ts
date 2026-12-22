@@ -315,9 +315,25 @@ export async function openExport(vault: Vault, reports: ExtraReport[] = [], now 
   let derived = 0;
   for (const schema of schemas) {
     for (const rec of vault.list(schema.id)) {
+      // Photo and file fields, and also the photographs kept on each row of a
+      // screening table: those are the pictures of the tubes a grade by eye
+      // was given to, so leaving them out of the open folder would leave the
+      // evidence behind while taking the grades.
+      const sources: { label: string; refs: unknown }[] = [];
       for (const field of schema.fields) {
-        if (field.type !== 'photos' && field.type !== 'files') continue;
-        const refs = rec.data[field.id];
+        if (field.type === 'photos' || field.type === 'files') {
+          sources.push({ label: field.label, refs: rec.data[field.id] });
+        } else if (field.type === 'screening') {
+          const v = rec.data[field.id];
+          if (isScreening(v)) {
+            for (const row of v.rows) {
+              if ((row.photos?.length ?? 0) > 0) sources.push({ label: `${field.label} - ${row.label}`, refs: row.photos });
+            }
+          }
+        }
+      }
+      for (const field of sources) {
+        const refs = field.refs;
         if (!Array.isArray(refs)) continue;
         for (const ref of refs as { fileId?: string; name?: string; mime?: string; thumbId?: string }[]) {
           if (!ref?.fileId) continue;

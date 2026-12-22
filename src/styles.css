@@ -1246,3 +1246,20 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
 .warn-card {
   border-left: 4px solid var(--warn);
 }
+
+/* Photographs kept against a screening row: the tube beside the grade it was
+   given, so a scale applied by eye can still be checked a year later. */
+.screen-photos {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.screen-photos h4 {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+.screen-photos > div {
+  border-top: 1px solid var(--border);
+  padding-top: 0.4rem;
+}

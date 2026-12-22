@@ -822,6 +822,23 @@ class Report {
       .map((r) => `${r.label}: ${r.note}`)
       .join(' · ');
     if (note) this.text(note, 8, { color: MUTED });
+    // Whether the tubes were photographed, and which. A reader can only weigh
+    // a grade given by eye if they are told whether a picture stands behind
+    // it, so the report says so either way rather than staying quiet.
+    const shot = value.rows.filter((r) => (r.photos?.length ?? 0) > 0);
+    if (shot.length) {
+      this.text(
+        `Photographed: ${shot.map((r) => r.label).join(', ')} (${shot.length} of ${value.rows.length} rows).`,
+        8,
+        { color: MUTED },
+      );
+    } else if (value.columns.some((c) => c.kind === 'grade')) {
+      this.text(
+        'No row of this table has a photograph of the tube. The grades below rest on the observer alone.',
+        8,
+        { color: MUTED },
+      );
+    }
     this.text(findings(value).line, 9);
   }
 
@@ -892,6 +909,11 @@ class Report {
       }
       if (f.type === 'screening') {
         screens.push({ f, v: v as ScreeningValue });
+        // The pictures of the tubes go in with the entry's other photographs,
+        // so that the plate of images in the report includes the evidence the
+        // grades were given on, not only the pictures filed under a photo
+        // field.
+        for (const row of (v as ScreeningValue).rows) if (row.photos?.length) photoRefs.push(...row.photos);
         continue;
       }
       if (f.type === 'series') {

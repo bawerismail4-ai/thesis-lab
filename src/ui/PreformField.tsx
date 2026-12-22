@@ -33,6 +33,7 @@ import {
 } from '../calc/preform';
 import { newId } from '../core/id';
 import { CorrectingText } from './autocorrect';
+import { Photos } from './photos';
 import { parseNum } from './fields';
 
 const verdictChip = (v: string) =>
@@ -382,6 +383,16 @@ export function PreformInput({
                 onChange={(e) => setRow(r.id, { observer: e.target.value })}
               />
             </label>
+            <div className="field">
+              <span className="small muted">
+                The tube itself. A grade by eye is an assertion until the photograph is beside it.
+              </span>
+              <Photos
+                value={r.photos ?? []}
+                onChange={(photos) => setRow(r.id, { photos })}
+                editable
+              />
+            </div>
           </div>
         ))}
       </details>
@@ -654,6 +665,34 @@ export function PreformDisplay({ value }: { value: ScreeningValue | undefined })
         </p>
       )}
       <p className="small found-line">{found.line}</p>
+      {value.rows.some((r) => (r.photos?.length ?? 0) > 0) && (
+        <div className="screen-photos">
+          <h4 className="small">The tubes themselves</h4>
+          {value.rows
+            .filter((r) => (r.photos?.length ?? 0) > 0)
+            .map((r) => (
+              <div key={r.id}>
+                <span className="small muted">{r.label}</span>
+                <Photos value={r.photos ?? []} />
+              </div>
+            ))}
+        </div>
+      )}
+      {value.rows.some((r) => (r.note ?? '').trim()) && (
+        <details>
+          <summary className="small">What was written beside each row</summary>
+          <ul className="small">
+            {value.rows
+              .filter((r) => (r.note ?? '').trim())
+              .map((r) => (
+                <li key={r.id}>
+                  <strong>{r.label}</strong>: {r.note}
+                  {r.observer ? ` (${r.observer})` : ''}
+                </li>
+              ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

@@ -29,7 +29,10 @@ export function isEmpty(v: FieldValue): boolean {
   if (isRisk(v)) return usedRisk(v).length === 0;
   // A screening table is empty until something has actually been observed:
   // laying out ten rows of tubes is not yet a result.
-  if (isScreening(v)) return v.rows.every((r) => Object.keys(r.obs).length === 0 && !(r.note ?? '').trim());
+  if (isScreening(v))
+    return v.rows.every(
+      (r) => Object.keys(r.obs).length === 0 && !(r.note ?? '').trim() && (r.photos?.length ?? 0) === 0,
+    );
   if (isComposition(v)) return usedRows(v).length === 0;
   if (isDesign(v)) return v.factors.length === 0 && v.runs.length === 0;
   if (Array.isArray(v)) {

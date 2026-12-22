@@ -23,6 +23,8 @@
 
 import { fmt, mean, sd } from './stats';
 
+import type { FileRef } from '../core/types';
+
 /* ------------------------------------------------------------------ scales */
 
 export interface GradeLevel {
@@ -145,8 +147,14 @@ export interface ScreenRow {
   note?: string;
   /** Who looked. Two observers on the same row is how a visual scale earns trust. */
   observer?: string;
-  /** Photographs of this tube live on the record, referenced by index here. */
-  photoKey?: string;
+  /**
+   * Photographs of this tube. A grade by eye that nobody can check is an
+   * assertion; a grade with the tube beside it is evidence, and the picture
+   * is the only part of a visual scale that survives being questioned a year
+   * later. Kept on the row itself so a photograph can never drift away from
+   * the grade it belongs to.
+   */
+  photos?: FileRef[];
 }
 
 /* ------------------------------------------------------------------- rules */
@@ -524,6 +532,29 @@ export function screeningText(value: ScreeningValue, scales: GradeScale[] = []):
     lines.push([r.label, ...cells, verdict].join('\t'));
   }
   lines.push('');
+  // Notes, who looked, and whether there is a photograph. The last matters in
+  // a written report: a grade with a picture behind it can be checked, and one
+  // without it has to be taken on trust. Saying which is which is the whole
+  // point of recording them at the row.
+  const annotated = value.rows.filter((r) => (r.note ?? '').trim() || r.observer || (r.photos?.length ?? 0) > 0);
+  if (annotated.length > 0) {
+    lines.push('Notes:');
+    for (const r of annotated) {
+      const bits: string[] = [];
+      if ((r.note ?? '').trim()) bits.push(r.note!.trim());
+      if (r.observer) bits.push(`observed by ${r.observer}`);
+      const n = r.photos?.length ?? 0;
+      if (n > 0) bits.push(n === 1 ? '1 photograph' : `${n} photographs`);
+      lines.push(`  ${r.label}: ${bits.join('; ')}`);
+    }
+    lines.push('');
+  }
+  const photographed = value.rows.filter((r) => (r.photos?.length ?? 0) > 0).length;
+  if (photographed > 0) {
+    lines.push(`${photographed} of ${value.rows.length} rows have a photograph of the tube itself.`);
+  } else if (value.columns.some((c) => c.kind === 'grade')) {
+    lines.push('No row has a photograph. A grade given by eye with no picture behind it cannot be checked afterwards.');
+  }
   lines.push(findings(value).line);
   return lines.join('\n');
 }

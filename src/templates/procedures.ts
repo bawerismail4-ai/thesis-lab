@@ -62,6 +62,8 @@ import {
 } from './bench-study';
 import {
   DRUGSOL_STEPS,
+  HETCAM_STEPS,
+  STRESS_STEPS,
   HYDRATION_STEPS,
   MANNITOL_STEPS,
   MATRIX_STEPS,
@@ -134,6 +136,70 @@ export function basedOnShort(basedOn: string): string {
 }
 
 export const PREFORMULATION: ProcedureTemplate[] = [
+  {
+    id: 'hetcam-screen',
+    name: 'Irritation screening: the egg membrane test, and tissue for anything borderline',
+    stage: 'Preformulation',
+    summary: 'A cheap screen with honest limits, run before any mammal and before the enhancer level is fixed.',
+    basedOn:
+      'Luepke, N.P. (1985), Hen\u2019s egg chorioallantoic membrane test for irritation potential \u2014 the method itself and the three timed endpoints\nLobo, S. et al. (2025), Improving ex vivo nasal mucosa experimental design \u2014 the criticism of variability in ex vivo nasal work, and thickness correction with fluorescein as an integrity marker\nKeller, L.-A., Merkel, O. and Popp, A. (2022), Intranasal drug delivery: opportunities and toxicologic challenges \u2014 what the nasal mucosa tolerates and what a screen can and cannot show\nLi, Y. et al. (2016), Non-ionic surfactants as novel intranasal absorption enhancers \u2014 the behaviour of the surfactant class dodecyl maltoside belongs to',
+    duration: 'Nine days of incubation, then two mornings; weeks earlier for the approval',
+    objective:
+      'To screen the vehicle, the enhancer and the complete formulation for irritation potential before the enhancer level is fixed, using the hen\u2019s egg chorioallantoic membrane test, and to confirm anything borderline on excised nasal mucosa with a tissue-integrity marker.',
+    scope:
+      'Three materials \u2014 vehicle without enhancer, enhancer alone at its formulation level, complete formulation \u2014 each against a positive and a negative control, in the same session.\n\nThe reason this is a preformulation experiment and not an evaluation one is the enhancer. Dodecyl maltoside is what makes a hydrophilic drug cross the mucosa, and it is also the component most likely to irritate it. Finding the level that is tolerated belongs before the design of experiments fixes a range, not after.\n\nThe limits of the method are part of the method. The egg test is a screen, not a replacement for a mammalian irritation test, and it is unsuitable for sticky, coloured or opaque samples \u2014 which a gellan gel partly is. Both limits are written into the protocol before the first egg, and into the thesis in the text rather than a footnote.',
+    materials:
+      'Fertilised hen eggs, incubated to day 9 or 10\nPositive control, typically 0.1 M sodium hydroxide\nNegative control, 0.9 % saline\nThe vehicle without enhancer, the enhancer alone, and the complete formulation\nWarm saline for rinsing\nFluorescein, for the tissue arm\nExcised sheep or goat nasal mucosa, fresh, from an approved source',
+    equipment:
+      'Egg incubator at 37 \u00b0C and about 60 % humidity\nEgg candler, fine scissors, forceps, scalpel\nCamera on a stand that can film, and a stopwatch\nMicrometer, for tissue thickness\nFranz-type diffusion cell, for the tissue arm\nMicroscope and histology service',
+    critical:
+      'Ethics approval in writing before anything is ordered. Whether a fertilised egg at day 9 counts as an animal experiment differs between countries and faculties.\nThe stated limits written into the protocol before the first egg, not into the discussion afterwards.\nControls run first, every single day, not once at the start of the study.\nThe membrane kept wet and at 37 \u00b0C: a dried membrane gives false positives on every endpoint.\nTiming the three endpoints with a stopwatch as they happen, or filming and scoring the film.\nTesting the enhancer alone as well as the whole formulation, so a bad result has an explanation.\nThickness and integrity recorded for every piece of tissue before any tissue result is used.',
+    steps: HETCAM_STEPS,
+    acceptance:
+      'Positive control clearly positive and negative control clearly negative, on the same day as every sample.\nThree timed endpoints and a photograph for every egg.\nThe complete formulation in the "no irritation" band of the scale you cite.\nThe enhancer alone no worse than the complete formulation.\nEvery rejected egg counted, with the reason.\nFor the tissue arm: thickness recorded and fluorescein integrity confirmed before the result is used.',
+    calculations:
+      'The irritation score is computed from how soon each endpoint appears within the five minutes; write the formula you used into the thesis, with its source.\n\nPublished bands run roughly: 0 to 0.9 no irritation, 1 to 4.9 slight, 5 to 8.9 moderate, 9 and over severe. The bands differ between papers \u2014 cite the one you used and do not mix two.\n\nReport n, and report how many eggs were rejected and why. A score from four usable eggs out of twelve is a different claim from a score from twelve out of twelve.',
+    safety:
+      'Fertilised eggs are biological material: local rules on handling and disposal apply, and they are not laboratory waste.\n0.1 M sodium hydroxide is corrosive. Gloves and eye protection.\nExcised tissue from an abattoir: follow the institution\u2019s rules on transport, storage and disposal.\nDispose of eggs as the ethics approval specifies, not in the ordinary bin.',
+    troubleshooting:
+      'The membrane bleeds while you are opening the egg \u2014 that egg cannot be scored. Discard it, count it, and open the next one more slowly with more saline.\n\nThe positive control is slow or weak \u2014 the eggs, the incubation or the temperature. Do not score samples that day.\n\nThe gel is too opaque to see the vessels \u2014 this is the stated limit of the method, not a failure of your technique. Move that formulation to the ex vivo tissue arm and say so in the methods chapter.\n\nThe gel sets on the membrane and cannot be rinsed off \u2014 score what you can see before it sets, note the problem, and rely on the tissue arm for that formulation.\n\nThe complete formulation scores worse than any of its parts \u2014 repeat it once, then look at the order of addition and at whether the enhancer concentration rose when the others were added.\n\nTwo scorers disagree \u2014 score the films blind and in a shuffled order, and report the agreement figure. The app works it out.\n\nYou cannot get approval for eggs at all \u2014 go straight to the ex vivo tissue arm and say in the thesis that the egg screen was not available to you. That is a limitation, not a flaw.',
+    otherRefs:
+      'OECD guidance on eye irritation testing \u2014 for where this family of methods sits in a regulatory scheme; check the current text\nICH Q8(R2) (2009), Pharmaceutical development \u2014 how an excipient level is justified',
+    notes:
+      'Start the approval the week you start the project. Everything else here takes two mornings; the paperwork takes weeks.\n\nThe single most valuable sentence this procedure produces is the one that says what the test does not establish. Write it before you have a result, when it costs you nothing.',
+  },
+  {
+    id: 'stress-battery',
+    name: 'The stress battery, and fixing the design space',
+    stage: 'Preformulation',
+    summary: 'Heat, freeze and spin everything still alive, then write down the ranges the optimisation will use.',
+    basedOn:
+      'Mahajan, H.S. et al. (2009), In situ gels of metoclopramide hydrochloride for intranasal delivery \u2014 the physical stress battery used for nasal in situ gels\nICH Q1A(R2) (2003), Stability testing of new drug substances and products \u2014 where a physical stress screen sits relative to the formal stability study\nICH Q8(R2) (2009), Pharmaceutical development \u2014 the design space, and the requirement that its limits be justified by experiment\nRobinson, T.E., Moakes, R.J.A. and Grover, L.M. (2021), Low acyl gellan as an excipient to improve sprayability and mucoadhesion \u2014 what the polymer tolerates',
+    duration: 'Ten days, mostly unattended, then a morning of checks',
+    objective:
+      'To put every formulation that has survived the screening through a physical stress battery, to establish that the survivors still gel, still spray and still assay correctly afterwards, and to fix the factor ranges the optimisation design will use.',
+    scope:
+      'Six heating and cooling cycles between 4 and 40 \u00b0C, three freeze-thaw cycles between about minus 21 and 25 \u00b0C, and centrifugation, with three vials per stress and three unstressed controls from the same batch.\n\nThis is not the formal stability study, which runs for months under ICH conditions with a validated stability-indicating assay. This is a fast physical screen that finds, in ten days, the formulations that would have embarrassed you in six months.\n\nIt also closes preformulation. The last step puts the floor from the gelation screen, the ceiling from the spray ladder and the survivors of this battery side by side, and writes down the factor ranges the design of experiments will use \u2014 each one traceable to a table in the notebook rather than to a published paper.',
+    materials:
+      'Every formulation still alive after the screening, three vials per stress plus three controls, all from one batch\nSimulated nasal fluid, fresh, for the gelation check afterwards\nFresh pumps, for the spray check afterwards',
+    equipment:
+      'Fridge at 4 \u00b0C, oven at 40 \u00b0C, freezer at about minus 21 \u00b0C\nCentrifuge with a rotor rated for the speed used, and balanced tubes\nCamera on a stand, a black card and a white card, and a scale\nViscometer, nasal pump and balance, for the function checks\nUV spectrophotometer or HPLC, for the content check',
+    critical:
+      'One batch, one day, for every vial in the battery.\nThe "before" photographs, taken before any stress. This is the only step that cannot be repeated later.\nThree vials per stress and an unstressed control, so there is something to compare against.\nLooking after every cycle, not only at the end: when it failed is more useful than whether it failed.\nThawing at room temperature, not in a warm bath.\nThe rotor rating. Never above it, never unbalanced.\nThe function checks afterwards: a formulation that looks unchanged but no longer gels has failed.\nThe go/no-go rule written into the app, and dated, before the stressed vials are scored.',
+    steps: STRESS_STEPS,
+    acceptance:
+      'No change in clarity, colour or homogeneity after any stress, against the unstressed control.\nNo separation, no pellet and no layer after centrifugation.\nGelation grade of stressed and unstressed within one point of each other.\nShot weight of stressed and unstressed within a few per cent.\nDrug content unchanged within the precision of the assay.\nA dated go/no-go rule recorded before the results were read.\nFactor ranges written down, each with the experiment that fixed it.',
+    calculations:
+      'Relative centrifugal force (g) = 1.118 \u00d7 10\u207b\u2075 \u00d7 r (mm) \u00d7 (rpm)\u00b2. Quote g as well as rpm: rpm alone means nothing without the rotor radius.\n\nChange after stress (%) = (stressed \u2212 unstressed) / unstressed \u00d7 100, for every measured property.\n\nThe design space is the overlap: lower limit from the gelation screen (the lowest concentration that still sets at realistic dilution), upper limit from the spray ladder (the highest that still sprays with the full formulation present), and both inside what survived this battery.',
+    safety:
+      'The centrifuge is the one genuinely dangerous piece of equipment in this chapter. Never exceed the rotor rating and never run it unbalanced.\nThe 40 \u00b0C oven and the minus 21 \u00b0C freezer: gloves for both, and let frozen glass warm before handling it.\nFrozen aqueous samples can crack a vial. Inspect before picking one up.',
+    troubleshooting:
+      'It separates on the freeze-thaw \u2014 the commonest failure in a polymer gel, because ice crystals push the chains together. Report it. Try a lower polymer level or state a storage temperature and justify it.\n\nIt goes cloudy on one cycle and clear again on the next \u2014 a reversible phase change, and worth a sentence rather than being smoothed over. Note the cycle and the temperature.\n\nA pellet after the spin \u2014 check whether it redisperses on shaking. A redispersible pellet and a hard one are different findings, and the first may be acceptable with a shake-before-use instruction.\n\nIt looks perfect but no longer gels \u2014 the result the battery exists to find. Check the gelation with fresh nasal fluid before concluding, since old fluid can precipitate its own calcium.\n\nThe unstressed control changed too \u2014 then the change is age, not stress. Good to know, and it means the formulation has a short working life rather than a stress sensitivity.\n\nEverything fails \u2014 check the batch before the formulations. One bad batch made on one day can fail a whole battery, which is why they all come from one batch and why the controls matter.\n\nThe ceiling from the spray ladder is below the floor from the gelation screen \u2014 the formulation as conceived cannot work. That is a real and publishable finding, and finding it here costs ten days rather than a block of optimisation batches.',
+    otherRefs:
+      'ICH Q1B (1996), Photostability testing of new drug substances and products\nLobo, S. et al. (2025), Intranasal delivery: formulation factors and insights into user experience',
+    notes:
+      'Run this on everything still alive, not only on the favourite. It is cheap and mostly unattended, and the comparison between survivors is as useful as the pass or fail.\n\nThis is the end of preformulation. Export the chapter from the app when you finish it: the draft will be most of what you need, and the figures are already at a common scale.',
+  },
   {
     id: 'hydration-matrix',
     name: 'Gellan hydration: the temperature and time grid',

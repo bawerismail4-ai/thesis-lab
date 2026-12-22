@@ -441,6 +441,33 @@ step = 'the screen survives being saved and reopened';
   check(/Rule, fixed/.test(bench), 'with the date the rule was fixed beside it');
 }
 
+step = 'a photograph of the tube, kept against the row it belongs to';
+{
+  // A grade given by eye is an assertion until the tube is beside it, so the
+  // picture has to stay attached to its own row and survive a save.
+  await page.goto(URL0 + '#/s/pre-gelation');
+  await page.getByRole('link', { name: 'Gellan ladder against simulated nasal fluid' }).first().click();
+  await page.getByRole('link', { name: /Edit/ }).first().click();
+  await page.getByText('Notes, observers and photographs, row by row').click();
+  const fc = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /Add photos/ }).first().click();
+  // A one-pixel PNG is enough: this is about where the picture is kept, not
+  // about what is in it.
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await (await fc).setFiles([{ name: 'tube.png', mimeType: 'image/png', buffer: png }]);
+  await page.locator('.photos .ph img').first().waitFor({ timeout: 60000 });
+  check(true, 'a photograph can be added to one row of a screening table');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('heading', { name: 'Gellan ladder against simulated nasal fluid' }).waitFor({ timeout: 15000 });
+  const after = await page.locator('main').innerText();
+  check(/The tubes themselves/.test(after), 'and it is still there, under the row it belongs to, after saving');
+  await page.goto(URL0 + '#/preformulation');
+  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+}
+
 step = 'the choice about keeping untouched camera pictures';
 await page.goto(URL0 + '#/settings');
 {
@@ -1212,10 +1239,19 @@ check(wholePage.includes('Deposition in a 3D nasal cast'), 'so does nasal cast d
 check(wholePage.includes('Stability-indicating HPLC assay'), 'and the HPLC assay');
 check(wholePage.includes('In vivo study in rats'), 'and the in vivo study');
 check(wholePage.includes('Quality by Design'), 'and the QbD risk assessment');
+// The five screens that the written procedures used to skip over: the small,
+// repetitive, looking-at-tubes work the whole project rests on.
+check(/temperature and time grid/i.test(wholePage), 'the gellan hydration grid has a procedure of its own');
+check(/osmolality curve/i.test(wholePage), 'so does the mannitol tonicity work');
+check(/each alone, every pair, every triple/i.test(wholePage), 'and the full combination matrix');
+check(/can it be sprayed at all/i.test(wholePage), 'and spray feasibility, separate from the full characterisation');
+check(/what the filter keeps/i.test(wholePage), 'and the drug solution on its own');
+check(/egg membrane test/i.test(wholePage), 'the irritation screen is there, before the enhancer level is fixed');
+check(/stress battery/i.test(wholePage), 'and the stress battery that closes preformulation');
 await shot(page, '15c-procedures');
 await page.getByRole('button', { name: 'Tick all', exact: true }).click();
 const addBtn = page.getByRole('button', { name: /Add \d+ to Experimental steps/ });
-check(/Add 25 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
+check(/Add 32 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
 await addBtn.click();
 await page.getByRole('heading', { name: /Experimental steps/ }).waitFor({ timeout: 20000 });
 const procSection = await page.locator('main').innerText();
@@ -1224,7 +1260,7 @@ check(procSection.includes('Ex vivo permeation across excised nasal mucosa'), 'a
 check((await page.locator('main').innerText()).includes('Draft'), 'they arrive marked as drafts');
 await page.goto(URL0 + '#/history');
 check(
-  (await page.locator('main').innerText()).includes('Added 25 ready-made procedures'),
+  (await page.locator('main').innerText()).includes('Added 32 ready-made procedures'),
   'adding them all is one undo step',
 );
 await page.goto(URL0 + '#/s/procedures');

@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { allProcedures } from '../src/templates/procedures';
 import { criticalSteps, gates, usedSteps } from '../src/calc/steps';
 
-const NEW = ['hydration-matrix', 'mannitol-tonicity', 'drug-solution', 'combination-matrix', 'spray-feasibility'];
+const NEW = [
+  'hydration-matrix',
+  'mannitol-tonicity',
+  'drug-solution',
+  'combination-matrix',
+  'spray-feasibility',
+  'hetcam-screen',
+  'stress-battery',
+];
 const byId = (id: string) => {
   const p = allProcedures().find((x) => x.id === id);
   if (!p) throw new Error(`no procedure ${id}`);
@@ -69,6 +77,29 @@ describe('the preformulation screens are written out in full', () => {
     const m = JSON.stringify(byId('mannitol-tonicity'));
     expect(m).toMatch(/predicted|calculated/i);
     expect(m).toMatch(/non-ionic|cations/i);
+  });
+
+  it('puts the ethics approval and the stated limits before the first egg', () => {
+    const h = byId('hetcam-screen');
+    const whole = JSON.stringify(h);
+    // Approval and limits are the first two steps, not an afterthought.
+    expect(h.steps[0].text.toLowerCase()).toMatch(/ethics/);
+    expect(h.steps[1].text.toLowerCase()).toMatch(/can and cannot/);
+    expect(whole).toMatch(/not a replacement for a mammalian/i);
+    expect(whole).toMatch(/sticky, coloured or opaque|opaque/i);
+    // The enhancer is tested on its own, so a bad result has an explanation.
+    expect(whole).toMatch(/enhancer alone/i);
+  });
+
+  it('writes the stress rule down before the stressed vials are read', () => {
+    const st = byId('stress-battery');
+    const whole = JSON.stringify(st);
+    expect(whole).toMatch(/before you read the results|before the stressed vials are scored/i);
+    expect(whole).toMatch(/unstressed control/i);
+    // Appearance is the screen; function is the test.
+    expect(whole).toMatch(/still gel|still does its job/i);
+    // And it closes preformulation by fixing the ranges.
+    expect(whole).toMatch(/design space/i);
   });
 
   it('tests the filter and the plastic in the drug-solution screen', () => {
