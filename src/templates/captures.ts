@@ -299,12 +299,15 @@ export const GEL_GRADE = cap(
   'How strong the gel was',
   'eval-sol-gel',
   [
-    pick('grade', 'Grade by eye', [
-      '\u2212 no gel, still flows',
-      '+ thickened, flows slowly',
-      '++ gel, flows if pushed',
-      '+++ firm gel, holds when inverted',
-      '++++ very firm, brittle',
+    // The same five-point scale as the screening tables, so one notebook does
+    // not carry two different ways of grading the same tube. Grade 3 is the
+    // criterion published protocols use: no flow within 30 s at 90 degrees.
+    pick('grade', 'Grade by eye (0-4)', [
+      '0 flows freely',
+      '1 viscous flow, still runs down the glass',
+      '2 slow creep, moves within 30 s at 90 degrees',
+      '3 no flow within 30 s at 90 degrees - this is a gel',
+      '4 stiff gel, holds its own shape',
     ]),
     reps('strength', 'Gel strength after the trigger', 'Pa'),
     txt('ratio', 'Formulation : nasal fluid ratio'),

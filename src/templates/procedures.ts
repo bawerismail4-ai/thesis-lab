@@ -60,6 +60,13 @@ import {
   SPRAY_STEPS,
   STAB_STEPS,
 } from './bench-study';
+import {
+  DRUGSOL_STEPS,
+  HYDRATION_STEPS,
+  MANNITOL_STEPS,
+  MATRIX_STEPS,
+  SPRAYABILITY_STEPS,
+} from './bench-preform';
 import { newId } from '../core/id';
 import type { Rec } from '../core/types';
 import { PROCEDURE_SECTION } from './library';
@@ -127,6 +134,165 @@ export function basedOnShort(basedOn: string): string {
 }
 
 export const PREFORMULATION: ProcedureTemplate[] = [
+  {
+    id: 'hydration-matrix',
+    name: 'Gellan hydration: the temperature and time grid',
+    stage: 'Preformulation',
+    summary: 'Find the mildest condition that fully hydrates your lot, and prove it with a viscosity 24 hours later.',
+    basedOn:
+      'Morris, E.R., Nishinari, K. and Rinaudo, M. (2012), Gelation of gellan \u2014 a review \u2014 the dissolution and hydration behaviour of the two gellan forms, and why heating is needed at all\nKirchmajer, D. et al. (2014), Enhanced gelation properties of purified gellan gum \u2014 why the grade and the lot change the answer\nMilivojevic, M. et al. (2023), Ionotropic gelation and chemical crosslinking of gellan gum \u2014 the role of cations, and therefore of the calcium in your water',
+    duration: 'One day for the grid, ten minutes the next morning',
+    objective:
+      'To find, by experiment rather than by citation, the mildest hydration condition that gives a clear, lump-free gellan sol whose viscosity does not change overnight \u2014 and to fix that condition for every procedure that follows.',
+    scope:
+      'One gellan concentration, usually 0.5 % w/v, across four temperatures (75, 80, 85, 90 \u00b0C) and three times (10, 20, 30 min), with an optional sequestrant arm.\n\nThe published sources genuinely disagree: a supplier says 75 \u00b0C or more, a practical handbook says 80 to 90 \u00b0C, another says 85 to 95 \u00b0C with shear. None of them is wrong; they are different grades, different water and different equipment. This grid is how you find out which applies to yours, and it is the cheapest insurance in the whole project.',
+    materials:
+      'Gellan gum, low acyl, one lot, with the lot number recorded\nDistilled or 18.2 M\u03a9 water \u2014 never tap water, whose calcium changes the answer\nSodium citrate, for the optional sequestrant arm (0.05 to 0.15 % w/v)',
+    equipment:
+      'Hot plate with a thermocouple that goes in the liquid, not in the block\nMagnetic stirrer and small fleas\nAnalytical balance 0.1 mg\nBeakers 100 mL with watch glasses, one per cell\nViscometer, or a pipette and a stopwatch if you have none\nCamera, and a black and a white card',
+    critical:
+      'Cold dispersion before any heat. Sprinkled down the side of a visible vortex over a minute, then stirred cold for ten minutes. Lumps formed here never come out.\nThe thermocouple in the liquid. Timing from when the hot plate reaches the set point is how "90 \u00b0C for 20 min" turns out to have been 78 \u00b0C.\nTopping back up for evaporation, by weight, with the lid on during heating.\nThe second viscosity 24 h later. This is the whole point: a sol still thickening overnight was not hydrated.\nOne lot, one batch of water, one day.',
+    steps: HYDRATION_STEPS,
+    acceptance:
+      'A clear sol, graded 3 on the clarity scale against both cards.\nNo lumps visible against the black card.\nViscosity at 24 h within 5 % of the viscosity when made.\nThe chosen condition is the mildest that meets all three.\nEvery beaker back to its starting weight after topping up.',
+    calculations:
+      'Viscosity drift (%) = (viscosity at 24 h \u2212 viscosity when made) / viscosity when made \u00d7 100.\n\nWith no viscometer, report flow time in seconds and say in the thesis that it is a flow time and not a viscosity. Flow times are comparable with each other through the same pipette; they are not convertible into mPa s.\n\nEvaporation (%) = water lost by weight / starting weight \u00d7 100. Over about 3 % and the concentration has moved enough to matter.',
+    safety:
+      'A litre of liquid at 90 \u00b0C on a hot plate: heat-resistant gloves, and nothing reached across.\nThe beaker and the stirrer bar stay hot long after the plate is off.\nSteam when the watch glass is lifted.',
+    troubleshooting:
+      'Lumps in every cell \u2014 the dispersion, not the heating. Slow the addition down to a sprinkle over a full minute and make the vortex deeper.\n\nClear when made, thicker in the morning \u2014 under-hydrated. Go hotter or longer, or add the sequestrant arm.\n\nNo condition gives a clear sol \u2014 try the sequestrant arm: sodium citrate holds back calcium so the gum hydrates more easily. Then repeat the gelation screen both with and without it, because the citrate also competes with the calcium you want for gelation.\n\nViscosity falls overnight instead of rising \u2014 the gum may be degrading. Check whether you overheated, and look at whether the pH is low.\n\nTwo cells at the same nominal temperature disagree \u2014 almost always the probe. Put it in the liquid, not the block, and stir while heating.\n\nThe whole grid behaves differently from last month \u2014 check the lot. Gellan impurities differ between grades and between lots, and that is a reportable finding, not a nuisance.',
+    otherRefs:
+      'CP Kelco gellan gum technical literature, undated, consulted 2026 \u2014 full hydration at 75 \u00b0C or above in soft water without a sequestrant, and sodium citrate as the sequestrant that lets it hydrate cooler. Supplier literature carries no date and is not peer reviewed; it is listed here rather than above for that reason, and the grid is how you check it\nE418 gellan handbook, "How to dissolve gellan gum", undated, consulted 2026 \u2014 the cold-dispersion-then-heat sequence, and a working window of 80 to 90 \u00b0C for 10 to 20 min\nRobinson, T.E., Moakes, R.J.A. and Grover, L.M. (2021), Low acyl gellan as an excipient to improve sprayability and mucoadhesion\nPicone, C.S.F. and Cunha, R.L. (2011), Influence of pH on formation and properties of gellan gels',
+    notes:
+      'Do this before the concentration ladder. A ladder made from under-hydrated gum measures the hydration, not the concentration.\n\nWrite the chosen condition into the materials section of every later procedure, with the lot it was chosen on. When the lot changes, run the grid again \u2014 it is one day.',
+  },
+  {
+    id: 'mannitol-tonicity',
+    name: 'Mannitol: the osmolality curve, and proving it leaves the gel alone',
+    stage: 'Preformulation',
+    summary: 'Measure the line on your own osmometer instead of borrowing a percentage from a paper.',
+    basedOn:
+      'Mahajan, H.S. et al. (2009), In situ gels of metoclopramide hydrochloride for intranasal delivery \u2014 mannitol as the tonicity agent in an anionic-polymer nasal in situ gel\nGratieri, T. et al. (2017), Topical ophthalmic in situ gel-forming estradiol delivery system \u2014 4.75 % w/v mannitol used to reach an osmolality inside 275 to 325 mOsm/kg\nGels (2025), Optimized ion-sensitive hydrogels based on gellan gum and arabinogalactan \u2014 a gellan formulation landing at 292 to 297 mOsm/kg',
+    duration: 'Half a day for the curve, half a day for the gelation check',
+    objective:
+      'To build a measured osmolality-against-concentration line for mannitol on the instrument that will be used throughout, to use it to bring the formulation into an isotonic window, and to show that the mannitol has not interfered with the ion-triggered gelation.',
+    scope:
+      'Mannitol from 1 to 6 % w/v in water, then the full formulation with and without it.\n\nMannitol is used here rather than sodium chloride for a specific reason: sodium chloride brings cations, and cations are the trigger for gellan. A tonicity agent that gels your formulation in the bottle is not a tonicity agent. Mannitol is non-ionic, which is why ion-sensitive systems use it \u2014 but "should not interfere" is a prediction, and this procedure turns it into a result.',
+    materials:
+      'Mannitol, analytical grade\nDistilled water\nThe gellan sol at the chosen concentration\nSimulated nasal fluid, fresh\nThe full formulation, with and without mannitol',
+    equipment:
+      'Osmometer, freezing-point or vapour-pressure, with its own calibration standards\nClass A volumetric flasks 25 mL\nAnalytical balance 0.1 mg\nWater bath at 34 \u00b0C\nCamera',
+    critical:
+      'Calibrating the osmometer that morning with its own standards, and writing them down.\nMeasuring the formulation without mannitol first: the drug, the gum and the enhancer all contribute osmolality.\nChecking the final formulation rather than trusting the line in the presence of everything else.\nRunning the with-and-without gelation comparison in one session, by one observer.',
+    steps: MANNITOL_STEPS,
+    acceptance:
+      'A straight line across 1 to 6 % w/v with an r\u00b2 you are willing to show.\nThe finished formulation inside the window you declared, normally 275 to 325 mOsm/kg.\nGelation grade with and without mannitol within one point of each other.\nTriplicate readings at each concentration agreeing within 2 %.',
+    calculations:
+      'From the fitted line, mannitol needed (% w/v) = (target osmolality \u2212 osmolality of the formulation without mannitol) / slope.\n\nIf you have no osmometer, the calculators predict osmolality from the composition. Label every such figure a prediction, in the table, in the text and in the figure caption. A predicted osmolality is a legitimate thing to report; a predicted one presented as measured is not.',
+    safety: 'Nothing unusual. Mannitol is an ordinary excipient; normal laboratory personal protective equipment.',
+    troubleshooting:
+      'The line is not straight \u2014 check the top points first. At high concentration the osmotic coefficient moves away from 1.\n\nThe formulation lands outside the window after adding the calculated mannitol \u2014 the other components contributed more than the no-mannitol measurement suggested, or the measurement was made before everything had dissolved. Remeasure the blank formulation.\n\nGelation is weaker with mannitol \u2014 repeat it once before believing it, then report it. Mannitol changes water activity and chain hydration, and a real effect here is a finding worth a paragraph.\n\nNo osmometer available at all \u2014 say so in the methods chapter, report calculated values throughout, and make the point that the isotonicity claim is therefore predicted. Do not quote another group\u2019s percentage as though you had measured it.\n\nCrystals in the cold vials after a week \u2014 the mannitol level is above what stays in solution at 4 \u00b0C. Lower it and make up the osmolality with a second non-ionic agent, or declare a storage temperature and justify it.\n\nTriplicate osmolality readings disagree by more than 2 % \u2014 the instrument, not the solution. Re-run its own standards before touching the samples.',
+    otherRefs:
+      'Keller, L.-A., Merkel, O. and Popp, A. (2022), Intranasal drug delivery: opportunities and toxicologic challenges \u2014 what the nasal mucosa tolerates\nLobo, S. et al. (2025), Intranasal delivery: formulation factors and insights into user experience \u2014 what a tonicity outside the window feels like to a patient\nUnited States Pharmacopeia, general chapter on osmolality and osmolarity \u2014 check the current text for how the measurement is to be made and reported',
+    notes:
+      'Run the curve early: it costs half a day and it is needed by every formulation afterwards.\n\nThe with-and-without pairing used here \u2014 same session, same observer, one variable \u2014 is the cheapest convincing evidence in the chapter. Use the same shape of experiment for every excipient you add.',
+  },
+  {
+    id: 'drug-solution',
+    name: 'Sumatriptan in solution on its own: pH, light and what the filter keeps',
+    stage: 'Preformulation',
+    summary: 'Three small experiments that cost ten minutes a day and prevent three different silent errors.',
+    basedOn:
+      'Identification and characterization of stress degradation products of sumatriptan succinate (2018) \u2014 stable to acid, base, oxidation and ultraviolet at ambient, degrading when heated to 90 \u00b0C\nUSP-NF monograph, Sumatriptan Succinate (DOI 10.31003/USPNF_M80104_05_01) \u2014 the pH of a standard solution and the reported solubility\nICH Q1B (1996), Photostability testing of new drug substances and products \u2014 the shape of the light arm',
+    duration: 'An hour on day one, ten minutes on each of two later days',
+    objective:
+      'To characterise the drug solution by itself before any excipient is near it: its pH across the concentrations the dose requires, whether light or ordinary glass changes it over three days, and how much of it a filter quietly keeps.',
+    scope:
+      'Three concentrations around the one the dose needs, in water and in the intended vehicle.\n\nNone of these is a difficult experiment and none of them is usually reported, which is exactly why they are worth doing. The filter test in particular has saved more theses than it has filled pages in: a 10 % loss on a syringe filter makes every assay afterwards read low, and nothing about the result looks wrong.',
+    materials:
+      'Sumatriptan succinate, loss on drying known\nDistilled water and the intended vehicle\nClear glass vials and amber glass vials\n0.45 \u00b5m syringe filters, at least two membrane types\nDodecyl maltoside, for the filter test with surfactant present',
+    equipment:
+      'pH meter calibrated that morning with two buffers\nClass A volumetric flasks\nUV spectrophotometer or HPLC, with the validated method\nCamera and a white card\nA lit windowsill and a dark drawer',
+    critical:
+      'Saying whether every concentration is expressed as the salt or as the base. The difference is about 35 % and it runs through the whole thesis.\nCorrecting the weight for loss on drying.\nDiscarding the first 1 mL of every filtrate, and proving that discarding it is enough.\nRunning the filter test with the enhancer present, because a surfactant changes what adsorbs.\nPhotographing in the same light at the same distance on all three days.',
+    steps: DRUGSOL_STEPS,
+    acceptance:
+      'pH of every solution inside the range the nose tolerates, and recorded.\nNo visible colour change at 72 h, and an assay within a few per cent of the dark control.\nRecovery after filtration within 2 % of unfiltered, with the enhancer present.\nThe salt-or-base convention written down once and used everywhere.',
+    calculations:
+      'Concentration needed (mg/mL) = dose (mg) / delivered volume (mL). For 10 mg in 100 \u00b5L that is 100 mg/mL as base; convert to the salt with the molecular weight ratio and state which you are quoting.\n\nFilter loss (%) = (unfiltered \u2212 filtered) / unfiltered \u00d7 100.\n\nPhotostability: assay of the light-exposed vial as a percentage of the dark amber control at the same time point.',
+    safety:
+      'Concentrated sumatriptan solutions are pharmacologically active; handle as the powder.\nAll drug solutions to pharmaceutical waste.',
+    troubleshooting:
+      'The pH of the concentrated solution is well below the others \u2014 expected for a succinate salt at high strength. Record it; it tells you how much buffering the vehicle will need.\n\nA yellow tinge in the light-exposed vial \u2014 do not write it off as the glass. Assay it against the dark control before deciding anything.\n\nFilter recovery around 90 % \u2014 try the other membrane. If both keep drug, increase the discard volume and re-test; if that fails, centrifuge instead of filtering and say so.\n\nRecovery above 100 % \u2014 evaporation during handling, or the filter releasing something that absorbs. Run a filtered blank.\n\nThe three concentrations disagree on pH by more than half a unit \u2014 that is real and worth plotting; it is the start of the argument for the vehicle pH you choose.',
+    otherRefs:
+      'ICH Q2(R2) (2023), Validation of analytical procedures \u2014 for the assay used here\nICH Q1B (1996), Photostability testing of new drug substances and products \u2014 for the light arm, if you want to make it formal\nForbes, B. et al. (2025), Advances in nasal biopharmaceutics to support product development',
+    notes:
+      'Set the light arm up on day one and it runs itself in the background of everything else.\n\nThe filter result belongs in the methods chapter, not in an appendix: it is the justification for how every sample in the thesis was prepared.',
+  },
+  {
+    id: 'combination-matrix',
+    name: 'The combination matrix: each alone, every pair, every triple, all four',
+    stage: 'Preformulation',
+    summary: 'Fifteen vials, four observations each, one morning. The experiment that finds the interaction nobody looked for.',
+    basedOn:
+      'Milivojevic, M. et al. (2023), Ionotropic gelation and chemical crosslinking of gellan gum \u2014 gelation driven by cations shielding the carboxyl groups, which is why a cationic drug is not a spectator\nMithra, K. et al. (2021), Surfactant head group and concentration influence on gellan gum hydrogels \u2014 cationic surfactants interact strongly with gellan, non-ionic and anionic weakly\nNickerson, M.T. et al. (2013), Production of hybrid gels from polysorbate and gellan gum \u2014 a non-ionic surfactant changing gellan rheology at higher levels\nLipton, R.B. et al. (2019), DFN-02, an intranasal sumatriptan with a permeation enhancer \u2014 the drug and enhancer at the levels a marketed product uses',
+    duration: 'One morning to make and score, then 24 h and 7 day looks',
+    objective:
+      'To find any interaction between the four components before the design of experiments is built on them, by making every combination of them at the intended levels and scoring all of them the same way on the same day.',
+    scope:
+      'Four components give fifteen combinations: four alone, six pairs, four triples and the quad. One gellan level, one drug level, one enhancer level, one mannitol level \u2014 the same wherever each appears, because changing a level between vials destroys the only comparison the matrix exists to make.\n\nThe existing incorporation procedure makes each component alone and then all three together, which answers "does the formulation work". This answers the different question "which two of them are talking to each other", and it is the one that explains a surprise later.\n\nThe row to watch is gellan with sumatriptan. Gellan sets when cations shield its carboxyl groups; sumatriptan is a protonated base. Published work on small cationic drugs against gellan gelation is thin, so a clear result here is a genuine contribution.',
+    materials:
+      'One gellan stock, hydrated at the chosen condition and stood overnight\nSumatriptan succinate\nDodecyl maltoside\nMannitol\nDistilled water\nSimulated nasal fluid, fresh, for the gelation check afterwards\nFifteen type I glass vials with inert closures, same size',
+    equipment:
+      'Magnetic stirrer with a small flea\nAnalytical balance 0.1 mg\npH meter calibrated that day\nViscometer\nCamera with a fixed background, and a black and a white card\nA rack that holds the vials in the order of the table',
+    critical:
+      'The same level of each component wherever it appears.\nOne gellan stock for all fifteen vials.\nFilling one observation column at a time down the whole rack, not one vial at a time.\nLooking again at 24 h and at 7 days: most incompatibilities in this system appear on standing.\nThe gelation check at the end: a vial that no longer sets has failed even if it looks perfect.\nFour observations and no more, so the matrix gets finished.',
+    steps: MATRIX_STEPS,
+    acceptance:
+      'All fifteen made on one day from one stock.\nEvery vial graded on every column at the bench, at 24 h and at 7 days.\nNothing gelled in the vial.\nEvery surviving combination still sets on simulated nasal fluid.\nThe order-of-addition arm either shows no difference, which is stated, or picks a winner, which is written into the formulation procedure.',
+    calculations:
+      'Viscosity change on mixing (%) = (measured viscosity \u2212 sum of the single-component viscosities) / sum \u00d7 100. A figure well above zero suggests the components are interacting rather than simply coexisting.\n\npH shift = pH of the combination \u2212 the pH predicted by the single components.\n\nNumber of combinations = 2\u207f \u2212 1, which is 15 for four components. The app builds the rows.',
+    safety:
+      'As for the single components. Dodecyl maltoside solutions foam; avoid generating aerosol.\nAll drug-containing vials to pharmaceutical waste.',
+    troubleshooting:
+      'The gellan-plus-drug vial gels in the bottle \u2014 the most important possible result here. Repeat it once to be sure, then lower the drug level or raise the gellan hydration and repeat. Report it either way.\n\nEverything clouds when the enhancer goes in \u2014 check it is foam, not precipitate: let it stand an hour and look again.\n\nOne triple clouds but neither of its pairs does \u2014 genuinely interesting, and the reason the full matrix is worth doing. Repeat that row before building anything on it.\n\nThe quad behaves differently from everything else \u2014 check the order of addition first, which is the next step in this procedure, before concluding anything about chemistry.\n\nNothing happens anywhere \u2014 a good result and a short chapter section. Report it as evidence of compatibility, with the photographs.',
+    otherRefs:
+      'Picone, C.S.F. and Cunha, R.L. (2011), Influence of pH on formation and properties of gellan gels\nICH Q8(R2) (2009), Pharmaceutical development',
+    notes:
+      'A morning well spent. Fifteen vials with four observations is sixty readings; fifteen vials with twelve observations is a week, and the last eight columns never get filled in.\n\nThe order-of-addition arm is unusual in student work and easy to defend: it turns an unstated habit into a named, tested variable.',
+  },
+  {
+    id: 'spray-feasibility',
+    name: 'Spray feasibility: can it be sprayed at all, and up to what concentration',
+    stage: 'Preformulation',
+    summary: 'The ceiling of the whole design space, found with a pump and a balance in one day.',
+    basedOn:
+      'FDA (2003), Guidance for industry: bioavailability and bioequivalence studies for nasal aerosols and nasal sprays for local action \u2014 the instrumented tests this screen stands in for\nEMA (2006), Guideline on the pharmaceutical quality of inhalation and nasal products (EMEA/CHMP/QWP/49313/2005), since revised in draft \u2014 weight per actuation accepted in place of content uniformity for a solution, and testing across the life of the container\nRobinson, T.E., Moakes, R.J.A. and Grover, L.M. (2021), Low acyl gellan as an excipient to improve sprayability and mucoadhesion',
+    duration: 'One day for the ladder, half a day for the imprints',
+    objective:
+      'To find the highest gellan concentration that can still be sprayed through the intended pump, alone and with the other components present, and so to fix the upper limit of the design space before any optimisation design is run.',
+    scope:
+      'The gellan ladder from 0.1 to 1.0 % w/v through the real pump, then the top two rungs repeated with drug, enhancer and mannitol present.\n\nThis is deliberately not the full spray characterisation, which belongs with the formulation batches. It answers the prior question. Weight per actuation here is a real measurement; the dye imprint and the plume photograph are screening stand-ins for the instrumented tests, and the app marks them as such in every table, on screen and in the PDF.',
+    materials:
+      'The gellan ladder solutions\nThe full formulation at the top two rungs\nDye for the imprint, chosen so it wets the paper the spray lands on\nThin-layer plates or filter paper',
+    equipment:
+      'The nasal pump and bottle you intend to use \u2014 several of them, one per concentration\nAnalytical balance reading to 0.1 mg\nA clamp or stand holding the bottle at a fixed 3 cm\nCamera with a flash, a dark background and a scale bar\nLaser diffraction droplet sizer, if you have access to one',
+    critical:
+      'A fresh pump per concentration. A pump that has been through the thick solutions is not the pump you started with.\nPriming each one and counting the actuations.\nWeighing ten individual shots, not three.\nHolding the bottle in a stand: angle and press speed change the shot weight more than the formulation does.\nMarking the imprint and plume columns as visual stand-ins in the app, and leaving the droplet-size table empty rather than filling it with something else.\nRepeating the top rungs with the full formulation, which usually lowers the ceiling.',
+    steps: SPRAYABILITY_STEPS,
+    acceptance:
+      'Every concentration tried with its own primed pump.\nTen weights per concentration, with the relative standard deviation recorded. A worked example cites individual sprays within 15 % of target and the mean within 10 %; confirm the criterion you quote against the current pharmacopoeia.\nNo blocking over ten consecutive actuations, and the pump still working the next morning.\nAn upper concentration limit written into the design, confirmed with the full formulation.',
+    calculations:
+      'Shot weight = bottle weight before \u2212 bottle weight after, one actuation at a time.\n\nRelative standard deviation (%) = standard deviation / mean \u00d7 100.\n\nOvality = largest width of the imprint / smallest width.\n\nDelivered dose (mg) = shot weight (mg) \u00d7 drug concentration (mg/g) \u00d7 number of actuations. The spray-dose calculator does this.',
+    safety:
+      'Spray into a towel or a fume hood, not across the bench.\nDrug-containing sprays are aerosols: do not spray towards your face, and let the air clear between runs.\nUsed pumps to pharmaceutical waste.',
+    troubleshooting:
+      'It streams instead of spraying \u2014 that is the result, not a failure. Record the grade and move down the ladder.\n\nThe pump blocks \u2014 note at which actuation, then leave it overnight and try again. A pump that recovers and one that does not are different findings.\n\nShot weights scatter badly \u2014 the hold and the press, almost always. Use a stand, press firmly to the stop every time, and repeat.\n\nThe first two or three shots are light \u2014 that is priming, which is why it is counted separately. Do not include them in the ten.\n\nThe formulation sprays but the ladder said it should not \u2014 check the temperature of the liquid and the age of the sol; both change the viscosity.\n\nNo droplet sizer available \u2014 leave the droplet table empty, say so in the methods chapter and in the limitations, and let the imprint and the plume photograph stand only for what they are. Four searches for the instrumented droplet and plume methods were refused by this app\u2019s own search tool, so check the current USP chapter directly before quoting any limit.',
+    otherRefs:
+      'USP <601>, Inhalation and nasal drug products \u2014 check the current text; this app could not open it\nLobo, S. et al. (2025), Intranasal delivery: formulation factors and insights into user experience',
+    notes:
+      'Run this immediately after the gelation screen. The two together define the design space: the gelation screen gives the floor, this gives the ceiling, and between them is the only range worth optimising in.\n\nIf the ceiling turns out to be below the floor, the formulation as conceived cannot work, and finding that out in one day rather than after a block of batches is the entire value of preformulation.',
+  },
   {
     id: 'uv-assay',
     name: 'UV assay for routine work: calibration and ICH Q2(R2) validation',

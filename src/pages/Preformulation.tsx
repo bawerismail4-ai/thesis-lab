@@ -7,26 +7,15 @@
 // which screens have no rule written down yet.
 
 import { useMemo } from 'react';
-import {
-  findings,
-  isScreening,
-  judgeAll,
-  type ScreeningValue,
-} from '../calc/preform';
+import { findings, isScreening, judgeAll, type ScreeningValue } from '../calc/preform';
+import { pairingsFor, type Screen } from '../core/observers';
 import { screeningSections } from '../core/detect';
 import { recordTitle, sortRecords } from '../core/records';
-import type { FieldDef, Rec, SectionSchema } from '../core/types';
 import { PREFORM_SECTIONS } from '../templates/preform-sections';
 import { Empty } from '../ui/components';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 
-interface Screen {
-  schema: SectionSchema;
-  rec: Rec;
-  field: FieldDef;
-  value: ScreeningValue;
-}
 
 /** The stages, in the order the work is done, for the map at the top. */
 const STAGES = PREFORM_SECTIONS.map((s) => ({ id: s.id, name: s.name, icon: s.icon }));
@@ -67,6 +56,7 @@ export function PreformulationPage() {
     toast(`${missing.length} sections added`, { undo: true });
   };
 
+  const pairings = useMemo(() => pairingsFor(screens), [screens]);
   const withRule = screens.filter((s) => s.value.rule?.clauses.length);
   const noRule = screens.filter((s) => !s.value.rule?.clauses.length);
 
@@ -117,6 +107,29 @@ export function PreformulationPage() {
               </a>
             ))}
           </div>
+        </div>
+      )}
+
+      {pairings.length > 0 && (
+        <div className="card">
+          <h2>Where two people graded the same tubes</h2>
+          <p className="small muted">
+            A scale nobody else can apply is one person&rsquo;s impression. These are the figures to quote in the
+            methods chapter, and the worst single disagreement is shown beside the average, because 90 % agreement can
+            still hide a tube one person called a gel and the other called a liquid.
+          </p>
+          {pairings.map((p) => (
+            <p className="small" key={`${p.recId}-${p.first}-${p.second}`}>
+              <a href={href(`#/s/${p.sectionId}/${p.recId}`)}>{p.title}</a> &middot; {p.column} on &ldquo;{p.scaleName}
+              &rdquo;: <strong>{p.result.same} of {p.result.compared}</strong> tubes graded the same (
+              {p.result.percent === null ? 'n/a' : `${p.result.percent.toFixed(0)} %`})
+              {p.result.worstGap !== null && p.result.worstGap > 0
+                ? `, the widest gap being ${p.result.worstGap} ${p.result.worstGap === 1 ? 'grade' : 'grades'}`
+                : ', with no tube graded differently'}
+              . Compared {p.first} against {p.second}
+              {p.result.compared < 10 ? `; only ${p.result.compared} tubes were graded by both` : ''}.
+            </p>
+          ))}
         </div>
       )}
 
