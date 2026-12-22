@@ -36,6 +36,7 @@ import { findings, judgeAll, scaleById, type ScreeningValue } from '../calc/pref
 import { designSpace } from '../core/designSpace';
 import { confirmBatch } from '../calc/confirm';
 import { reportFor, type ValidationValue } from '../calc/validation';
+import { microReport, type MicroValue } from '../calc/micro';
 import { calibration } from '../calc/tests';
 import { screensIn } from '../core/observers';
 
@@ -852,6 +853,43 @@ class Report {
    * from anything saved alongside them, so the report in the PDF can never
    * disagree with the data behind it.
    */
+  /**
+   * The microbiology, re-judged from the stored counts. The criteria printed
+   * are named as the student's own, with the source they entered, because the
+   * app never supplied them.
+   */
+  microTable(field: FieldDef, value: MicroValue) {
+    const r = microReport(value);
+    this.text(value.title || field.label, 10, { bold: true, gap: 1 });
+    if (value.source?.trim()) this.text(`Criteria taken from: ${value.source.trim()}`, 8, { color: MUTED });
+    this.text(r.preservation.summary, 9, { bold: !r.preservation.passed, color: r.preservation.passed ? GREEN : RED });
+    for (const o of r.preservation.organisms) {
+      this.text(o.organism || 'Unnamed organism', 9, { bold: true, gap: 1 });
+      if (o.points.length) {
+        this.table(
+          ['Day', 'Recovered', 'Log reduction'],
+          o.points.map((p) => [
+            String(p.day),
+            p.perMl == null ? 'none detected' : `${p.perMl.toExponential(2)} CFU/mL`,
+            p.reduction == null ? '-' : `${p.atLeast ? '>= ' : ''}${p.reduction} log`,
+          ]),
+        );
+      }
+      for (const c of o.checks) this.text(c.line, 8, { color: c.outcome === 'fail' ? RED : MUTED });
+      for (const n of o.notes) this.text(n, 8, { color: MUTED });
+    }
+    const limitRows = r.limits.rows.filter((x) => x.outcome !== 'nodata');
+    if (limitRows.length) {
+      this.text('Microbial limits', 9, { bold: true, gap: 1 });
+      this.table(
+        ['Test', 'Found', 'Limit', 'Verdict'],
+        limitRows.map((x) => [x.label, x.found, x.against, x.outcome === 'pass' ? 'within' : 'OUTSIDE']),
+      );
+      for (const n of r.limits.notes) this.text(n, 8, { color: MUTED });
+    }
+    for (const c of r.preservation.caveats) this.text(c, 8, { color: MUTED });
+  }
+
   validationTable(field: FieldDef, value: ValidationValue) {
     const r = reportFor(value, calibration);
     this.text(value.procedure || field.label, 10, { bold: true, gap: 1 });
@@ -975,6 +1013,7 @@ class Report {
     const risks: { f: FieldDef; v: RiskValue }[] = [];
     const screens: { f: FieldDef; v: ScreeningValue }[] = [];
     const validations: { f: FieldDef; v: ValidationValue }[] = [];
+    const micros: { f: FieldDef; v: MicroValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
@@ -1005,6 +1044,10 @@ class Report {
       }
       if (f.type === 'validation') {
         validations.push({ f, v: v as ValidationValue });
+        continue;
+      }
+      if (f.type === 'micro') {
+        micros.push({ f, v: v as MicroValue });
         continue;
       }
       if (f.type === 'screening') {
@@ -1048,6 +1091,7 @@ class Report {
     for (const { f, v } of risks) this.riskTable(f, v);
     for (const { f, v } of screens) this.screeningTable(f, v);
     for (const { f, v } of validations) this.validationTable(f, v);
+    for (const { f, v } of micros) this.microTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);
     for (const { f, v } of designs) {
       this.designTables(f, v);

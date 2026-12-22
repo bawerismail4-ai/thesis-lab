@@ -12,6 +12,7 @@ import type { CriteriaValue } from '../calc/qbd';
 import type { RiskValue } from '../calc/risk';
 import type { ScreeningValue } from '../calc/preform';
 import type { ValidationValue } from '../calc/validation';
+import type { MicroValue } from '../calc/micro';
 
 export type FieldType =
   | 'text'
@@ -27,6 +28,7 @@ export type FieldType =
   | 'risk'
   | 'screening'
   | 'validation'
+  | 'micro'
   | 'date'
   | 'select'
   | 'tags'
@@ -99,6 +101,7 @@ export type FieldValue =
   | RiskValue
   | ScreeningValue
   | ValidationValue
+  | MicroValue
   | null
   | undefined;
 

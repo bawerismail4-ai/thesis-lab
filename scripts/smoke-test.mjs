@@ -1011,6 +1011,32 @@ step = 'validating the analytical procedure';
   await shot(page, '14c-validation');
 }
 
+step = 'the preservative that would gel the product in the bottle';
+{
+  // The most useful thing the microbiology procedure says is specific to this
+  // formulation: the preservative everyone reaches for first is a cation, and
+  // this product gels on cations.
+  await page.goto(URL0 + '#/analysis?tab=micro');
+  await page.waitForTimeout(500);
+  let text = await page.locator('main').innerText();
+  check(/does not supply the acceptance criteria/i.test(text), 'the microbiology bench refuses to supply pharmacopoeial criteria it cannot verify');
+  check(/Nothing on this screen is saved/.test(text), 'and points at the field that saves');
+
+  // The plate arithmetic, and the two mistakes it will not make.
+  await page.getByText('Work out CFU per millilitre from a plate').click();
+  await page.getByLabel('Colonies counted').fill('120');
+  await page.getByLabel('Dilution').fill('1000');
+  await page.getByLabel('Millilitres plated').fill('1');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/1\.200e\+5|1\.200e5/.test(text.replace(/\s/g, '')), '120 colonies from a 1:1000 dilution is 1.2e5 CFU/mL');
+  await page.getByLabel('Colonies counted').fill('0');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/not a count of zero/.test(text), 'and an empty plate is below the limit of detection, not a count of zero');
+  await shot(page, '14f-micro');
+}
+
 step = 'a validation kept on an entry, not in a text box';
 {
   // The point of making validation a field: a validation is a chapter of the
@@ -1019,7 +1045,7 @@ step = 'a validation kept on an entry, not in a text box';
   await page.goto(URL0 + '#/sections/preformulation');
   await page.getByRole('button', { name: '+ Add field' }).click();
   await page.getByLabel('Field name').fill('Assay validation');
-  await page.locator('select').last().selectOption('validation');
+  await page.getByLabel('Kind of field').last().selectOption('validation');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: 'Save changes' }).click();
   await page.getByText('Section saved').waitFor();
@@ -1041,6 +1067,38 @@ step = 'a validation kept on an entry, not in a text box';
   check(/Accuracy \(recovery\)/.test(text), 'shown as the report it is, worked out again from the measurements');
   check(/it does not.{0,4} fix the numbers/i.test(text), 'with the caveat about ICH carried into the saved entry');
   await shot(page, '14e-validation-saved');
+}
+
+step = 'a microbiology test kept on an entry';
+{
+  await page.goto(URL0 + '#/sections/preformulation');
+  await page.getByRole('button', { name: '+ Add field' }).click();
+  await page.getByLabel('Field name').fill('Preservative challenge');
+  await page.getByLabel('Kind of field').last().selectOption('micro');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByText('Section saved').waitFor();
+
+  await page.goto(URL0 + '#/s/preformulation/new');
+  await page.getByLabel('What is being tested').fill('Preservative efficacy, batch F7');
+  await page.getByRole('button', { name: '+ Organism' }).first().click();
+  await page.getByLabel('Organism').fill('Staphylococcus aureus ATCC 6538');
+  await page.getByLabel('Inoculum recovered (CFU/mL)').fill('5e5');
+  await page.getByLabel('Days sampled').fill('14, 28');
+  await page.getByLabel('Counts at those days (CFU/mL)').fill('500, none');
+  // A criterion, copied from the student's own chapter.
+  await page.getByRole('button', { name: '+ Criterion' }).first().click();
+  await page.waitForTimeout(500);
+  let text = await page.locator('main').innerText();
+  check(/3 log reduction/.test(text), 'the log reduction is worked out from the inoculum and the count');
+  check(/≥ 4\.7 log/.test(text), 'and a plate with nothing on it gives a reduction of AT LEAST, with the sign');
+
+  await page.getByRole('button', { name: 'Save' }).first().click();
+  await page.waitForTimeout(900);
+  text = await page.locator('main').innerText();
+  check(/Preservative efficacy, batch F7/.test(text), 'the microbiology test is still on the entry after saving');
+  check(/≥ 4\.7 log/.test(text), 'with the at-least sign carried into the saved report');
+  check(/the ones YOU entered/.test(text), 'and the caveat that the app never supplied the criteria');
 }
 
 step = 'how many do I need, and what could this study see';
@@ -1513,7 +1571,8 @@ check(/stress battery/i.test(wholePage), 'and the stress battery that closes pre
 await shot(page, '15c-procedures');
 await page.getByRole('button', { name: 'Tick all', exact: true }).click();
 const addBtn = page.getByRole('button', { name: /Add \d+ to Experimental steps/ });
-check(/Add 32 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
+check(/Add 33 to Experimental steps/.test(await addBtn.innerText()), 'all of them can be added at once');
+check(/benzalkonium chloride is wrong for this formulation/i.test(wholePage), 'and the microbiology procedure, which says why benzalkonium chloride is wrong here');
 await addBtn.click();
 await page.getByRole('heading', { name: /Experimental steps/ }).waitFor({ timeout: 20000 });
 const procSection = await page.locator('main').innerText();
@@ -1522,7 +1581,7 @@ check(procSection.includes('Ex vivo permeation across excised nasal mucosa'), 'a
 check((await page.locator('main').innerText()).includes('Draft'), 'they arrive marked as drafts');
 await page.goto(URL0 + '#/history');
 check(
-  (await page.locator('main').innerText()).includes('Added 32 ready-made procedures'),
+  (await page.locator('main').innerText()).includes('Added 33 ready-made procedures'),
   'adding them all is one undo step',
 );
 await page.goto(URL0 + '#/s/procedures');

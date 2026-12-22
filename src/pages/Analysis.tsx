@@ -30,6 +30,7 @@ import { toast, useVault } from '../ui/store';
 import { confirmBatch, confirmText } from '../calc/confirm';
 import { WeighSheetCalc } from './WeighSheet';
 import { ValidationBench } from './Validation';
+import { MicroBench } from './Micro';
 import { StatisticsBench } from './Statistics';
 
 interface Holder {
@@ -41,7 +42,7 @@ interface Holder {
 export function AnalysisPage() {
   const { query } = useRoute();
   const asked = query.get('tab');
-  const [tab, setTab] = useState<'kinetics' | 'surface' | 'stats' | 'rheology' | 'validation'>(
+  const [tab, setTab] = useState<'kinetics' | 'surface' | 'stats' | 'rheology' | 'validation' | 'micro'>(
     asked === 'surface'
       ? 'surface'
       : asked === 'stats'
@@ -50,7 +51,9 @@ export function AnalysisPage() {
           ? 'rheology'
           : asked === 'validation'
             ? 'validation'
-            : 'kinetics',
+            : asked === 'micro'
+              ? 'micro'
+              : 'kinetics',
   );
   return (
     <div>
@@ -75,6 +78,9 @@ export function AnalysisPage() {
         <button className={tab === 'validation' ? 'primary' : ''} onClick={() => setTab('validation')}>
           🔬 Method validation
         </button>
+        <button className={tab === 'micro' ? 'primary' : ''} onClick={() => setTab('micro')}>
+          🦠 Microbiology
+        </button>
       </div>
       {tab === 'kinetics' ? (
         <Kinetics />
@@ -84,6 +90,8 @@ export function AnalysisPage() {
         <RheologyBench />
       ) : tab === 'validation' ? (
         <ValidationBench />
+      ) : tab === 'micro' ? (
+        <MicroBench />
       ) : (
         <StatisticsBench />
       )}

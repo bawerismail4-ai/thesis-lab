@@ -406,6 +406,54 @@ report is worked out again from the raw numbers every time it is shown, on scree
 PDF. So a saved report can never drift away from the data behind it, and changing a
 criterion re-judges the whole thing rather than leaving a stale conclusion in your appendix.
 
+### 🦠 The preservative that would ruin your gel
+
+This is the gap that mattered most, and the most useful thing in it is specific
+to your formulation.
+
+**Do not use benzalkonium chloride.** It is the standard preservative for nasal
+products, your supervisor may well suggest it, and it is a quaternary ammonium
+*cation*. Low-acyl gellan gels on contact with cations — that is the entire
+mechanism your product depends on. Putting a cationic preservative in the bottle
+means putting a gelling agent in the bottle: the product thickens or gels during
+storage, the spray fails, and the shelf life is short. It is also the most cited
+cause of ciliary damage in nasal preparations. It is wrong here twice over.
+
+The new procedure (**Procedures → Preservative efficacy and microbial limits**,
+33 procedures now) makes that step two of ten, before any culture work, and tells
+you to run the thickening test yourself on 5 mL of placebo and photograph it. One
+tube of ruined gel is a better figure in a thesis than a paragraph of citation.
+
+**Analysis → 🦠 Microbiology**, and the matching *Microbiology* field type, do the
+arithmetic:
+
+- **CFU/mL from a plate**, with the countable range from your own method, so a
+  plate with 4 colonies or 400 is flagged rather than averaged in silently.
+- **Log reductions**, and the thing a spreadsheet gets wrong: *there is no
+  logarithm of zero*. When nothing grows you have not measured zero, you have
+  measured below the limit of detection, and the honest result is "at least 4.7
+  log", with the ≥ sign carried all the way into your thesis table.
+- **"No increase"** is not "the count did not go up" — chapters allow a drift of
+  about half a log because plate counts scatter, and it is measured against the
+  *previous sampling point*, except at the first one where the inoculum is the
+  baseline.
+- **Microbial limits** with the interpretation rule people misread: compendial
+  limits are powers of ten, so a limit of 10² means a maximum acceptable count of
+  200. A count of 150 is not a failure.
+
+**What the app deliberately will not do: supply the acceptance criteria.** The
+required log reductions differ between pharmacopoeias, between product categories
+and between revisions of the same chapter, and an authoritative current copy was
+not reachable while this was built. A compendial number with nothing behind it is
+worse in a thesis than no number at all. So you copy them from your own current
+copy, record which chapter and edition, and the app judges against them — which is
+the part that actually goes wrong.
+
+It also insists on the step most often skipped: **validating the recovery method
+before the test**. Without it, a low count means either that the preservative
+killed the organism or that it came through onto the plate and stopped it growing
+there, and nothing in the data can tell those apart.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap

@@ -25,6 +25,7 @@ import { toast, useVault, vault } from './store';
 import { CorrectingText } from './autocorrect';
 import { Photos, useFileUrl } from './photos';
 import { ValidationDisplay, ValidationField } from './ValidationField';
+import { MicroDisplay, MicroField } from './MicroField';
 export { Photos, thumbRef, useFileUrl } from './photos';
 import { ValueChecks, type Checker } from './checks';
 
@@ -181,6 +182,13 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
         <div className="field">
           {label}
           <ValidationField value={value} onChange={(v) => onChange(v as Update<FieldValue>)} editable />
+        </div>
+      );
+    case 'micro':
+      return (
+        <div className="field">
+          {label}
+          <MicroField value={value} onChange={onChange} />
         </div>
       );
     case 'screening':
@@ -479,6 +487,8 @@ export function FieldDisplay({
       return <PreformDisplay value={value as ScreeningValue} />;
     case 'validation':
       return <ValidationDisplay value={value} />;
+    case 'micro':
+      return <MicroDisplay value={value} />;
     case 'replicates': {
       const nums = value as number[];
       return (

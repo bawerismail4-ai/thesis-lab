@@ -71,6 +71,7 @@ import {
 } from './bench-preform';
 import { newId } from '../core/id';
 import type { Rec } from '../core/types';
+import { MICRO_STEPS } from './bench-micro';
 import { PROCEDURE_SECTION } from './library';
 
 export type ProcedureStage =
@@ -1137,6 +1138,42 @@ export const STABILITY: ProcedureTemplate[] = [
   },
 ];
 
+export const MICROBIOLOGY: ProcedureTemplate[] = [
+  {
+    id: 'preservative',
+    name: 'Preservative efficacy and microbial limits',
+    stage: 'Stability',
+    summary:
+      'The month-long challenge test, the limits on the product as made, and the reason benzalkonium chloride is wrong for this formulation.',
+    basedOn:
+      'ICH Q1A(R2) (2003), Stability testing of new drug substances and products - microbiological quality as an attribute followed through storage\nDreiss, C.A. (2025) and Cunha, R.L. (2011) - the cation-driven gelation of gellan that rules every cationic preservative out\nDiryak, R. et al. (2018) - gellan gelation triggered by added cations, the mechanism a cationic preservative would set off in the bottle\nForbes, B. et al. (2025) and Popp, A. (2022) - the ciliary toxicity that makes benzalkonium chloride wrong here a second time',
+    duration: 'A month of real time per challenge test, plus the preparation before it',
+    objective:
+      'To establish whether the formulation, as it will be supplied, stays within its microbiological limits through manufacture, storage and use; and, where it is a preserved multi-dose product, whether the preservative system meets the acceptance criteria of the pharmacopoeial chapter the laboratory follows.',
+    scope:
+      'The final formulation in the final container and closure, used as a patient would use it. Both arms matter: the challenge test on a deliberately inoculated product, and the limits on the product as actually made.\n\nIf the product is single-dose, the challenge test does not apply and should be said not to apply, with the reason. The limits still do.',
+    materials:
+      'The final formulation, enough for every time point plus spares\nPlacebo, with and without the preservative, for the compatibility work\nThe challenge strains the chapter names, from a recognised culture collection, with reference numbers\nMedia, diluents and a validated neutraliser\nSterile saline or buffer for the suspensions',
+    equipment:
+      'Microbiological containment appropriate to the organisms\nIncubators at the temperatures the chapter specifies, monitored\nAutoclave, colony counter, calibrated pipettes\nSomewhere at the storage temperature the chapter specifies, for the challenge containers',
+    critical:
+      'NO CATIONIC PRESERVATIVE. Low-acyl gellan gels on cations, which is the mechanism this whole formulation depends on. Benzalkonium chloride, the usual nasal preservative, is a quaternary ammonium cation: it would gel the product in the bottle. It is also the most cited cause of ciliary damage in nasal preparations. It is wrong here twice over, and the thesis should say so rather than leave the omission unexplained.\nThe recovery method, validated before the test. Without it a low count means either that the preservative killed the organism or that it stopped it growing on the plate, and the test cannot tell those apart.\nThe recovered inoculum inside the range the chapter requires. Outside it the test is invalid, however good the reductions look.\nCompatibility before efficacy. Establish that the preservative does not change pH, viscosity, gelation or the assay before spending a month on whether it works.\nThe in-use test. It is the one that fails, and it is the one a reviewer will look for.',
+    steps: MICRO_STEPS,
+    acceptance:
+      'The log reductions required by the chapter your laboratory follows, at the days it specifies, for bacteria and for yeasts and moulds. THESE ARE NOT REPRODUCED HERE: copy them from your own current copy, enter them in the Microbiology field, and record the pharmacopoeia, chapter, category and edition.\nThe recovered inoculum inside the range the chapter requires, commonly between 100,000 and 1,000,000 CFU per millilitre.\nTotal aerobic microbial count and total yeasts and moulds within the limits for a nasal preparation, interpreted as powers of ten.\nAbsence of the organisms the chapter specifies for this route.\nMicrobiological quality held through the stability study and through the in-use period.',
+    calculations:
+      'Log reduction = log10(count recovered at time zero) - log10(count at the time point).\n\nWhere nothing grew, the reduction is AT LEAST log10(inoculum) - log10(limit of detection), and must be written with a greater-than-or-equal sign. There is no logarithm of zero.\n\n"No increase" is measured against the previous sampling point, not against the inoculum - except at the first sampling point, where the inoculum is the baseline. Chapters allow a small drift, commonly half a log, because plate counts scatter.\n\nCFU per millilitre = colonies x dilution / millilitres plated.\n\nAnalysis then Microbiology does all of this, and the Microbiology field keeps it with the entry.',
+    safety:
+      'Work at the containment level the organisms require, in the designated area, never at the formulation bench.\nAutoclave every culture, plate and contaminated item before disposal.\nSpore suspensions of moulds are an inhalation hazard; handle them in a cabinet.\nNeutralisers and some preservatives are irritant; gloves and eye protection.\nLabel every challenge container unambiguously. A mislabelled container at day 14 cannot be recovered.',
+    troubleshooting:
+      'The product thickened or gelled after the preservative was added - the preservative is cationic, or the salt form of it is. Go back and check. This is the predictable failure of this formulation and the reason for step two.\n\nThe recovered inoculum is below the required range - the inoculum was diluted by too large a volume of suspension, the product killed the organisms before the first count, or the suspension count was wrong. Count the suspension again and keep the added volume small.\n\nRecovery from the neutralised product is much lower than from buffer - the neutraliser is not working. Change it, or dilute further, and validate again. Do not proceed; a result from an unvalidated recovery method means nothing.\n\nRecovery from neutraliser alone is low - the neutraliser is itself toxic to the organism. Try a different one.\n\nCounts fell and then rose again at the last time point - the preservative has been consumed, or the organism has adapted. The app marks this as a failure, and it is worth investigating rather than dismissing as scatter: it is a real and reported phenomenon.\n\nEvery plate is overgrown, or every plate is empty - the dilution series was wrong. Plate at least two dilutions at every time point so that one of them is readable.\n\nThe product passes everything and then fails the in-use test - the expected outcome for a preservative-free multi-dose aqueous product. Report it. The answers are a shorter in-use period, a single-dose device, or a tip-seal device; not a cationic preservative.\n\nThe microbial limits fail on the product as made - look at the gellan first. It is a fermentation product and carries a bioburden of its own. Then look at the water.\n\nNo microbiological facilities are available - say so, scope the chapter out explicitly, and state it as a limitation. An unperformed test declared is a limitation; an unperformed test implied is a hole.',
+    otherRefs:
+      'ICH Q1A(R2) (2003), Stability testing - microbiological quality through storage\nICH Q8(R2) (2009), Pharmaceutical development - the preservative as part of the control strategy\nYour library: the gellan cation-sensitivity papers, and the ciliotoxicity papers on benzalkonium chloride',
+    notes:
+      'The acceptance criteria are deliberately absent from this procedure. An authoritative current copy of the pharmacopoeial chapter could not be consulted while it was written, and a compendial limit with nothing behind it is worse in a thesis than no limit at all. Copy them from your own current copy, record which chapter and edition, and the app will judge against them.\n\nDo step two before you do anything else in this procedure. Thirty minutes of reading there prevents the single most expensive mistake available in this formulation, which is discovering at month two that the preservative has been slowly gelling the product in the bottle.',
+  },
+];
+
 export const QUALITY: ProcedureTemplate[] = [
   {
     id: 'qbd-risk',
@@ -1201,7 +1238,7 @@ const ORDER = [
 ];
 
 export function allProcedures(): ProcedureTemplate[] {
-  const all = [...PREFORMULATION, ...FORMULATION, ...EVALUATION, ...STABILITY, ...QUALITY];
+  const all = [...PREFORMULATION, ...FORMULATION, ...EVALUATION, ...STABILITY, ...MICROBIOLOGY, ...QUALITY];
   const rank = (id: string) => {
     const i = ORDER.indexOf(id);
     return i === -1 ? ORDER.length : i;
