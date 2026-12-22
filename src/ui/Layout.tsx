@@ -93,6 +93,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/analysis', '📊', 'Analysis')}
         {link('#/modelling', '🫀', 'In-silico modelling')}
         {chatOn && link('#/supervisor', '💬', 'Supervisor')}
+        {link('#/preformulation', '⚗️', 'Preformulation')}
         {link('#/qbd', '🎯', 'Quality by Design')}
         {link('#/verification', '✅', 'Checked against the source')}
         {link('#/crosscheck', '🔁', 'Checked in another program')}

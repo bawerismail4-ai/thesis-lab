@@ -359,6 +359,88 @@ await page.goto(URL0 + '#/device-check');
   check(inBackup, 'the answers live in this device\u2019s own settings, which backups never carry');
 }
 
+// ---------------------------------------------------------------------------
+// Preformulation: the ladders and matrices, and the rule that comes first.
+// ---------------------------------------------------------------------------
+
+step = 'the preformulation stages, added in one tap';
+await page.goto(URL0 + '#/preformulation');
+{
+  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  const main = page.locator('main');
+  const before = await main.innerText();
+  check(/None of the preformulation sections are in your notebook yet/.test(before), 'it starts by saying none of the stages are there yet');
+  check(/boundary in the app is the boundary in the thesis/.test(before), 'and why they are kept apart from the formulation batches');
+  check(/Combination matrix/.test(before) && /Spray feasibility/.test(before), 'and lists what each stage is for before you add it');
+
+  await page.getByRole('button', { name: /Add all ten to my notebook/ }).click();
+  await page.getByText('sections added').waitFor({ timeout: 15000 });
+  await page.goto(URL0 + '#/preformulation');
+  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  const after = await main.innerText();
+  check(!/Add all ten/.test(after), 'once added, it stops asking');
+  check(/Gelation screening/.test(after) && /Materials as received/.test(after), 'and shows the ten stages as a map you can walk');
+  check(/No screening table has anything in it yet/.test(after), 'with nothing claimed about screens that do not exist');
+}
+
+step = 'a gellan ladder, graded by eye';
+{
+  await page.goto(URL0 + '#/s/pre-gelation/new');
+  await page.getByLabel('Study').waitFor({ timeout: 15000 });
+  await page.getByLabel('Study').fill('Gellan ladder against simulated nasal fluid');
+
+  // The field offers a ladder and a matrix to start from, rather than a blank grid.
+  const field = page.locator('.field', { hasText: 'Gelation grade at each dilution' });
+  check(await field.getByRole('button', { name: /Gellan ladder, 0.1 to 1.0 %/ }).isVisible(), 'a screening table offers the gellan ladder to start from');
+  check(await field.getByRole('button', { name: /Combination matrix, all 15/ }).isVisible(), 'and the fifteen-row combination matrix');
+  await field.getByRole('button', { name: /Gellan ladder, 0.1 to 1.0 %/ }).click();
+
+  const rows = await field.locator('.screen-table tbody tr').count();
+  check(rows === 10, `the ladder lays out ten rungs from 0.1 to 1.0 % (${rows})`);
+  const first = await field.locator('.screen-table tbody tr th').first().innerText();
+  const last = await field.locator('.screen-table tbody tr th').last().innerText();
+  check(first === '0.1 % w/v' && last === '1 % w/v', `labelled with the level and its unit (${first} … ${last})`);
+
+  // Nothing is marked until a rule exists.
+  check(/No go\/no-go rule yet/.test(await field.innerText()), 'and marks nothing at all until a rule is written down');
+  check(/difference between screening and story/i.test(await field.innerText()) === false, 'without lecturing on the entry screen');
+}
+
+step = 'the rule is written before the numbers, and dated';
+{
+  const field = page.locator('.field', { hasText: 'Gelation grade at each dilution' });
+  await field.getByRole('button', { name: 'Write the rule' }).click();
+  await field.getByLabel('The rule, in your own words').fill('Goes forward only if it reaches grade 3 at 1:4 nasal fluid.');
+  await field.getByRole('button', { name: 'Add a condition' }).click();
+  const txt = await field.innerText();
+  check(/Rule fixed/.test(txt), 'the app stamps the date the rule was fixed, by itself');
+  check(/Every condition has to hold/.test(txt), 'and says every condition must hold, not just one');
+
+  // Grade the tubes: thin ones do not gel, thick ones do.
+  const body = field.locator('.screen-table tbody tr');
+  for (let i = 0; i < 10; i++) {
+    const label = await body.nth(i).locator('th').innerText();
+    const level = Number(label.match(/[\d.]+/)[0]);
+    await body.nth(i).getByRole('button', { name: new RegExp(`${level === 1 ? '1 % w/v' : label}.*: ${level >= 0.4 ? 3 : 1} `) }).first().click();
+  }
+  const graded = await field.innerText();
+  check(/0.4 % w\/v to 1 % w\/v passes the rule/.test(graded), `it names the window that is still open (${(graded.match(/[\d.]+ % w\/v to [\d.]+ % w\/v passes the rule/) || [])[0]})`);
+  const fails = await field.locator('.screen-table tbody tr.v-fail').count();
+  check(fails === 3, `and keeps the ${fails} failing rungs in the table instead of hiding them`);
+}
+
+step = 'the screen survives being saved and reopened';
+{
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('heading', { name: 'Gellan ladder against simulated nasal fluid' }).waitFor({ timeout: 15000 });
+  await page.goto(URL0 + '#/preformulation');
+  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  const bench = await page.locator('main').innerText();
+  check(/0.4 % w\/v to 1 % w\/v passes the rule/.test(bench), 'the workbench reads back the window without opening the entry');
+  check(/Still alive: 0.4 % w\/v/.test(bench), 'and lists what is still alive');
+  check(/Rule, fixed/.test(bench), 'with the date the rule was fixed beside it');
+}
+
 step = 'the choice about keeping untouched camera pictures';
 await page.goto(URL0 + '#/settings');
 {

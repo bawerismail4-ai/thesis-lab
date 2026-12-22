@@ -29,6 +29,7 @@ import { ProceduresPage } from './pages/Procedures';
 import { ComparePage } from './pages/Compare';
 import { ThesisPage } from './pages/Thesis';
 import { WritingPage } from './pages/Writing';
+import { PreformulationPage } from './pages/Preformulation';
 import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
 import { ChatGate } from './ui/ChatGate';
@@ -154,6 +155,8 @@ function Page() {
       return <ComparePage />;
     case 'qbd':
       return <QbdPage />;
+    case 'preformulation':
+      return <PreformulationPage />;
     case 'supervisor':
       return <SupervisorOrGate />;
     case 'history':

@@ -1210,3 +1210,39 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
     padding: 0.3rem 0.2rem;
   }
 }
+
+/* The map of the ten preformulation stages */
+.stage-map {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.stage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.stage-chip .stage-no {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.warn-card {
+  border-left: 4px solid var(--warn);
+}

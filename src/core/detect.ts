@@ -63,6 +63,19 @@ export function riskSections(v: Vault): { schema: SectionSchema; field: FieldDef
   return out;
 }
 
+/**
+ * Every screening table in the notebook: a section can hold more than one, so
+ * each field is listed separately rather than only the first.
+ */
+export function screeningSections(v: Vault): { schema: SectionSchema; fields: FieldDef[] }[] {
+  const out: { schema: SectionSchema; fields: FieldDef[] }[] = [];
+  for (const s of v.schemas()) {
+    const fields = s.fields.filter((f) => f.type === 'screening');
+    if (fields.length) out.push({ schema: s, fields });
+  }
+  return out;
+}
+
 /** Sections that hold step-by-step procedures. */
 export function procedureSections(v: Vault): { schema: SectionSchema; field: FieldDef }[] {
   const out: { schema: SectionSchema; field: FieldDef }[] = [];

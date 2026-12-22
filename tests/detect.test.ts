@@ -57,3 +57,37 @@ describe('daysUntil', () => {
     expect(Number.isNaN(daysUntil('not a date', now))).toBe(true);
   });
 });
+
+describe('finding the screening tables', () => {
+  it('lists every screening field, not only the first in a section', async () => {
+    const { screeningSections } = await import('../src/core/detect');
+    const v = {
+      schemas: () => [
+        {
+          id: 'pre-gelation',
+          name: 'Gelation',
+          icon: '',
+          order: 1,
+          titleField: 't',
+          fields: [
+            { id: 't', label: 'T', type: 'text' as const },
+            { id: 'grades', label: 'Grades', type: 'screening' as const },
+            { id: 'second', label: 'Second observer', type: 'screening' as const },
+          ],
+        },
+        {
+          id: 'batches',
+          name: 'Batches',
+          icon: '',
+          order: 2,
+          titleField: 't',
+          fields: [{ id: 't', label: 'T', type: 'text' as const }],
+        },
+      ],
+    };
+    const found = screeningSections(v as never);
+    expect(found).toHaveLength(1);
+    expect(found[0].schema.id).toBe('pre-gelation');
+    expect(found[0].fields.map((f) => f.id)).toEqual(['grades', 'second']);
+  });
+});

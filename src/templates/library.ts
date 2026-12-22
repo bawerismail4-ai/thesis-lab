@@ -1,5 +1,6 @@
 import type { FieldDef, SectionSchema } from '../core/types';
 import { DEFAULT_SECTIONS } from './defaults';
+import { PREFORM_SECTIONS } from './preform-sections';
 
 // Ready-made sections you can add to the app at any time
 // (Sections & fields → “Add a ready-made section”). Everything in them can be
@@ -734,5 +735,13 @@ export const SUPERVISOR_SECTION: SectionSchema = {
 
 /** Everything that can be added from the library, including the starting sections. */
 export function templateLibrary(): SectionSchema[] {
-  return [...DEFAULT_SECTIONS, PROCEDURE_SECTION, QBD_SECTION, SUPERVISOR_SECTION, DESIGN_SECTION, ...EVALUATION_SECTIONS];
+  return [
+    ...DEFAULT_SECTIONS,
+    PROCEDURE_SECTION,
+    QBD_SECTION,
+    SUPERVISOR_SECTION,
+    DESIGN_SECTION,
+    ...PREFORM_SECTIONS,
+    ...EVALUATION_SECTIONS,
+  ];
 }
