@@ -950,6 +950,7 @@ step = 'validating the analytical procedure';
   check(true, 'the validation screen says whose the acceptance limits are');
   const intro = await page.locator('main').innerText();
   check(/does not.{0,4} fix the numbers/i.test(intro), 'and that ICH Q2 does not fix them');
+  check(/Nothing on this screen is saved/.test(intro), 'and that this screen is a calculator, pointing at the field that saves');
 
   // Accuracy at three levels, one of which is deliberately low.
   await page.getByLabel('Added at 80 %').fill('8, 8, 8');
@@ -1008,6 +1009,71 @@ step = 'validating the analytical procedure';
   check(/was confirmed/.test(text), 'and once samples are analysed at that level it is confirmed');
   check(/met the criteria the laboratory set/.test(text), 'the report then passes, in the laboratory\'s own terms');
   await shot(page, '14c-validation');
+}
+
+step = 'a validation kept on an entry, not in a text box';
+{
+  // The point of making validation a field: a validation is a chapter of the
+  // thesis, and a chapter that lives in a calculator is one closed tab from
+  // being gone. Add the field, fill it in, save, come back.
+  await page.goto(URL0 + '#/sections/preformulation');
+  await page.getByRole('button', { name: '+ Add field' }).click();
+  await page.getByLabel('Field name').fill('Assay validation');
+  await page.locator('select').last().selectOption('validation');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByText('Section saved').waitFor();
+
+  await page.goto(URL0 + '#/s/preformulation/new');
+  await page.getByLabel('What is being validated').fill('HPLC assay for sumatriptan');
+  await page.getByLabel('Added at 100 %').fill('10, 10, 10');
+  await page.getByLabel('Found at 100 %').fill('10.05, 9.97, 10.02');
+  await page.getByLabel('Day 1').fill('100.2, 99.8, 100.1, 99.9, 100.0, 100.1');
+  await page.waitForTimeout(400);
+  let text = await page.locator('main').innerText();
+  check(/Accuracy \(recovery\)/.test(text), 'the validation form works inside an ordinary entry');
+  await page.getByRole('button', { name: 'Save' }).first().click();
+  await page.waitForTimeout(900);
+
+  // And it is still there afterwards, as the report rather than as raw boxes.
+  text = await page.locator('main').innerText();
+  check(/HPLC assay for sumatriptan/.test(text), 'and is still on the entry after saving');
+  check(/Accuracy \(recovery\)/.test(text), 'shown as the report it is, worked out again from the measurements');
+  check(/it does not.{0,4} fix the numbers/i.test(text), 'with the caveat about ICH carried into the saved entry');
+  await shot(page, '14e-validation-saved');
+}
+
+step = 'how many do I need, and what could this study see';
+{
+  // The in vivo procedure asks for "a justified number from a power
+  // calculation", and until now the app asked for something it could not do.
+  await page.goto(URL0 + '#/analysis');
+  await page.getByRole('button', { name: /Statistics/ }).click();
+  await page.getByRole('button', { name: /How many\?/ }).click();
+  await page.getByLabel('Difference worth detecting').fill('1');
+  await page.getByLabel('Standard deviation of one measurement').fill('1');
+  await page.waitForTimeout(400);
+  let text = await page.locator('main').innerText();
+  // The published answer for a one-standard-deviation difference at 80 % power
+  // is 17 per group. The normal approximation gives 16, which is the error
+  // this calculation exists to avoid.
+  check(/\b17\b/.test(text), 'a one-standard-deviation difference needs 17 per group, the exact answer not the approximate one');
+  check(/before any allowance for losses/.test(text), 'and it reminds you that losses are not in that number');
+  check(/noncentral/.test(text), 'and says the arithmetic is exact rather than approximate');
+
+  // The other direction: the number is fixed, so what can the study see?
+  await page.getByLabel('Subjects per group you will have').fill('12');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/Smallest detectable difference/.test(text), 'a fixed group size is turned into the smallest difference it could find');
+  check(/no significant difference/.test(text), 'with the reminder to report it beside a null result');
+
+  // A paired design must ask for the scatter of the DIFFERENCES.
+  await page.getByRole('button', { name: /Paired \(before and after\)/ }).click();
+  await page.waitForTimeout(300);
+  text = await page.locator('main').innerText();
+  check(/OF THE DIFFERENCES|scatter of each subject/.test(text), 'a paired design asks for the scatter of the differences, not of the measurements');
+  await shot(page, '14d-power');
 }
 
 step = 'screening designs';

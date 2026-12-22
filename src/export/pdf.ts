@@ -35,6 +35,8 @@ import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type Risk
 import { findings, judgeAll, scaleById, type ScreeningValue } from '../calc/preform';
 import { designSpace } from '../core/designSpace';
 import { confirmBatch } from '../calc/confirm';
+import { reportFor, type ValidationValue } from '../calc/validation';
+import { calibration } from '../calc/tests';
 import { screensIn } from '../core/observers';
 
 export interface PdfOptions {
@@ -845,6 +847,30 @@ class Report {
    * plume traced on paper and a droplet size from laser diffraction are not
    * the same evidence and a report must not let them look alike.
    */
+  /**
+   * A validation, worked out again from the stored measurements rather than
+   * from anything saved alongside them, so the report in the PDF can never
+   * disagree with the data behind it.
+   */
+  validationTable(field: FieldDef, value: ValidationValue) {
+    const r = reportFor(value, calibration);
+    this.text(value.procedure || field.label, 10, { bold: true, gap: 1 });
+    this.text(r.summary, 9, { bold: r.failed > 0, color: r.failed ? RED : r.valid ? GREEN : MUTED });
+    if (r.rows.length) {
+      this.table(
+        ['Characteristic', 'Found', 'Criterion set', 'Verdict'],
+        r.rows.map((row) => [
+          row.label,
+          row.found,
+          row.against,
+          row.outcome === 'pass' ? 'pass' : row.outcome === 'fail' ? 'FAIL' : 'not judged',
+        ]),
+      );
+      for (const row of r.rows) for (const n of row.notes ?? []) this.text(n, 8, { color: MUTED });
+    }
+    for (const c of r.caveats) this.text(c, 8, { color: MUTED });
+  }
+
   screeningTable(field: FieldDef, value: ScreeningValue) {
     const judged = judgeAll(value);
     if (!judged.length) return;
@@ -948,6 +974,7 @@ class Report {
     const targets: { f: FieldDef; v: CriteriaValue }[] = [];
     const risks: { f: FieldDef; v: RiskValue }[] = [];
     const screens: { f: FieldDef; v: ScreeningValue }[] = [];
+    const validations: { f: FieldDef; v: ValidationValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
@@ -974,6 +1001,10 @@ class Report {
       }
       if (f.type === 'risk') {
         risks.push({ f, v: v as RiskValue });
+        continue;
+      }
+      if (f.type === 'validation') {
+        validations.push({ f, v: v as ValidationValue });
         continue;
       }
       if (f.type === 'screening') {
@@ -1016,6 +1047,7 @@ class Report {
     for (const { f, v } of targets) this.criteriaTable(f, v);
     for (const { f, v } of risks) this.riskTable(f, v);
     for (const { f, v } of screens) this.screeningTable(f, v);
+    for (const { f, v } of validations) this.validationTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);
     for (const { f, v } of designs) {
       this.designTables(f, v);

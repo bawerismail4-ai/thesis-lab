@@ -24,6 +24,7 @@ import { href } from './router';
 import { toast, useVault, vault } from './store';
 import { CorrectingText } from './autocorrect';
 import { Photos, useFileUrl } from './photos';
+import { ValidationDisplay, ValidationField } from './ValidationField';
 export { Photos, thumbRef, useFileUrl } from './photos';
 import { ValueChecks, type Checker } from './checks';
 
@@ -173,6 +174,13 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
           {label}
           <RiskInput value={value as RiskValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
+        </div>
+      );
+    case 'validation':
+      return (
+        <div className="field">
+          {label}
+          <ValidationField value={value} onChange={(v) => onChange(v as Update<FieldValue>)} editable />
         </div>
       );
     case 'screening':
@@ -469,6 +477,8 @@ export function FieldDisplay({
       return <RiskDisplay value={value as RiskValue} />;
     case 'screening':
       return <PreformDisplay value={value as ScreeningValue} />;
+    case 'validation':
+      return <ValidationDisplay value={value} />;
     case 'replicates': {
       const nums = value as number[];
       return (

@@ -359,6 +359,53 @@ Robustness is not computed here, and the report says why: it means running the m
 deliberate small changes to flow, pH, column temperature and mobile-phase composition, and
 it belongs with how the procedure was developed.
 
+### 🧮 How many do I need?
+
+The in vivo procedure in this app tells you to justify your group size with a power
+calculation, and your ethics committee will ask for the same thing. Until now the app
+asked for something it could not help you produce. **Analysis → 📐 Statistics → 🧮 How
+many?** now does it, for two separate groups, a paired design, three or more groups, and a
+percentage or rate.
+
+Two things make it worth using rather than a formula off a website.
+
+**It works from the noncentral *t*, not the normal approximation.** For a difference the
+size of one standard deviation at 80 % power, the exact answer is **17 per group**. The
+normal shortcut says 16. That gap is small in percentage terms and real in practice — and
+it is widest exactly at the sample sizes a thesis actually uses, where being wrong costs
+the most. The app computes the noncentral *t* properly (Lenth's series), and the test suite
+checks it against four published sample sizes.
+
+**It answers the other direction too, which matters more than students expect.** If your
+number is already fixed — by the ethics committee, by how much drug you have, by how many
+weeks are left — then the question is no longer *how many*, but *what size of difference
+could this study possibly find?* Enter the number you will have and it tells you.
+
+That second number is also what belongs beside a result of "no significant difference,"
+which on its own tells a reader almost nothing. *"No difference was found, and this study
+could have detected a difference of 18 % or more"* is a finding. *"No difference was
+found"* from six animals is not.
+
+It also catches the commonest error in a paired calculation: the scatter you need is the
+scatter **of the differences**, not of the measurements. Using the wrong one understates
+the number you need by a wide margin, so the app labels the box in capitals and says why.
+
+### Keeping a validation, not just calculating one
+
+**Method validation is now a field type**, not only a calculator. Add a *Method validation*
+field to any section (Sections → + Field → Method validation) and the whole form — accuracy,
+precision, specificity, system suitability, quantitation limit — lives on an entry. That
+means it is in your encrypted backup, in the tamper-evident change log, and in the PDF,
+like every other result in the app.
+
+The loose calculator under **Analysis → 🔬 Method validation** is still there, and now says
+plainly at the top that nothing on it is saved, and points at the field that is.
+
+One detail worth knowing: **only your measurements are stored — never a verdict.** The
+report is worked out again from the raw numbers every time it is shown, on screen and in the
+PDF. So a saved report can never drift away from the data behind it, and changing a
+criterion re-judges the whole thing rather than leaving a stale conclusion in your appendix.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap

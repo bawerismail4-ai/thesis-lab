@@ -19,6 +19,7 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'criteria', label: 'Quality targets (pass / fail)', hint: 'Limits your results are checked against, e.g. gelation 28–34 °C' },
   { type: 'risk', label: 'Risk assessment (fishbone and FMEA)', hint: 'Causes of variation, scored and ranked, with the control that lowered each one' },
   { type: 'screening', label: 'Screening table (ladder or combination matrix)', hint: 'A row per concentration or per combination, the same observations for each, and a go/no-go rule fixed before the data' },
+  { type: 'validation', label: 'Method validation (ICH Q2)', hint: 'Accuracy, precision, specificity, system suitability and the quantitation limit, judged against limits you set and kept with the entry' },
   { type: 'date', label: 'Date', hint: 'Pick a day' },
   { type: 'select', label: 'Choice list', hint: 'Pick one option from a list' },
   { type: 'tags', label: 'Tags', hint: 'Keywords separated by commas' },

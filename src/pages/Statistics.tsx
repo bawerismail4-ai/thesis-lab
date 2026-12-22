@@ -4,6 +4,7 @@
 
 import { useMemo, useState } from 'react';
 import { pText } from '../calc/distributions';
+import { PowerBench } from './PowerBench';
 import { fmt, mean, sd } from '../calc/stats';
 import {
   arrhenius,
@@ -41,7 +42,7 @@ import { dataSources, parseNumbers, type DataSource } from '../ui/numbers';
 import { StatReportBox } from '../ui/StatReportBox';
 import { useVault } from '../ui/store';
 
-type Bench = 'compare' | 'groups' | 'calibration' | 'profiles' | 'quality' | 'stability';
+type Bench = 'compare' | 'groups' | 'calibration' | 'profiles' | 'quality' | 'stability' | 'power';
 
 const BENCHES: { id: Bench; icon: string; name: string; blurb: string }[] = [
   { id: 'compare', icon: '⚖️', name: 'Compare two', blurb: 'Is batch A different from batch B, or from a target?' },
@@ -50,6 +51,7 @@ const BENCHES: { id: Bench; icon: string; name: string; blurb: string }[] = [
   { id: 'profiles', icon: '💧', name: 'Release profiles', blurb: 'f1 and f2 similarity, and correlation between two measurements.' },
   { id: 'quality', icon: '🔍', name: 'Outliers & normality', blurb: 'Grubbs, Anderson-Darling and the confidence interval.' },
   { id: 'stability', icon: '⏳', name: 'Stability', blurb: 'Shelf life from the ICH confidence band, and Arrhenius.' },
+  { id: 'power', icon: '🧮', name: 'How many?', blurb: 'Sample size before the study, and what a fixed number could actually detect.' },
 ];
 
 /** A box of numbers, typed or pulled from a record. */
@@ -167,6 +169,7 @@ export function StatisticsBench() {
       {bench === 'profiles' && <Profiles sources={sources} />}
       {bench === 'quality' && <Quality sources={sources} />}
       {bench === 'stability' && <Stability sources={sources} />}
+      {bench === 'power' && <PowerBench />}
     </div>
   );
 }

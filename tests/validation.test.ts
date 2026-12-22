@@ -233,3 +233,83 @@ describe('the assembled report', () => {
     expect(text).toContain('Important:');
   });
 });
+
+import { emptyValidation, isValidation, reportFor, validationIsEmpty } from '../src/calc/validation';
+import { calibration } from '../src/calc/tests';
+import { isEmpty, valueText } from '../src/core/records';
+
+describe('a validation kept on an entry', () => {
+  const filled = () => {
+    const v = emptyValidation();
+    v.procedure = 'HPLC assay for sumatriptan in the gel';
+    v.levels[0] = { label: '80 %', added: [8, 8, 8], found: [7.98, 8.04, 7.95] };
+    v.levels[1] = { label: '100 %', added: [10, 10, 10], found: [10.05, 9.97, 10.02] };
+    v.levels[2] = { label: '120 %', added: [12, 12, 12], found: [11.94, 12.08, 12.01] };
+    v.precision[0] = { label: 'Day 1', values: [100.2, 99.8, 100.1, 99.9, 100.0, 100.1] };
+    v.precision[1] = { label: 'Day 2', values: [101.9, 102.1, 102.0, 101.8, 102.2, 102.0] };
+    v.placebo = 1200;
+    v.analyte = 250000;
+    return v;
+  };
+
+  it('starts empty, and knows it', () => {
+    const v = emptyValidation();
+    expect(isValidation(v)).toBe(true);
+    expect(validationIsEmpty(v)).toBe(true);
+    expect(isEmpty(v)).toBe(true);
+  });
+
+  it('stops being empty as soon as anything is measured', () => {
+    const v = emptyValidation();
+    v.placebo = 1200;
+    expect(validationIsEmpty(v)).toBe(false);
+    expect(isEmpty(v)).toBe(false);
+  });
+
+  it('stores only measurements, never a computed verdict', () => {
+    const v = filled();
+    const keys = Object.keys(v);
+    expect(keys).not.toContain('report');
+    expect(keys).not.toContain('outcome');
+    expect(keys).not.toContain('valid');
+    expect(JSON.stringify(v)).not.toContain('pass');
+  });
+
+  it('works the report out again from what was stored', () => {
+    const v = filled();
+    const r = reportFor(v, calibration);
+    expect(r.rows.length).toBeGreaterThanOrEqual(3);
+    expect(r.rows.some((x) => x.label.startsWith('Accuracy'))).toBe(true);
+    expect(r.rows.some((x) => x.label.includes('intermediate'))).toBe(true);
+    expect(r.rows.some((x) => x.label.startsWith('Specificity'))).toBe(true);
+  });
+
+  it('survives the trip a backup takes it on', () => {
+    const v = filled();
+    const back = JSON.parse(JSON.stringify(v));
+    expect(isValidation(back)).toBe(true);
+    const a = reportFor(v, calibration);
+    const b = reportFor(back, calibration);
+    expect(b.summary).toBe(a.summary);
+    expect(b.rows.map((x) => x.outcome)).toEqual(a.rows.map((x) => x.outcome));
+  });
+
+  it('reads back as the report wherever the app shows a value as text', () => {
+    const v = filled();
+    const text = valueText({ id: 'f', label: 'Validation', type: 'validation' }, v);
+    expect(text).toContain('HPLC assay for sumatriptan');
+    expect(text).toContain('Accuracy (recovery)');
+    expect(text).toContain('Important:');
+  });
+
+  it('will not call a stored validation complete while the limit is unverified', () => {
+    const v = filled();
+    v.calibration = { concentrations: [2, 5, 10, 20, 40], signals: [5100, 12600, 25200, 50100, 100200] };
+    const r = reportFor(v, calibration);
+    expect(r.unjudged).toBe(1);
+    expect(r.valid).toBe(false);
+    const confirmed = { ...v, loq: { values: [0.5, 0.52, 0.49, 0.51, 0.5, 0.5], nominal: 0.5 } };
+    const r2 = reportFor(confirmed, calibration);
+    expect(r2.unjudged).toBe(0);
+  });
+});

@@ -615,3 +615,141 @@ export function reportText(r: ValidationReport, title = 'Validation of the analy
   for (const c of r.caveats) lines.push(`Important: ${c}`);
   return lines.join('\n');
 }
+
+// ---------------------------------------------------------------------------
+// The stored form.
+//
+// A validation worked out in a calculator and never written down is lost when
+// the page closes, and cannot reach the backup, the change log or the report.
+// Since a validation IS a chapter of the thesis, it is stored as a value on an
+// entry like everything else the app records: the raw measurements, the
+// criteria that were set, and nothing computed. Every number in the report is
+// derived again from these, so a stored report can never drift from the data
+// it came from.
+
+export interface ValidationValue {
+  type: 'validation';
+  /** What was validated: "HPLC assay for sumatriptan in the gel". */
+  procedure?: string;
+  levels: { label: string; added: number[]; found: number[] }[];
+  band: { low: number; high: number };
+  precision: { label: string; values: number[] }[];
+  limits: { repeatability: number; intermediate: number };
+  placebo: number | null;
+  analyte: number | null;
+  suitability: {
+    retentionTime: number | null;
+    widthAt5: number | null;
+    frontAt5: number | null;
+    widthAtHalf: number | null;
+    neighbourRetention: number | null;
+    neighbourWidthAtHalf: number | null;
+    replicateAreas: number[];
+  };
+  calibration: { concentrations: number[]; signals: number[] };
+  loq: { values: number[]; nominal: number | null };
+}
+
+export function emptyValidation(): ValidationValue {
+  return {
+    type: 'validation',
+    levels: [
+      { label: '80 %', added: [], found: [] },
+      { label: '100 %', added: [], found: [] },
+      { label: '120 %', added: [], found: [] },
+    ],
+    band: { low: 98, high: 102 },
+    precision: [
+      { label: 'Day 1', values: [] },
+      { label: 'Day 2', values: [] },
+    ],
+    limits: { repeatability: 2, intermediate: 3 },
+    placebo: null,
+    analyte: null,
+    suitability: {
+      retentionTime: null,
+      widthAt5: null,
+      frontAt5: null,
+      widthAtHalf: null,
+      neighbourRetention: null,
+      neighbourWidthAtHalf: null,
+      replicateAreas: [],
+    },
+    calibration: { concentrations: [], signals: [] },
+    loq: { values: [], nominal: null },
+  };
+}
+
+export function isValidation(v: unknown): v is ValidationValue {
+  return !!v && typeof v === 'object' && (v as ValidationValue).type === 'validation';
+}
+
+/** True when nothing at all has been entered. */
+export function validationIsEmpty(v: ValidationValue): boolean {
+  return (
+    v.levels.every((l) => !l.added.length && !l.found.length) &&
+    v.precision.every((p) => !p.values.length) &&
+    v.placebo == null &&
+    v.analyte == null &&
+    !v.suitability.replicateAreas.length &&
+    v.suitability.retentionTime == null &&
+    v.suitability.widthAt5 == null &&
+    !v.calibration.concentrations.length &&
+    !v.loq.values.length &&
+    !(v.procedure ?? '').trim()
+  );
+}
+
+/**
+ * Work the whole report out from a stored value.
+ *
+ * Nothing computed is stored, so this is the single place a validation is
+ * turned into findings - the screen, the report and the PDF all call it, and
+ * cannot disagree with one another.
+ */
+export function reportFor(
+  v: ValidationValue,
+  calibrationOf: (xs: number[], ys: number[]) => { loq: number } | null,
+): ValidationReport {
+  const acc = accuracy(
+    v.levels.filter((l) => l.added.length && l.found.length),
+    {
+      low: {
+        value: v.band.low,
+        source: `A ${v.band.low} to ${v.band.high} % band, set by this laboratory for this procedure. ICH Q2 names accuracy as a characteristic to assess; it does not set the band.`,
+      },
+      high: { value: v.band.high, source: 'See above.' },
+    },
+  );
+  const prec = precision(
+    v.precision.filter((p) => p.values.length >= 2),
+    {
+      repeatability: { value: v.limits.repeatability, source: 'Set by this laboratory. ICH Q2 sets no number.' },
+      intermediate: { value: v.limits.intermediate, source: 'Set by this laboratory. ICH Q2 sets no number.' },
+    },
+  );
+  const spec = v.placebo != null && v.analyte != null ? specificity(v.placebo, v.analyte) : null;
+  const s = v.suitability;
+  const suit = suitability({
+    ...(s.retentionTime != null ? { retentionTime: s.retentionTime } : {}),
+    ...(s.widthAt5 != null ? { widthAt5: s.widthAt5 } : {}),
+    ...(s.frontAt5 != null ? { frontAt5: s.frontAt5 } : {}),
+    ...(s.widthAtHalf != null ? { widthAtHalf: s.widthAtHalf } : {}),
+    ...(s.neighbourRetention != null ? { neighbourRetention: s.neighbourRetention } : {}),
+    ...(s.neighbourWidthAtHalf != null ? { neighbourWidthAtHalf: s.neighbourWidthAtHalf } : {}),
+    replicateAreas: s.replicateAreas,
+  });
+  const cal =
+    v.calibration.concentrations.length >= 3 && v.calibration.signals.length >= 3
+      ? calibrationOf(v.calibration.concentrations, v.calibration.signals)
+      : null;
+  const loq = cal
+    ? quantitationLimit(
+        cal.loq,
+        v.loq.values.length >= 2 && v.loq.nominal != null && v.loq.nominal > 0
+          ? { values: v.loq.values, nominal: v.loq.nominal }
+          : undefined,
+      )
+    : null;
+  return validationReport([acc?.judged, prec?.judged, spec?.judged, suit.judged.length ? suit.judged : null, loq?.judged]);
+}

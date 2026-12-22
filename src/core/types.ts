@@ -11,6 +11,7 @@ import type { ScheduleValue } from '../calc/schedule';
 import type { CriteriaValue } from '../calc/qbd';
 import type { RiskValue } from '../calc/risk';
 import type { ScreeningValue } from '../calc/preform';
+import type { ValidationValue } from '../calc/validation';
 
 export type FieldType =
   | 'text'
@@ -25,6 +26,7 @@ export type FieldType =
   | 'criteria'
   | 'risk'
   | 'screening'
+  | 'validation'
   | 'date'
   | 'select'
   | 'tags'
@@ -96,6 +98,7 @@ export type FieldValue =
   | CriteriaValue
   | RiskValue
   | ScreeningValue
+  | ValidationValue
   | null
   | undefined;
 
