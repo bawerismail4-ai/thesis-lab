@@ -15,6 +15,9 @@ import { Empty, Modal } from '../ui/components';
 import { saveFile, formatBytes } from '../ui/files';
 import { href } from '../ui/router';
 import { toast, useVault, vault } from '../ui/store';
+import { figureSources } from '../core/figureSources';
+import { svgFor } from './Figures';
+import { svgToPng } from '../export/raster';
 
 const FONTS = [DEFAULT_FONT, 'Times New Roman', 'Calibri', 'Cambria', 'Arial', 'Georgia'];
 
@@ -23,6 +26,10 @@ export function ThesisPage() {
   const sources = useMemo(() => chapterSources(v), [v, v.getVersion()]);
   const library = useMemo(() => libraryEntries(v), [v, v.getVersion()]);
   const photos = useMemo(() => allPhotos(v), [v, v.getVersion()]);
+  // Charts the recorded readings can draw. They are offered beside the
+  // photographs, under ids prefixed "chart:", so that nothing about how a
+  // photograph is chosen or stored had to change to make room for them.
+  const charts = useMemo(() => figureSources(v), [v, v.getVersion()]);
   const tables = useMemo(() => tableChoices(v), [v, v.getVersion()]);
 
   const [style, setStyle] = useState<CitationStyle>('vancouver');
@@ -82,6 +89,17 @@ export function ThesisPage() {
       }
       const pictures: Picture[] = [];
       for (const fileId of wanted) {
+        if (fileId.startsWith('chart:')) {
+          // Drawn now, from the readings as they stand, so the figure in the
+          // Word file cannot be an old picture of corrected data.
+          const src = charts.find((c) => c.id === fileId.slice('chart:'.length));
+          if (!src) continue;
+          const svg = svgFor(src);
+          if (!svg) continue;
+          const blob = await svgToPng(svg);
+          pictures.push({ fileId, bytes: new Uint8Array(await blob.arrayBuffer()), mime: 'image/png' });
+          continue;
+        }
         const bytes = await vault.getFileBytes(fileId);
         if (bytes) pictures.push({ fileId, bytes: new Uint8Array(bytes), mime: photos.find((p) => p.fileId === fileId)?.mime });
       }
@@ -209,11 +227,21 @@ export function ThesisPage() {
                   <select
                     value={s.saved[f.caption]?.fileId ?? ''}
                     onChange={(e) => {
-                      const photo = photos.find((p) => p.fileId === e.target.value);
+                      const id = e.target.value;
+                      if (id.startsWith('chart:')) {
+                        void save(f.caption, s, { fileId: id, mime: 'image/png' });
+                        return;
+                      }
+                      const photo = photos.find((p) => p.fileId === id);
                       void save(f.caption, s, photo ? { fileId: photo.fileId, mime: photo.mime } : null);
                     }}
                   >
                     <option value="">No picture yet</option>
+                    {charts.map((c, i) => (
+                      <option key={c.id} value={`chart:${c.id}`}>
+                        Drawn from your readings: {c.title} (figure {i + 1} on Draw figures)
+                      </option>
+                    ))}
                     {photos.map((p) => (
                       <option key={p.fileId} value={p.fileId}>
                         {p.name} — {p.where}

@@ -29,6 +29,7 @@ import { ProceduresPage } from './pages/Procedures';
 import { ComparePage } from './pages/Compare';
 import { ThesisPage } from './pages/Thesis';
 import { WritingPage } from './pages/Writing';
+import { FiguresPage } from './pages/Figures';
 import { PreformulationPage } from './pages/Preformulation';
 import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
@@ -149,6 +150,8 @@ function Page() {
       return <ProceduresPage />;
     case 'figures':
       return <WritingPage />;
+    case 'charts':
+      return <FiguresPage />;
     case 'thesis':
       return <ThesisPage />;
     case 'compare':

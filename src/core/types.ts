@@ -13,6 +13,7 @@ import type { RiskValue } from '../calc/risk';
 import type { ScreeningValue } from '../calc/preform';
 import type { ValidationValue } from '../calc/validation';
 import type { MicroValue } from '../calc/micro';
+import type { CaptionInput } from '../export/figures';
 
 export type FieldType =
   | 'text'
@@ -121,6 +122,13 @@ export interface Phase {
 
 export interface AppSettings {
   phases: Phase[];
+  /**
+   * Captions the student has written for their figures, keyed by the figure's
+   * id. They live here, in a record, rather than in device settings, so that a
+   * caption written over a week is in the encrypted backup and in the change
+   * log like every other piece of work, and comes back on a new device.
+   */
+  figureCaptions?: Record<string, CaptionInput>;
   thesisTitle?: string;
   author?: string;
   supervisor?: string;

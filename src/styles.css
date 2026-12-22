@@ -1298,3 +1298,21 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
     grid-column: 1 / -1;
   }
 }
+
+/* A drawn figure, shown as it will print: on white, whatever the theme.
+   A thesis figure goes on paper, so previewing it on a dark background would
+   be a preview of something that will never exist. */
+.figure-preview {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  margin: 10px 0;
+  overflow-x: auto;
+}
+.figure-preview svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

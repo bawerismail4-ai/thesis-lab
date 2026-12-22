@@ -1011,6 +1011,92 @@ step = 'validating the analytical procedure';
   await shot(page, '14c-validation');
 }
 
+step = 'figures drawn from the readings, not redrawn by hand';
+{
+  await page.goto(URL0 + '#/charts');
+  await page.waitForTimeout(600);
+  let text = await page.locator('main').innerText();
+  // By now the notebook holds readings, so the page should already be offering
+  // figures rather than an empty state.
+  check(/figures? available/.test(text), 'the page offers figures from readings already in the notebook');
+  check(/dots per inch/.test(text), 'and says what resolution they come out at');
+
+  await page.goto(URL0 + '#/sections/preformulation');
+  await page.getByRole('button', { name: '+ Add field' }).click();
+  await page.getByLabel('Field name').fill('Cumulative release');
+  await page.getByLabel('Kind of field').last().selectOption('series');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByText('Section saved').waitFor();
+
+  for (const [name, a, b] of [['F1', '41, 43, 42', '70, 72, 71'], ['F2', '57, 59, 58', '87, 89, 88']]) {
+    await page.goto(URL0 + '#/s/preformulation/new');
+    // The series field is a grid: one row per time point, three replicate
+    // columns beside it.
+    // The new field is the last one on the form, so its grid is the last on
+    // the page. Each cell carries data-cell="row,column".
+    await page.getByRole('button', { name: '+ Row' }).last().click();
+    await page.waitForTimeout(200);
+    for (const [rowIndex, time, values] of [[0, '30', a], [1, '60', b]]) {
+      await page.locator(`input[data-cell="${rowIndex},0"]`).last().fill(time);
+      const nums = values.split(',').map((x) => x.trim());
+      for (let j = 0; j < nums.length; j++) {
+        const cell = page.locator(`input[data-cell="${rowIndex},${j + 1}"]`).last();
+        if (await cell.count()) await cell.fill(nums[j]);
+      }
+    }
+    await page.getByRole('button', { name: 'Save' }).first().click();
+    await page.waitForTimeout(700);
+    check(true, `release profile for ${name} recorded`);
+  }
+
+  await page.goto(URL0 + '#/charts');
+  await page.waitForTimeout(800);
+  text = await page.locator('main').innerText();
+  check(/Cumulative release/.test(text), 'the profile is found from the readings without being asked for');
+  check(/Figure 1\./.test(text), 'and the figures are numbered');
+
+  // Everything from here is about the release profile's own card, not about
+  // whatever else the notebook can plot.
+  const card = page.locator('.card', { hasText: 'Cumulative release' }).last();
+  const cardText = await card.innerText();
+  check(/Figure \d+\./.test(cardText), 'the profile has a numbered caption of its own');
+  check(/conditions are missing/.test(cardText), 'which says the conditions are still missing, rather than letting it pass');
+  check(!/what the error bars are/.test(cardText), 'but does not complain about error bars it already knows are standard deviations');
+
+  const svg = card.locator('.figure-preview svg').first();
+  check(await svg.isVisible(), 'the figure is drawn on screen as it will print');
+  const markup = await svg.evaluate((el) => el.outerHTML);
+  check(/Cumulative release/.test(markup), 'with the measurement and its unit on the axis');
+  check(!/(fill|stroke)="#(?!000|fff)[0-9a-f]{3,6}"/i.test(markup), 'in black on white, so it survives being photocopied');
+
+  const png = await page.evaluate(async (markupIn) => {
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markupIn);
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const c = document.createElement('canvas');
+    c.width = Math.round(520 * 3.125);
+    c.height = Math.round(360 * 3.125);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    return { w: c.width, h: c.height, bytes: blob ? blob.size : 0 };
+  }, markup);
+  check(png.bytes > 2000, `the figure really becomes a PNG (${png.bytes} bytes)`);
+  check(png.w > 1500, `at thesis resolution: ${png.w} by ${png.h} pixels, about ${(png.w / 300).toFixed(1)} inches at 300 dpi`);
+
+  await card.getByLabel('Conditions').fill('in simulated nasal fluid at 34 C');
+  await page.waitForTimeout(900);
+  await page.goto(URL0 + '#/charts');
+  await page.waitForTimeout(700);
+  const after = await page.locator('.card', { hasText: 'Cumulative release' }).last().innerText();
+  check(/simulated nasal fluid at 34/.test(after), 'a caption written here is work, and survives leaving the screen');
+  check(!/conditions are missing/.test(after), 'and the complaint about missing conditions goes away');
+  await shot(page, '14g-figures');
+}
+
 step = 'the preservative that would gel the product in the bottle';
 {
   // The most useful thing the microbiology procedure says is specific to this

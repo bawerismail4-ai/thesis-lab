@@ -454,6 +454,55 @@ before the test**. Without it, a low count means either that the preservative
 killed the organism or that it came through onto the plate and stopped it growing
 there, and nothing in the data can tell those apart.
 
+### 📈 Figures drawn from your readings
+
+The Word thesis builder carried your tables and your photographs but **not one
+chart**. Every release profile, every comparison between batches, would have had
+to be redrawn by hand in a spreadsheet.
+
+That is not just tedious. It is the usual way a thesis ends up with figures that
+no longer agree with its own tables: the chart is drawn once, a reading is
+corrected a month later, and nobody redraws the chart.
+
+**Draw figures** (in the menu) finds every figure your recorded readings can
+make, and draws them from the readings themselves. Correct a measurement and the
+figure changes with it.
+
+It finds two kinds, which between them cover almost every figure in this sort of
+thesis:
+
+- **Something against time** — any *series* field becomes a profile, with one
+  line per entry and error bars from your replicates. Release, permeation,
+  stability.
+- **Something compared across batches** — any *number* or *replicates* field
+  filled in on two or more entries becomes a bar chart with standard deviations.
+
+A few deliberate choices:
+
+- **Black on white, no colour.** Series are told apart by marker shape and dash,
+  not by hue, so the figure survives being printed in grey and photocopied.
+- **The fitted line never runs past the data.** A calibration line drawn on to
+  the end of the axis is the commonest accidentally dishonest figure in a thesis.
+- **Axes are labelled in steps a person would choose** — 1, 2 or 5 times a power
+  of ten — rather than the 0, 3.7, 7.4 a spreadsheet will give you.
+- **One value is not a figure.** The app will not draw a chart of a single bar;
+  that is a number and belongs in your text.
+- **Entries appear oldest first**, the opposite of how the app lists them on
+  screen, so a legend reads F1, F2, F3 rather than backwards.
+
+**Captions.** Each figure gets one drafted from what the app knows, and the app
+tells you what is still missing — the conditions, the replicate count, whether
+the bars are standard deviation or standard error. A figure caption has to stand
+alone: a reader who sees only the figure must be able to tell what was measured,
+on what, how many times. "Figure 3. Release profile" loses marks, every time.
+Captions are stored with your work, so they are in your encrypted backup and
+your change log, and come back on a new device.
+
+**Into Word.** On the thesis builder, any caption that previously could only take
+a photograph can now take a drawn figure instead. It is rendered fresh at the
+moment the Word file is made — about 5.4 inches wide at 300 dots per inch — so
+the figure in your document cannot be an old picture of corrected data.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
