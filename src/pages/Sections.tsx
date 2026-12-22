@@ -18,6 +18,7 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'schedule', label: 'Plan of time points', hint: 'When each sample is due \u2014 stability pulls, release sampling, overnight checks' },
   { type: 'criteria', label: 'Quality targets (pass / fail)', hint: 'Limits your results are checked against, e.g. gelation 28–34 °C' },
   { type: 'risk', label: 'Risk assessment (fishbone and FMEA)', hint: 'Causes of variation, scored and ranked, with the control that lowered each one' },
+  { type: 'screening', label: 'Screening table (ladder or combination matrix)', hint: 'A row per concentration or per combination, the same observations for each, and a go/no-go rule fixed before the data' },
   { type: 'date', label: 'Date', hint: 'Pick a day' },
   { type: 'select', label: 'Choice list', hint: 'Pick one option from a list' },
   { type: 'tags', label: 'Tags', hint: 'Keywords separated by commas' },

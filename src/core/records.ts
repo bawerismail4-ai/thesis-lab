@@ -8,6 +8,7 @@ import { isSteps, stepsText, usedSteps, type StepsValue } from '../calc/steps';
 import { isSchedule, scheduleText, usedPulls, type ScheduleValue } from '../calc/schedule';
 import { isCriteria, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 import { isRisk, rankRisks, usedRisk, type RiskValue } from '../calc/risk';
+import { isScreening, screeningText, type ScreeningValue } from '../calc/preform';
 
 export function recordTitle(rec: Rec, schema?: SectionSchema): string {
   const v = schema ? rec.data[schema.titleField] : undefined;
@@ -26,6 +27,9 @@ export function isEmpty(v: FieldValue): boolean {
   if (isSchedule(v)) return usedPulls(v).length === 0;
   if (isCriteria(v)) return usedCriteria(v).length === 0;
   if (isRisk(v)) return usedRisk(v).length === 0;
+  // A screening table is empty until something has actually been observed:
+  // laying out ten rows of tubes is not yet a result.
+  if (isScreening(v)) return v.rows.every((r) => Object.keys(r.obs).length === 0 && !(r.note ?? '').trim());
   if (isComposition(v)) return usedRows(v).length === 0;
   if (isDesign(v)) return v.factors.length === 0 && v.runs.length === 0;
   if (Array.isArray(v)) {
@@ -76,6 +80,8 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
             `${r.cause} [${r.group}] threatens ${r.affects || 'an unstated attribute'}: S${r.severity} O${r.occurrence} D${r.detection} = RPN ${r.rpn}${r.afterRpn !== null ? ` (${r.afterRpn} after control)` : ''}${r.control ? `; control: ${r.control}` : ''}`,
         )
         .join('; ');
+    case 'screening':
+      return screeningText(v as ScreeningValue);
     case 'criteria':
       return usedCriteria(v as CriteriaValue)
         .map((c) => `${c.attribute}: ${ruleText(c)}${c.source ? ` (${c.source})` : ''}`)

@@ -1020,7 +1020,7 @@ body.privacy-hidden .modal-back { filter: blur(22px); }
   display: grid;
   place-items: center;
   border: 2px solid var(--danger, #b3261e);
-  background: var(--card);
+  background: var(--surface);
   color: var(--danger, #b3261e);
   box-shadow: 0 4px 14px rgb(0 0 0 / 22%);
   padding: 0;
@@ -1080,3 +1080,133 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
 /* A photograph in a list: the small copy, with the full one a tap away. */
 .ph .ph-open { padding: 0; border: 0; background: none; display: block; cursor: zoom-in; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
 .ph .ph-open img { display: block; }
+
+/* ---------------------------------------------- screening tables (ladders,
+   combination matrices and the go/no-go rule). Built so that a row of tubes
+   can be scored with a thumb, one column at a time, on a 320-pixel phone. */
+
+.screen-empty .row,
+.screen-field .row {
+  margin-top: 0.5rem;
+}
+
+.grade-row {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.grade-row .grade {
+  min-width: 2.4rem;
+  min-height: 2.4rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.grade-row .grade.wide {
+  min-width: 3.4rem;
+}
+
+.grade-row .grade.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.col-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  margin: 0.5rem 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.col-tab {
+  white-space: nowrap;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.col-tab.on {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.screen-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.screen-table th,
+.screen-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.35rem 0.3rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.screen-table th[scope='row'] {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.screen-table input[type='text'] {
+  width: 100%;
+  min-width: 4rem;
+}
+
+.screen-table tr.v-fail th[scope='row'] {
+  color: var(--danger);
+}
+
+.rule-box {
+  border: 1px dashed var(--border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  margin: 0.5rem 0;
+}
+
+.rule-box.set {
+  border-style: solid;
+  border-color: var(--primary);
+}
+
+.rule-editor label {
+  display: block;
+  margin: 0.4rem 0;
+}
+
+.rule-editor .clause {
+  align-items: center;
+  margin: 0.3rem 0;
+}
+
+.found-line {
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+
+.warn-text {
+  color: var(--warn);
+}
+
+@media (max-width: 420px) {
+  .screen-table {
+    font-size: 0.82rem;
+  }
+  .screen-table th,
+  .screen-table td {
+    padding: 0.3rem 0.2rem;
+  }
+}

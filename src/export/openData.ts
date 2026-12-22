@@ -10,6 +10,7 @@
 // the passcode again before it will make one.
 import { zip, type ZipEntry } from './zip';
 import { recordTitle, valueText } from '../core/records';
+import { findings, isScreening, judgeAll, scaleById } from '../calc/preform';
 import type { FieldDef, Rec, SectionSchema } from '../core/types';
 import { COL_SCHEMA } from '../core/types';
 import type { Vault } from '../core/vault';
@@ -128,6 +129,14 @@ export function readmeText(counts: OpenExportCounts, when: Date): string {
     '    nothing flattened into text. This is the one to use if you ever want',
     '    to read the data back into a program.',
     '',
+    'sections/<Section name>/screening tables/<entry> - <field>.csv',
+    '    Each ladder or combination matrix as its own spreadsheet: one row',
+    '    per tube, one column per observation, then the go/no-go rule, what',
+    '    every grade on the scale means, and which columns were visual',
+    '    stand-ins rather than instrument readings. The same table is also in',
+    '    entries.csv, but squeezed into a single cell, which no spreadsheet',
+    '    can do anything useful with.',
+    '',
     'sections/<Section name>/fields.json',
     '    What each field means: its id, its label, its type and its unit.',
     '    Read this next to entries.json to make sense of the columns.',
@@ -217,6 +226,69 @@ export async function openExport(vault: Vault, reports: ExtraReport[] = [], now 
         ),
       ),
     });
+    // A screening table is a table. Flattening it into one cell of
+    // entries.csv keeps nothing back, but nobody can work with it there, so
+    // each one also gets its own spreadsheet beside the entries.
+    for (const rec of recs) {
+      for (const field of schema.fields) {
+        if (field.type !== 'screening') continue;
+        const value = rec.data[field.id];
+        if (!isScreening(value) || value.rows.length === 0) continue;
+        const judged = judgeAll(value);
+        const head = [
+          value.varying || 'Row',
+          ...value.columns.map(
+            (c) => c.label + (c.unit ? ` (${c.unit})` : '') + (c.surrogate ? ' [visual stand-in]' : ''),
+          ),
+          'Against the rule',
+          'What you saw',
+          'Who looked',
+        ];
+        const body = judged.map((r) => [
+          r.label,
+          ...value.columns.map((c) => {
+            const v = r.obs[c.id];
+            if (v === undefined || v === null || v === '') return '';
+            if (typeof v === 'boolean') return v ? 'yes' : 'no';
+            return String(v);
+          }),
+          r.verdict === 'norule' ? '' : r.verdict,
+          r.note ?? '',
+          r.observer ?? '',
+        ]);
+        const notes: string[][] = [[]];
+        notes.push([
+          value.rule?.wording
+            ? `Go/no-go rule, fixed ${
+                value.rule.setAt ? new Date(value.rule.setAt).toISOString().slice(0, 10) : 'date not recorded'
+              }: ${value.rule.wording}`
+            : 'No go/no-go rule was written down for this screen.',
+        ]);
+        for (const c of value.columns) {
+          if (c.kind === 'grade' && c.scaleId) {
+            const scale = scaleById(c.scaleId, value.scales ?? []);
+            if (scale) {
+              notes.push([`${c.label} uses "${scale.name}". ${scale.provenance}`]);
+              for (const l of scale.levels) notes.push([`${c.label} ${l.value}`, l.meaning]);
+            }
+          }
+          if (c.surrogate) {
+            notes.push([
+              `${c.label} is a visual stand-in, not an instrument reading${
+                c.surrogateNote ? `: ${c.surrogateNote}` : ''
+              }.`,
+            ]);
+          }
+        }
+        notes.push([findings(value).line]);
+        const name = safeName(`${recordTitle(rec, schema)} - ${field.label}`, rec.id);
+        entries.push({
+          path: `sections/${folder}/screening tables/${name}.csv`,
+          bytes: utf8(csvRows([head, ...body, ...notes])),
+        });
+      }
+    }
+
     entries.push({
       path: `sections/${folder}/fields.json`,
       bytes: utf8(

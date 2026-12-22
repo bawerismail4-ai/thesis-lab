@@ -15,6 +15,8 @@ import { RiskInput, RiskDisplay } from './RiskField';
 import type { StepsValue } from '../calc/steps';
 import type { CriteriaValue } from '../calc/qbd';
 import type { RiskValue } from '../calc/risk';
+import type { ScreeningValue } from '../calc/preform';
+import { PreformDisplay, PreformInput } from './PreformField';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
 import { explainError } from './components';
@@ -170,6 +172,14 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
         <div className="field">
           {label}
           <RiskInput value={value as RiskValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
+          {help}
+        </div>
+      );
+    case 'screening':
+      return (
+        <div className="field">
+          {label}
+          <PreformInput value={value as ScreeningValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );
@@ -574,6 +584,8 @@ export function FieldDisplay({
       return <CriteriaDisplay value={value as CriteriaValue} />;
     case 'risk':
       return <RiskDisplay value={value as RiskValue} />;
+    case 'screening':
+      return <PreformDisplay value={value as ScreeningValue} />;
     case 'replicates': {
       const nums = value as number[];
       return (

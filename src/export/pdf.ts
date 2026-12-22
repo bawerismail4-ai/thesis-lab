@@ -32,6 +32,7 @@ import { outstandingRows, standing, standingText, totals, verifiedRows } from '.
 import { readingRows } from '../core/capture';
 import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
 import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
+import { findings, judgeAll, scaleById, type ScreeningValue } from '../calc/preform';
 
 export interface PdfOptions {
   photos: boolean;
@@ -768,6 +769,62 @@ class Report {
     for (const w of riskWarnings(rows)) this.text(w, 8, { color: MUTED });
   }
 
+  /**
+   * A screening table: the rule that was fixed before the data, the rows
+   * marked against it, and any column that was a visual stand-in rather than
+   * an instrument reading. The stand-in note is printed every time, because a
+   * plume traced on paper and a droplet size from laser diffraction are not
+   * the same evidence and a report must not let them look alike.
+   */
+  screeningTable(field: FieldDef, value: ScreeningValue) {
+    const judged = judgeAll(value);
+    if (!judged.length) return;
+    this.ensure(20);
+    this.text(field.label, 10, { bold: true, gap: 1 });
+    if (value.rule?.wording) {
+      const when = value.rule.setAt
+        ? new Date(value.rule.setAt).toISOString().slice(0, 10)
+        : 'date not recorded';
+      this.text(`Go/no-go rule, fixed ${when}: ${value.rule.wording}`, 9, { gap: 1 });
+    } else {
+      this.text('No go/no-go rule was written down for this screen.', 9, { color: MUTED, gap: 1 });
+    }
+    const usable = this.W - 2 * M;
+    const cols = value.columns;
+    this.table(
+      [value.varying || 'Row', ...cols.map((c) => c.label + (c.unit ? ` (${c.unit})` : '') + (c.surrogate ? ' *' : '')), 'Rule'],
+      judged.map((r) => [
+        r.label,
+        ...cols.map((c) => {
+          const v = r.obs[c.id];
+          if (v === undefined || v === null || v === '') return '-';
+          if (typeof v === 'boolean') return v ? 'yes' : 'no';
+          return String(v);
+        }),
+        r.verdict === 'norule' ? '' : r.verdict === 'pass' ? 'pass' : r.verdict === 'fail' ? 'FAIL' : 'not finished',
+      ]),
+      { widths: { 0: Math.min(70, usable * 0.26) } },
+    );
+    for (const c of cols) {
+      if (!c.scaleId || c.kind !== 'grade') continue;
+      const scale = scaleById(c.scaleId, value.scales ?? []);
+      if (scale) this.text(`${c.label} uses "${scale.name}". ${scale.provenance}`, 8, { color: MUTED });
+    }
+    for (const c of cols.filter((x) => x.surrogate)) {
+      this.text(
+        `* ${c.label} is a visual stand-in, not an instrument reading${c.surrogateNote ? `: ${c.surrogateNote}` : ''}.`,
+        8,
+        { color: MUTED },
+      );
+    }
+    const note = value.rows
+      .filter((r) => (r.note ?? '').trim())
+      .map((r) => `${r.label}: ${r.note}`)
+      .join(' · ');
+    if (note) this.text(note, 8, { color: MUTED });
+    this.text(findings(value).line, 9);
+  }
+
   /** The measured values a target is checked against. */
   private samplesFor(sectionId?: string, fieldId?: string) {
     const schema = sectionId ? this.vault.schema(sectionId) : undefined;
@@ -804,6 +861,7 @@ class Report {
     const plans: { f: FieldDef; v: ScheduleValue }[] = [];
     const targets: { f: FieldDef; v: CriteriaValue }[] = [];
     const risks: { f: FieldDef; v: RiskValue }[] = [];
+    const screens: { f: FieldDef; v: ScreeningValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
@@ -832,6 +890,10 @@ class Report {
         risks.push({ f, v: v as RiskValue });
         continue;
       }
+      if (f.type === 'screening') {
+        screens.push({ f, v: v as ScreeningValue });
+        continue;
+      }
       if (f.type === 'series') {
         const stats = seriesStats(v as SeriesValue);
         if (!stats.length) continue;
@@ -854,13 +916,15 @@ class Report {
       !designs.length &&
       !procedures.length &&
       !targets.length &&
-      !risks.length
+      !risks.length &&
+      !screens.length
     )
       this.text('(no details entered)', 9, { color: MUTED });
     for (const { f, v } of plans) this.scheduleTable(f, v);
     for (const { f, v } of procedures) this.stepsTable(f, v);
     for (const { f, v } of targets) this.criteriaTable(f, v);
     for (const { f, v } of risks) this.riskTable(f, v);
+    for (const { f, v } of screens) this.screeningTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);
     for (const { f, v } of designs) {
       this.designTables(f, v);
