@@ -13,6 +13,7 @@ import type { RiskValue } from '../calc/risk';
 import type { ScreeningValue } from '../calc/preform';
 import type { ValidationValue } from '../calc/validation';
 import type { MicroValue } from '../calc/micro';
+import type { CharacterisationValue } from '../calc/characterisation';
 import type { CaptionInput } from '../export/figures';
 
 export type FieldType =
@@ -30,6 +31,7 @@ export type FieldType =
   | 'screening'
   | 'validation'
   | 'micro'
+  | 'characterisation'
   | 'date'
   | 'select'
   | 'tags'
@@ -103,6 +105,7 @@ export type FieldValue =
   | ScreeningValue
   | ValidationValue
   | MicroValue
+  | CharacterisationValue
   | null
   | undefined;
 

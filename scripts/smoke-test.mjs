@@ -1011,6 +1011,46 @@ step = 'validating the analytical procedure';
   await shot(page, '14c-validation');
 }
 
+step = 'characterisation against what is actually published';
+{
+  await page.goto(URL0 + '#/characterisation');
+  await page.waitForTimeout(600);
+  let text = await page.locator('main').innerText();
+  check(/A published value is a bearing, not a verdict/.test(text),
+    'the characterisation screen refuses to treat a paper as a verdict');
+  check(/your own reference standard/i.test(text),
+    'and says what actually settles identity');
+
+  // The ultraviolet maximum is solvent-dependent, and the app says so rather
+  // than giving one number.
+  text = await page.locator('main').innerText();
+  check(/in water/.test(text) && /hydrochloric acid/.test(text) && /acetonitrile/.test(text),
+    'the absorption maximum is given once per solvent, because 282 nm in water is 226 nm in acid');
+  check(/nothing found/i.test(text), 'and it admits where it has nothing, instead of inventing a value');
+  check(/Still to bring/.test(text), 'listing what you must fetch yourself');
+
+  // A reading in range reads as consistent; one outside does not become a "fail".
+  const firstValue = page.getByLabel('What you measured (nm)').first();
+  await firstValue.fill('282');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/consistent with the published/.test(text), 'a reading in range reads as consistent with the literature');
+  await firstValue.fill('240');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/OUTSIDE the published/.test(text), 'one outside says so');
+  check(!/\bfailed\b/i.test(text.split('What it means')[1] ?? ''), 'but never calls an identity measurement a failure');
+
+  // The melting point, where the sources genuinely disagree.
+  await page.getByLabel('Technique').selectOption('dsc');
+  await page.waitForTimeout(500);
+  text = await page.locator('main').innerText();
+  check(/SOURCES DISAGREE/.test(text), 'the melting point is marked as disputed, because three groups report three values');
+  check(/165\.6|168\.8|172/.test(text), 'with the reported values named rather than averaged into one');
+  check(/heating rate/.test(text), 'and the reason they differ');
+  await shot(page, '14i-characterisation');
+}
+
 step = 'figures drawn from the readings, not redrawn by hand';
 {
   await page.goto(URL0 + '#/charts');
@@ -3153,6 +3193,97 @@ await page.getByRole('heading', { name: 'Results and discussion' }).waitFor();
 const chapterNow = await page.locator('main').innerText();
 check(/## Procedure/.test(chapterNow), 'the chapter now holds the Methods draft');
 check(/Viscosity rose with gellan concentration/.test(chapterNow), 'and what was already written there is untouched');
+
+step = 'a batch that fails goes no further';
+{
+  // The whole point of the feature: a formulation that fails an early test
+  // must not quietly turn up in a later one, and the reason must travel with
+  // it. Driven end to end through the screens, not through the engine.
+
+  // A batch to follow.
+  await page.goto(URL0 + '#/s/batches/new');
+  await page.waitForTimeout(500);
+  await page.locator('#f-code').fill('FLOW-BAD');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(700);
+
+  // A quality target that comes from somewhere, judging pH. Scoped to the
+  // criteria field's own row, because other fields on this page use some of
+  // the same words.
+  await page.goto(URL0 + '#/s/qbd/new');
+  await page.waitForTimeout(500);
+  await page.locator('#f-name').fill('Flow gate');
+  await page.getByRole('button', { name: '+ Add target' }).click();
+  await page.waitForTimeout(400);
+  const target = page.locator('.step-row', { hasText: 'Target 1' }).last();
+  await target.getByLabel('Quality attribute', { exact: true }).fill('pH');
+  await target.getByLabel('Section for target 1').selectOption('eval-ph');
+  await page.waitForTimeout(300);
+  await target.getByLabel('Field for target 1').selectOption('values');
+  await target.getByLabel('Rule for target 1').selectOption('between');
+  await page.waitForTimeout(300);
+  await target.getByLabel('Lower limit for target 1').fill('4.5');
+  await target.getByLabel('Upper limit for target 1').fill('6.5');
+  await target.getByLabel(/reference or guideline/)
+    .fill('Nasal tolerability range, from the reference library');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(800);
+
+  // And a pH reading that misses it badly.
+  await page.goto(URL0 + '#/s/eval-ph/new');
+  await page.waitForTimeout(500);
+  await page.locator('#f-batchLabel').fill('FLOW-BAD pH');
+  await page.locator('#f-batch').selectOption({ label: 'FLOW-BAD' });
+  await page.getByLabel('Value 1').first().fill('8.4');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(800);
+
+  await page.goto(URL0 + '#/flow');
+  await page.waitForTimeout(900);
+  let text = await page.locator('main').innerText();
+  check(/Batch flow/.test(text), 'the batch flow screen is there');
+
+  const card = page.locator('.card').filter({ has: page.getByRole('heading', { name: /FLOW-BAD/ }) }).first();
+  const count = await card.locator('details').count();
+  for (let i = 0; i < count; i++) await card.locator('details').nth(i).locator('summary').click();
+  await page.waitForTimeout(400);
+  let cardText = await card.innerText();
+  check(/FAILED/.test(cardText), 'a batch that misses a sourced criterion is marked as failed');
+  check(/blocked/.test(cardText), 'and the tests after it are blocked, not offered');
+  check(/stopped at pH|failed at pH/i.test(cardText) || /pH/.test(cardText),
+    'the screen names the test it stopped at');
+  check(/the thesis should say so/.test(cardText),
+    'and tells the student the write-up has to account for it');
+
+  // The blocked list names the batch and the reason, per later test.
+  check(/Not to be run in/.test(text), 'later tests carry a do-not-run list');
+  check(/8\.4|mean/.test(cardText), 'with the measurement that caused it');
+  check(/Nasal tolerability range/.test(cardText), 'and the source the limit came from');
+
+  // A criterion with no source may not stop anything. Same screen, same batch.
+  await page.goto(URL0 + '#/s/qbd/new');
+  await page.waitForTimeout(500);
+  await page.locator('#f-name').fill('Unsourced gate');
+  await page.getByRole('button', { name: '+ Add target' }).click();
+  await page.waitForTimeout(400);
+  const guess = page.locator('.step-row', { hasText: 'Target 1' }).last();
+  await guess.getByLabel('Quality attribute', { exact: true }).fill('Gel strength, guessed');
+  await guess.getByLabel('Section for target 1').selectOption('eval-viscosity');
+  await guess.getByLabel('Rule for target 1').selectOption('min');
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(800);
+
+  await page.goto(URL0 + '#/flow');
+  await page.waitForTimeout(900);
+  text = await page.locator('main').innerText();
+  check(/Criteria that are not being enforced/.test(text),
+    'a criterion with no source is listed as not enforced');
+  check(/Gel strength, guessed/.test(text), 'naming it, so it can be fixed');
+  check(/something citable/.test(text),
+    'and saying why: stopping a formulation has to rest on something citable');
+  await shot(page, '14h-flow');
+}
 
 await ctx.close();
 

@@ -62,6 +62,8 @@ export function Layout({ children }: { children: ReactNode }) {
         supervisor: 'Supervisor',
         figures: 'Figures and tables',
         charts: 'Draw figures',
+        flow: 'Batch flow',
+        characterisation: 'Characterisation',
         thesis: 'Thesis builder (Word)',
         compare: 'Compare photos',
         timers: 'Timers',
@@ -105,6 +107,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/procedures', '📋', 'Ready-made procedures')}
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/charts', '📈', 'Draw figures')}
+        {link('#/flow', '🚦', 'Batch flow')}
+        {link('#/characterisation', '🔎', 'Characterisation')}
         {link('#/thesis', '📝', 'Thesis builder (Word)')}
         {link('#/compare', '🔬', 'Compare photos')}
         {link('#/calculators', '🧮', 'Calculators')}

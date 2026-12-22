@@ -26,6 +26,7 @@ import { CorrectingText } from './autocorrect';
 import { Photos, useFileUrl } from './photos';
 import { ValidationDisplay, ValidationField } from './ValidationField';
 import { MicroDisplay, MicroField } from './MicroField';
+import { CharacterisationDisplay, CharacterisationField } from './CharacterisationField';
 export { Photos, thumbRef, useFileUrl } from './photos';
 import { ValueChecks, type Checker } from './checks';
 
@@ -189,6 +190,13 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
         <div className="field">
           {label}
           <MicroField value={value} onChange={onChange} />
+        </div>
+      );
+    case 'characterisation':
+      return (
+        <div className="field">
+          {label}
+          <CharacterisationField value={value} onChange={onChange} />
         </div>
       );
     case 'screening':
@@ -489,6 +497,8 @@ export function FieldDisplay({
       return <ValidationDisplay value={value} />;
     case 'micro':
       return <MicroDisplay value={value} />;
+    case 'characterisation':
+      return <CharacterisationDisplay value={value} />;
     case 'replicates': {
       const nums = value as number[];
       return (

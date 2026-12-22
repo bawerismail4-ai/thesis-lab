@@ -464,6 +464,88 @@ That is not just tedious. It is the usual way a thesis ends up with figures that
 no longer agree with its own tables: the chart is drawn once, a reading is
 corrected a month later, and nobody redraws the chart.
 
+## Batch flow: a batch that fails goes no further
+
+**Batch flow** (in the menu) follows every batch through your tests and shows,
+on one board, where each one has got to. A batch that fails a test is stopped:
+it is not offered to the tests after it, and the reason travels with it.
+
+It works out the board from what you have already recorded. A *test* is any
+section that records results against a batch; the *criteria* are the quality
+targets you set in a Criteria field, each one saying which section and which
+field it judges. Nothing extra to set up.
+
+Each cell reads one of six ways:
+
+- **passed** — every criterion for that test was met.
+- **FAILED** — at least one was not. The batch is stopped here.
+- **part done** — the test has an entry but the measurement the criterion needs
+  is missing. Not a pass, and never treated as one.
+- **ready** — nothing is stopping the batch; there is a button to start it.
+- **blocked** — the batch failed earlier. The screen says where, and on what.
+- **not judged** — no criteria have been set for that test yet.
+
+### The rule that matters most
+
+**A criterion with no source cannot stop a batch.**
+
+Blocking a formulation out of the rest of your thesis is a serious act, and in
+an examination you will be asked where the limit came from. "It felt about
+right" is not an answer. So a criterion without a reference beside it is still
+judged, and still shown — but it is advisory: it never blocks, and the screen
+lists it under *Criteria that are not being enforced*, with a button to copy
+the list for your supervisor. Add the reference and it takes effect at once.
+
+An **unfinished** test is different from a failed one. Tests run side by side in
+a real laboratory, and a measurement you have not taken yet is not a failure, so
+it does not block the next test. The next test says so instead: you may go
+ahead, knowing that if the earlier one fails later, the work was spent on a
+batch that was already out.
+
+## The characterisation package
+
+**Characterisation** (in the menu, and as a *Characterisation* field you can put
+on any section) holds what is published about sumatriptan succinate for UV,
+HPLC, FTIR, DSC, XRD and laser diffraction, and reads your measurement against
+it.
+
+The important thing is what it does **not** do. It does not give you one number
+per technique and mark you right or wrong against it, because the literature
+will not support that:
+
+- The ultraviolet maximum is **282 nm in water**, about **226 nm in 0.1 M
+  hydrochloric acid**, and about **228 nm in acetonitrile**. A λmax with no
+  solvent beside it is half a fact, and judging a correct reading against the
+  wrong half would make it look like a failure. So the app gives the maximum
+  once per solvent.
+- The melting endotherm is reported at **165.6, 168.8 and 172 °C** by three
+  different groups. None is wrong — DSC depends on heating rate, pan, sample
+  mass and how the peak is read. The app shows the whole range, marks it
+  **SOURCES DISAGREE**, and says why, rather than averaging them into a figure
+  nobody reported.
+- In the infrared the sources agree closely on the **N–H stretch near 3371
+  cm⁻¹** and the **S=O stretch at 1081–1084 cm⁻¹**, and genuinely disagree about
+  whether 1341 and 1169 belong to the sulfone. That disagreement is shown as a
+  disagreement, with the warning not to present either assignment as settled.
+
+Every expected value carries its **source** and the **conditions it holds
+under**. Where nothing reliable was found — the retention time, the XRD peak
+list, the droplet-size target — the app says so plainly and tells you exactly
+what to fetch and from where, instead of inventing a number.
+
+### What actually settles identity
+
+Not a paper. **Your own reference standard**, run on your instrument, the same
+day, at the same settings. There is a box for it on every characterisation, and
+until you fill it in the app says, at the top of the report, that every
+comparison on the screen is against somebody else's instrument.
+
+Readings are reported as **consistent** or **outside** the published range —
+never as pass or fail, because an identity measurement is not a pass/fail
+against a paper. If the conditions you typed do not look like the ones that
+range belongs to, the app says that first: the expected value may simply be the
+wrong one to compare with.
+
 **Draw figures** (in the menu) finds every figure your recorded readings can
 make, and draws them from the readings themselves. Correct a measurement and the
 figure changes with it.

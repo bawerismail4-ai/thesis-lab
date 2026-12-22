@@ -1316,3 +1316,27 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
   height: auto;
   margin: 0 auto;
 }
+
+/* The batch flow board: one row per batch, one column per test. The colours
+   carry meaning, so each cell also carries a word and a mark - a board that
+   only works in colour is no board at all for a colour-blind reader, or in a
+   printed appendix. */
+.flow-table th { white-space: nowrap; }
+.flow-cell {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.82rem;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.flow-cell:hover { border-color: var(--line-strong); }
+.flow-passed { background: var(--primary-soft); border-color: var(--ok); }
+.flow-failed { background: var(--primary-soft); border-color: var(--danger); color: var(--danger); font-weight: 600; }
+.flow-blocked { opacity: 0.6; border-style: dashed; }
+.flow-incomplete { border-color: var(--warn); }
+.flow-ready { border-color: var(--primary); }
+.flow-unjudged { color: var(--muted); }

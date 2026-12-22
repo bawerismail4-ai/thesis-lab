@@ -37,6 +37,7 @@ import { designSpace } from '../core/designSpace';
 import { confirmBatch } from '../calc/confirm';
 import { reportFor, type ValidationValue } from '../calc/validation';
 import { microReport, type MicroValue } from '../calc/micro';
+import { TECHNIQUES, characterisationReport, type CharacterisationValue } from '../calc/characterisation';
 import { calibration } from '../calc/tests';
 import { screensIn } from '../core/observers';
 
@@ -858,6 +859,44 @@ class Report {
    * are named as the student's own, with the source they entered, because the
    * app never supplied them.
    */
+  /**
+   * A characterisation, with the source printed under every expected value.
+   * A table of "expected" numbers with no provenance is exactly what this
+   * feature exists to avoid, so the sources are not optional in the report.
+   */
+  characterisationTable(field: FieldDef, value: CharacterisationValue) {
+    const r = characterisationReport(value);
+    const t = TECHNIQUES.find((x) => x.id === value.technique);
+    this.text(`${t?.name ?? field.label}${value.subject?.trim() ? ` - ${value.subject.trim()}` : ''}`, 10, { bold: true, gap: 1 });
+    this.text(r.summary, 9, { color: r.interpretations.some((i) => i.fit === 'outside') ? RED : MUTED });
+    const measured = r.interpretations.filter((i) => i.fit !== 'not-measured');
+    if (measured.length) {
+      this.table(
+        ['What', 'Expected', 'Conditions', 'Found', 'Reads as'],
+        measured.map((i) => [
+          i.expected.what,
+          i.expected.low == null ? 'nothing published' : `${i.expected.low} to ${i.expected.high} ${i.expected.unit}`,
+          i.expected.conditions,
+          `${value.readings[i.expected.id]?.value ?? ''} ${i.expected.unit}`,
+          i.fit === 'consistent' ? 'consistent' : i.fit === 'outside' ? 'OUTSIDE' : 'nothing to compare',
+        ]),
+      );
+      for (const i of measured) {
+        for (const src of i.expected.sources) this.text(`${i.expected.what}: ${src}`, 8, { color: MUTED });
+        if (i.expected.agreement === 'disputed') {
+          this.text(`${i.expected.what}: the published sources disagree. ${i.expected.note ?? ''}`, 8, { color: RED });
+        }
+      }
+    }
+    if (value.ownStandard?.value != null) {
+      this.text(
+        `Own reference standard: ${value.ownStandard.what || 'result'} = ${value.ownStandard.value}${value.ownStandard.at ? ` (${value.ownStandard.at})` : ''}`,
+        8,
+      );
+    }
+    for (const c of r.caveats) this.text(c, 8, { color: MUTED });
+  }
+
   microTable(field: FieldDef, value: MicroValue) {
     const r = microReport(value);
     this.text(value.title || field.label, 10, { bold: true, gap: 1 });
@@ -1014,6 +1053,7 @@ class Report {
     const screens: { f: FieldDef; v: ScreeningValue }[] = [];
     const validations: { f: FieldDef; v: ValidationValue }[] = [];
     const micros: { f: FieldDef; v: MicroValue }[] = [];
+    const chars: { f: FieldDef; v: CharacterisationValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
       const v = rec.data[f.id];
@@ -1048,6 +1088,10 @@ class Report {
       }
       if (f.type === 'micro') {
         micros.push({ f, v: v as MicroValue });
+        continue;
+      }
+      if (f.type === 'characterisation') {
+        chars.push({ f, v: v as CharacterisationValue });
         continue;
       }
       if (f.type === 'screening') {
@@ -1092,6 +1136,7 @@ class Report {
     for (const { f, v } of screens) this.screeningTable(f, v);
     for (const { f, v } of validations) this.validationTable(f, v);
     for (const { f, v } of micros) this.microTable(f, v);
+    for (const { f, v } of chars) this.characterisationTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);
     for (const { f, v } of designs) {
       this.designTables(f, v);

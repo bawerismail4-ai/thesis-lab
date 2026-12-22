@@ -10,6 +10,7 @@ import { isCriteria, ruleText, usedCriteria, type CriteriaValue } from '../calc/
 import { isRisk, rankRisks, usedRisk, type RiskValue } from '../calc/risk';
 import { isValidation, reportFor, reportText, validationIsEmpty } from '../calc/validation';
 import { isMicro, microIsEmpty, microValueText } from '../calc/micro';
+import { characterisationIsEmpty, characterisationText, isCharacterisation } from '../calc/characterisation';
 import { calibration } from '../calc/tests';
 import { isScreening, screeningText, type ScreeningValue } from '../calc/preform';
 
@@ -38,6 +39,7 @@ export function isEmpty(v: FieldValue): boolean {
     );
   if (isValidation(v)) return validationIsEmpty(v);
   if (isMicro(v)) return microIsEmpty(v);
+  if (isCharacterisation(v)) return characterisationIsEmpty(v);
   if (isComposition(v)) return usedRows(v).length === 0;
   if (isDesign(v)) return v.factors.length === 0 && v.runs.length === 0;
   if (Array.isArray(v)) {
@@ -94,6 +96,8 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
       return isValidation(v) ? reportText(reportFor(v, calibration), v.procedure || 'Validation of the analytical procedure') : '';
     case 'micro':
       return isMicro(v) ? microValueText(v) : '';
+    case 'characterisation':
+      return isCharacterisation(v) ? characterisationText(v) : '';
     case 'criteria':
       return usedCriteria(v as CriteriaValue)
         .map((c) => `${c.attribute}: ${ruleText(c)}${c.source ? ` (${c.source})` : ''}`)

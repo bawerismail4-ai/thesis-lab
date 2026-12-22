@@ -734,6 +734,37 @@ export const SUPERVISOR_SECTION: SectionSchema = {
 };
 
 /** Everything that can be added from the library, including the starting sections. */
+
+/**
+ * The characterisation package: one entry per technique, per material.
+ *
+ * Each Characterisation field carries the published values for its technique,
+ * with the source and the conditions beside every one, and judges a reading
+ * against them - while saying plainly that the comparison that settles
+ * identity is against your own reference standard, not against a paper.
+ */
+export const CHARACTERISATION_SECTION: SectionSchema = {
+  id: 'characterisation',
+  name: 'Characterisation package',
+  icon: '\u{1F50E}',
+  description:
+    'UV, HPLC, FTIR, DSC, XRD, laser diffraction and the rest: what you measured, against what is published, with the source beside every expected value.',
+  titleField: 'name',
+  dateField: 'date',
+  order: 18,
+  fields: [
+    { id: 'name', label: 'Title', type: 'text', help: 'e.g. FTIR of sumatriptan, gellan and the physical mixture' },
+    { id: 'material', label: 'What was characterised', type: 'text', help: 'The drug as received, an excipient, a physical mixture, or a formulation batch' },
+    { id: 'batch', label: 'Batch', type: 'link', linkTo: 'batches' },
+    { id: 'date', label: 'Date', type: 'date' },
+    { id: 'instrument', label: 'Instrument and settings', type: 'longtext', help: 'Make, model, and every setting that would change the answer: solvent, heating rate, pan, scan range, slit' },
+    { id: 'result', label: 'Measurement against the published values', type: 'characterisation' },
+    { id: 'spectra', label: 'Spectra and thermograms', type: 'files' },
+    { id: 'interpretation', label: 'What you conclude, and why', type: 'longtext', help: 'In your own words. The app says whether a reading is consistent with the literature; only you can say what that means for this formulation.' },
+    { id: 'notes', label: 'Notes', type: 'longtext' },
+  ],
+};
+
 export function templateLibrary(): SectionSchema[] {
   return [
     ...DEFAULT_SECTIONS,
@@ -742,6 +773,7 @@ export function templateLibrary(): SectionSchema[] {
     SUPERVISOR_SECTION,
     DESIGN_SECTION,
     ...PREFORM_SECTIONS,
+    CHARACTERISATION_SECTION,
     ...EVALUATION_SECTIONS,
   ];
 }
