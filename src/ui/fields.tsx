@@ -18,7 +18,8 @@ import type { RiskValue } from '../calc/risk';
 import type { CompositionValue } from '../calc/composition';
 import type { DesignValue } from '../calc/doe';
 import { explainError } from './components';
-import { formatBytes, nameForMime, pickFile, safeUrl, shrinkImage } from './files';
+import { formatBytes, nameForMime, pickFile, safeUrl, shrinkImage, thumbnailOf } from './files';
+import { loadPrefs } from '../core/prefs';
 import { href } from './router';
 import { toast, useVault, vault } from './store';
 import { CorrectingText } from './autocorrect';
@@ -330,25 +331,60 @@ function LinkSelect({ id, field, value, onChange }: { id: string; field: FieldDe
 }
 
 // ---------- photos and files ----------
+/**
+ * A link to a decrypted file, held for as long as this component is on the
+ * screen and let go afterwards, so that looking through a notebook full of
+ * photographs does not slowly fill the browser's memory with every picture
+ * that was ever shown.
+ */
 export function useFileUrl(ref: FileRef | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    if (ref) vault.fileUrl(ref).then((u) => alive && setUrl(u));
+    const id = ref?.fileId;
+    setUrl(null);
+    if (ref) vault.fileUrl(ref, true).then((u) => (alive ? setUrl(u) : vault.releaseFileUrl(ref.fileId)));
     return () => {
       alive = false;
+      if (id) vault.releaseFileUrl(id);
     };
   }, [ref?.fileId]); // eslint-disable-line react-hooks/exhaustive-deps
   return url;
 }
 
+/** The small copy of a photograph, where there is one, and the picture itself otherwise. */
+export function thumbRef(f: FileRef): FileRef {
+  return f.thumbId
+    ? { fileId: f.thumbId, name: f.name, mime: 'image/jpeg', size: f.thumbSize ?? 0 }
+    : f;
+}
+
+/**
+ * One photograph in a list. It shows the small copy; the picture itself is
+ * only decrypted when it is opened, which is what keeps a notebook of five
+ * hundred photographs light enough for a phone.
+ */
 function Thumb({ fileRef, onRemove }: { fileRef: FileRef; onRemove?: () => void }) {
-  const url = useFileUrl(fileRef);
+  const small = thumbRef(fileRef);
+  const url = useFileUrl(small);
+  const [opening, setOpening] = useState(false);
+  const open = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    setOpening(true);
+    try {
+      const full = await vault.fileUrl(fileRef);
+      if (full) window.open(full, '_blank', 'noreferrer');
+    } catch (err) {
+      toast(explainError(err, 'open the photo'), { kind: 'error' });
+    } finally {
+      setOpening(false);
+    }
+  };
   return (
     <div className="ph">
       {url ? (
-        <a href={url} target="_blank" rel="noreferrer">
-          <img src={url} alt={fileRef.name} />
+        <a href="#" onClick={open} title={opening ? 'Opening\u2026' : 'Open the full-size photo'}>
+          <img src={url} alt={fileRef.name} loading="lazy" decoding="async" />
         </a>
       ) : null}
       {onRemove && (
@@ -367,10 +403,26 @@ export function Photos({ value, onChange, editable }: { value: FileRef[]; onChan
     if (!files.length) return;
     setBusy(true);
     try {
+      const keepOriginals = loadPrefs().keepOriginals;
       const refs: FileRef[] = [];
       for (const f of files) {
         const { bytes, mime } = await shrinkImage(f);
-        refs.push(await vault.putFile(bytes, nameForMime(f.name, mime), mime));
+        const ref = await vault.putFile(bytes, nameForMime(f.name, mime), mime);
+        // A small copy for lists, so a hundred photographs on one screen do
+        // not mean a hundred whole pictures in memory.
+        const small = await thumbnailOf(new Blob([bytes], { type: mime }));
+        if (small) {
+          const t = await vault.putFile(small.bytes, `thumb-${ref.name}`, small.mime);
+          ref.thumbId = t.fileId;
+          ref.thumbSize = t.size;
+        }
+        // The untouched picture, only when the user asked for it.
+        if (keepOriginals && bytes.byteLength < f.size) {
+          const o = await vault.putFile(await f.arrayBuffer(), `original-${f.name}`, f.type || 'image/jpeg');
+          ref.originalId = o.fileId;
+          ref.originalSize = o.size;
+        }
+        refs.push(ref);
       }
       onChange?.([...value, ...refs]);
     } catch (e) {

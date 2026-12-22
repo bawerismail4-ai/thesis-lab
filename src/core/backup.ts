@@ -70,7 +70,18 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-export function packSnapshot(snap: Snapshot): Uint8Array {
+/**
+ * Lay a whole snapshot out as one block of bytes: a short index, then every
+ * file end to end.
+ *
+ * With `release`, each photograph is let go as soon as it has been copied
+ * into the block. That matters on a phone: a notebook with five hundred
+ * photographs is well over a hundred megabytes, and holding the pictures
+ * twice over — once decrypted, once packed — is what makes a backup run out
+ * of memory. The snapshot is left empty afterwards, so only pass `release`
+ * when nothing else is going to read it.
+ */
+export function packSnapshot(snap: Snapshot, release = false): Uint8Array {
   let offset = 0;
   const files = snap.files.map((f) => {
     const e = { id: f.id, offset, length: f.bytes.byteLength };
@@ -79,8 +90,22 @@ export function packSnapshot(snap: Snapshot): Uint8Array {
   });
   const index: PayloadIndex = { records: snap.records, history: snap.history, files, ledger: snap.ledger ?? [] };
   const json = enc.encode(JSON.stringify(index));
-  return concat([u32(json.byteLength), json, ...snap.files.map((f) => f.bytes)]);
+  const head = u32(json.byteLength);
+  const total = head.byteLength + json.byteLength + offset;
+  const out = new Uint8Array(total);
+  out.set(head, 0);
+  out.set(json, head.byteLength);
+  let at = head.byteLength + json.byteLength;
+  for (let i = 0; i < snap.files.length; i++) {
+    const f = snap.files[i];
+    out.set(f.bytes, at);
+    at += f.bytes.byteLength;
+    if (release) f.bytes = EMPTY;
+  }
+  return out;
 }
+
+const EMPTY = new Uint8Array(0);
 
 export function unpackSnapshot(buf: Uint8Array): Snapshot {
   const len = new DataView(buf.buffer, buf.byteOffset).getUint32(0);
@@ -90,16 +115,39 @@ export function unpackSnapshot(buf: Uint8Array): Snapshot {
     records: index.records,
     history: index.history ?? [],
     ledger: index.ledger ?? [],
-    files: index.files.map((f) => ({ id: f.id, bytes: buf.slice(base + f.offset, base + f.offset + f.length) })),
+    // Views into the block, not copies of it: copying every picture out would
+    // double the memory a restore needs at its worst moment. The block itself
+    // is let go once the pictures have been locked away again.
+    files: index.files.map((f) => ({ id: f.id, bytes: buf.subarray(base + f.offset, base + f.offset + f.length) })),
   };
 }
 
 /** Make an encrypted backup of everything, using the current passcode. */
-export async function createBackup(vault: Vault, now = Date.now()): Promise<{ bytes: Uint8Array; info: BackupInfo }> {
+/** What a backup is doing at the moment, in words a person can read. */
+export type BackupStage = { what: string; done?: number; total?: number };
+
+export async function createBackup(
+  vault: Vault,
+  now = Date.now(),
+  onStage?: (stage: BackupStage) => void,
+): Promise<{ bytes: Uint8Array; info: BackupInfo }> {
   const meta = await vault.meta();
-  const snap = await vault.snapshot();
-  const payload = packSnapshot(snap);
+  onStage?.({ what: 'Collecting your entries and photographs' });
+  const snap = await vault.snapshot((done, total) =>
+    onStage?.({ what: 'Collecting your entries and photographs', done, total }),
+  );
+  onStage?.({ what: 'Putting it all together' });
+  // The counts are taken before packing, because packing empties the snapshot
+  // to keep only one copy of the photographs in memory at a time.
+  const info: BackupInfo = {
+    createdAt: now,
+    records: snap.records.filter((r) => !r.col.startsWith('_')).length,
+    files: snap.files.length,
+  };
+  const payload = packSnapshot(snap, true);
+  onStage?.({ what: 'Locking it with your passcode' });
   const sealed = await encryptBytes(vault.currentKey(), payload);
+  onStage?.({ what: 'Finishing the file' });
   const header: BackupHeader = {
     format: 'thesis-lab-backup',
     version: BACKUP_FORMAT_VERSION,
@@ -115,10 +163,7 @@ export async function createBackup(vault: Vault, now = Date.now()): Promise<{ by
   if (rec) header.recovery = rec;
   const h = enc.encode(JSON.stringify(header));
   const bytes = concat([enc.encode(MAGIC), u32(h.byteLength), h, new Uint8Array(sealed.ct)]);
-  return {
-    bytes,
-    info: { createdAt: now, records: snap.records.filter((r) => !r.col.startsWith('_')).length, files: snap.files.length },
-  };
+  return { bytes, info };
 }
 
 export class BackupError extends Error {}

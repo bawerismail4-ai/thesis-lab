@@ -7,7 +7,7 @@
 // longer "fresh" enough, saveFile falls back to an ordinary download, which
 // needs no such permission.
 import { backupFileName, createBackup } from '../core/backup';
-import { keepBackup } from '../core/backupStore';
+import { keepCopyQuietly } from '../core/backupStore';
 import { loadPrefs } from '../core/prefs';
 import { saveFile } from './files';
 import { toast, vault } from './store';
@@ -23,11 +23,7 @@ export async function oneTapBackup(): Promise<'saved' | 'cancelled' | 'failed'> 
     await vault.setMeta('lastBackupAt', info.createdAt);
     // A copy also stays on the device, so there is something to fall back on
     // even if the file never reached the place it was shared to.
-    try {
-      await keepBackup(vault.db, bytes, info, 'manual', loadPrefs().keepBackups);
-    } catch {
-      /* the device copy is a convenience; the saved file is the real backup */
-    }
+    await keepCopyQuietly(vault.db, bytes, info, 'manual', loadPrefs().keepBackups);
     toast(res === 'shared' ? 'Backup shared. Keep the file somewhere safe.' : 'Backup saved to your downloads.');
     return 'saved';
   } catch (e) {

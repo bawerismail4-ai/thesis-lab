@@ -163,6 +163,30 @@ export function SettingsPage() {
         </a>
       </div>
 
+      <div className="card">
+        <h2>📷 Photographs</h2>
+        <p className="small muted">
+          Every photograph is made smaller before it is stored: about 1600 pixels on the long side, which is roughly
+          fifteen times smaller than the picture your phone takes and still clear enough to read a label or see a gel.
+          A tiny copy is kept beside it so lists and entries can be drawn without loading whole pictures.
+        </p>
+        <label className="check tall">
+          <input
+            type="checkbox"
+            checked={prefs.keepOriginals}
+            onChange={(e) => setPrefs({ keepOriginals: e.target.checked })}
+          />
+          <span>
+            Also keep the untouched picture from the camera
+            <span className="help">
+              For photographs that must be kept exactly as taken — a measurement read off a screen, anything that
+              might be questioned later. It costs about ten times more space per photograph, and makes backups that
+              much bigger and slower, so leave it off unless you need it. It applies to photographs taken from now on.
+            </span>
+          </span>
+        </label>
+      </div>
+
       <WritingHelp />
 
       <div className="card">

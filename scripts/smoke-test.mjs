@@ -152,6 +152,30 @@ await page.getByRole('button', { name: /Add photos/ }).click();
 await (await fc).setFiles({ name: 'gel-F3.png', mimeType: 'image/png', buffer: Buffer.from(photoPng, 'base64') });
 await page.locator('.photos img').first().waitFor();
 check(true, 'photo added and shown (decrypted)');
+// A photograph is stored three ways at most: the stored picture, a small copy
+// for lists, and (only if asked) the untouched camera picture. The small copy
+// is what keeps a notebook of hundreds of photographs light to look through.
+{
+  const sizes = await page.evaluate(async () => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('thesis-lab');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const rows = await new Promise((res, rej) => {
+      const r = db.transaction('files').objectStore('files').getAll();
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    db.close();
+    return rows.map((x) => x.ct?.byteLength ?? 0).sort((a, b) => a - b);
+  });
+  check(sizes.length >= 2, `the photograph is stored with a small copy beside it (${sizes.length} files)`);
+  check(sizes[0] < sizes[sizes.length - 1], 'and the small copy really is smaller than the picture');
+  // Opening the picture is a deliberate act, not something a list does by itself.
+  const link = page.locator('.photos .ph a').first();
+  check((await link.getAttribute('title'))?.includes('full-size') === true, 'the full-size picture is opened on demand');
+}
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'Gelation temperature of F3' }).waitFor();
 check(await page.getByText('In progress').first().isVisible(), 'status preset to In progress');
@@ -237,7 +261,13 @@ await page.goto(URL0 + '#/backup');
   const ready = await prep.getByText(/Backup ready:/).innerText({ timeout: 30000 });
   const counted = ready.match(/Backup ready: (\d+) items, (\d+) files/);
   check(Number(said[2]) === Number(counted[1]), `the export holds every entry the encrypted backup holds (${said[2]})`);
-  check(Number(said[3]) === Number(counted[2]), `and every photograph and attachment (${said[3]})`);
+  // The folder leaves out the small copies the app keeps for drawing lists,
+  // and says so; everything else in the encrypted backup is there.
+  const left = Number((readme.match(/(\d+) small copies/) || [0, 0])[1]);
+  check(
+    Number(said[3]) + left === Number(counted[2]),
+    `and every photograph and attachment (${said[3]} in the folder, ${left} small copies left out, ${counted[2]} files in the backup)`,
+  );
 
   let rows = 0;
   for (const name of csvs) {
@@ -259,6 +289,16 @@ await page.goto(URL0 + '#/backup');
 
   const after = await card.innerText();
   check(/Exported /.test(after) && /Check these against what the app shows you/.test(after), 'the app shows the counts so they can be checked');
+}
+
+step = 'the choice about keeping untouched camera pictures';
+await page.goto(URL0 + '#/settings');
+{
+  const box = page.getByLabel('Also keep the untouched picture from the camera');
+  await box.waitFor({ timeout: 15000 });
+  check((await box.isChecked()) === false, 'keeping the untouched camera picture is off unless you ask for it');
+  const txt = await page.locator('main').innerText();
+  check(/fifteen times smaller/.test(txt), 'and the app says plainly how much smaller a stored photograph is');
 }
 
 step = 'what the app says about automatic clean-up';

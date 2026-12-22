@@ -79,6 +79,12 @@ export interface OpenExportCounts {
   records: number;
   files: number;
   reports: number;
+  /**
+   * Small copies the app keeps beside photographs so that lists draw quickly.
+   * They are left out of the folder: they hold nothing the photograph does
+   * not, and counting them would make the folder look fuller than it is.
+   */
+  derived?: number;
   /** Section name → how many entries went into its CSV. */
   perSection: { name: string; folder: string; count: number }[];
 }
@@ -138,6 +144,12 @@ export function readmeText(counts: OpenExportCounts, when: Date): string {
     '----------------------',
     '',
     `${counts.sections} sections, ${counts.records} entries, ${counts.files} photographs and attachments, ${counts.reports} reports.`,
+    ...(counts.derived
+      ? [
+          `${counts.derived} small copies that the app keeps beside photographs for drawing lists are not included here: ` +
+            'they hold nothing the photographs do not.',
+        ]
+      : []),
     '',
     ...counts.perSection.filter((s) => s.count > 0).map((s) => `    ${s.count.toString().padStart(6)}  ${s.name}`),
     '',
@@ -228,14 +240,16 @@ export async function openExport(vault: Vault, reports: ExtraReport[] = [], now 
   const index: string[][] = [['file', 'section', 'entry', 'entry id', 'field', 'original name', 'bytes']];
   const names = new Set<string>();
   let files = 0;
+  let derived = 0;
   for (const schema of schemas) {
     for (const rec of vault.list(schema.id)) {
       for (const field of schema.fields) {
         if (field.type !== 'photos' && field.type !== 'files') continue;
         const refs = rec.data[field.id];
         if (!Array.isArray(refs)) continue;
-        for (const ref of refs as { fileId?: string; name?: string; mime?: string }[]) {
+        for (const ref of refs as { fileId?: string; name?: string; mime?: string; thumbId?: string }[]) {
           if (!ref?.fileId) continue;
+          if (ref.thumbId) derived++;
           let name = safeName(ref.name ?? ref.fileId, ref.fileId);
           while (names.has(name.toLowerCase())) {
             const dot = name.lastIndexOf('.');
@@ -262,6 +276,32 @@ export async function openExport(vault: Vault, reports: ExtraReport[] = [], now 
               String(bytes.byteLength),
             ]);
             files++;
+            // Where the untouched camera picture was kept, it goes in too,
+            // beside the stored one: that is the file somebody would want if
+            // a photograph were ever questioned. The small copy made for
+            // lists is left out, because it holds nothing new.
+            const originalId = (ref as { originalId?: string }).originalId;
+            if (originalId) {
+              const orig = await vault.getFileBytes(originalId);
+              if (orig) {
+                const dot = name.lastIndexOf('.');
+                let oname = dot > 0 ? `${name.slice(0, dot)}-original${name.slice(dot)}` : `${name}-original`;
+                while (names.has(oname.toLowerCase())) oname = `${oname}-1`;
+                names.add(oname.toLowerCase());
+                const obytes = new Uint8Array(orig);
+                entries.push({ path: `files/${oname}`, bytes: obytes, store: true });
+                index.push([
+                  oname,
+                  schema.name,
+                  recordTitle(rec, schema),
+                  rec.id,
+                  field.label,
+                  `${ref.name ?? ''} (untouched camera picture)`,
+                  String(obytes.byteLength),
+                ]);
+                files++;
+              }
+            }
           } catch (e) {
             problems.push(`"${ref.name ?? ref.fileId}" in ${schema.name} could not be read: ${(e as Error).message}`);
           }
@@ -273,7 +313,14 @@ export async function openExport(vault: Vault, reports: ExtraReport[] = [], now 
 
   for (const r of reports) entries.push({ path: `reports/${safeName(r.name, 'report.pdf')}`, bytes: r.bytes, store: true });
 
-  const counts: OpenExportCounts = { sections: schemas.length, records, files, reports: reports.length, perSection };
+  const counts: OpenExportCounts = {
+    sections: schemas.length,
+    records,
+    files,
+    reports: reports.length,
+    perSection,
+    ...(derived ? { derived } : {}),
+  };
   entries.unshift({ path: 'README.txt', bytes: utf8(readmeText(counts, now)) });
 
   return { bytes: await zip(entries, now), counts, problems };

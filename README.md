@@ -1450,6 +1450,47 @@ A whole PhD is thousands of entries. The app is tested with **3,000**:
   filter box answers in about a third of a second. The passcode step itself (2,000,000 rounds) takes
   about a third of a second on a laptop — on a phone, expect a second or so.
 
+## 📷 Photographs: how much room they take, and how fast
+
+A picture from a modern phone is about **3 MB**. The app makes a smaller one before storing it
+(1600 pixels on the long side), which comes out around **200 KB** — about **fifteen times
+smaller**, and still clear enough to read a label or judge a gel. Beside each one it keeps a
+**tiny copy of about 7 KB**, and that tiny copy is what lists and entries draw, so looking through
+a notebook full of photographs never pulls whole pictures into memory. Tapping a photograph opens
+the full-size one, and only then is it loaded.
+
+If a photograph must be kept exactly as the camera took it, turn on **Settings → 📷 Photographs
+→ Also keep the untouched picture from the camera**. It costs roughly ten times more space per
+photograph, so it is off until you ask for it. Untouched pictures travel in backups, and come out
+in the plain-formats folder as `name-original.jpg` beside the stored one.
+
+### Measured with a notebook of 10,000 entries and 500 photographs
+
+Everything below was measured through the real app on a phone-sized screen (Chromium, on this
+project’s test machine), with a backup file of **155.7 MB** holding 143 MB of photographs:
+
+| What | How long / how much |
+| --- | --- |
+| Restoring the whole 155.7 MB backup | 2.6 s |
+| Unlocking (2,000,000 rounds) and drawing the home screen | 1.7 s |
+| Opening the photograph section (10,000 entries in the notebook) | 0.03 s |
+| Opening one entry with its photographs | 0.12 s |
+| Making a new backup of all of it | 1.0 s |
+| Memory the app holds while you work | about 20 MB |
+| Extra memory per entry of photographs you look at | about 20 KB |
+| Room used on the device | 164 MB |
+
+Two things were fixed by those measurements:
+
+- **A backup of a photo-heavy notebook used to stop dead.** The app kept a second copy of every
+  backup inside the device’s own storage, and a 156 MB copy never finished being written. Now a
+  backup over **48 MB** is not copied onto the device at all — the app says so plainly and hands
+  you the file — and even a small copy is given a time limit, so nothing can hold your backup up
+  again.
+- **Photographs used to be held twice in memory** while a backup was packed, and again while a
+  backup was restored. Each picture is now let go the moment it has been written, and pictures are
+  worked through a few at a time rather than all at once.
+
 ## 🔄 Updating the app
 
 New versions are published automatically. When one is ready, a blue bar appears:
@@ -1841,6 +1882,12 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 31: room for a real notebook — measured with **10,000 entries and 500 photographs**
+      (a 155.7 MB backup): restore 2.6 s, unlock 1.7 s, a new backup 1.0 s, about 20 MB of memory
+      while you work. A tiny copy is kept beside every photograph and that is what lists draw, the
+      full picture is loaded only when you open it, the untouched camera picture is kept only if you
+      ask for it, a backup too big to copy onto the device says so instead of stalling, and
+      photographs are no longer held twice in memory while a backup is packed or restored.
 - [x] Step 30: honest science — every procedure stamped **DRAFT - not validated by supervisor** until
       somebody signs or reviews it (on the screen and in every PDF), a worked example with a unit check
       and a source beside every calculator, a shot weight uniformity calculator, and a line under every

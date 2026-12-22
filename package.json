@@ -14,7 +14,8 @@
     "test:quality": "node scripts/quality-test.mjs",
     "test:privacy": "node scripts/privacy-test.mjs",
     "test:big": "node scripts/big-data-test.mjs",
-    "test:reconnect": "node scripts/reconnect-test.mjs"
+    "test:reconnect": "node scripts/reconnect-test.mjs",
+    "test:photos": "node scripts/photo-bench.mjs"
   },
   "dependencies": {
     "@noble/curves": "^2.5.0",

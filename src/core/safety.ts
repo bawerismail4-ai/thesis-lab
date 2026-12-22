@@ -50,7 +50,7 @@ export async function safetyBackup(vault: Vault, passcode: string, keep = 5): Pr
     const kept = await keepBackup(vault.db, bytes, { createdAt: Date.now(), records, files }, 'safety', keep);
     return {
       ok: true,
-      kept,
+      ...(kept ? { kept } : {}),
       bytes,
       message: `Safety backup made and checked: ${report.records} entries and ${report.files} files, opened again successfully.`,
     };

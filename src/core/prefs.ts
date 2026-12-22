@@ -26,10 +26,17 @@ export interface Prefs {
   panicLock: boolean;
   /** Lock the moment the app goes into the background, without waiting for the minutes above. */
   lockWhenHidden: boolean;
+  /**
+   * Keep the untouched picture from the camera as well as the smaller one the
+   * app stores. Off by default: a phone picture is about ten times bigger than
+   * the stored copy, and a notebook full of them fills the device and makes
+   * backups slow. Turn it on for pictures that must be kept exactly as taken.
+   */
+  keepOriginals: boolean;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false };
 
 export function loadPrefs(): Prefs {
   try {

@@ -5,7 +5,8 @@ import { backupDate, backupFileName, createBackup, restoreBackup, BackupError } 
 import {
   deleteKeptBackup,
   getKeptBackup,
-  keepBackup,
+  keepCopyQuietly,
+  lastKeepSkip,
   listKeptBackups,
   verifyBackup,
   type KeptBackup,
@@ -368,6 +369,7 @@ export function BackupPage() {
   const [err, setErr] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [mode, setMode] = useState<'ask' | 'merge' | 'replace'>('ask');
+  const [stage, setStage] = useState('');
   const [prepared, setPrepared] = useState<{
     bytes: Uint8Array;
     createdAt: number;
@@ -377,17 +379,39 @@ export function BackupPage() {
 
   const prepare = async () => {
     setBusy(true);
+    setStage('Starting');
     try {
-      const { bytes, info } = await createBackup(vault);
+      const { bytes, info } = await createBackup(vault, Date.now(), (st) =>
+        setStage(st.total ? `${st.what} (${st.done} of ${st.total})` : st.what),
+      );
+      setStage('Keeping a copy on this device');
       // Keep a copy on the device straight away: if the save is cancelled, or
       // the phone's Share sheet goes wrong, the copy is still here.
-      await keepBackup(vault.db, bytes, info, 'manual', prefs.keepBackups);
+      //
+      // This must never hold up the file the user is waiting for. A very large
+      // copy can take a long time to write, or stall altogether, so the wait
+      // is capped: past it the backup is handed over anyway and the user is
+      // told that the extra copy was skipped.
+      const kept = await keepCopyQuietly(vault.db, bytes, info, 'manual', prefs.keepBackups);
       setReloadKey((n) => n + 1);
       setPrepared({ bytes, ...info });
+      if (kept === 'slow') {
+        toast(
+          'Your backup is ready. Keeping an extra copy on this device was taking too long, so it was left out — save the file now.',
+          { kind: 'error' },
+        );
+      } else if (kept === 'failed') {
+        toast('Your backup is ready, but no extra copy could be kept on this device. Save the file now.', {
+          kind: 'error',
+        });
+      } else if (kept === 'skipped') {
+        toast(lastKeepSkip() ?? 'Your backup is ready. No extra copy was kept on this device.', { kind: 'error' });
+      }
     } catch (e) {
       toast(`Backup failed: ${(e as Error).message}`, { kind: 'error' });
     } finally {
       setBusy(false);
+      setStage('');
     }
   };
 
@@ -447,9 +471,16 @@ export function BackupPage() {
           Drive / Google Drive, email it to yourself, or a USB stick).
         </p>
         {!prepared ? (
-          <button className="primary" disabled={busy} onClick={prepare}>
-            {busy ? 'Preparing…' : '1. Prepare backup'}
-          </button>
+          <>
+            <button className="primary" disabled={busy} onClick={prepare}>
+              {busy ? 'Preparing…' : '1. Prepare backup'}
+            </button>
+            {busy && stage && (
+              <p className="small muted" role="status" style={{ marginTop: '0.4rem' }}>
+                {stage}… A notebook full of photographs takes a while; leave this screen open.
+              </p>
+            )}
+          </>
         ) : (
           <div className="banner info">
             <div>

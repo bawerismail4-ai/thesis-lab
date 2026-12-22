@@ -17,6 +17,12 @@ import {
 import type { Snapshot } from '../src/core/vault';
 import { COL_SCHEMA, COL_SETTINGS, type Rec } from '../src/core/types';
 
+/** keepBackup returns null only when it decides not to keep a copy; these are all small. */
+function must<T>(x: T | null): T {
+  if (!x) throw new Error('the backup was not kept');
+  return x;
+}
+
 const IT = 1000;
 let n = 0;
 const freshVault = () => new Vault(new ThesisDB(`bstore-${++n}`));
@@ -83,7 +89,7 @@ describe('keeping backups on the device', () => {
     await v.setup('pass1234', IT);
     await v.create('notebook', { title: 'F3' });
     const { bytes, info } = await createBackup(v);
-    const row = await keepBackup(v.db, bytes, info, 'manual', 5);
+    const row = must(await keepBackup(v.db, bytes, info, 'manual', 5));
     expect(row.records).toBe(info.records);
     const list = await listKeptBackups(v.db);
     expect(list).toHaveLength(1);
@@ -111,7 +117,7 @@ describe('keeping backups on the device', () => {
     const v = freshVault();
     await v.setup('pass1234', IT);
     const { bytes, info } = await createBackup(v);
-    const row = await keepBackup(v.db, bytes, info, 'manual', 5);
+    const row = must(await keepBackup(v.db, bytes, info, 'manual', 5));
     await deleteKeptBackup(v.db, row.id);
     expect(await listKeptBackups(v.db)).toHaveLength(0);
     expect(await getKeptBackup(v.db, row.id)).toBe(null);

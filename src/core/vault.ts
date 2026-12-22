@@ -66,7 +66,25 @@ export class Vault {
   private ledger: LedgerEntry[] = [];
   private listeners = new Set<() => void>();
   private queue: Promise<unknown> = Promise.resolve();
-  private fileUrls = new Map<string, string>();
+  /**
+   * Temporary links to decrypted files, so a picture shown twice is only
+   * decrypted once.
+   *
+   * A link holds the whole picture in the browser's memory until it is let
+   * go, so these cannot simply pile up: a notebook with five hundred
+   * photographs would otherwise fill the memory of a phone just by being
+   * looked through. Each link is counted while something is showing it, and
+   * once nothing is, it is let go after a short grace period (long enough
+   * that going back to the entry you just left does not decrypt it again).
+   * There is also a ceiling on the total: past it, the links nothing is
+   * holding are let go, oldest first.
+   */
+  private fileUrls = new Map<string, { url: string; bytes: number; holders: number; idleSince: number }>();
+  private fileUrlBytes = 0;
+  /** How much of the browser's memory decrypted pictures may take up. */
+  private readonly fileUrlBudget = 48 * 1024 * 1024;
+  /** How long a picture nothing is showing is kept, in milliseconds. */
+  private readonly fileUrlGrace = 30_000;
   version = 0;
 
   constructor(db = new ThesisDB()) {
@@ -205,8 +223,7 @@ export class Vault {
     this.records.clear();
     this.history = [];
     this.ledger = [];
-    this.fileUrls.forEach((u) => URL.revokeObjectURL(u));
-    this.fileUrls.clear();
+    this.forgetFileUrls();
     this.emit();
   }
 
@@ -523,15 +540,75 @@ export class Vault {
     return this.db.files.toCollection().primaryKeys() as Promise<string[]>;
   }
 
-  /** A temporary in-memory link to show a decrypted file (forgotten on lock). */
-  async fileUrl(ref: FileRef): Promise<string | null> {
+  /**
+   * A temporary in-memory link to show a decrypted file (forgotten on lock).
+   *
+   * Pass `hold` when something on the screen is going to keep showing it, and
+   * call releaseFileUrl when that something goes away.
+   */
+  async fileUrl(ref: FileRef, hold = false): Promise<string | null> {
     const cached = this.fileUrls.get(ref.fileId);
-    if (cached) return cached;
+    if (cached) {
+      if (hold) cached.holders += 1;
+      cached.idleSince = Date.now();
+      return cached.url;
+    }
     const bytes = await this.getFileBytes(ref.fileId);
     if (!bytes) return null;
     const url = URL.createObjectURL(new Blob([bytes], { type: ref.mime }));
-    this.fileUrls.set(ref.fileId, url);
+    this.fileUrls.set(ref.fileId, { url, bytes: bytes.byteLength, holders: hold ? 1 : 0, idleSince: Date.now() });
+    this.fileUrlBytes += bytes.byteLength;
+    this.trimFileUrls();
     return url;
+  }
+
+  /** Say that nothing is showing this file any more. */
+  releaseFileUrl(fileId: string) {
+    const held = this.fileUrls.get(fileId);
+    if (!held) return;
+    held.holders = Math.max(0, held.holders - 1);
+    held.idleSince = Date.now();
+    if (held.holders === 0) {
+      setTimeout(() => {
+        const still = this.fileUrls.get(fileId);
+        if (still && still.holders === 0 && Date.now() - still.idleSince >= this.fileUrlGrace - 50) {
+          this.dropFileUrl(fileId);
+        }
+      }, this.fileUrlGrace);
+    }
+  }
+
+  private dropFileUrl(fileId: string) {
+    const held = this.fileUrls.get(fileId);
+    if (!held) return;
+    URL.revokeObjectURL(held.url);
+    this.fileUrls.delete(fileId);
+    this.fileUrlBytes -= held.bytes;
+  }
+
+  /** Over the ceiling, let go of what nothing is showing, oldest first. */
+  private trimFileUrls() {
+    if (this.fileUrlBytes <= this.fileUrlBudget) return;
+    const idle = [...this.fileUrls.entries()]
+      .filter(([, v]) => v.holders === 0)
+      .sort((a, b) => a[1].idleSince - b[1].idleSince);
+    for (const [id] of idle) {
+      if (this.fileUrlBytes <= this.fileUrlBudget) return;
+      this.dropFileUrl(id);
+    }
+  }
+
+  private forgetFileUrls() {
+    this.fileUrls.forEach((v) => URL.revokeObjectURL(v.url));
+    this.fileUrls.clear();
+    this.fileUrlBytes = 0;
+  }
+
+  /** How much memory the pictures on the screen are taking up, in bytes. */
+  pictureMemory(): { bytes: number; files: number; held: number } {
+    let held = 0;
+    this.fileUrls.forEach((v) => (held += v.holders > 0 ? 1 : 0));
+    return { bytes: this.fileUrlBytes, files: this.fileUrls.size, held };
   }
 
   // ---------- passcode, snapshot, restore ----------
@@ -552,13 +629,27 @@ export class Vault {
     return this.requireKey();
   }
 
-  /** Everything, decrypted, for a backup. */
-  async snapshot(): Promise<Snapshot> {
+  /**
+   * Everything, decrypted, for a backup.
+   *
+   * The photographs are unlocked a few at a time rather than all at once: a
+   * notebook can hold hundreds, and starting hundreds of decryptions in the
+   * same breath makes a phone stutter and tells the person nothing about how
+   * far it has got. `onProgress` is called as each batch finishes, so the
+   * screen can say what is happening.
+   */
+  async snapshot(onProgress?: (done: number, total: number) => void): Promise<Snapshot> {
     const key = this.requireKey();
     const frows = await this.db.files.toArray();
-    const files = await Promise.all(
-      frows.map(async (f) => ({ id: f.id, bytes: new Uint8Array(await decryptBytes(key, f)) })),
-    );
+    const files: { id: string; bytes: Uint8Array }[] = [];
+    const batch = 24;
+    for (let i = 0; i < frows.length; i += batch) {
+      const part = await Promise.all(
+        frows.slice(i, i + batch).map(async (f) => ({ id: f.id, bytes: new Uint8Array(await decryptBytes(key, f)) })),
+      );
+      files.push(...part);
+      onProgress?.(files.length, frows.length);
+    }
     return {
       records: [...this.records.values()],
       history: this.history.map(({ seq: _seq, ...c }) => c),
@@ -574,7 +665,22 @@ export class Vault {
   replaceAll(snap: Snapshot, key: CryptoKey, meta: VaultMeta, note?: { label: string; op: LedgerOp }): Promise<void> {
     return this.serial(async () => {
       const recRows = await Promise.all(snap.records.map(async (r) => ({ id: r.id, ...(await encryptJSON(key, r)) })));
-      const fileRows = await Promise.all(snap.files.map(async (f) => ({ id: f.id, ...(await encryptBytes(key, f.bytes)) })));
+      // The photographs are locked a batch at a time, and each one is let go
+      // as soon as its locked copy exists. Doing them all at once would mean
+      // holding every picture twice over — plain and locked — which is what
+      // makes a restore run out of memory on a phone.
+      const fileRows: { id: string; iv: Uint8Array; ct: ArrayBuffer }[] = [];
+      const fileBatch = 24;
+      for (let i = 0; i < snap.files.length; i += fileBatch) {
+        const part = await Promise.all(
+          snap.files.slice(i, i + fileBatch).map(async (f) => {
+            const row = { id: f.id, ...(await encryptBytes(key, f.bytes)) };
+            f.bytes = NO_BYTES; // the plain picture is not needed again
+            return row;
+          }),
+        );
+        fileRows.push(...part);
+      }
       const hist = snap.history.slice(-MAX_HISTORY);
       const histRows = await Promise.all(hist.map((h) => encryptJSON(key, h)));
       // The ledger travels with the data. Changing the passcode re-encrypts it
@@ -601,8 +707,7 @@ export class Vault {
         },
       );
       this.ledger.push(...extra);
-      this.fileUrls.forEach((u) => URL.revokeObjectURL(u));
-      this.fileUrls.clear();
+      this.forgetFileUrls();
       this.key = key;
       this.records = new Map(snap.records.map((r) => [r.id, r]));
       this.history = hist.map((h, i) => ({ ...h, seq: seqs[i] }));
@@ -779,6 +884,8 @@ export class Vault {
   }
 }
 
+const NO_BYTES = new Uint8Array(0);
+
 /** Every stored-file id mentioned anywhere inside a value. */
 export function collectFileIds(value: unknown, into: Set<string>, depth = 0): Set<string> {
   if (depth > 12 || value == null || typeof value !== 'object') return into;
@@ -787,7 +894,12 @@ export function collectFileIds(value: unknown, into: Set<string>, depth = 0): Se
     return into;
   }
   const o = value as Record<string, unknown>;
+  // A photograph can carry two more files with it: the small copy shown in
+  // lists, and the untouched original when the user asked to keep it. Both
+  // belong to the entry, so both are backed up and neither is tidied away.
   if (typeof o.fileId === 'string') into.add(o.fileId);
+  if (typeof o.thumbId === 'string') into.add(o.thumbId);
+  if (typeof o.originalId === 'string') into.add(o.originalId);
   for (const v of Object.values(o)) collectFileIds(v, into, depth + 1);
   return into;
 }

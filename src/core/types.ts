@@ -64,6 +64,19 @@ export interface FileRef {
   name: string;
   mime: string;
   size: number;
+  /**
+   * A small copy of a photograph, shown in lists and under an entry so that
+   * looking through a notebook does not pull whole pictures into memory. The
+   * full picture is fetched only when it is opened. Photographs taken before
+   * this existed simply have no thumbnail, and are shown full size as before.
+   */
+  thumbId?: string;
+  /** Size of that small copy, in bytes. */
+  thumbSize?: number;
+  /** The untouched picture from the camera, kept only if the user asked. */
+  originalId?: string;
+  /** Size of that untouched picture, in bytes. */
+  originalSize?: number;
 }
 
 export type FieldValue =

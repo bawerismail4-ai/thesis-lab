@@ -75,7 +75,49 @@ export async function deleteKeptBackup(db: ThesisDB, id: string): Promise<void> 
   await db.backups.delete(id);
 }
 
-/** Put a finished backup file into the rolling store and prune the old ones. */
+/**
+ * How big a backup may be before the app stops keeping a copy of it on the
+ * device.
+ *
+ * The rolling copies are a safety net for a save that goes wrong, not a place
+ * to store the notebook twice. A notebook full of photographs makes a backup
+ * of hundreds of megabytes, and several copies of that would fill a phone and
+ * make every backup crawl — on one test a 156 MB copy never finished being
+ * written at all. Above this size the file is still made and still saved
+ * wherever the user puts it; only the extra copy on the device is skipped,
+ * and the user is told so.
+ */
+export const KEEP_LIMIT_BYTES = 48 * 1024 * 1024;
+
+/** Why a backup of this size is not being copied onto the device, if it is not. */
+export async function whyNotKept(size: number): Promise<string | null> {
+  if (size > KEEP_LIMIT_BYTES) {
+    return (
+      `This backup is ${Math.round(size / 1e6)} MB, which is too big to keep a second copy of on this ` +
+      'device. The file itself is fine — save it to your Files, a cloud drive or a USB stick.'
+    );
+  }
+  try {
+    const est = await navigator.storage?.estimate?.();
+    const free = (est?.quota ?? 0) - (est?.usage ?? 0);
+    if (est?.quota && free < size * 2) {
+      return (
+        'There is not enough free space on this device to keep a second copy of this backup. ' +
+        'The file itself is fine — save it somewhere outside the device.'
+      );
+    }
+  } catch {
+    // no way to ask: go ahead and try
+  }
+  return null;
+}
+
+/**
+ * Put a finished backup file into the rolling store and prune the old ones.
+ *
+ * Returns null when the copy was deliberately skipped, with the reason in
+ * `skipped`; the backup itself is unaffected either way.
+ */
 export async function keepBackup(
   db: ThesisDB,
   bytes: Uint8Array,
@@ -83,7 +125,13 @@ export async function keepBackup(
   how: 'manual' | 'auto' | 'safety',
   keep: number,
   savedTo?: string,
-): Promise<KeptBackup> {
+): Promise<KeptBackup | null> {
+  const why = await whyNotKept(bytes.byteLength);
+  if (why) {
+    lastSkip = why;
+    return null;
+  }
+  lastSkip = null;
   const copy = bytes.slice();
   const row: BackupRow = {
     id: backupId(info.createdAt, how === 'manual' ? '' : how),
@@ -99,6 +147,41 @@ export async function keepBackup(
   const gone = toPrune(await listKeptBackups(db), keep);
   if (gone.length) await db.backups.bulkDelete(gone);
   return strip(row);
+}
+
+/**
+ * Keep a copy without ever holding anything up.
+ *
+ * The saved file is the real backup; the copy on the device is a convenience.
+ * So a copy that is too big, too slow, or that fails outright must not stop
+ * the app getting on with its work, and must not be reported as a failed
+ * backup to somebody who has in fact got their file.
+ */
+export async function keepCopyQuietly(
+  db: ThesisDB,
+  bytes: Uint8Array,
+  info: BackupInfo,
+  how: 'manual' | 'auto' | 'safety',
+  keep: number,
+  savedTo?: string,
+  waitMs = 60_000,
+): Promise<'kept' | 'skipped' | 'slow' | 'failed'> {
+  try {
+    const done = await Promise.race([
+      keepBackup(db, bytes, info, how, keep, savedTo).then((r) => (r ? ('kept' as const) : ('skipped' as const))),
+      new Promise<'slow'>((r) => setTimeout(() => r('slow'), waitMs)),
+    ]);
+    return done;
+  } catch {
+    return 'failed';
+  }
+}
+
+let lastSkip: string | null = null;
+
+/** The reason the last backup was not copied onto the device, if it was not. */
+export function lastKeepSkip(): string | null {
+  return lastSkip;
 }
 
 // ---------------------------------------------------------------------------

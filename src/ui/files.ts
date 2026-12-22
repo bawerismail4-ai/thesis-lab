@@ -80,6 +80,36 @@ export async function shrinkImage(file: File, max = 1600, quality = 0.85): Promi
   return { bytes: await file.arrayBuffer(), mime: file.type || 'application/octet-stream' };
 }
 
+/**
+ * The small copy of a photograph that lists and entries show.
+ *
+ * 400 pixels on the long side at quality 0.7 is about 20 KB: small enough that
+ * a hundred of them cost less than one photograph, and sharp enough on a
+ * phone screen at the size they are drawn.
+ */
+export async function thumbnailOf(
+  source: File | Blob,
+  max = 400,
+  quality = 0.7,
+): Promise<{ bytes: ArrayBuffer; mime: string } | null> {
+  try {
+    const bmp = await createImageBitmap(source);
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale));
+    const h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+    if (!blob) return null;
+    return { bytes: await blob.arrayBuffer(), mime: 'image/jpeg' };
+  } catch {
+    return null; // a format the browser cannot decode: no small copy, no harm
+  }
+}
+
 /** A file name that matches what was actually stored. */
 export function nameForMime(original: string, mime: string): string {
   if (mime === 'image/jpeg') return original.replace(/\.(heic|heif|png|webp|tiff?|bmp)$/i, '.jpg');

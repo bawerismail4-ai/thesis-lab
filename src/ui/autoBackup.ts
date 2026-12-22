@@ -8,7 +8,7 @@
 // It never asks the person anything and it never sends anything anywhere.
 
 import { createBackup, backupFileName } from '../core/backup';
-import { keepBackup } from '../core/backupStore';
+import { keepCopyQuietly } from '../core/backupStore';
 import {
   deleteFromFolder,
   dueForAutoBackup,
@@ -59,7 +59,7 @@ export async function runAutoBackup(vault: Vault, prefs: Prefs, now = Date.now()
       const gone = folderFilesToPrune(await folderFileNames(dir), prefs.keepBackups);
       for (const g of gone) await deleteFromFolder(dir, g).catch(() => undefined);
     }
-    await keepBackup(vault.db, bytes, info, 'auto', prefs.keepBackups, savedTo);
+    await keepCopyQuietly(vault.db, bytes, info, 'auto', prefs.keepBackups, savedTo);
     await vault.setMeta('lastBackupAt', now);
     await vault.setMeta('lastAutoBackupAt', now);
     return { ran: true, savedTo };
