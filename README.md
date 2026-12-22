@@ -1491,6 +1491,29 @@ Two things were fixed by those measurements:
   backup was restored. Each picture is now let go the moment it has been written, and pictures are
   worked through a few at a time rather than all at once.
 
+## 📱 The device check (the one list a machine cannot fill in)
+
+Open **📱 Device check** in the menu. It is a short list of the things that can only be proved by a
+person holding the phone, and the app keeps your answers:
+
+1. It installs on this device.
+2. It works with no internet at all.
+3. The camera button takes a photograph.
+4. A voice note records and plays back.
+5. A timer still finishes after the screen goes dark.
+6. A backup saves and really opens again.
+7. The passcode really locks it.
+8. A PDF report comes out and opens.
+9. A Word file opens in Word.
+
+Each one says what to do, what you should see, and what to try if it does not work. Tap **It
+worked** or **It did not work**, and write a line about what happened. Five of them are marked
+**important** — those are the ones that would cost you data. **Save this list as a text file**
+gives you something to keep with the thesis or send to your supervisor.
+
+The answers describe the device, not your work, so they stay on that device and never travel in a
+backup. Do the list once on each phone, tablet or laptop you use.
+
 ## 🔄 Updating the app
 
 New versions are published automatically. When one is ready, a blue bar appears:
@@ -1882,6 +1905,10 @@ scripts/        icon generator, browser click-through test, two-device live-chat
       text of each entry is worked out once and remembered, and the timings are measured and kept with
       `npm run test:big` — including how long the passcode step really takes.
 - [x] Step 25: a harder passcode to guess.
+- [x] Step 32: a **device check** screen — the nine things only a real phone can prove (installing,
+      no internet, camera, voice note, a timer through a locked screen, a backup that opens again, the
+      passcode, a PDF, a Word file), each with what to do and what you should see, ticks and notes kept
+      on that device, and a text file to keep with the thesis.
 - [x] Step 31: room for a real notebook — measured with **10,000 entries and 500 photographs**
       (a 155.7 MB backup): restore 2.6 s, unlock 1.7 s, a new backup 1.0 s, about 20 MB of memory
       while you work. A tiny copy is kept beside every photograph and that is what lists draw, the

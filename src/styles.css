@@ -293,7 +293,7 @@ table.data th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.5rem; }
 .photos .ph { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--border); }
 .photos .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.photos .ph button { position: absolute; top: 4px; right: 4px; min-height: 0; padding: 0.1rem 0.45rem; font-size: 0.8rem; }
+.photos .ph button:not(.ph-open) { position: absolute; top: 4px; right: 4px; min-height: 0; padding: 0.1rem 0.45rem; font-size: 0.8rem; }
 .file-list { list-style: none; padding: 0; margin: 0 0 0.5rem; }
 .file-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; }
 .file-list li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1066,3 +1066,17 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
 .stat-report summary { cursor: pointer; }
 .assumption-list { margin: 6px 0 6px 1em; padding-left: 0.6em; }
 .assumption-list li { margin-bottom: 6px; }
+
+/* The device check: the list only a person with a phone can fill in. */
+.check-summary.warn { border-left: 4px solid var(--danger); background: var(--danger-soft); }
+.check-summary.ok { border-left: 4px solid var(--ok); background: var(--ok-soft); }
+.check-line { font-size: 1.1rem; font-weight: 600; margin: 0.6rem 0; }
+.check-item.worked { border-left: 4px solid var(--ok); }
+.check-item.failed { border-left: 4px solid var(--danger); }
+.check-item h2 { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 1.05rem; }
+.check-steps { margin: 0.4rem 0 0.6rem 0; padding-left: 1.3rem; line-height: 1.6; }
+.check-steps li { margin-bottom: 0.2rem; }
+
+/* A photograph in a list: the small copy, with the full one a tap away. */
+.ph .ph-open { padding: 0; border: 0; background: none; display: block; cursor: zoom-in; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
+.ph .ph-open img { display: block; }

@@ -173,8 +173,11 @@ check(true, 'photo added and shown (decrypted)');
   check(sizes.length >= 2, `the photograph is stored with a small copy beside it (${sizes.length} files)`);
   check(sizes[0] < sizes[sizes.length - 1], 'and the small copy really is smaller than the picture');
   // Opening the picture is a deliberate act, not something a list does by itself.
-  const link = page.locator('.photos .ph a').first();
-  check((await link.getAttribute('title'))?.includes('full-size') === true, 'the full-size picture is opened on demand');
+  const opener = page.locator('.photos .ph button.ph-open').first();
+  check(
+    (await opener.getAttribute('aria-label'))?.includes('full-size') === true,
+    'the full-size picture is opened on demand, by a button a screen reader can name',
+  );
 }
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'Gelation temperature of F3' }).waitFor();
@@ -289,6 +292,59 @@ await page.goto(URL0 + '#/backup');
 
   const after = await card.innerText();
   check(/Exported /.test(after) && /Check these against what the app shows you/.test(after), 'the app shows the counts so they can be checked');
+}
+
+step = 'the one list the machines cannot fill in';
+await page.goto(URL0 + '#/device-check');
+{
+  await page.getByRole('heading', { name: /Device check/ }).waitFor({ timeout: 15000 });
+  const main = page.locator('main');
+  const txt = await main.innerText();
+  check(/0 of 9 checked/.test(txt), 'it starts with nothing checked, and says how many there are');
+  for (const title of ['It works with no internet at all', 'A backup saves and really opens again', 'The passcode really locks it']) {
+    check(txt.includes(title), `it asks you to prove: ${title.toLowerCase()}`);
+  }
+  check(/only you can check/i.test(txt), 'and it says why this list is different from the automatic tests');
+
+  // Answering one sticks, with a note, and the counting follows.
+  const card = page.locator('.card.check-item', { hasText: 'A timer still finishes' });
+  await card.getByLabel('What happened (only needed if something went wrong)').fill('it rang late, after I opened the app');
+  await card.getByRole('button', { name: 'It did not work' }).click();
+  await page.locator('.card.check-item.failed').first().waitFor({ timeout: 10000 });
+  check(true, 'saying something did not work is recorded with your own note');
+
+  const card2 = page.locator('.card.check-item', { hasText: 'A backup saves and really opens again' });
+  await card2.getByRole('button', { name: 'It worked' }).click();
+  await page.locator('.card.check-item.worked').first().waitFor({ timeout: 10000 });
+  const after = await main.innerText();
+  check(/1 of 9 did not work/.test(after), 'the summary leads with what failed, not with what passed');
+  check(/it rang late/.test(after), 'and keeps the note where you can read it');
+
+  // A check you did yesterday still counts today: the answers are written
+  // down, not held on the screen.
+  await page.goto(URL0 + '#/settings');
+  await page.getByText('Storage on this device').waitFor({ timeout: 15000 });
+  await page.goto(URL0 + '#/device-check');
+  await page.getByRole('heading', { name: /Device check/ }).waitFor({ timeout: 15000 });
+  const again = await main.innerText();
+  check(/1 of 9 did not work/.test(again), 'the answers are still there when you come back to the page');
+
+  // And it is about this device, so it must not travel in a backup.
+  const inBackup = await page.evaluate(async () => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('thesis-lab');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const rows = await new Promise((res, rej) => {
+      const r = db.transaction('meta').objectStore('meta').getAll();
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    db.close();
+    return rows.some((x) => x.key === 'deviceCheck');
+  });
+  check(inBackup, 'the answers live in this device\u2019s own settings, which backups never carry');
 }
 
 step = 'the choice about keeping untouched camera pictures';

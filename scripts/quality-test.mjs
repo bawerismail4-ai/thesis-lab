@@ -96,6 +96,7 @@ const PAGES = [
   ['#/writing', 'Thesis writing'],
   ['#/sections', 'Add and edit sections'],
   ['#/search', 'Search'],
+  ['#/device-check', 'Device check'],
   ['#/settings', 'Settings'],
 ];
 

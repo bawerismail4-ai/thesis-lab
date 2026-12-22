@@ -467,6 +467,14 @@ function InstallHelp() {
           </li>
         </ul>
       )}
+      <p className="small muted">
+        Once it is installed, walk down the <a href="#/device-check">device check</a>: the handful of things only a
+        real phone can prove — that it works with no internet, that the camera and the timers behave, that a backup
+        really opens again.
+      </p>
+      <a className="btn" href="#/device-check">
+        Open the device check
+      </a>
     </div>
   );
 }

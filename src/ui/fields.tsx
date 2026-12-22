@@ -368,8 +368,7 @@ function Thumb({ fileRef, onRemove }: { fileRef: FileRef; onRemove?: () => void 
   const small = thumbRef(fileRef);
   const url = useFileUrl(small);
   const [opening, setOpening] = useState(false);
-  const open = async (e: React.MouseEvent) => {
-    e.preventDefault();
+  const open = async () => {
     setOpening(true);
     try {
       const full = await vault.fileUrl(fileRef);
@@ -383,9 +382,15 @@ function Thumb({ fileRef, onRemove }: { fileRef: FileRef; onRemove?: () => void 
   return (
     <div className="ph">
       {url ? (
-        <a href="#" onClick={open} title={opening ? 'Opening\u2026' : 'Open the full-size photo'}>
+        <button
+          type="button"
+          className="ph-open"
+          onClick={open}
+          title={opening ? 'Opening…' : 'Open the full-size photo'}
+          aria-label={`Open the full-size photo: ${fileRef.name}`}
+        >
           <img src={url} alt={fileRef.name} loading="lazy" decoding="async" />
-        </a>
+        </button>
       ) : null}
       {onRemove && (
         <button type="button" aria-label={`Remove ${fileRef.name}`} onClick={onRemove}>

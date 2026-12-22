@@ -108,6 +108,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/backup', backup.overdue ? '⚠️' : '💾', 'Backup')}
         {link('#/history', '↩️', 'Changes & undo')}
         {link('#/recovery', '🔑', 'Recovery sheet')}
+        {link('#/device-check', '📱', 'Device check')}
         {link('#/settings', '⚙️', 'Settings')}
         <div className="group" />
         <a href="#/" onClick={(e) => { e.preventDefault(); vault.lock(); }}>
