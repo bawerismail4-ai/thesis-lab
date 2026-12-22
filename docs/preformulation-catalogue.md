@@ -150,6 +150,42 @@ This is the published battery for nasal in situ gels, essentially verbatim.
 
 ---
 
+## What of this is now in the app
+
+Every stage above has at least one section in **Settings → Sections → Preformulation**
+(ten of them, orders 30.1 to 31.0), and the screens that were missing from the written
+procedures now have one of their own in **Experimental steps**:
+
+| Stage | Procedure in the app | What it fixes |
+| --- | --- | --- |
+| 1 | `hydration-matrix` | The published hydration temperatures disagree; this measures which applies to your lot, and proves it with a viscosity 24 h later |
+| 1 | `mannitol-tonicity` | The osmolality line measured on your own osmometer, then proof the mannitol left the gelation and the spray alone |
+| 1 | `drug-solution` | pH, light, what the filter keeps and what the plastic keeps |
+| 2 | `combination-matrix` | All fifteen combinations, not the singles and the quad, plus order of addition as a named variable |
+| 4 | `spray-feasibility` | The ladder through a real pump; the ceiling of the design space |
+| 7 | `hetcam-screen` | Ethics and the stated limits as the first two steps, and the enhancer tested alone |
+| 8–9 | `stress-battery` | Heat, freeze, spin, the function checks, the dated rule, and the factor ranges |
+
+The earlier procedures (`gellan-only`, `ddm`, `gel-screening`, `incorporation`,
+`compatibility`, `uv-assay`, `ph-solubility`, `identity`, `hplc-assay`, `snf`) already
+covered stages 0, 3, 5 and 6 and were left as they were.
+
+Three things in the catalogue are carried into the app as explicit statements rather than
+quietly assumed:
+
+- **The gelation scale is the app's own.** `GELATION_SCALE` is five points, 0 to 4, with
+  grade 3 as the published tube-inversion criterion (no flow within 30 s at 90°). Its
+  `provenance` field says in as many words that no published scale was found, and that
+  text is printed under every table in the PDF, in the CSV export and in the methods
+  draft.
+- **A visual stand-in is never printed as an instrument reading.** Columns carrying a
+  surrogate are marked, and the note travels with them everywhere. Where there is no
+  instrument — droplet size, above all — the app's advice is to leave the table empty
+  rather than fill it with something else.
+- **The rule is dated.** A go/no-go rule is stamped with the moment it was written and
+  the failures stay in the table. The methods draft quotes the date; where no rule was
+  ever written, it says so instead of describing one.
+
 ## Honest limits of this sweep
 
 - Searching only; I could not open the two most relevant full papers (`eprints.hud.ac.uk`

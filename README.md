@@ -82,6 +82,103 @@ Every section's list has a **Sort by…** picker and an arrow button for the dir
 The sort is remembered in the page address, so a bookmark or a back button brings the same order
 back.
 
+## ⚗️ Preformulation and screening
+
+This is the part of the work the thesis stands on: the many small experiments where you
+line up a row of tubes that differ in one thing, look at each one, and write the same few
+observations down for every one. Gellan at ten concentrations. The drug alone. The
+enhancer alone. Every pair. Every triple. All four together. The same formulation made
+four different ways.
+
+**Where it is.** Menu → **⚗️ Preformulation**. On first use, tap **Add all ten to my
+notebook** and you get ten sections, in the order you would actually do them:
+
+| | Section | What goes in it |
+| --- | --- | --- |
+| 1 | 📦 Materials as received | Lot, appearance, loss on drying, a photograph of the powder |
+| 2 | 🧫 Solubility and the calibration | The assay, the curve, the filter test |
+| 3 | 🌡️ Gellan hydration trials | The temperature-and-time grid, with a viscosity the next morning |
+| 4 | 🔬 Each component alone | Gellan, drug, enhancer and mannitol, one at a time |
+| 5 | 🧩 Combination matrix | All fifteen combinations, and the order of addition |
+| 6 | 💧 Gelation screening | Which concentration sets on nasal fluid, graded and timed |
+| 7 | 💨 Spray feasibility | Does it spray at all, and up to what concentration |
+| 8 | 🧯 Drug and excipient compatibility | 1:1 binaries at 40 °C and 75 % humidity |
+| 9 | 🥚 Irritation screening | The egg membrane test, before any animal work |
+| 10 | 🧊 Stress and the screening design | Heat, freeze, spin, and the design space that comes out |
+
+### The screening table
+
+Most of those sections hold a new kind of box: a **screening table**. Tap into one and it
+offers to build the rows for you — a **gellan ladder** from 0.1 to 1.0 % in ten steps, or
+a **combination matrix** of all fifteen. Then you fill it in a column at a time rather
+than a tube at a time, which is what makes sixty readings take forty-five minutes instead
+of three hours.
+
+Grading is by big thumb-sized buttons, because you will be doing it standing up with
+gloves on. The gelation scale is five points:
+
+| | What it means |
+| --- | --- |
+| 0 | Flows freely |
+| 1 | Viscous flow, still runs down the glass |
+| 2 | Slow creep, moves within 30 s at 90 degrees |
+| 3 | **No flow within 30 s at 90 degrees — this is a gel** |
+| 4 | Stiff gel, holds its own shape |
+
+Grade 3 is the criterion published protocols use. **No published grading scale for gellan
+gelation exists** — I searched and could not find one — so this one is the app's own, and
+the app says so, in as many words, under every table it prints. Put that sentence in your
+thesis too.
+
+### The rule comes before the data
+
+Above the table there is a box for your **go/no-go rule**: what a sample has to do to go
+forward. Write it before you start looking. The app stamps the moment you wrote it and
+keeps that stamp in the tamper-evident log, so your notebook can prove the rule was a
+criterion and not a description of whatever happened to survive.
+
+Rows that fail stay in the table, marked **FAIL**, in the report and in the export.
+Nothing is hidden and nothing is deleted. A screen that shows its failures is believed; a
+screen that shows only survivors is not.
+
+Underneath, the app writes the answer in a sentence: *"0.4 % w/v to 0.7 % w/v passes the
+rule"* — the window that is still open.
+
+### Instruments and honest stand-ins
+
+Every test has **two** boxes: one for the instrument reading and one for the visual
+stand-in, clearly labelled. A flow time from a pipette instead of a viscometer. A
+calculated osmolality instead of a measured one. A dye imprint instead of a spray-pattern
+test.
+
+A stand-in is marked with a star and its own explanation, and that explanation follows it
+into the PDF, the spreadsheet export and the methods draft. One exception: for **droplet
+size** the app tells you to leave the table empty rather than fill it with a photograph,
+because nothing substitutes for laser diffraction there.
+
+### The tube beside the grade
+
+Each row of a screening table takes its own photographs — open **Notes, observers and
+photographs, row by row**. A grade by eye is an assertion until the tube is beside it, and
+a picture is the only part of a visual scale that survives being questioned a year later.
+The photographs follow the row into the backup, the export, the PDF and the comparison
+sheet, labelled with the row they came from.
+
+### Two people, one scale
+
+Put a second person's grades in the **Who looked** box of a second table and the
+Preformulation screen works out how often you agreed, and — more usefully — the widest
+single disagreement. Ninety per cent agreement can still hide a tube one of you called a
+gel and the other called a liquid. Both figures belong in your methods chapter.
+
+### The workbench
+
+The **⚗️ Preformulation** screen reads every screening table in the notebook without your
+opening any of them, and shows for each one: the window still open, what is still alive,
+the date the rule was fixed, and any stand-in notes. Screens with **no rule written down**
+are listed separately, in a warning card, so you can see at a glance which of your screens
+could not be used to justify a choice.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
@@ -444,7 +541,7 @@ objective, materials, equipment, critical parameters, acceptance criteria, safet
 - a **critical step** tick for the steps that change the result,
 - a **decision gate**: what must be true before going on, and what to do if it is not.
 
-All twenty-five ready-made procedures are written this way: **257 steps**, every one of them with its materials,
+All thirty-two ready-made procedures are written this way: **313 steps**, every one of them with its materials,
 its numbered actions, its timing and its decision gate; four fifths also carry a warning and a tip. If you went
 to the laboratory tomorrow with nothing but this app, every step would tell you what to take out of the cupboard,
 how much of it to weigh, what to put it in, what to do next, and what would go wrong if you did it the usual way.
@@ -536,7 +633,7 @@ Each one gives you:
   that take a particular number from a particular paper name that paper in the step.
 - **Other references**, from your own library.
 
-### The twenty-five
+### The thirty-two
 
 | Stage | Procedure | Mainly based on |
 | --- | --- | --- |
@@ -546,6 +643,13 @@ Each one gives you:
 | Preformulation | pH–solubility profile of sumatriptan succinate | USP-NF; Hernandez 2025; Keller 2022 |
 | Preformulation | Compatibility of sumatriptan with gellan, DDM and mannitol | ICH Q8(R2); Gadziński 2022; Kirchmajer 2014 |
 | Preformulation | Low-acyl gellan on its own: hydration, clarity, flow and whether it sets | Kirchmajer 2014; Tavagnacco 2023; Robinson 2021 |
+| Preformulation | Gellan hydration: the temperature and time grid | Morris 2012; Kirchmajer 2014; Milivojevic 2023 |
+| Preformulation | Mannitol: the osmolality curve, and proving it leaves the gel alone | Mahajan 2009; Gratieri 2017; Gels 2025 |
+| Preformulation | Sumatriptan in solution on its own: pH, light and what the filter keeps | USP-NF; ICH Q1B 1996; stress degradation 2018 |
+| Preformulation | The combination matrix: each alone, every pair, every triple, all four | Milivojevic 2023; Mithra 2021; Nickerson 2013; Lipton 2019 |
+| Preformulation | Spray feasibility: can it be sprayed at all, and up to what concentration | FDA 2003; EMA 2006; Robinson 2021 |
+| Preformulation | Irritation screening: the egg membrane test, and tissue for anything borderline | Luepke 1985; Lobo 2025; Keller 2022; Li 2016 |
+| Preformulation | The stress battery, and fixing the design space | Mahajan 2009; ICH Q1A(R2); ICH Q8(R2); Robinson 2021 |
 | Formulation | Simulated nasal fluid: preparation and use | Mahdi 2015; Robinson 2021; Diryak 2018 |
 | Formulation | Dodecyl maltoside: handling, concentration and the micelle check | Krieter 2019; Lipton 2019; Li 2016 |
 | Formulation | Gelation screening: which gellan concentration sets on nasal fluid, and how fast | Mahdi 2015; Diryak 2018; Zhao 2025 |
