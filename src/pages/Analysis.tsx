@@ -26,7 +26,8 @@ import { recordTitle, sortRecords } from '../core/records';
 import type { FieldDef, Rec, SectionSchema } from '../core/types';
 import { Empty } from '../ui/components';
 import { href, useRoute } from '../ui/router';
-import { useVault } from '../ui/store';
+import { toast, useVault } from '../ui/store';
+import { confirmBatch, confirmText } from '../calc/confirm';
 import { StatisticsBench } from './Statistics';
 
 interface Holder {
@@ -299,6 +300,30 @@ function Surface() {
   const [model, setModel] = useState<ModelType>('quadratic');
   const [reduced, setReduced] = useState(false);
   const [goals, setGoals] = useState<Record<number, ResponseGoal>>({});
+  // What was measured on the batch made at the predicted optimum, as typed.
+  // Seeded from whatever was saved on the design, so it survives a reload.
+  const [confirmRaw, setConfirmRaw] = useState<Record<number, string>>({});
+  const [confirmKey, setConfirmKey] = useState('');
+
+  // When the chosen design changes, load its saved confirmation into the boxes.
+  const designKey = chosen ? `${chosen.rec.id}|${chosen.field.id}` : '';
+  if (designKey !== confirmKey) {
+    setConfirmKey(designKey);
+    const saved = design?.confirm?.measured ?? {};
+    const seeded: Record<number, string> = {};
+    for (const [k, list] of Object.entries(saved)) {
+      if (Array.isArray(list) && list.length) seeded[Number(k)] = list.join(' ');
+    }
+    setConfirmRaw(seeded);
+  }
+
+  /** Numbers out of what was typed; anything that is not one is ignored. */
+  const parsed = (text: string): number[] =>
+    text
+      .split(/[\s,;]+/)
+      .filter((t) => t.trim() !== '')
+      .map((t) => Number(t))
+      .filter((n) => Number.isFinite(n));
   const [xIndex, setXIndex] = useState(0);
   const [yIndex, setYIndex] = useState(1);
   const [view, setView] = useState<'contour' | 'surface'>('contour');
@@ -324,6 +349,72 @@ function Surface() {
 
   const goalList: ResponseGoal[] = design ? design.responses.map((_, i) => goals[i] ?? { responseIndex: i, goal: 'none' }) : [];
   const best = useMemo(() => (design && fits.length ? optimize(design, fits, goalList) : null), [design, fits, goalList]);
+
+  // The confirmation batch, judged against each model's own prediction
+  // interval. Numbers are read out of what was typed; anything that is not a
+  // number is ignored rather than counted as a zero.
+  // The point the batch was actually made at. A saved confirmation is judged
+  // for ever at its own settings, not at whatever optimum the goals currently
+  // suggest: change a goal next week and the batch you made last week was
+  // still made where it was made.
+  const confirmPoint = useMemo(
+    () => design?.confirm?.coded ?? best?.coded ?? null,
+    [design, best],
+  );
+
+  const confirmation = useMemo(() => {
+    if (!design || !confirmPoint || !fits.length) return null;
+    const measured: Record<number, number[]> = {};
+    const units: Record<number, string | undefined> = {};
+    design.responses.forEach((r, i) => {
+      units[i] = r.unit;
+      measured[i] = parsed(confirmRaw[i] ?? '');
+    });
+    return confirmBatch(fits, confirmPoint, measured, units);
+  }, [design, confirmPoint, fits, confirmRaw]);
+
+  /** Write the confirmation onto the design, so it is saved with the entry. */
+  const saveConfirmation = async () => {
+    if (!chosen || !design || !confirmPoint) return;
+    const measured: Record<number, number[]> = {};
+    design.responses.forEach((_, i) => {
+      const nums = parsed(confirmRaw[i] ?? '');
+      if (nums.length) measured[i] = nums;
+    });
+    const settings = best
+      ? design.factors
+          .map(
+            (f, i) =>
+              `${f.name} ${best.actual[i] === null ? `coded ${fmt(best.coded[i], 3)}` : fmt(best.actual[i] as number, 4)}${f.unit ? ` ${f.unit}` : ''}`,
+          )
+          .join(', ')
+      : design.confirm?.settings;
+    const next: DesignValue = {
+      ...design,
+      confirm: { coded: confirmPoint, settings, measured, at: Date.now(), model, reduced },
+    };
+    await v.apply(
+      [{ put: { ...chosen.rec, data: { ...chosen.rec.data, [chosen.field.id]: next }, updatedAt: Date.now() } }],
+      'Confirmation batch recorded',
+    );
+    toast('Saved onto the entry, so it is in the backup and the report.', { undo: true });
+  };
+
+  const copyConfirmation = async () => {
+    if (!confirmation || !design) return;
+    const settings =
+      (best
+        ? design.factors
+            .map((f, i) => `${f.name} ${best.actual[i] === null ? `coded ${fmt(best.coded[i], 3)}` : fmt(best.actual[i] as number, 4)}${f.unit ? ` ${f.unit}` : ''}`)
+            .join(', ')
+        : design.confirm?.settings) ?? '';
+    try {
+      await navigator.clipboard.writeText(confirmText(confirmation, settings));
+      toast('The confirmation paragraph is on the clipboard.');
+    } catch {
+      toast('This browser would not let the app use the clipboard.', { kind: 'error' });
+    }
+  };
 
   if (!holders.length) {
     return (
@@ -694,12 +785,75 @@ function Surface() {
                   {fmt(best.desirability, 3)}
                 </p>
                 <p className="small muted" style={{ margin: '0.35rem 0 0' }}>
-                  A prediction from your own data, not a measurement. Prepare this batch and check it.
+                  A prediction from your own data, not a measurement. Prepare this batch and check it below.
                 </p>
               </div>
             </div>
           ) : (
             <p className="small muted">Choose a goal for at least one response.</p>
+          )}
+
+          {(best || design.confirm) && (
+            <div className="card" style={{ marginTop: '1rem' }}>
+              <h3>Confirmation batch</h3>
+              <p className="small muted">
+                {best
+                  ? `The prediction above is an extrapolation through a surface fitted to ${fits[0]?.n ?? 0} runs. It is worth nothing until the formulation has been made at those settings and measured.`
+                  : 'A confirmation batch was recorded for this design. It is judged at the settings it was made at, which do not change when you change a goal.'}{' '}
+                The app says whether what you measured fell inside the interval the model itself gives &mdash; which is
+                the difference between &ldquo;close enough&rdquo; and &ldquo;I decided it was close enough&rdquo;.
+              </p>
+              {design.responses.map((r, i) => (
+                <label className="field" key={r.id}>
+                  <span>
+                    {r.name}
+                    {r.unit ? ` (${r.unit})` : ''} &mdash; what you measured, separated by spaces or commas
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={confirmRaw[i] ?? ''}
+                    placeholder="e.g. 41.2 40.8 41.5"
+                    onChange={(e) => setConfirmRaw({ ...confirmRaw, [i]: e.target.value })}
+                  />
+                </label>
+              ))}
+              {confirmation && confirmation.judged > 0 ? (
+                <>
+                  <p className={confirmation.held ? 'found-line' : 'warn-text'}>{confirmation.summary}</p>
+                  {confirmation.checks
+                    .filter((c) => c.verdict !== 'nodata')
+                    .map((c) => (
+                      <p className="small" key={c.responseIndex}>
+                        {c.line}
+                      </p>
+                    ))}
+                  {confirmation.notes.map((n) => (
+                    <p className="small muted" key={n}>
+                      {n}
+                    </p>
+                  ))}
+                  <div className="row wrap gap">
+                    <button type="button" onClick={saveConfirmation}>
+                      Save this onto the entry
+                    </button>
+                    <button type="button" onClick={copyConfirmation}>
+                      Copy this for the results chapter
+                    </button>
+                  </div>
+                  {design.confirm?.at && (
+                    <p className="small muted">
+                      Last saved {new Date(design.confirm.at).toLocaleString()}
+                      {design.confirm.settings ? `, made at ${design.confirm.settings}` : ''}.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="small muted">
+                  Nothing measured yet. Until then the optimum is a prediction, and should be called one in the thesis.
+                </p>
+              )}
+            </div>
           )}
         </div>
       )}

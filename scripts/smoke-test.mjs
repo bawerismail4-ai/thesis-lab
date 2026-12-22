@@ -834,6 +834,63 @@ const suggestion = await page.locator('.banner', { hasText: 'Suggested formulati
 check(/Gellan gum: [\d.]+ %/.test(suggestion), `optimum suggested: ${suggestion.split('\n').slice(1, 4).join(' | ')}`);
 await shot(page, '14-surface');
 
+step = 'the confirmation batch, judged against the model itself';
+{
+  // A predicted optimum is worth nothing until a batch has been made at it
+  // and measured, so the app has to take the measurement, judge it against
+  // the model's own prediction interval, and keep the answer on the entry.
+  const card = page.locator('.card', { hasText: 'Confirmation batch' }).last();
+  await card.waitFor();
+  check(true, 'the analysis screen asks for the confirmation batch');
+  // Read what the model predicted, then feed that exact value back in: a
+  // batch that lands on the prediction must be judged "inside".
+  const predicted = await page.locator('.banner', { hasText: 'Suggested formulation' }).innerText();
+  const target = Number(/Gelation temperature = ([\d.-]+)/.exec(predicted)?.[1]);
+  check(Number.isFinite(target), `the model predicts ${target} for the optimum`);
+  const box = card.getByRole('textbox').first();
+  await box.fill(`${target} ${target + 0.1} ${target - 0.1}`);
+  await page.waitForTimeout(400);
+  const verdict = await card.innerText();
+  check(/inside/i.test(verdict), 'a batch landing on the prediction is judged inside the interval');
+  check(/prediction interval/i.test(verdict), 'and the interval itself is quoted, not only a percentage');
+  check(/The model held/.test(verdict), 'and it says plainly that the model held');
+
+  // A batch that misses badly must be called out, not softened.
+  await box.fill(`${target + 40}`);
+  await page.waitForTimeout(400);
+  const bad = await card.innerText();
+  check(/OUTSIDE/.test(bad), 'a batch that misses is called out as outside the interval');
+  check(/did not hold/.test(bad), 'and the app says the model did not hold');
+  check(/measured once cannot be told apart/.test(bad), 'and warns that one measurement is not a confirmation');
+
+  // And it has to survive the page being left and come back on the entry.
+  await box.fill(`${target} ${target + 0.1} ${target - 0.1}`);
+  await page.waitForTimeout(300);
+  await card.getByRole('button', { name: 'Save this onto the entry' }).click();
+  await page.getByText(/Saved onto the entry/).waitFor({ timeout: 10000 });
+  await page.goto(URL0 + '#/today');
+  await page.waitForTimeout(400);
+  await page.goto(URL0 + '#/analysis');
+  await page.waitForTimeout(900);
+  // Pick the same design again, the way a student coming back would.
+  await page.getByText('Response surface').click();
+  await page.waitForTimeout(600);
+  const picker = page.getByLabel('Design to analyse');
+  const wanted = await picker
+    .locator('option')
+    .filter({ hasText: 'BBD for the gellan gel' })
+    .first()
+    .getAttribute('value');
+  await picker.selectOption(wanted);
+  await page.waitForTimeout(600);
+  const after = page.locator('.card', { hasText: 'Confirmation batch' }).last();
+  await after.waitFor({ timeout: 15000 });
+  const kept = await after.innerText();
+  check(/inside/i.test(kept), 'the confirmation is still there after leaving the screen and coming back');
+  check(/Last saved/.test(kept), 'with the date it was saved and the settings it was made at');
+  await shot(page, '14b-confirmation');
+}
+
 step = 'screening designs';
 await page.goto(URL0 + '#/s/design/new');
 await page.getByLabel('Design name').fill('Screening the gel process');

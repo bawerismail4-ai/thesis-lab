@@ -316,6 +316,33 @@ export interface DesignValue {
   total?: number;
   /** Mixture: the unit the total and the components are written in. */
   totalUnit?: string;
+  /**
+   * The batch made at the predicted optimum, and what it measured. Kept on
+   * the design rather than in the screen, so that it is saved with the entry,
+   * travels in the backup and reaches the report: a confirmation that lives
+   * only in a text box is lost the moment the page is closed, which is how a
+   * thesis ends up with an optimum nobody ever checked.
+   */
+  confirm?: ConfirmRecord;
+}
+
+export interface ConfirmRecord {
+  /** The coded settings the batch was actually made at. */
+  coded: number[];
+  /** Those settings written out, as they were shown when it was recorded. */
+  settings?: string;
+  /** What was measured, keyed by response index. Every repeat, not a mean. */
+  measured: Record<number, number[]>;
+  /** When it was recorded. */
+  at?: number;
+  /**
+   * The model the prediction was made from, saved so that a report judges the
+   * batch against the same surface the student saw. Without it a report would
+   * refit with whatever it assumed and quietly give a different interval.
+   */
+  model?: string;
+  /** True when the model on screen had terms dropped from it. */
+  reduced?: boolean;
 }
 
 /** The options a stored design was built with. */

@@ -7,7 +7,7 @@ import { actualValue, designSummary, isMixtureDesign, mixtureRow, mixtureTotal, 
 import { aliasStructure, generatorsFor, LETTERS, pbNote, pbSizeFor, resolutionMeaning, resolutionOf, ROMAN, word } from '../calc/screening';
 import { ternaryBest, ternaryContours, ternaryGrid, ternaryXY } from '../calc/ternary';
 import { fitKinetics, profileToPoints } from '../calc/kinetics';
-import { fitResponse, MODEL_NAMES, type ResponseFit } from '../calc/rsm';
+import { fitResponse, MODEL_NAMES, type ModelType, type ResponseFit } from '../calc/rsm';
 import { contourLevels, contourSegments, heatRgb, surfaceGrid } from '../calc/surface';
 import { pText, significance } from '../calc/distributions';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
@@ -34,6 +34,7 @@ import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../c
 import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
 import { findings, judgeAll, scaleById, type ScreeningValue } from '../calc/preform';
 import { designSpace } from '../core/designSpace';
+import { confirmBatch } from '../calc/confirm';
 import { screensIn } from '../core/observers';
 
 export interface PdfOptions {
@@ -330,6 +331,45 @@ class Report {
           8,
           { color: MUTED },
         );
+      }
+    }
+    // The confirmation batch, if one was recorded: what the model promised,
+    // what the batch measured, and whether the difference is inside what the
+    // model itself said its uncertainty was. A design chapter without this is
+    // a chapter of predictions.
+    if (d.confirm && Object.keys(d.confirm.measured ?? {}).length) {
+      // The same model the student was looking at when they recorded it, so
+      // the report cannot quietly judge against a different surface.
+      const used = (d.confirm.model ?? 'quadratic') as ModelType;
+      const fits = d.responses
+        .map((_, i) => fitResponse(d, i, used))
+        .filter((f): f is NonNullable<typeof f> => !!f);
+      if (fits.length) {
+        const units: Record<number, string | undefined> = {};
+        d.responses.forEach((r, i) => (units[i] = r.unit));
+        const result = confirmBatch(fits, d.confirm.coded, d.confirm.measured, units);
+        this.text('Confirmation of the optimised formulation', 10, { bold: true, gap: 1 });
+        this.text(
+          `Judged against the ${MODEL_NAMES[used] ?? used} model${d.confirm.reduced ? ', with terms dropped' : ''}.`,
+          8,
+          { color: MUTED },
+        );
+        if (d.confirm.settings) this.text(`Made at: ${d.confirm.settings}`, 8.5, { color: MUTED });
+        this.text(result.summary, 9, { bold: !result.held, color: result.held ? GREEN : RED });
+        this.table(
+          ['Response', 'Predicted', 'Measured (mean)', 'n', '95 % prediction interval', 'Verdict'],
+          result.checks
+            .filter((c) => c.verdict !== 'nodata')
+            .map((c) => [
+              `${c.name}${c.unit ? ` (${c.unit})` : ''}`,
+              fmt(c.predicted, 4),
+              c.mean == null ? '-' : `${fmt(c.mean, 4)}${c.sd == null ? '' : ` ± ${fmt(c.sd, 3)}`}`,
+              String(c.measured.length),
+              c.prediction ? `${fmt(c.prediction.low, 4)} to ${fmt(c.prediction.high, 4)}` : 'none',
+              c.verdict === 'inside' ? 'inside' : c.verdict === 'outside' ? 'OUTSIDE' : 'cannot judge',
+            ]),
+        );
+        for (const n of result.notes) this.text(n, 8, { color: MUTED });
       }
     }
     if (!d.runs.length) return;

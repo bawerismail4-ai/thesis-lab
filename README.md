@@ -217,6 +217,51 @@ The PDF prints the same provenance under the factor table, but only where the de
 numbers still match the screening — so if you widen a range by hand afterwards, the app
 stops claiming the screening justified it.
 
+### The confirmation batch
+
+The optimiser gives you a predicted best setting and a predicted value for each
+response. That prediction is an extrapolation through a surface fitted to a handful of
+runs, and in a viva it is the first thing that gets questioned. The honest answer has
+three parts: what the model predicted, what the batch measured, and **whether the
+difference is inside what the model itself said its uncertainty was**. The third part is
+the one that usually goes missing, and it is the only one that separates *"close enough"*
+from *"I decided it was close enough"*.
+
+Under **Response surface → Find the best combination** there is now a **Confirmation
+batch** box. Type what you measured — every repeat, separated by spaces — and the app
+says, for each response:
+
+> Gelation time: predicted 41.2 s, measured 41.6 s (1.0 % away), inside the 95 %
+> prediction interval of 38.9 to 43.5 s. The model held.
+
+or, when it did not:
+
+> **OUTSIDE** the 95 % prediction interval of 38.9 to 43.5 s. The model did not hold
+> here.
+
+Three things worth knowing:
+
+- **A prediction interval, not a confidence interval.** A confidence interval says where
+  the *surface* sits. A prediction interval says where a *single new batch* should land,
+  and is always wider, because one batch carries the error of making and measuring it on
+  top of the uncertainty in the surface. A confirmation batch is a single new batch, so
+  the prediction interval is the fair test. The app reports both and says which is which.
+- **It will not judge what it cannot judge.** A model with no degrees of freedom left for
+  error — as many terms as runs — fits its own runs perfectly and can say nothing about a
+  new one. The app says so and refuses to pass the confirmation, rather than quoting an
+  interval it has made up.
+- **It warns about a confirmation measured once**, which cannot be told apart from an
+  ordinary batch-to-batch difference, and about a result that sits inside a *wide*
+  interval but far from the prediction — inside is a weaker result than it looks when the
+  interval is loose.
+
+Press **Save this onto the entry** and it is stored on the design itself, so it is in the
+backup, in the PDF and in the change log — not left in a text box that empties when the
+page closes. The model it was judged against is saved with it, so a report cannot quietly
+refit with a different one. And it stays judged at the settings the batch was actually
+made at: change a goal next week, and the batch you made last week was still made where
+it was made.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap
