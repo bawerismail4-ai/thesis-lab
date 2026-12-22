@@ -246,3 +246,26 @@ describe('what the meter says', () => {
     expect(slow / fast).toBeCloseTo(2_000_000 / 600_000, 6);
   });
 });
+
+describe('the suggestion never offers a word its own meter marks down', () => {
+  it('scores four out of four, every time, over many draws', () => {
+    for (let i = 0; i < 150; i++) {
+      const phrase = suggestPassphrase();
+      const s = strength(phrase, R);
+      expect(s.score, `${phrase} scored ${s.score}: ${s.notes.join(' ')}`).toBe(4);
+    }
+  });
+
+  it('never slips in a word that hides a run of neighbouring keys', () => {
+    for (let i = 0; i < 100; i++) {
+      for (const w of suggestPassphrase().split(' ')) {
+        expect(longestSequence(w), `"${w}" hides a keyboard run`).toBeLessThan(4);
+      }
+    }
+  });
+
+  it('still gives exactly the number of words it was asked for', () => {
+    expect(suggestPassphrase(4).split(' ')).toHaveLength(4);
+    expect(suggestPassphrase(8).split(' ')).toHaveLength(8);
+  });
+});

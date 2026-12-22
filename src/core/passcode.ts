@@ -311,7 +311,14 @@ function randomBelow(max: number): number {
  * a phrase its own meter then marks down.
  */
 export function suggestPassphrase(count = 6): string {
-  const pool = WORDS.filter((w) => !PROJECT_WORDS.has(w));
+  // Two kinds of word are left out of the draw, both because the meter itself
+  // marks them down and it would be absurd for the app to suggest a phrase
+  // and then tell the person it is only "good":
+  //   - words about this project (gellan, mannitol, thesis), which anyone
+  //     guessing at a thesis notebook would try early;
+  //   - words hiding a run of neighbouring keys, such as the "erty" inside
+  //     "liberty", which guessing programs try early too.
+  const pool = WORDS.filter((w) => !PROJECT_WORDS.has(w) && longestSequence(w) < 4);
   const out: string[] = [];
   while (out.length < count) {
     const w = pool[randomBelow(pool.length)];
