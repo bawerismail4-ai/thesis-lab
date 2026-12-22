@@ -307,6 +307,58 @@ bench, not to the data. And the same sheet appears under **Analysis → Find the
 combination → ⚖️ Weigh this batch**, with the optimised formulation already in it, so the
 settings the design found are never retyped on their way to the balance.
 
+### 🔬 Validating the analytical procedure
+
+Every result in your thesis comes out of your HPLC assay, so the assay has to be shown fit
+for what you are using it for before any of those results mean anything. That is a chapter
+of its own. **Analysis → 🔬 Method validation** does the arithmetic: accuracy, precision,
+specificity, system suitability and the quantitation limit, each judged and assembled into
+a report you can copy into the methods chapter.
+
+The arithmetic is small. The care is in what the numbers are allowed to claim, and the
+screen is built around the three mistakes a methods chapter usually makes.
+
+**1. "ICH requires an RSD below 2 %" is wrong.** ICH Q2 names the characteristics that
+have to be assessed — specificity and selectivity, accuracy, precision, the reportable
+range, detection and quantitation limits, linearity — and says the criteria should follow
+from the intended purpose of the procedure. It does **not** fix the numbers. *RSD not more
+than 2 %*, *recovery 98 to 102 %*, *r² at least 0.999* are conventions from laboratory
+practice and the pharmacopoeias. Every limit on the screen is yours to change, every one
+says where the conventional figure comes from, and the report says in as many words that
+the limits are the laboratory's. An examiner who knows the guideline will ask.
+
+**2. A quantitation limit from the calibration line has not been measured.** 10σ/S is a
+prediction about a concentration you never analysed. The app computes it, and then refuses
+to mark it pass or fail until you enter determinations actually made at that level — and
+while it is unjudged, the report will not call the method validated. If those
+determinations miss, it says plainly that your working limit is higher than the line
+suggests.
+
+**3. A clean placebo is not specificity.** It shows the formulation does not interfere; it
+says nothing about a degradation product co-eluting with your peak. The app computes the
+placebo interference and attaches that caveat every time, naming what specificity actually
+needs: forced-degradation samples — acid, alkali, oxidation, heat, light — and a
+peak-purity check.
+
+Two more things it does properly:
+
+- **Accuracy is reported level by level, not just pooled.** A method that recovers 99 %
+  overall while recovering 93 % at the bottom level is not an accurate method with a good
+  average; it is an inaccurate method whose average hides it. The app fails the level and
+  says so. It also gives a **confidence range for the mean recovery** — because a mean of
+  101 % from nine scattered determinations does not *establish* that the method recovers
+  within the band, it is merely consistent with it.
+- **Intermediate precision is separated from repeatability by analysis of variance**, not
+  by pooling everything into one long run. Repeatability is the scatter within a day;
+  the between-day component comes from the mean squares, and intermediate precision is the
+  two added in quadrature. Where the days agree no better than the repeats within them the
+  variance estimate goes negative — the app reports zero and explains that this means no
+  detectable day-to-day effect, not a perfect method.
+
+Robustness is not computed here, and the report says why: it means running the method under
+deliberate small changes to flow, pH, column temperature and mobile-phase composition, and
+it belongs with how the procedure was developed.
+
 ## 🧪 Evaluation tests
 
 Menu → **Add / edit sections** → **+ Add a ready-made section** → under **Evaluation**, tap

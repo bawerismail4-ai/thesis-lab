@@ -938,6 +938,78 @@ step = 'the confirmation batch, judged against the model itself';
   await shot(page, '14b-confirmation');
 }
 
+step = 'validating the analytical procedure';
+{
+  // The assay has to be shown fit for purpose before any result from it
+  // means anything. The care is in what the numbers may claim: the limits
+  // are the laboratory's, an unverified quantitation limit is a prediction,
+  // and a clean placebo is not specificity.
+  await page.goto(URL0 + '#/analysis');
+  await page.getByRole('button', { name: /Method validation/ }).click();
+  await page.getByText(/The limits below are yours/).waitFor();
+  check(true, 'the validation screen says whose the acceptance limits are');
+  const intro = await page.locator('main').innerText();
+  check(/does not.{0,4} fix the numbers/i.test(intro), 'and that ICH Q2 does not fix them');
+
+  // Accuracy at three levels, one of which is deliberately low.
+  await page.getByLabel('Added at 80 %').fill('8, 8, 8');
+  await page.getByLabel('Found at 80 %').fill('7.98, 8.04, 7.95');
+  await page.getByLabel('Added at 100 %').fill('10, 10, 10');
+  await page.getByLabel('Found at 100 %').fill('10.05, 9.97, 10.02');
+  await page.getByLabel('Added at 120 %').fill('12, 12, 12');
+  await page.getByLabel('Found at 120 %').fill('11.94, 12.08, 12.01');
+  await page.waitForTimeout(400);
+  let text = await page.locator('main').innerText();
+  check(/99\.75 %|99\.7|Pooled/.test(text), 'recovery is worked out level by level and pooled');
+  check(/95 % confidence/.test(text), 'with a confidence range for the mean, not just the mean');
+
+  // Precision across two days, so the between-day component shows up.
+  await page.getByLabel('Day 1').fill('100.2, 99.8, 100.1, 99.9, 100.0, 100.1');
+  await page.getByLabel('Day 2').fill('101.9, 102.1, 102.0, 101.8, 102.2, 102.0');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/between-group SD/.test(text), 'the day-to-day component is separated from the scatter within a day');
+  check(/intermediate precision SD/i.test(text), 'and intermediate precision is reported as its own figure');
+
+  // A clean placebo must not be allowed to stand for specificity.
+  await page.getByLabel(/Placebo response/).fill('1200');
+  await page.getByLabel(/Analyte response/).fill('250000');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/forced-degradation/.test(text), 'a clean placebo is not allowed to stand for specificity on its own');
+
+  // System suitability by the chromatographic formulae.
+  await page.getByLabel('Retention time', { exact: true }).fill('6.2');
+  await page.getByLabel('Width at 5 % height', { exact: true }).fill('0.42');
+  await page.getByLabel('Front distance at 5 % height', { exact: true }).fill('0.20');
+  await page.getByLabel('Width at half height', { exact: true }).fill('0.18');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/1\.05/.test(text), 'the tailing factor is computed from the width and the front distance');
+  check(/theoretical plates/i.test(text), 'and the plate count from the half-height width');
+
+  // A quantitation limit that has never been measured stays unjudged.
+  await page.getByLabel('Calibration concentrations').fill('2, 5, 10, 20, 40');
+  await page.getByLabel('Calibration signals').fill('5100, 12600, 25200, 50100, 100200');
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/not judged/.test(text), 'a quantitation limit taken from the line alone is left unjudged');
+  check(/not complete/.test(text), 'and the method is not called validated while it is');
+
+  // Measure at that level and it can be judged.
+  const loqBox = page.getByLabel('Determinations made at the quantitation limit');
+  const loqText = await page.locator('main').innerText();
+  const est = /quantitation limit (\d+\.\d+)/.exec(loqText.replace(/\s+/g, ' '));
+  const at = est ? Number(est[1]) : 0.5;
+  await loqBox.fill(`${at}, ${at * 1.03}, ${at * 0.97}, ${at * 1.02}, ${at * 0.98}, ${at}`);
+  await page.getByLabel('Nominal concentration of those samples').fill(String(at));
+  await page.waitForTimeout(400);
+  text = await page.locator('main').innerText();
+  check(/was confirmed/.test(text), 'and once samples are analysed at that level it is confirmed');
+  check(/met the criteria the laboratory set/.test(text), 'the report then passes, in the laboratory\'s own terms');
+  await shot(page, '14c-validation');
+}
+
 step = 'screening designs';
 await page.goto(URL0 + '#/s/design/new');
 await page.getByLabel('Design name').fill('Screening the gel process');
