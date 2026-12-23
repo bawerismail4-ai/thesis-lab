@@ -236,7 +236,12 @@ await page.getByText('I understand that if I forget').click();
 await page.getByRole('button', { name: 'Create passcode' }).click();
 await page.getByText('Thesis progress').waitFor({ timeout: 20000 });
 check(true, 'passcode created, dashboard shown');
-const sw = await page.evaluate(async () => !!(await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 8000))])));
+// 30 seconds, not 8. The worker caches the whole app - 72 files, about
+// 4.6 MB - so that it still opens with no signal at all. On localhost that
+// is near-instant; from GitHub Pages it measured 10.7 s, which is the cache
+// filling at network speed and not a fault. The app is usable throughout:
+// what is waiting here is offline readiness, not the app starting.
+const sw = await page.evaluate(async () => !!(await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 30000))])));
 check(sw, 'offline service worker is active');
 await shot(page, '02-dashboard');
 
