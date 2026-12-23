@@ -2152,3 +2152,117 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 .sample-rows { display: flex; flex-direction: column; gap: 0.35rem; }
 .sample-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
 .glyph-demo { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 3.5rem; }
+
+/* ---- The supervision form, on screen and on paper ------------------- */
+
+/* The Kurdish heading beside the English one on the entry screen. */
+.ku-label {
+  font-size: 0.95em;
+  color: var(--muted);
+  margin-inline-start: 0.5em;
+  unicode-bidi: isolate;
+}
+
+.last-time {
+  margin-top: 0.4rem;
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 0.7rem;
+}
+.last-time summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+/*
+ * The paper itself.
+ *
+ * `direction: rtl` on the table puts the Kurdish heading column on the right,
+ * where the original has it. Each answer carries dir="auto", so an English
+ * sentence inside a right-to-left table still reads left to right and its
+ * full stop lands at the end rather than the beginning.
+ */
+.form-paper {
+  background: #fff;
+  color: #000;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.6rem;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+.form-title {
+  text-align: center;
+  font-size: 1.15rem;
+  margin: 0 0 1.1rem;
+  line-height: 1.9;
+}
+.form-table {
+  width: 100%;
+  border-collapse: collapse;
+  direction: rtl;
+}
+.form-table th,
+.form-table td {
+  border: 1px solid #000;
+  padding: 0.45rem 0.6rem;
+  vertical-align: middle;
+  font-weight: 400;
+  line-height: 1.8;
+}
+.form-table th {
+  background: #efefef;
+  width: 35%;
+  text-align: right;
+  font-weight: 600;
+}
+.form-tall {
+  text-align: start;
+}
+.form-tall-head {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+.form-tall-body {
+  min-height: 2.4rem;
+  white-space: pre-wrap;
+}
+.form-signatures {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 1.6rem;
+  flex-wrap: wrap;
+  line-height: 2.1;
+}
+.form-signatures span {
+  unicode-bidi: isolate;
+}
+.form-en {
+  margin-top: 1.4rem;
+  color: var(--muted);
+  font-size: 0.85em;
+  direction: ltr;
+  text-align: left;
+}
+
+@media print {
+  /* The form is the whole page: no border, no rounding, no app around it. */
+  .form-paper {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    max-width: none;
+    background: #fff;
+    color: #000;
+  }
+  .form-table {
+    page-break-inside: auto;
+  }
+  .form-table tr {
+    page-break-inside: avoid;
+  }
+  .form-signatures {
+    page-break-inside: avoid;
+  }
+}

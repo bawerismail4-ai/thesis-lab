@@ -91,6 +91,7 @@ export function Layout({ children }: { children: ReactNode }) {
         appearance: 'Appearance',
         flow: 'Batch flow',
         readiness: 'Chapter readiness',
+        supervision: 'Supervision forms',
         characterisation: 'Characterisation',
         thesis: 'Thesis builder (Word)',
         compare: 'Compare photos',
@@ -134,7 +135,13 @@ export function Layout({ children }: { children: ReactNode }) {
         {groups.map(([group, list]) => (
           <div key={group}>
             <div className="group">{group}</div>
-            {list.map((s) => link(href('s', s.id), s.icon || '📁', s.name))}
+            {list.map((s) =>
+              // The supervision section has a screen of its own - the weekly
+              // question, the drafting and the printable form live there, and
+              // a second row pointing at the plain list would be a worse
+              // version of the same thing.
+              link(s.id === 'supervision' ? '#/supervision' : href('s', s.id), s.icon || '📁', s.name),
+            )}
           </div>
         ))}
         {link('#/sections', '', 'Add / edit sections')}

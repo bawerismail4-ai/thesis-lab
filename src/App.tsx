@@ -44,6 +44,7 @@ import { live } from './net/live';
 import { moveWordsIntoVault } from './ui/spell';
 import { chatSectionId } from './core/detect';
 import { runAutoBackup } from './ui/autoBackup';
+import { SupervisionPage } from './pages/Supervision';
 import { ReadinessPage } from './pages/Readiness';
 
 export function App() {
@@ -160,6 +161,8 @@ function Page() {
       return <AppearancePage />;
     case 'flow':
       return <FlowPage />;
+    case 'supervision':
+      return <SupervisionPage />;
     case 'readiness':
       return <ReadinessPage />;
     case 'characterisation':

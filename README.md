@@ -678,6 +678,73 @@ which claim you are entitled to.
 It also writes the sentence to put beside the f2, as English rather than as a
 list of condition names.
 
+## The supervision form, every week
+
+The college's form — فۆرمی تۆماری سەرپەرشتیکردنی توێژینەوەی قوتابی خوێندنی باڵا —
+is now a section of its own, and the app asks for one once a week.
+
+**It asks on the dashboard**, counted from the meeting date written on your
+last form rather than from when you last opened the app, so a fortnight away
+from the bench produces one question and not fourteen. Past three weeks it
+says so more plainly: the forms are a record of regular supervision, and a run
+of them with holes is harder to explain at the end than to keep up with now.
+
+**Forms you already have go straight in.** Open the Word files — the ones you
+filled in before, or the ones your supervisor signed and sent back — and the
+app reads them. The file is unzipped and parsed on your device; nothing is
+uploaded. It is deliberately forgiving about the headings, because four forms
+written over four weeks already disagree about zero-width marks, spacing and
+which key was used for ی and ک.
+
+**The seven standing details are typed once.** Your name, email, supervisor,
+the title, when you started, what degree, when it is due. Every form after
+the first carries them forward, so a date cannot drift onto one form and go
+unnoticed.
+
+**Two boxes are drafted from your notebook**: what was discussed, and what you
+should do. Both are built from what you actually recorded in the week —
+entries by section, named batches, which ones passed a gate and which stopped
+at one, and the bench work a chapter is still waiting on. Both are editable,
+and the screen says what they were built from.
+
+**Three boxes are never drafted**, and this is deliberate. What your supervisor
+recommended, what your supervisor should do, and their further comments are a
+record of what another person said in a room, on a page both of you sign. An
+app generating a plausible sentence for those boxes would be fabricating
+minutes of a meeting. Last week's wording is offered beside each one, to copy
+if they genuinely said it again.
+
+### Why the PDF is printed rather than drawn
+
+The form is bilingual: Kurdish headings, English answers. Kurdish is written
+in the Arabic script, which is cursive — every letter changes shape depending
+on what sits beside it — and runs right to left, with the English and the
+dates embedded left to right inside it.
+
+The app's other PDFs are drawn with jsPDF, which places one glyph after
+another at a fixed position. It does not know that ب followed by ا is a
+different shape from ب alone, and does not know which direction either of them
+runs. A Kurdish form drawn that way comes out as disconnected letters in
+reverse order — unmistakably wrong, on a document with two signatures on it.
+The Kurdish-specific letters ڕ ڵ ێ ۆ make it worse: they have no presentation
+forms in Unicode at all, so there is no shortcut.
+
+Your browser already does this correctly — it shapes and orders Arabic script
+for every web page in the region. So the form is laid out as a page and handed
+to the browser's own **Save as PDF**. The PDF is real, it is made offline, and
+the Kurdish is right.
+
+- **On a laptop:** the Save as PDF or print button, then choose *Save as PDF*
+  as the printer.
+- **On an iPhone:** the share button, then Print, then pinch outwards on the
+  preview — that turns it into a PDF you can save or send.
+
+The same form also downloads as **.docx**, because the original the college
+issues is a Word file and your supervisor may want to type into it. That one
+is written directly, with the table marked right-to-left and each run marked
+for its own direction, so the Kurdish and the English both come out the right
+way round in the same document.
+
 ## Chapter readiness
 
 A progress bar that says "Evaluation 60 %" tells you nothing you can act on.

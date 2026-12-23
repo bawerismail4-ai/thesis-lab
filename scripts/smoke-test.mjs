@@ -45,6 +45,111 @@ function readDocx(buf) {
 }
 const errors = [];
 let step = '';
+
+/**
+ * A supervision form as a real .docx, built here so the "open a Word file"
+ * path is tested end to end rather than only in unit tests.
+ *
+ * Entries are STORED rather than deflated - a valid ZIP either way, and it
+ * keeps this fixture to a few lines.
+ */
+function makeFormDocx(path, values) {
+  const enc = (s) => Buffer.from(s, 'utf8');
+  const esc = (s) =>
+    String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const KU = {
+    studentName: '\u0646\u0627\u0648\u06cc \u0633\u06cc\u0627\u0646\u06cc',
+    email: '\u0626\u06cc\u0645\u06d5\u06b5',
+    supervisor: '\u0646\u0627\u0648\u06cc \u0633\u06d5\u0631\u067e\u06d5\u0631\u0634\u062a\u06cc\u0627\u0631',
+    startDate: '\u0628\u06d5\u0631\u0648\u0627\u0631\u06cc \u062f\u06d5\u0633\u067e\u06ce\u06a9\u06cc \u062e\u0648\u06ce\u0646\u062f\u0646',
+    researchTitle: '\u0646\u0627\u0648\u0646\u06cc\u0634\u0627\u0646\u06cc \u062a\u0648\u06ce\u0698\u06cc\u0646\u06d5\u0648\u06d5',
+    studyType: '\u062c\u06c6\u0631\u06cc \u062e\u0648\u06ce\u0646\u062f\u0646',
+    submissionDate:
+      '\u062f\u0648\u0627\u06cc\u06cc\u0646 \u0628\u06d5\u0631\u0648\u0627\u0631\u06cc \u067e\u06ce\u0634\u06a9\u06d5\u0634\u06a9\u0631\u062f\u0646\u06cc \u062a\u0648\u06ce\u0698\u06cc\u0646\u06d5\u0648\u06d5',
+    meetingDate:
+      '\u0628\u06d5\u0631\u0648\u0627\u0631\u06cc \u0686\u0627\u0648\u067e\u06ce\u06a9\u06d5\u0648\u062a\u0646\u06cc \u0633\u06d5\u0631\u067e\u06d5\u0631\u0634\u062a\u06cc\u0627\u0631',
+    duration: '\u0645\u0627\u0648\u06d5\u06cc \u06a9\u06c6\u0628\u0648\u0648\u0646\u06d5\u0648\u06d5',
+    discussed:
+      '\u0626\u06d5\u0648 \u0628\u0627\u0628\u06d5\u062a\u0627\u0646\u06d5\u06cc \u06af\u0641\u062a\u0648\u0648\u06af\u06c6\u06cc\u0627\u0646 \u0644\u06d5\u0633\u06d5\u0631 \u06a9\u0631\u0627',
+    recommendations:
+      '\u0626\u06d5\u0648 \u067e\u06ce\u0634\u0646\u06cc\u0627\u0632\u0627\u0646\u06d5\u06cc \u06a9\u0631\u0627\u0648\u0646',
+  };
+  const row = (a, b) =>
+    `<w:tr><w:tc><w:p><w:r><w:t>${esc(a)}</w:t></w:r></w:p></w:tc>` +
+    `<w:tc><w:p><w:r><w:t>${esc(b)}</w:t></w:r></w:p></w:tc></w:tr>`;
+  const doc =
+    '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>' +
+    Object.keys(KU)
+      .map((k) => row(values[k] ?? '', KU[k]))
+      .join('') +
+    '</w:tbl></w:body></w:document>';
+
+  const files = [
+    ['[Content_Types].xml',
+     '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+     '<Default Extension="xml" ContentType="application/xml"/>' +
+     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+     '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+    ['_rels/.rels',
+     '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/document.xml', doc],
+  ];
+
+  const crcTable = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  const crc = (b) => {
+    let c = 0xffffffff;
+    for (const byte of b) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+
+  const locals = [];
+  const central = [];
+  let at = 0;
+  for (const [name, text] of files) {
+    const data = enc(text);
+    const nm = enc(name);
+    const h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0);
+    h.writeUInt16LE(20, 4);
+    h.writeUInt16LE(0, 8); // stored
+    h.writeUInt32LE(crc(data), 14);
+    h.writeUInt32LE(data.length, 18);
+    h.writeUInt32LE(data.length, 22);
+    h.writeUInt16LE(nm.length, 26);
+    locals.push(h, nm, data);
+
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0);
+    c.writeUInt16LE(20, 6);
+    c.writeUInt16LE(0, 10);
+    c.writeUInt32LE(crc(data), 16);
+    c.writeUInt32LE(data.length, 20);
+    c.writeUInt32LE(data.length, 24);
+    c.writeUInt16LE(nm.length, 28);
+    c.writeUInt32LE(at, 42);
+    central.push(c, nm);
+    at += 30 + nm.length + data.length;
+  }
+  const cen = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(cen.length, 12);
+  end.writeUInt32LE(at, 16);
+  writeFileSync(path, Buffer.concat([...locals, cen, end]));
+  return path;
+}
+
 const check = (cond, msg) => {
   if (!cond) throw new Error(`FAILED at "${step}": ${msg}`);
   console.log('  ✓', msg);
@@ -3723,6 +3828,90 @@ step = 'an f2 that is not allowed to mean what it looks like';
   check(/3 independent batches of the reference and 3 of the test/.test(text),
     'three batches of each satisfies it, and the app says so');
   check(!/compares those two batches/.test(text), 'and the warning goes away');
+}
+
+step = 'the supervision form the college asks for every week';
+{
+  // The dashboard asks, because a form nobody is reminded of is a form
+  // written from memory in June for a meeting in December.
+  //
+  // Reached by its hash, not by the bare root: loading the root afresh locks
+  // the app, which is correct behaviour and a nuisance to test through.
+  await page.goto(URL0 + '#/');
+  await page.waitForTimeout(900);
+  let text = await page.locator('main').innerText();
+  check(/Another supervision form\?/.test(text), 'the dashboard asks for the weekly form');
+  check(/No supervision form has been recorded yet/.test(text),
+    'and says why it is asking');
+
+  await page.goto(URL0 + '#/supervision');
+  await page.waitForTimeout(900);
+  text = await page.locator('main').innerText();
+  check(/Forms you already have/.test(text), 'forms you already have can be opened');
+  check(/read on this device and nothing is uploaded/.test(text),
+    'and the screen says where the file goes, which is nowhere');
+
+  // Open a Word file, which is how four terms of forms get in without typing.
+  const docx = makeFormDocx(`${OUT}/supervision.docx`, {
+    studentName: 'Ada Lovelace',
+    email: 'ada@example.edu',
+    supervisor: 'Prof. Dr. Someone',
+    startDate: '24/9/2025',
+    researchTitle: 'A study of something intranasal',
+    studyType: 'Master\u2019s degree',
+    submissionDate: '8/11/2026',
+    meetingDate: '13/12/2026',
+    duration: '15 minutes',
+    discussed: 'Gellan hydration screening and sprayability testing.',
+    recommendations: 'Follow established methods and optimise every factor.',
+  });
+  await page.getByLabel('Word files to open').setInputFiles(docx);
+  await page.waitForTimeout(1800);
+  text = await page.locator('main').innerText();
+  check(/13\/12\/2026/.test(text), 'a form arrives out of the Word file it came in');
+  check(/Gellan hydration screening/.test(text), 'with what was discussed');
+
+  // And the details that never change are now carried, not re-typed.
+  await page.getByRole('tab', { name: 'A new form' }).click();
+  await page.waitForTimeout(900);
+  check(
+    (await page.getByLabel(/Full name/).inputValue()) === 'Ada Lovelace',
+    'the name carries into the next form rather than being typed again',
+  );
+  check(
+    (await page.getByLabel(/Date studies began/).inputValue()) === '24/9/2025',
+    'and so does the date studies began, which must not drift between forms',
+  );
+  check(
+    (await page.getByLabel(/What the supervisor should do/).inputValue()) === '',
+    'but what the supervisor said is left empty, because the app did not hear it',
+  );
+  text = await page.locator('main').innerText();
+  check(/Carried over from 13\/12\/2026/.test(text), 'and it says where they came from');
+  check(/What your supervisor said last time/.test(text),
+    'last time\u2019s wording is offered beside the box, not put in it');
+
+  // The date is written the way the form writes it.
+  const meeting = await page.getByLabel(/Date of the meeting/).inputValue();
+  check(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(meeting) && !/^0/.test(meeting),
+    'today\u2019s date is filled in as d/m/yyyy with no leading zero, as the form has it');
+
+  // The printable form: Kurdish headings, English answers, both the right way round.
+  await page.getByRole('button', { name: 'See the printable form' }).click();
+  await page.waitForTimeout(900);
+  const paper = page.locator('.form-paper');
+  check(await paper.isVisible(), 'the form is laid out as the paper is');
+  check((await paper.getAttribute('dir')) === 'rtl', 'right to left, as the original is');
+  text = await paper.innerText();
+  check(/\u0641\u06c6\u0631\u0645\u06cc \u062a\u06c6\u0645\u0627\u0631\u06cc/.test(text),
+    'with the Kurdish title the college prints on it');
+  check(/\u0646\u0627\u0648\u06cc \u0633\u06cc\u0627\u0646\u06cc/.test(text), 'and the Kurdish headings');
+  check(/Ada Lovelace/.test(text), 'and the answers in English');
+  const answer = paper.locator('td[dir="auto"]').first();
+  check((await answer.getAttribute('dir')) === 'auto',
+    'each answer decides its own direction, so an English sentence keeps its full stop at the end');
+  check(/Save as PDF or print/.test(await page.locator('main').innerText()),
+    'and it is printed to a PDF by the browser, which can shape Kurdish');
 }
 
 step = 'going back';

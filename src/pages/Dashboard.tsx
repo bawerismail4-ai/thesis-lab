@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { numericValue, recordDate, recordTitle, sortRecords, formatDate, todayISO } from '../core/records';
 import type { Phase, Rec } from '../core/types';
 import { fmt } from '../calc/stats';
@@ -11,6 +11,8 @@ import { ProtectionBadge } from '../ui/ProtectionCard';
 import { newId } from '../core/id';
 import { dayPlan, daySummary, dueCount, piles } from '../core/day';
 import { allTimers } from '../ui/timers';
+import { formDue, parseFormDate } from '../calc/supervision';
+import { latestForm } from '../core/supervisionDraft';
 import { Icon } from '../ui/Icon';
 
 export function Dashboard() {
@@ -81,6 +83,8 @@ export function Dashboard() {
           </a>
         </div>
       )}
+
+      <FormDue />
 
       <DueToday />
 
@@ -410,3 +414,37 @@ function DueToday() {
     </div>
   );
 }
+
+/**
+ * The weekly question about the supervision form.
+ *
+ * Asked here rather than only inside the section, because a form nobody is
+ * reminded of is a form filled in from memory in June for a meeting in
+ * December. It is a question with a button, not a badge: either it is worth
+ * acting on or it should not be on the screen.
+ *
+ * It goes quiet for a week after each form, counted from the meeting date
+ * written on the form rather than from when the app was last opened.
+ */
+function FormDue() {
+  const v = useVault();
+  const due = useMemo(() => {
+    if (!v.schemas().some((s) => s.id === 'supervision')) return null;
+    const forms = v.list('supervision').map((r) => r.data as Record<string, string>);
+    const last = latestForm(forms);
+    return formDue(parseFormDate(last?.meetingDate), new Date());
+  }, [v]);
+
+  if (!due || !due.due) return null;
+  return (
+    <div className="banner info">
+      <div>
+        <strong>Another supervision form?</strong> {due.message}
+      </div>
+      <a className="btn primary" href="#/supervision">
+        Fill it in
+      </a>
+    </div>
+  );
+}
+

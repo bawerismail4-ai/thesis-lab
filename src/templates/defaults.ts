@@ -192,6 +192,37 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
     ],
   },
   {
+    id: 'supervision',
+    name: 'Supervision forms',
+    icon: '\u{1F4DD}',
+    description: 'The college\u2019s weekly supervision record form, filled in and signed.',
+    titleField: 'meetingDate',
+    dateField: 'meetingDate',
+    order: 105,
+    fields: [
+      // The order here is the order on the paper. The Kurdish headings and
+      // the layout live in src/calc/supervision.ts; these are the same
+      // fields in the app's own terms, so a form can be opened, edited and
+      // searched like any other entry.
+      { id: 'meetingDate', label: 'Date of the meeting', type: 'text', help: 'As the form writes it, e.g. 13/12/2026' },
+      { id: 'duration', label: 'Length of the meeting', type: 'text', help: 'e.g. 15 minutes' },
+      { id: 'discussed', label: 'What was discussed', type: 'longtext' },
+      { id: 'recommendations', label: 'Recommendations made', type: 'longtext', help: 'What your supervisor said \u2014 the app will not write this for you' },
+      { id: 'studentTasks', label: 'What the student should do', type: 'longtext' },
+      { id: 'supervisorTasks', label: 'What the supervisor should do', type: 'longtext', help: 'What your supervisor said \u2014 the app will not write this for you' },
+      { id: 'comments', label: 'Further comments from the supervisor', type: 'longtext' },
+      { id: 'studentName', label: 'Full name', type: 'text' },
+      { id: 'email', label: 'Email', type: 'text' },
+      { id: 'supervisor', label: 'Supervisor', type: 'text' },
+      { id: 'startDate', label: 'Date studies began', type: 'text' },
+      { id: 'researchTitle', label: 'Research title', type: 'longtext' },
+      { id: 'studyType', label: 'Type of study', type: 'text' },
+      { id: 'submissionDate', label: 'Final submission date', type: 'text' },
+      { id: 'signed', label: 'Signed and handed in', type: 'select', options: ['Not yet', 'Printed', 'Signed', 'Handed in'] },
+      { id: 'files', label: 'The signed copy', type: 'files' },
+    ],
+  },
+  {
     id: 'writing',
     name: 'Thesis writing',
     icon: '✍️',
