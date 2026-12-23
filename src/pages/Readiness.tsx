@@ -12,7 +12,7 @@ import { checkDraft, draftSummary, type NumberCheck } from '../calc/draftCheck';
 import { weightWords } from '../calc/chapterBlocks';
 import { chapterReadiness } from '../core/readiness';
 import { recordedValues, type ValueSource } from '../core/recordedValues';
-import { chapterSources } from '../core/thesisSource';
+import { chapterSources, type ChapterSource } from '../core/thesisSource';
 import { Empty } from '../ui/components';
 import { Icon } from '../ui/Icon';
 import { useRemembered } from '../core/remember';
@@ -27,9 +27,14 @@ export function ReadinessPage() {
     valid: (t) => t === 'blocks' || t === 'drift' || t === 'where',
   });
 
-  const chapters = useMemo(() => chapterSources(v), [v]);
-  const readiness = useMemo(() => chapterReadiness(v), [v]);
-  const values = useMemo(() => recordedValues(v), [v]);
+  // Keyed on the vault's VERSION, not on the vault. The vault object is a
+  // singleton, so a dependency list of [v] never changes and the screen
+  // showed whatever was true when it was opened - stale the moment anything
+  // was edited, which the section picker below made visible.
+  const version = v.getVersion();
+  const chapters = useMemo(() => chapterSources(v), [v, version]);
+  const readiness = useMemo(() => chapterReadiness(v), [v, version]);
+  const values = useMemo(() => recordedValues(v), [v, version]);
 
   if (chapters.length === 0) {
     return (
@@ -95,28 +100,27 @@ export function ReadinessPage() {
                 </ul>
               )}
 
-              {r.feeds.length > 0 && (
-                <details>
-                  <summary className="small muted">
-                    Why these: {r.feeds.length} {r.feeds.length === 1 ? 'section' : 'sections'} judged
-                    to feed this chapter
-                  </summary>
-                  <ul className="small">
-                    {r.feeds.map((f) => (
-                      <li key={f.sectionId}>
-                        <strong>{f.sectionName}</strong> &mdash; {f.reason}
-                        {f.guessed && (
-                          <span className="muted">
-                            {' '}
-                            (a guess from the words in the chapter; attach a figure or table from it
-                            to make it certain)
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
+              <details>
+                <summary className="small muted">
+                  Why these: {r.feeds.length} {r.feeds.length === 1 ? 'section' : 'sections'} judged
+                  to feed this chapter
+                  {r.feeds.some((f) => f.guessed) ? ', some of them guessed' : ''}
+                </summary>
+                <ul className="small">
+                  {r.feeds.map((f) => (
+                    <li key={f.sectionId}>
+                      <strong>{f.sectionName}</strong> &mdash; {f.reason}
+                      {f.guessed && (
+                        <span className="muted">
+                          {' '}
+                          (a guess from the words in the chapter)
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <SectionPicker chapter={chapters.find((c) => c.rec.id === r.chapterId)} />
+              </details>
             </div>
           ))}
         </>
@@ -215,15 +219,19 @@ function NumberRow({
       ? 'warn'
       : check.state === 'found'
         ? 'ok'
-        : '';
+        : check.state === 'derived'
+          ? 'blue'
+          : '';
   const word =
     check.state === 'drifted'
       ? 'Does not match'
       : check.state === 'found'
         ? 'Matches'
-        : check.state === 'unmatched'
-          ? 'Not in your data'
-          : 'Nothing to check against';
+        : check.state === 'derived'
+          ? 'Worked out'
+          : check.state === 'unmatched'
+            ? 'Not in your data'
+            : 'Nothing to check against';
 
   return (
     <li>
@@ -350,3 +358,74 @@ function WhereTab({ values }: { values: ValueSource[] }) {
     </>
   );
 }
+
+/**
+ * Say which sections a chapter is built from, instead of letting the app
+ * guess from the wording.
+ *
+ * The guess is a text match. It gets "Rheology" right, misses "pH
+ * (apparent)", and cannot tell a chapter that reports a section's results
+ * from one that mentions the technique in passing. Ticking the boxes takes a
+ * few seconds and makes everything downstream - what blocks the chapter,
+ * where its numbers came from - exact instead of approximate.
+ */
+function SectionPicker({ chapter }: { chapter: ChapterSource | undefined }) {
+  const v = useVault();
+  const [busy, setBusy] = useState(false);
+  const sections = useMemo(
+    () => v.schemas().filter((s) => s.id !== chapter?.schema.id),
+    [v, chapter],
+  );
+  // The record is re-read from the vault on every render, so the ticks
+  // follow what was saved rather than a copy taken when the page opened.
+  const rec = chapter?.rec;
+  const field = chapter?.schema.fields.find((f) => f.id === 'sources');
+  if (!rec || !field) return null;
+
+  const raw = rec.data[field.id];
+  const chosen = new Set(
+    (Array.isArray(raw) ? raw.map(String) : typeof raw === 'string' ? raw.split(/[,;]/) : [])
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+  const toggle = async (name: string) => {
+    const key = name.toLowerCase();
+    const next = new Set(chosen);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    const names = sections.filter((x) => next.has(x.name.toLowerCase())).map((x) => x.name);
+    setBusy(true);
+    await v.update(rec, { ...rec.data, [field.id]: names }, 'Chapter sources');
+    setBusy(false);
+  };
+
+  return (
+    <div className="card" style={{ marginTop: '0.6rem' }}>
+      <p className="small">
+        <strong>Say it outright instead.</strong> Tick the sections this chapter actually reports.
+        While nothing is ticked the app guesses from the wording; once something is, it stops guessing
+        and uses exactly what you ticked.
+      </p>
+      <div className="choice-grid">
+        {sections.map((s) => (
+          <label key={s.id} className="choice">
+            <input
+              type="checkbox"
+              checked={chosen.has(s.name.toLowerCase())}
+              disabled={busy}
+              onChange={() => void toggle(s.name)}
+            />
+            <span>{s.name}</span>
+          </label>
+        ))}
+      </div>
+      {chosen.size > 0 && (
+        <p className="small muted">
+          Guessing is off for this chapter. Untick everything to turn it back on.
+        </p>
+      )}
+    </div>
+  );
+}
+

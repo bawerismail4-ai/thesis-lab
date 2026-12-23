@@ -3,6 +3,7 @@ import { fitKinetics, profileToPoints, type KineticFit } from '../calc/kinetics'
 import { seriesStats, type SeriesValue } from '../calc/series';
 import { fmt } from '../calc/stats';
 import { isDesign, isMixtureDesign, isScreeningDesign, mixtureRow, mixtureTotal, type DesignValue } from '../calc/doe';
+import { designUnitNotes, unitSummary } from '../calc/designUnits';
 import {
   effectSizes,
   fitResponse,
@@ -511,6 +512,8 @@ function Surface() {
         </div>
       )}
 
+      {design && <DesignUnits design={design} />}
+
       {design &&
         fits.map((fit) => {
           const rows = observedVsPredicted(design, fit);
@@ -889,3 +892,46 @@ function Surface() {
     </div>
   );
 }
+
+/**
+ * What the design's units will do to the thesis.
+ *
+ * A design is written once and then quoted for a year: on the contour axes,
+ * in the optimiser's best settings, and in the confirmation batch's
+ * prediction interval. All three print the unit without ever asking whether
+ * it is one.
+ */
+function DesignUnits({ design }: { design: DesignValue }) {
+  const notes = designUnitNotes(
+    design.factors.map((f) => ({ name: f.name, unit: f.unit, low: f.low, high: f.high })),
+    design.responses.map((r) => ({ name: r.name, unit: r.unit })),
+  );
+  if (!notes.length) return null;
+  return (
+    <div className="card">
+      <h2>Before these numbers go into the thesis</h2>
+      <div className="banner warn">
+        <strong>{unitSummary(notes)}</strong>
+        <p>
+          The contour axes, the best settings and the confirmation batch all print these units. Nothing
+          below is wrong yet &mdash; it is what will be printed.
+        </p>
+      </div>
+      <ul className="list">
+        {notes.map((n) => (
+          <li key={`${n.where}:${n.name}`} className="item">
+            <div className="spread">
+              <div className="item-title">{n.name}</div>
+              <span className={`chip ${n.state === 'impossible' ? 'warn' : ''}`}>
+                {n.where === 'factor' ? 'Factor' : 'Response'}
+              </span>
+            </div>
+            <p className="small">{n.message}</p>
+            {n.suggestions && <p className="small muted">Did you mean {n.suggestions.join(' or ')}?</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+

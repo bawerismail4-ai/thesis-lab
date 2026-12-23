@@ -572,6 +572,13 @@ rewrite your numbers; it says what they *mean*. What gets **saved** is always
 the field's own unit, so a column never ends up half in one unit and half in
 another.
 
+**That now works on a measurement table too**, not only on single numbers. A
+release profile or a rheology sweep has a unit over the time column and one
+over the readings, and both can be set to whatever the instrument showed you:
+enter a dissolution run in minutes when the field is kept in hours, and the
+app converts the whole column as it saves. The same rule applies — the unit
+says what the numbers mean, it never quietly rewrites them.
+
 **Two sets of numbers can be checked against each other.** Same unit, nothing
 to say. Same kind of thing in different units — the app offers to put them in
 one. Different things altogether — it says so, because averaging a mass with
@@ -678,6 +685,37 @@ which claim you are entitled to.
 It also writes the sentence to put beside the f2, as English rather than as a
 list of condition names.
 
+## A shelf life is a statement about the product
+
+The same idea, on the bench that produces the number most likely to end up on
+a label. Fit a straight line to assay against time, find where it crosses the
+limit, and you get a confident-looking shelf life from a single batch. ICH
+asks for three, and then asks a question most people skip.
+
+**May the batches be combined?** Q1E does not let you average three batches
+and fit one line to the lot. It asks for an analysis of covariance first —
+slopes compared, then intercepts, at a significance level of **0.25** rather
+than the usual 0.05, because with only three batches a 0.05 test has so
+little power that it would wave almost anything through. The app runs it,
+shows the F values behind the verdict, and says which part of Q1E it comes
+from.
+
+If they may not be combined, the number you are allowed to report is **the
+shortest of the individual batch estimates**, not the flattering pooled line
+— and the app applies the extrapolation rule to that number, not to the
+pooled one, which is the mistake it made first and was caught by its own
+tests.
+
+**How far past the data may it go?** Q1E allows extrapolation to at most
+twice the period you actually observed, and never more than twelve months
+beyond it. Twelve months of real data cannot support a thirty-month shelf
+life, however good the fit.
+
+Until you say how many batches the readings came from, the card says what is
+still unanswered rather than ticking the conditions off. An unanswered
+question is not a condition that was met, and a green tick over an empty
+bench would be the single most misleading thing it could show you.
+
 ## The supervision form, every week
 
 The college's form — فۆرمی تۆماری سەرپەرشتیکردنی توێژینەوەی قوتابی خوێندنی باڵا —
@@ -745,6 +783,16 @@ is written directly, with the table marked right-to-left and each run marked
 for its own direction, so the Kurdish and the English both come out the right
 way round in the same document.
 
+**And the whole set, at the end.** One form a week is what the college asks
+for; all of them together is what it wants when you submit. Once you have more
+than one, the screen offers **Save all N forms as one Word file** and **Print
+all N as one PDF** — oldest first, one form per page. A folder of forty files
+called *form (3).docx* is not a set.
+
+That file reads back in, too. Open it with the same button you use for a
+single form and every week comes back one at a time, so the handed-in copy is
+also a backup of the forms.
+
 ## Chapter readiness
 
 A progress bar that says "Evaluation 60 %" tells you nothing you can act on.
@@ -761,6 +809,14 @@ It works out which sections feed a chapter from the figures and tables you
 have attached, and from the section names the chapter mentions. Where it is
 guessing, it says so, and says what it matched on.
 
+**Or tell it, and it stops guessing.** Open *Why these* under any chapter and
+tick the sections that chapter actually reports. The guess is a text match: it
+gets *Rheology* right, misses *pH (apparent)*, and cannot tell a chapter that
+reports a section's results from one that mentions the technique in passing.
+Ticking the boxes takes a few seconds. While nothing is ticked the app
+guesses; once anything is, it uses exactly what you ticked and adds nothing
+behind your back. Untick everything to go back to guessing.
+
 **Numbers against the data.** It takes every number in a chapter and looks for
 it in what you have recorded.
 
@@ -771,6 +827,27 @@ it in what you have recorded.
   at.
 - A number it **cannot find at all** — usually from a paper or a
   specification. It says it could not check it, and says no more than that.
+- A number it **worked out from your data** — a results chapter is largely
+  made of numbers nobody recorded: the mean across three batches, the drop in
+  assay over twelve months, a reading as a percentage of the starting value.
+  These used to be reported as missing, which trains you to ignore the whole
+  screen. Now the app tries the handful of things a person does with a
+  calculator and shows the arithmetic: *(30.1 + 31.5 + 32.0) / 3 = 31.2, from
+  B1, B2 and B3*.
+
+Three rules keep that last one honest, each of which it got wrong first and
+was caught by its own tests:
+
+- **The arithmetic has to come out exactly.** Not "within rounding" — a number
+  written as a whole number accepts anything within half a unit, and on a
+  notebook of a few hundred values something always lands there.
+- **It only compares like with like.** Values of the same measurement, never
+  one measurement against another. Every pair of every number gives tens of
+  thousands of candidates, and at that scale a ratio lands on almost anything.
+- **A recorded value always wins.** If your number sits near something you
+  actually measured, that is what you are shown — even when some combination
+  happens to give it exactly. The arithmetic is added to the message so you
+  have both facts and decide.
 
 It will not argue with you about rounding: "about 33 °C" where the mean is
 32.9 is correct English and is left alone.
@@ -789,6 +866,11 @@ against the instrument. This is the question you get asked in a viva.
   instruments use. The check value JCAMP puts on every line is verified, so a
   file that was cut short in transfer is caught rather than read short and
   believed.
+- **Excel workbooks** (`.xlsx`, `.xlsm`) — opened on the device, with no need
+  to save them as CSV first. That matters most on a phone, where you cannot.
+  It finds the sheet with the data on it, keeps an empty column empty instead
+  of shifting everything after it one place to the left, and turns Excel's
+  day-count dates back into dates.
 - **Two columns of numbers** (`.asc`, `.prn`, `.dat`, `.txt`, `.csv`) under
   whatever method and settings the software printed above them — which is what
   DSC and rheometer software calls "export ASCII". It finds the numbers, takes
@@ -796,7 +878,7 @@ against the instrument. This is the question you get asked in a viva.
   it did not read, so nothing is dropped silently.
 
 **What it will not read:** anything binary and proprietary — `.spa`, `.spc`,
-OPUS, an Agilent `.D` folder, a Netzsch DSC file. These are undocumented
+OPUS, an Agilent `.D` folder, a Netzsch DSC file, or the older `.xls`. These are undocumented
 vendor formats, and a half-working reader for them would be worse than none:
 it would put numbers in your thesis that nobody could check. Every one of
 those programs can export ASCII, CSV or JCAMP-DX. Do that instead.

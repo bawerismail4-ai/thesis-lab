@@ -25,7 +25,7 @@
  * that insisted on an exact string would have failed on the second file.
  */
 
-import { FORM_FIELDS, type FormValues } from '../calc/supervision';
+import { FORM_FIELDS, FORM_TITLE_KU, type FormValues } from '../calc/supervision';
 import { textOf, unzip, ZipError } from '../export/unzip';
 
 export class FormReadError extends Error {}
@@ -67,7 +67,54 @@ export async function readFormDocx(bytes: Uint8Array): Promise<{
   return valuesFromXml(xml);
 }
 
+/**
+ * Every form in a Word file: one for an ordinary weekly form, several for a
+ * handed-in set the app itself wrote.
+ */
+export async function readFormsDocx(bytes: Uint8Array): Promise<
+  { values: FormValues; unknown: string[]; missing: string[] }[]
+> {
+  let xml: string | undefined;
+  try {
+    const files = await unzip(bytes);
+    xml = textOf(files, 'word/document.xml');
+  } catch (err) {
+    throw err instanceof ZipError ? new FormReadError(err.message) : err;
+  }
+  if (!xml) {
+    throw new FormReadError(
+      'This is a ZIP archive but not a Word document \u2014 it has no word/document.xml inside it.',
+    );
+  }
+  return formsFromXml(xml);
+}
+
 /** Split out so it can be tested without a zip around it. */
+/**
+ * Split a document that holds several forms into one chunk per form.
+ *
+ * The app can now write a year of forms into one file to hand in, so it must
+ * be able to read that file back: a student who keeps only the handed-in set
+ * and then reinstalls would otherwise lose every week. Forms are separated by
+ * the title paragraph, which every form carries, rather than by the page
+ * break, which a supervisor may have edited away.
+ */
+export function formChunks(xml: string): string[] {
+  const marker = key(FORM_TITLE_KU);
+  const paras = [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)];
+  const starts: number[] = [];
+  for (const m of paras) {
+    if (key(textIn(m[0])) === marker) starts.push(m.index ?? 0);
+  }
+  if (starts.length < 2) return [xml];
+  return starts.map((from, i) => xml.slice(from, starts[i + 1] ?? xml.length));
+}
+
+/** Every form in a document, in the order they were written. */
+export function formsFromXml(xml: string): ReturnType<typeof valuesFromXml>[] {
+  return formChunks(xml).map(valuesFromXml);
+}
+
 export function valuesFromXml(xml: string): {
   values: FormValues;
   unknown: string[];

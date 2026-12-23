@@ -10,6 +10,38 @@ import {
 import { pngSize, svgToPng, THESIS_DPI } from '../export/raster';
 import { toast, useVault } from '../ui/store';
 import { parseNum } from '../ui/fields';
+import { axisGaps } from '../calc/axisCheck';
+
+/**
+ * What is wrong with this figure's axes.
+ *
+ * The labels themselves are built from the field definition, so a figure can
+ * never mix two units and the unit on the axis is always the one the numbers
+ * are stored in. What nothing checked until now is whether there is a unit at
+ * all, and whether what is written is one - and an axis with no unit is the
+ * first thing an examiner circles, while looking perfectly finished on screen.
+ */
+function AxisNotes({ src }: { src: FigureSource }) {
+  const gaps = axisGaps(src);
+  if (!gaps.length) return null;
+  return (
+    <div className="banner warn">
+      <strong>{gaps.length === 1 ? 'An axis needs attention' : 'Both axes need attention'}</strong>
+      <ul className="list">
+        {gaps.map((g) => (
+          <li key={g.axis}>
+            {g.message}
+            {g.suggestions && <> Did you mean {g.suggestions.join(' or ')}?</>}
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">
+        Set the unit on the field itself, in Settings &rarr; Sections &amp; fields, and every figure drawn
+        from it picks it up.
+      </p>
+    </div>
+  );
+}
 
 export function svgFor(src: FigureSource): string {
   if (src.kind === 'profile') return profileFigure(src.series ?? [], src.xLabel, src.yLabel);
@@ -123,6 +155,8 @@ export function FiguresPage() {
                 )}
 
                 <p className="found-line">{captionText(number, c)}</p>
+
+                <AxisNotes src={src} />
 
                 <label className="field">
                   <span className="lbl">What the figure shows</span>

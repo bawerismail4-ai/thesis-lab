@@ -187,3 +187,26 @@ describe('formats it will not guess at', () => {
     expect(() => readSpectrum('1,2\n3,4\n5,6', 'spectrum.jdx')).toThrow(/does not begin with/);
   });
 });
+
+/**
+ * Two checks the suite above did not have, added after a second decoder was
+ * written from the JCAMP-DX character tables and compared against this one.
+ * The two agreed exactly on an 880-point spectrum and on DIF/DUP lines, so
+ * the second was thrown away rather than shipped - but these two cases were
+ * worth keeping, because both fail silently rather than loudly.
+ */
+describe('two ways the shorthand can be misread without any error', () => {
+  it('applies the sign to the whole number, not only the leading digit', () => {
+    // b5 is minus twenty-five, not minus two followed by a five. Getting this
+    // wrong shifts a spectrum instead of failing.
+    expect(decodeAsdf('b5').map((d) => d.value)).toEqual([-25]);
+    expect(decodeAsdf('j5').map((d) => d.value)).toEqual([-15]);
+  });
+
+  it('knows a bare E is a digit and a signed one is an exponent', () => {
+    // E is +5 in the SQZ table, so 1.5E3 is not fifteen hundred - but an
+    // explicit sign makes it an ordinary exponent again.
+    expect(decodeAsdf('E').map((d) => d.value)).toEqual([5]);
+    expect(decodeAsdf('1.5E+03').map((d) => d.value)).toEqual([1500]);
+  });
+});

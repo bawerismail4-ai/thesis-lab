@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { emptySeries, maxReplicates, seriesStats, type SeriesValue } from '../calc/series';
 import { fmt } from '../calc/stats';
 import { parseTable, toNumber } from '../calc/table';
 import type { FieldDef } from '../core/types';
+import { convertAllowingPercentWeightVolume } from '../calc/units';
+import { enteringUnits } from './UnitEntry';
 import { parseNum } from './fields';
 
 // A measurement table: one row per time point, several replicate columns,
@@ -12,7 +14,35 @@ function xName(field: FieldDef) {
   return `${field.xLabel ?? 'Time'}${field.xUnit ? ` (${field.xUnit})` : ''}`;
 }
 
+/**
+ * Units on a series, the same way they work on a single number.
+ *
+ * REINTERPRET, never restate. Choosing a different unit does not rewrite the
+ * numbers in the grid - it changes what they mean, and therefore what gets
+ * stored. Someone reading 37 off an instrument in degrees Fahrenheit types 37
+ * and picks Fahrenheit; the grid keeps saying 37 and the field keeps 2.78 °C.
+ * The alternative - rewriting the grid to 98.6 - is how a typed reading
+ * silently becomes a different reading.
+ *
+ * Both columns get their own: a dissolution run is minutes against per cent,
+ * and a rheology sweep is 1/s against Pa.s, so one shared unit would be
+ * wrong for whichever column it was not chosen for.
+ */
+function convertOne(n: number | null, from: string | undefined, to: string | undefined): number | null {
+  if (n === null) return null;
+  if (from === to) return n;
+  return convertAllowingPercentWeightVolume(n, from, to) ?? n;
+}
+
 export function SeriesInput({ field, value, onChange }: { field: FieldDef; value: SeriesValue | undefined; onChange: (v: SeriesValue) => void }) {
+  const xOptions = enteringUnits(field.xUnit);
+  const vOptions = enteringUnits(field.unit);
+  const [typedX, setTypedX] = useState(field.xUnit);
+  const [typedV, setTypedV] = useState(field.unit);
+  useEffect(() => {
+    setTypedX(field.xUnit);
+    setTypedV(field.unit);
+  }, [field.xUnit, field.unit]);
   const initial = value && value.length ? value : emptySeries(undefined, field.replicates ?? 3);
   const [raw, setRaw] = useState<{ t: string; v: string[] }[]>(() =>
     initial.map((p) => ({ t: p.t == null ? '' : String(p.t), v: p.v.map((x) => (x == null ? '' : String(x))) })),
@@ -22,12 +52,34 @@ export function SeriesInput({ field, value, onChange }: { field: FieldDef; value
 
   // every change is worked out from the rows held at this moment, so typing
   // quickly across the table cannot lose a reading
+  /** The grid as it will be stored: in the field's own units, whatever was typed. */
+  const stored = (
+    rows: { t: string; v: string[] }[],
+    fromX: string | undefined,
+    fromV: string | undefined,
+  ): SeriesValue =>
+    rows.map((r) => ({
+      t: convertOne(parseNum(r.t), fromX, field.xUnit),
+      v: r.v.map((x) => convertOne(parseNum(x), fromV, field.unit)),
+    }));
+
   const push = (make: (prev: typeof raw) => typeof raw) => {
     setRaw((prev) => {
       const next = make(prev);
-      onChange(next.map((r) => ({ t: parseNum(r.t), v: r.v.map(parseNum) })));
+      onChange(stored(next, typedX, typedV));
       return next;
     });
+  };
+
+  // Changing the unit re-stores what is already typed; it never touches the
+  // numbers themselves.
+  const retypeX = (u: string) => {
+    setTypedX(u);
+    onChange(stored(raw, u, typedV));
+  };
+  const retypeV = (u: string) => {
+    setTypedV(u);
+    onChange(stored(raw, typedX, u));
   };
   const setCell = (i: number, j: number, s: string) =>
     push((prev) => prev.map((r, k) => (k === i ? { ...r, v: r.v.map((x, l) => (l === j ? s : x)) } : r)));
@@ -132,8 +184,57 @@ export function SeriesInput({ field, value, onChange }: { field: FieldDef; value
 
   const stats = seriesStats(raw.map((r) => ({ t: parseNum(r.t), v: r.v.map(parseNum) })));
 
+  const differs = typedX !== field.xUnit || typedV !== field.unit;
+
   return (
     <div>
+      {(xOptions.length > 0 || vOptions.length > 0) && (
+        <div className="row wrap gap unit-entry" style={{ marginBottom: '0.5rem' }}>
+          {xOptions.length > 0 && (
+            <label className="field" style={{ margin: 0 }}>
+              <span className="lbl">{xName(field)} typed in</span>
+              <select
+                value={typedX ?? ''}
+                aria-label={`Unit for ${xName(field)}`}
+                onChange={(e) => retypeX(e.target.value)}
+              >
+                {xOptions.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {vOptions.length > 0 && (
+            <label className="field" style={{ margin: 0 }}>
+              <span className="lbl">Readings typed in</span>
+              <select
+                value={typedV ?? ''}
+                aria-label={`Unit for ${field.label} readings`}
+                onChange={(e) => retypeV(e.target.value)}
+              >
+                {vOptions.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {differs && (
+        <p className="help">
+          Typed in {typedX !== field.xUnit ? `${typedX} for ${xName(field).toLowerCase()}` : ''}
+          {typedX !== field.xUnit && typedV !== field.unit ? ' and ' : ''}
+          {typedV !== field.unit ? `${typedV} for the readings` : ''} &middot; saved in{' '}
+          {field.xUnit && typedX !== field.xUnit ? field.xUnit : ''}
+          {typedX !== field.xUnit && typedV !== field.unit ? ' and ' : ''}
+          {field.unit && typedV !== field.unit ? field.unit : ''}, which is what this field is kept in.
+          The numbers in the table stay as you typed them.
+        </p>
+      )}
       <div className="table-wrap">
         <table className="data series-table">
           <thead>

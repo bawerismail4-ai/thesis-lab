@@ -73,6 +73,7 @@ export type Quantity =
   | 'flow'
   | 'flux'
   | 'permeability'
+  | 'diffusivity'
   | 'frequency'
   | 'rotation'
   | 'density'
@@ -115,6 +116,7 @@ export const QUANTITIES: { id: Quantity; name: string }[] = [
   { id: 'flow', name: 'Flow rate' },
   { id: 'flux', name: 'Permeation flux' },
   { id: 'permeability', name: 'Permeability coefficient' },
+  { id: 'diffusivity', name: 'Diffusion coefficient' },
   { id: 'pressure', name: 'Pressure' },
   { id: 'osmolality', name: 'Osmolality' },
   { id: 'conductivity', name: 'Conductivity' },
@@ -183,7 +185,7 @@ export const UNITS: Unit[] = [
   { id: 'kg/mol', name: 'kilograms per mole', quantity: 'molarMass', factor: 1e3, also: ['kDa'] },
 
   // ---- plain percentage ----
-  { id: '%', name: 'percent', quantity: 'percent', factor: 1, also: ['percent', 'pct'] },
+  { id: '%', name: 'percent', quantity: 'percent', factor: 1, also: ['percent', 'pct', 'per cent', 'percentage'] },
 
   // ---- time, base minute ----
   { id: 'ms', name: 'millisecond', quantity: 'time', factor: 1 / 60000 },
@@ -195,9 +197,9 @@ export const UNITS: Unit[] = [
   { id: 'month', name: 'month (30 days)', quantity: 'time', factor: 43200, also: ['mo', 'months'] },
 
   // ---- temperature, base degrees Celsius. The one with an offset. ----
-  { id: '°C', name: 'degrees Celsius', quantity: 'temperature', factor: 1, offset: 0, also: ['C', 'degC', 'oC', 'celsius'] },
+  { id: '°C', name: 'degrees Celsius', quantity: 'temperature', factor: 1, offset: 0, also: ['C', 'degC', 'oC', 'celsius', 'deg C', 'deg. C', 'degrees C', 'centigrade'] },
   { id: 'K', name: 'kelvin', quantity: 'temperature', factor: 1, offset: -273.15, also: ['kelvin'] },
-  { id: '°F', name: 'degrees Fahrenheit', quantity: 'temperature', factor: 5 / 9, offset: (-32 * 5) / 9, also: ['F', 'degF', 'fahrenheit'] },
+  { id: '°F', name: 'degrees Fahrenheit', quantity: 'temperature', factor: 5 / 9, offset: (-32 * 5) / 9, also: ['F', 'degF', 'fahrenheit', 'deg F', 'deg. F', 'degrees F'] },
 
   // ---- viscosity, base millipascal-second (= centipoise) ----
   { id: 'mPa·s', name: 'millipascal-seconds', quantity: 'viscosity', factor: 1, also: ['mPa.s', 'mPas', 'mPa s'] },
@@ -243,6 +245,15 @@ export const UNITS: Unit[] = [
   // ---- permeability coefficient, base centimetres per hour ----
   { id: 'cm/s', name: 'centimetres per second', quantity: 'permeability', factor: 3600 },
   { id: 'cm/h', name: 'centimetres per hour', quantity: 'permeability', factor: 1, also: ['cm/hr'] },
+
+  // ---- diffusion coefficient, base square centimetres per second ----
+  // Fick's law gives D in cm2/s, and a permeation study that fits one needs
+  // somewhere to put it. The SI form is offered too, because instrument
+  // software and papers disagree about which to print.
+  { id: 'cm\u00b2/s', name: 'square centimetres per second', quantity: 'diffusivity', factor: 1, also: ['cm2/s', 'cm^2/s'] },
+  { id: 'cm\u00b2/h', name: 'square centimetres per hour', quantity: 'diffusivity', factor: 1 / 3600, also: ['cm2/h', 'cm2/hr'] },
+  { id: 'm\u00b2/s', name: 'square metres per second', quantity: 'diffusivity', factor: 1e4, also: ['m2/s'] },
+  { id: 'mm\u00b2/s', name: 'square millimetres per second', quantity: 'diffusivity', factor: 0.01, also: ['mm2/s'] },
 
   // ---- pressure, base kilopascal ----
   { id: 'kPa (pressure)', name: 'kilopascal', quantity: 'pressure', factor: 1 },

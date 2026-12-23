@@ -3,14 +3,16 @@ import {
   carryForward,
   formDate,
   formDue,
+  FORM_TITLE_KU,
   FORM_FIELDS,
   MEETING_FIELDS,
   missingFrom,
   parseFormDate,
   STANDING_FIELDS,
+  type FormValues,
 } from '../src/calc/supervision';
-import { formDocumentXml } from '../src/export/formDocx';
-import { valuesFromXml } from '../src/core/formRead';
+import { formDocumentXml, formsDocumentXml } from '../src/export/formDocx';
+import { formsFromXml, valuesFromXml } from '../src/core/formRead';
 
 describe('the form\u2019s own date format', () => {
   // Every form handed in so far reads 24/9/2025 and 6/12/2026. Writing
@@ -198,5 +200,71 @@ describe('writing the form back out as Word', () => {
     const d = formDocumentXml({ discussed: 'pH < 6 & "gelation" at >30 \u00b0C' });
     expect(d).toContain('pH &lt; 6 &amp; &quot;gelation&quot; at &gt;30');
     expect(valuesFromXml(d).values.discussed).toBe('pH < 6 & "gelation" at >30 \u00b0C');
+  });
+});
+
+describe('handing in the whole set', () => {
+  const week = (date: string, discussed: string): FormValues => ({
+    studentName: 'Ada Lovelace',
+    supervisor: 'Dr Example',
+    meetingDate: date,
+    discussed,
+  });
+
+  it('puts every form in one document', () => {
+    const xml = formsDocumentXml([week('1/3/2026', 'First'), week('8/3/2026', 'Second')]);
+    expect(xml).toContain('First');
+    expect(xml).toContain('Second');
+  });
+
+  it('starts each form on a fresh page', () => {
+    const xml = formsDocumentXml([week('1/3/2026', 'A'), week('8/3/2026', 'B'), week('15/3/2026', 'C')]);
+    // Three forms, two breaks between them - never a leading or trailing one.
+    expect(xml.split('<w:br w:type="page"/>').length - 1).toBe(2);
+    expect(xml.indexOf('<w:br w:type="page"/>')).toBeGreaterThan(xml.indexOf('A'));
+  });
+
+  it('writes one form without any page break', () => {
+    expect(formsDocumentXml([week('1/3/2026', 'Only')])).not.toContain('w:type="page"');
+  });
+
+  it('keeps the title on every form, not just the first', () => {
+    const xml = formsDocumentXml([week('1/3/2026', 'A'), week('8/3/2026', 'B')]);
+    expect(xml.split(FORM_TITLE_KU).length - 1).toBe(2);
+  });
+
+  it('carries each week\u2019s own answers, not the first week\u2019s', () => {
+    const xml = formsDocumentXml([week('1/3/2026', 'A'), week('8/3/2026', 'B')]);
+    expect(xml).toContain('1/3/2026');
+    expect(xml).toContain('8/3/2026');
+  });
+
+  it('reads the whole set back again', () => {
+    // The round trip matters: a student who keeps only the handed-in file and
+    // then reinstalls must get every week back, not just the first.
+    const xml = formsDocumentXml([week('1/3/2026', 'First week'), week('8/3/2026', 'Second week')]);
+    const forms = formsFromXml(xml);
+    expect(forms).toHaveLength(2);
+    expect(forms[0].values.discussed).toBe('First week');
+    expect(forms[1].values.discussed).toBe('Second week');
+    expect(forms[1].values.meetingDate).toBe('8/3/2026');
+  });
+
+  it('reads a single form as a set of one', () => {
+    const xml = formsDocumentXml([week('1/3/2026', 'Only')]);
+    expect(formsFromXml(xml)).toHaveLength(1);
+    expect(valuesFromXml(xml).values.discussed).toBe('Only');
+  });
+
+  it('writes a valid document even when asked for nothing', () => {
+    const xml = formsDocumentXml([]);
+    expect(xml).toContain('<w:body>');
+    expect(xml).toContain('</w:document>');
+  });
+
+  it('closes the document exactly once however many forms there are', () => {
+    const xml = formsDocumentXml([week('1/3/2026', 'A'), week('8/3/2026', 'B'), week('15/3/2026', 'C')]);
+    expect(xml.split('</w:body>').length - 1).toBe(1);
+    expect(xml.split('<w:sectPr>').length - 1).toBe(1);
   });
 });

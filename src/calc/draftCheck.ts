@@ -36,6 +36,8 @@
  * switched off within a day.
  */
 
+import { derivationName, derivedFrom, derivedMessage, type DerivedMatch } from './derived';
+
 /** A number as it appears in the prose, with enough around it to find again. */
 export interface DraftNumber {
   /** The number itself. */
@@ -65,13 +67,15 @@ export interface RecordedValue {
   kind: 'reading' | 'mean';
 }
 
-export type CheckState = 'found' | 'drifted' | 'unmatched' | 'unchecked';
+export type CheckState = 'found' | 'drifted' | 'derived' | 'unmatched' | 'unchecked';
 
 export interface NumberCheck {
   number: DraftNumber;
   state: CheckState;
   /** The recorded value it was matched against, when there is one. */
   match?: RecordedValue;
+  /** The arithmetic behind it, when it was worked out rather than recorded. */
+  derived?: DerivedMatch;
   /** Said in full, for the student. */
   message: string;
 }
@@ -229,7 +233,49 @@ export function checkDraft(
     }
     if (best) bestGap = closeness(n.value, best.value);
 
+    // Could it have been worked out from the notebook?
+    //
+    // Tried alongside the recorded match rather than only when there is
+    // none, because the two compete. "The mean across the three batches was
+    // 31.2" sits within tolerance of batch B2's 31.5 and would be reported
+    // as drifted from it - while being exactly the mean of 30.1, 31.5 and
+    // 32.0.
+    //
+    // A derivation has to come out EXACTLY, not merely to the precision the
+    // number was written at. "Within rounding" sounds strict and is not: a
+    // number written as a whole number accepts anything within half a unit,
+    // which on a notebook of a few hundred values some combination always
+    // hits. Run against this project's own test data, that wording reported
+    // seventy-four numbers in one chapter as "worked out from your data",
+    // and explained away a melting point that had genuinely drifted.
+    //
+    // So the rule is: the student typed what the calculator gave. If they
+    // rounded it, the app says it could not check the number, which is
+    // honest and leaves them looking. A claim that a number is fine is far
+    // more expensive to get wrong than a shrug.
+    const worked = derivedFrom(n.value, recorded, tolerance);
+    const exact = !!worked && closeness(n.value, worked.value) < 1e-9;
+
+    // A RECORDED VALUE ALWAYS WINS. Where the number sits near something
+    // actually measured, that is what the student needs to see, even when
+    // some combination of other numbers happens to give it exactly. A
+    // chapter saying 32.4 beside a recorded 32.9 is the single most useful
+    // thing this screen finds, and burying it under "worked out from your
+    // data" would hide the one error worth catching. Run against this
+    // project's own test data, 32.4 was exactly the mean of two recorded
+    // means - a coincidence, and it was displacing the real finding.
+    //
+    // The derivation is not thrown away: where it is exact it is added to
+    // the drift message, so the student is told both things and decides.
     if (!best || bestGap > tolerance) {
+      if (worked && exact) {
+        return {
+          number: n,
+          state: 'derived',
+          derived: worked,
+          message: derivedMessage(worked),
+        };
+      }
       return {
         number: n,
         state: 'unmatched',
@@ -254,10 +300,14 @@ export function checkDraft(
       number: n,
       state: 'drifted',
       match: best,
+      derived: exact ? worked : undefined,
       message:
         `Your chapter says ${n.text}${n.unit ? ' ' + n.unit : ''}, but ${best.where} is ` +
         `${trim(best.value)}${best.unit ? ' ' + best.unit : ''}. These are close enough to be the ` +
-        `same measurement, so the chapter was probably written before the data changed. Check which is right.`,
+        `same measurement, so the chapter was probably written before the data changed. Check which is right.` +
+        (exact && worked
+          ? ` It is also exactly ${derivationName(worked.kind)} (${worked.working}), which may be a coincidence or may be where it came from.`
+          : ''),
     };
   });
 }
@@ -277,9 +327,11 @@ export function draftSummary(checks: NumberCheck[]): string {
   const drifted = checks.filter((c) => c.state === 'drifted').length;
   const found = checks.filter((c) => c.state === 'found').length;
   const unmatched = checks.filter((c) => c.state === 'unmatched').length;
+  const derived = checks.filter((c) => c.state === 'derived').length;
   const parts: string[] = [];
   if (drifted) parts.push(`${drifted} ${drifted === 1 ? 'number does' : 'numbers do'} not match the data`);
   if (found) parts.push(`${found} match`);
+  if (derived) parts.push(`${derived} worked out from it`);
   if (unmatched) parts.push(`${unmatched} could not be checked`);
   return parts.join(', ') + '.';
 }

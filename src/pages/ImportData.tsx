@@ -22,6 +22,7 @@ import {
 } from '../core/importing';
 import type { SectionSchema } from '../core/types';
 import { Empty } from '../ui/components';
+import { bestSheet, readXlsx, XlsxError } from '../core/xlsxRead';
 import { pickFile } from '../ui/files';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault, vault } from '../ui/store';
@@ -138,13 +139,43 @@ export function ImportDataPage() {
 
   const openFile = async () => {
     const [f] = await pickFile(
-      '.csv,.tsv,.txt,.jdx,.dx,.jcm,.asc,.prn,.dat,text/csv,text/plain',
+      '.csv,.tsv,.txt,.xlsx,.xlsm,.jdx,.dx,.jcm,.asc,.prn,.dat,text/csv,text/plain',
     );
     if (!f) return;
-    if (/\.xlsx?$/i.test(f.name)) {
-      toast('Excel files cannot be opened directly. In Excel use File → Save As → CSV, or copy the cells and paste them here.', { kind: 'error' });
+
+    // An Excel workbook is a ZIP of XML, so it is read here rather than sent
+    // back to be saved as CSV first - which cannot be done on a phone at all,
+    // and is where half of this app is used.
+    if (/\.(xlsx|xlsm)$/i.test(f.name)) {
+      try {
+        const sheets = await readXlsx(new Uint8Array(await f.arrayBuffer()));
+        const sheet = bestSheet(sheets);
+        setFileName(sheets.length > 1 ? `${f.name} \u2014 ${sheet.name}` : f.name);
+        setText(sheet.rows.map((r) => r.join('\t')).join('\n'));
+        setSpectrumNotes(
+          sheets.length > 1
+            ? [
+                `This workbook has ${sheets.length} sheets. The one with the most filled rows ` +
+                  `(\u201c${sheet.name}\u201d) was opened. To use another, open it in Excel and ` +
+                  `copy the cells into the box below.`,
+              ]
+            : [],
+        );
+      } catch (err) {
+        toast(err instanceof XlsxError ? err.message : String(err), { kind: 'error' });
+      }
       return;
     }
+
+    if (/\.xls$/i.test(f.name)) {
+      toast(
+        'This is an .xls from an older Excel, which is a different format. Open it and use ' +
+          'File \u2192 Save As \u2192 Excel Workbook (.xlsx) or CSV, and it will read.',
+        { kind: 'error' },
+      );
+      return;
+    }
+
     const raw = await f.text();
     setFileName(f.name);
     setSpectrumNotes([]);
@@ -235,8 +266,9 @@ export function ImportDataPage() {
     <div>
       <h1>Import measurements</h1>
       <p className="muted">
-        Paste a block of cells from Excel, or open the CSV your instrument wrote. The app shows you where every
-        column will land before anything is saved, and remembers the arrangement for next time.
+        Open the Excel workbook or the file your instrument wrote, or paste a block of cells. The
+        app shows you where every column will land before anything is saved, and remembers the
+        arrangement for next time.
       </p>
 
       <div className="card">
@@ -276,11 +308,13 @@ export function ImportDataPage() {
             {fileName && <span className="small muted">{fileName}</span>}
           </div>
           <p className="small muted">
-            CSV and TSV, and the files an FTIR or UV instrument writes: JCAMP-DX (.jdx, .dx, .jcm)
-            and two columns of numbers under whatever settings the software printed above them
-            (.asc, .prn, .dat, .txt). Files in a maker\u2019s own binary format \u2014 .spa, .spc, OPUS,
-            an Agilent .D folder, a Netzsch DSC file \u2014 cannot be read; export ASCII, CSV or
-            JCAMP-DX from that program instead.
+            Excel workbooks (.xlsx, .xlsm) read on the device, with no need to save them as CSV
+            first \u2014 which matters on a phone, where you cannot. Also CSV and TSV, and the files
+            an FTIR or UV instrument writes: JCAMP-DX (.jdx, .dx, .jcm) and two columns of numbers
+            under whatever settings the software printed above them (.asc, .prn, .dat, .txt).
+            Files in a maker\u2019s own binary format \u2014 .spa, .spc, OPUS, an Agilent .D folder,
+            a Netzsch DSC file, and the older .xls \u2014 cannot be read; export ASCII, CSV, .xlsx
+            or JCAMP-DX from that program instead.
           </p>
           {spectrumNotes.length > 0 && (
             <div className={spectrumNotes.length > 1 ? 'banner warn' : 'banner info'} role="status">
@@ -307,8 +341,8 @@ export function ImportDataPage() {
               }}
             />
             <span className="help">
-              In Excel: select the cells, copy, and paste here. Excel files themselves cannot be opened — save as CSV
-              if you would rather use a file.
+              In Excel: select the cells, copy, and paste here. Or use the button above to open the
+              .xlsx itself, which saves the copying.
             </span>
           </label>
           {table && (

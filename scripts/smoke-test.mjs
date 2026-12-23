@@ -1519,13 +1519,46 @@ check(/is an outlier/.test(grubbsBox), `Grubbs' test flags the odd reading: ${gr
 await page.getByRole('button', { name: /Stability/ }).click();
 await page.getByRole('textbox', { name: 'Time points (months)' }).fill('0, 3, 6, 9, 12');
 await page.getByRole('textbox', { name: 'Assay or content at each time' }).fill('100.2, 99.1, 98.3, 97.2, 96.4');
-const shelf = await page.locator('.banner', { hasText: 'Shelf life' }).innerText();
+const shelf = await page.locator('.banner', { hasText: "Shelf life" }).first().innerText();
 check(/15\.46/.test(shelf), `shelf life from the ICH band: ${shelf.split('\n')[0]}`);
 check((await page.locator('svg.surface-plot').count()) >= 1, 'stability chart drawn');
 await page.getByRole('textbox', { name: 'Temperatures (°C)' }).fill('25, 40, 60');
 await page.getByRole('textbox', { name: 'Rate constant at each temperature' }).fill('0.0012, 0.0048, 0.0251');
 const arrB = await page.locator('.banner', { hasText: 'Activation energy' }).innerText();
 check(/71\.7/.test(arrB), `Arrhenius activation energy: ${arrB.split('\n')[0]}`);
+
+// ICH Q1E: one batch is not a shelf life, and three batches that behave
+// differently must not be pooled into one flattering line.
+{
+  const main = await page.locator('main').innerText();
+  check(/Independent batches behind these readings/.test(main),
+    'the stability bench asks how many batches these readings came from');
+  check(!/Every condition ICH Q1E puts on a shelf life is met/.test(main),
+    'and does not put a tick on a shelf life before being told');
+  check(/still unanswered/.test(main),
+    'it says what is unanswered rather than what is wrong');
+
+  await page.getByLabel('Independent batches behind these readings').selectOption('3');
+  await page.waitForTimeout(400);
+  // Three batches that drift at visibly different rates: pooling is refused.
+  await page.getByLabel('Batch 1 results').fill('100.2, 99.1, 98.3, 97.2, 96.4');
+  await page.getByLabel('Batch 2 results').fill('100.1, 98.2, 96.1, 94.3, 92.2');
+  await page.getByLabel('Batch 3 results').fill('99.8, 96.3, 92.9, 89.4, 86.1');
+  await page.waitForTimeout(700);
+  const text = await page.locator('main').innerText();
+  check(/may not simply be combined/.test(text),
+    'three batches that fall at different rates are not pooled into one line');
+  check(/lose content at different rates \(F = /.test(text),
+    'and it shows the F test behind that, not just a verdict');
+  check(/ICH Q1E, Evaluation for Stability Data/.test(text),
+    'and says which guideline says so');
+  check(/Batch 3\t4\.1 months/.test(text) || /4\.1 months/.test(text),
+    'each batch gets its own shelf life');
+  check(/shortest of them \u2014 4\.1 months, from Batch 3/.test(text),
+    'and the reportable figure becomes the shortest, not the flattering pooled one');
+  check(/One condition is not met: the batches may be combined/.test(text),
+    'the card says plainly that the shelf life above may not be used as it stands');
+}
 await shot(page, '22-statistics');
 
 step = 'in-silico modelling';
@@ -3712,6 +3745,8 @@ step = 'what blocks a chapter, and numbers that drifted';
     'and the app says what probably happened rather than only flagging it');
   check(/the mean/.test(text),
     'matched against the mean, which is what a chapter quotes');
+  check(!/worked out from it/.test(text.split('Results: preformulation')[1] ?? ''),
+    'a number that drifted from a measurement is reported as drift, not explained away as arithmetic');
   check(/was 32\.4 \u00b0C, against a literature value of 165\.0 \u00b0C\./.test(text),
     'the sentence is quoted back whole, not cut at a decimal point');
 
@@ -3721,6 +3756,26 @@ step = 'what blocks a chapter, and numbers that drifted';
   check(/165/.test(text) && /Not in your data/.test(text),
     'a number from the literature is reported as unchecked, not as wrong');
   check(/That is often fine/.test(text), 'and the app says so in as many words');
+
+  // Saying which sections a chapter is built from, instead of the app
+  // guessing from the wording.
+  await page.getByRole('button', { name: /What blocks each chapter/ }).click();
+  await page.waitForTimeout(700);
+  await page.getByText(/Why these:/).first().click();
+  await page.waitForTimeout(500);
+  text = await page.locator('main').innerText();
+  check(/guessed/.test(text), 'the app admits which of its links are guesses');
+  check(/Say it outright instead/.test(text),
+    'and offers to be told, rather than leaving the guess as the only option');
+
+  const tick = page.locator('.choice').filter({ hasText: 'Preformulation' }).first();
+  await tick.click();
+  await page.waitForTimeout(1200);
+  text = await page.locator('main').innerText();
+  check(/you listed this section on the chapter/.test(text),
+    'once told, it stops calling the link a guess');
+  check(/Guessing is off for this chapter/.test(text),
+    'and says the guessing is off, so nothing is added behind your back');
 }
 
 step = 'where a number came from';
@@ -3757,8 +3812,19 @@ step = 'files an instrument actually writes';
   const body = await page.locator('main').innerText();
   check(/JCAMP-DX/.test(body) && /\.jdx/.test(body),
     'the import screen offers the format an FTIR or UV instrument writes');
-  check(/cannot be read/.test(body) && /export ASCII, CSV or\s+JCAMP-DX/i.test(body.replace(/\n/g, ' ')),
+  const flat = body.replace(/\s+/g, ' ');
+  check(/cannot be read/.test(body) && /export ASCII, CSV, \.xlsx or JCAMP-DX/i.test(flat),
     'and says plainly which formats it will not guess at, and what to do instead');
+
+  // Excel is read on the device now, which is the only way on a phone.
+  check(/Excel workbooks \(\.xlsx, \.xlsm\) read on the device/.test(flat),
+    'an Excel workbook is opened directly, with no saving as CSV first');
+  check(/which matters on a phone, where you cannot/.test(flat),
+    'and the screen says why that matters');
+  check(/the older \.xls/.test(flat),
+    'while the older .xls is named as one it still cannot read');
+  check(/use the button above to open the \.xlsx itself/.test(flat),
+    'and the paste box points at the button rather than telling you to save as CSV');
 }
 
 step = 'the same guard on the bench that compares F1, F2 and F3';
@@ -3917,6 +3983,55 @@ step = 'the supervision form the college asks for every week';
     'each answer decides its own direction, so an English sentence keeps its full stop at the end');
   check(/Save as PDF or print/.test(await page.locator('main').innerText()),
     'and it is printed to a PDF by the browser, which can shape Kurdish');
+}
+
+step = 'handing in the whole set of forms at the end';
+{
+  // One form a week is what the college asks for; the set is what it wants at
+  // the end. A folder of forty files named "form (3).docx" is not a set.
+  await page.goto(URL0 + '#/supervision');
+  await page.waitForTimeout(700);
+  // The step before this one left the printable form open. A hash change does
+  // not reload the page, so come back out of it, then onto the list: the tab
+  // is remembered too.
+  const back = page.locator('button.ghost').filter({ hasText: /^Back$/ }).first();
+  if (await back.isVisible()) {
+    await back.click();
+    await page.waitForTimeout(600);
+  }
+  await page.getByRole('tab', { name: /The forms/ }).click();
+  await page.waitForTimeout(700);
+
+  // With one form there is nothing to collect, so the offer is not made.
+  let text = await page.locator('main').innerText();
+  check(!/Hand in the whole set/.test(text),
+    'with one form there is no set to hand in, so nothing is offered');
+
+  // Add a second week, from a file again.
+  const second = makeFormDocx(`${OUT}/supervision-2.docx`, {
+    studentName: 'Ada Lovelace',
+    supervisor: 'Prof. Dr. Someone',
+    startDate: '24/9/2025',
+    meetingDate: '20/12/2026',
+    discussed: 'Sprayability of the 0.5 per cent gellan batch.',
+  });
+  await page.getByLabel('Word files to open').setInputFiles(second);
+  await page.waitForTimeout(1800);
+  text = await page.locator('main').innerText();
+  check(/Hand in the whole set/.test(text), 'with two, the whole set can be handed in');
+  check(/Save all 2 forms as one Word file/.test(text), 'as one Word file');
+  check(/13\/12\/2026 to 20\/12\/2026/.test(text), 'and it says which weeks it covers');
+
+  // The printable set: both weeks, oldest first, on their own pages.
+  await page.getByRole('button', { name: /Print all 2 as one PDF/ }).click();
+  await page.waitForTimeout(900);
+  const papers = page.locator('.form-paper');
+  check((await papers.count()) === 2, 'the printable set holds both forms');
+  const first = await papers.first().innerText();
+  check(/13\/12\/2026/.test(first), 'oldest first, because a set reads forward');
+  check(/20\/12\/2026/.test(await papers.last().innerText()), 'and the newest last');
+  check(/2 forms, oldest first, one per page/.test(await page.locator('main').innerText()),
+    'and it says what will come out of the printer');
 }
 
 step = 'going back';

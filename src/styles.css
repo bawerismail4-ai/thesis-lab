@@ -2265,4 +2265,11 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   .form-signatures {
     page-break-inside: avoid;
   }
+  /* A set of forms printed together: each one starts a fresh sheet, so the
+     signatures of one week never share a page with the next week's heading.
+     Not the first, which would print a blank leading page. */
+  .form-paper + .form-paper {
+    page-break-before: always;
+    break-before: page;
+  }
 }

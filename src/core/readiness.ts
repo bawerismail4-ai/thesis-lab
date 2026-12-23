@@ -30,16 +30,67 @@ function resultSections(v: Vault): SectionSchema[] {
   });
 }
 
+/**
+ * Which sections a chapter is built from, in order of how much the app has
+ * to assume.
+ *
+ *   stated   the student listed the sections themselves. Nothing to assume.
+ *   linked   a figure or table in the chapter points at an entry in that
+ *            section. Also certain: the student made that link.
+ *   guessed  the chapter's wording mentions the section's name.
+ *
+ * The guess was the only route until now, and it is a text match: it gets
+ * "Rheology" right and "pH (apparent)" wrong, and it cannot tell a chapter
+ * that reports a section's data from one that mentions it in passing. It
+ * stays, because a chapter with nothing said and nothing linked is better
+ * served by a guess than by silence - but it is now the last resort rather
+ * than the only one, and it is labelled as a guess wherever it is shown.
+ */
+function statedSections(chapter: ChapterSource, sections: SectionSchema[]): Set<string> {
+  const field = chapter.schema.fields.find((f) => f.id === 'sources' || /sections? this/i.test(f.label));
+  const raw = field ? chapter.rec.data[field.id] : undefined;
+  const tags = Array.isArray(raw) ? raw.map(String) : typeof raw === 'string' ? raw.split(/[,;]/) : [];
+  const out = new Set<string>();
+  for (const tag of tags) {
+    const t = tag.trim().toLowerCase();
+    if (!t) continue;
+    const hit = sections.find((s) => s.id.toLowerCase() === t || s.name.toLowerCase() === t);
+    if (hit) out.add(hit.id);
+  }
+  return out;
+}
+
 function feedsOf(chapter: ChapterSource, sections: SectionSchema[], v: Vault) {
   const feeds: ChapterReadiness['feeds'] = [];
   const text = `${chapter.title}\n${chapter.draft}\n${chapter.figures}\n${chapter.tables}`;
+
+  // Stated sections are matched against EVERY section, not only the ones the
+  // app counts as holding results. A student who says "this chapter is built
+  // from the lab notebook" is telling the truth about their own thesis, and a
+  // tick that silently did nothing would be worse than no tick at all.
+  const all = v.schemas().filter((s) => s.id !== chapter.schema.id);
+  const stated = statedSections(chapter, all);
+  const toCheck = [...sections, ...all.filter((s) => stated.has(s.id) && !sections.some((x) => x.id === s.id))];
 
   // A hard link the student made themselves: a figure or table in this
   // chapter pointing at an entry. This is certain, not guessed.
   const linked = new Set<string>();
   for (const a of Object.values(chapter.saved)) if (a.recordId) linked.add(a.recordId);
 
-  for (const s of sections) {
+  for (const s of toCheck) {
+    if (stated.has(s.id)) {
+      feeds.push({
+        sectionId: s.id,
+        sectionName: s.name,
+        reason: 'you listed this section on the chapter',
+        guessed: false,
+      });
+      continue;
+    }
+    // Where the student has said which sections feed the chapter, the guess
+    // is switched off entirely: a list that says three sections means three,
+    // and adding a fourth from a passing mention would undo the point of
+    // being asked.
     const owns = linked.size > 0 && v.list(s.id).some((r) => linked.has(r.id));
     if (owns) {
       feeds.push({
@@ -50,6 +101,7 @@ function feedsOf(chapter: ChapterSource, sections: SectionSchema[], v: Vault) {
       });
       continue;
     }
+    if (stated.size > 0) continue;
     const named = namesSection(text, s.name);
     if (named) {
       feeds.push({

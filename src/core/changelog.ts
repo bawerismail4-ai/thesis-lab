@@ -17,6 +17,22 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-23',
+    headline: 'Eight places where the app was still guessing, and now is not.',
+    items: [
+      'The shelf life bench follows ICH Q1E properly. It asks how many batches the readings came from, runs the analysis of covariance that decides whether those batches may be combined at all, and where they may not, reports the shortest batch rather than the flattering pooled line. Until you answer, it says what is unanswered instead of ticking conditions off.',
+      'A measurement table can now be typed in whatever unit the instrument showed you, the same as a single number could. Enter a release profile in minutes when the field is kept in hours and the whole column is converted as it saves.',
+      'A figure now says when an axis has no unit on it, or carries one the app does not recognise, before the figure goes into the thesis.',
+      'A response surface says the same about its factors and responses, and catches a range that cannot be right - a percentage above 100, a negative mass, a low and high that are the same number.',
+      'The number check no longer reports a worked-out number as missing. A results chapter is largely made of numbers nobody recorded - the mean across three batches, the drop in assay over a year - and the app now shows the arithmetic behind them. It only claims this when the arithmetic comes out exactly, only compares values of the same measurement, and always reports a drift from something you actually measured ahead of any arithmetic.',
+      'A chapter can be told which sections it is built from, instead of the app guessing from the wording. Tick the boxes and the guessing stops.',
+      'Every supervision form can be handed in as one Word file or one PDF, oldest first, one form per page - and that file reads back in, week by week, so the handed-in copy is also a backup.',
+      'Excel workbooks open directly in Import measurements, with no saving as CSV first - which is the only way to do it on a phone. Empty columns stay empty instead of shifting everything after them, and dates come back as dates.',
+      'The chapter readiness screen now refreshes when you change something, instead of showing whatever was true when you opened it.',
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-22',
     headline: 'The release check: safe to trust with a thesis.',

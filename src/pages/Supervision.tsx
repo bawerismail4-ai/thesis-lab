@@ -43,8 +43,8 @@ import {
   type FormValues,
 } from '../calc/supervision';
 import { draftForm, latestForm, previousWording } from '../core/supervisionDraft';
-import { FormReadError, readFormDocx } from '../core/formRead';
-import { formDocx } from '../export/formDocx';
+import { FormReadError, readFormsDocx } from '../core/formRead';
+import { formDocx, formsDocx } from '../export/formDocx';
 import { Empty } from '../ui/components';
 import { useRemembered } from '../core/remember';
 import { download } from '../ui/download';
@@ -60,7 +60,7 @@ export function SupervisionPage() {
   const [tab, setTab] = useRemembered<Tab>('supervision.tab', 'forms', {
     valid: (t) => t === 'forms' || t === 'new',
   });
-  const [printing, setPrinting] = useState<FormValues | null>(null);
+  const [printing, setPrinting] = useState<FormValues[] | null>(null);
   const [tick, setTick] = useState(0);
 
   const recs = useMemo(() => v.list(SECTION), [v, tick]);
@@ -83,7 +83,7 @@ export function SupervisionPage() {
   }
 
   if (printing) {
-    return <PrintableForm values={printing} onBack={() => setPrinting(null)} />;
+    return <PrintableForm forms={printing} onBack={() => setPrinting(null)} />;
   }
 
   return (
@@ -146,7 +146,7 @@ function FormList({
   onChanged,
 }: {
   recs: Rec[];
-  onPrint: (v: FormValues) => void;
+  onPrint: (v: FormValues[]) => void;
   onChanged: () => void;
 }) {
   const v = useVault();
@@ -171,14 +171,20 @@ function FormList({
     for (const f of Array.from(list)) {
       try {
         const bytes = new Uint8Array(await f.arrayBuffer());
-        const { values, missing } = await readFormDocx(bytes);
-        if (!values.meetingDate && !values.discussed) {
+        // A file may hold one week's form or a whole handed-in set, since the
+        // app writes those itself. Both are read the same way.
+        const forms = await readFormsDocx(bytes);
+        const real = forms.filter((x) => x.values.meetingDate || x.values.discussed);
+        if (!real.length) {
           problems.push(`${f.name}: this is a Word file, but not one of these forms.`);
           continue;
         }
-        await v.create(SECTION, values as Rec['data'], `Opened from ${f.name}`);
-        added++;
-        if (missing.length > 1) {
+        for (const { values } of real) {
+          await v.create(SECTION, values as Rec['data'], `Opened from ${f.name}`);
+          added++;
+        }
+        const { missing } = real[0];
+        if (real.length === 1 && missing.length > 1) {
           problems.push(
             `${f.name}: ${missing.length} boxes were empty or could not be read (${missing.join(', ')}).`,
           );
@@ -199,14 +205,40 @@ function FormList({
     );
   }
 
+  // Oldest first for handing in: a set reads forward, while the list on
+  // screen reads backward because the newest form is the one being worked on.
+  const inOrder = useMemo(() => [...sorted].reverse(), [sorted]);
+  const dated = inOrder
+    .map((r) => (r.data as FormValues).meetingDate)
+    .filter((d): d is string => !!d && !!parseFormDate(d));
+  const oldest = dated[0];
+  const newest = dated[dated.length - 1];
+
+  async function handIn() {
+    setBusy(true);
+    try {
+      const bytes = await formsDocx(inOrder.map((r) => r.data as FormValues));
+      download(new Blob([bytes as BlobPart], { type: DOCX_TYPE }), 'Supervision-forms.docx');
+      toast(`${inOrder.length} forms saved as one Word file.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onPrintAll() {
+    onPrint(inOrder.map((r) => r.data as FormValues));
+  }
+
   return (
     <>
       <div className="card no-print">
         <h2>Forms you already have</h2>
         <p className="help">
-          Open the Word files your supervisor signed, or the ones you have filled in before. They are
-          read on this device and nothing is uploaded. The details that never change &mdash; your
-          name, your supervisor, the title, the dates &mdash; are then carried into every new form.
+          Open the Word files your supervisor signed, or the ones you have filled in before &mdash;
+          one at a time, or a whole set this app saved earlier, which is read back week by week.
+          They are read on this device and nothing is uploaded. The details that never change
+          &mdash; your name, your supervisor, the title, the dates &mdash; are then carried into
+          every new form.
         </p>
         <input
           ref={file}
@@ -218,6 +250,31 @@ function FormList({
         />
         {busy && <p className="small muted">Reading&hellip;</p>}
       </div>
+
+      {sorted.length > 1 && (
+        <div className="card no-print">
+          <h2>Hand in the whole set</h2>
+          <p className="help">
+            The college asks for a form every week and, at the end, wants all of them together.
+            This puts every form you have into one Word file, oldest first, one form per page
+            &mdash; which is a set, where a folder of forty files called &ldquo;form (3).docx&rdquo;
+            is not. It is built on this device; nothing is uploaded.
+          </p>
+          <div className="row gap wrap">
+            <button disabled={busy} onClick={() => void handIn()}>
+              Save all {sorted.length} forms as one Word file
+            </button>
+            <button className="ghost" disabled={busy} onClick={() => onPrintAll()}>
+              Print all {sorted.length} as one PDF
+            </button>
+          </div>
+          {oldest && newest && (
+            <p className="small muted">
+              {oldest} to {newest}. Any form missing its date goes last, so nothing is dropped.
+            </p>
+          )}
+        </div>
+      )}
 
       {sorted.length === 0 ? (
         <Empty>
@@ -245,7 +302,7 @@ function FormList({
                   </div>
                 </div>
                 <div className="row gap wrap">
-                  <button onClick={() => onPrint(d)}>Open the printable form</button>
+                  <button onClick={() => onPrint([d])}>Open the printable form</button>
                   <button
                     className="ghost"
                     onClick={() => void saveDocx(d)}
@@ -265,15 +322,12 @@ function FormList({
   );
 }
 
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 async function saveDocx(values: FormValues) {
   const bytes = await formDocx(values);
   const name = `Supervision form ${(values.meetingDate || '').replace(/\//g, '-')}.docx`.trim();
-  download(
-    new Blob([bytes as BlobPart], {
-      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    }),
-    name,
-  );
+  download(new Blob([bytes as BlobPart], { type: DOCX_TYPE }), name);
 }
 
 /* -------------------------------------------------------------- new form */
@@ -287,7 +341,7 @@ function NewForm({
   previous: FormValues | undefined;
   lastMeeting: Date | undefined;
   onSaved: () => void;
-  onPrint: (v: FormValues) => void;
+  onPrint: (v: FormValues[]) => void;
 }) {
   const v = useVault();
   const [values, setValues] = useState<FormValues>({});
@@ -418,7 +472,7 @@ function NewForm({
           <button className="primary" onClick={() => void save()}>
             Save the form
           </button>
-          <button onClick={() => onPrint(values)}>See the printable form</button>
+          <button onClick={() => onPrint([values])}>See the printable form</button>
           <button className="ghost" onClick={() => void saveDocx(values)}>
             Download as Word
           </button>
@@ -454,7 +508,8 @@ function LastTime({ text, onUse }: { text: string; onUse: () => void }) {
  * answer on the left, which is the order the paper uses and the order Word
  * writes the cells in.
  */
-function PrintableForm({ values, onBack }: { values: FormValues; onBack: () => void }) {
+function PrintableForm({ forms, onBack }: { forms: FormValues[]; onBack: () => void }) {
+  const many = forms.length > 1;
   return (
     <>
       <div className="card no-print">
@@ -462,13 +517,22 @@ function PrintableForm({ values, onBack }: { values: FormValues; onBack: () => v
           <button className="primary" onClick={() => window.print()}>
             Save as PDF or print
           </button>
-          <button className="ghost" onClick={() => void saveDocx(values)}>
+          <button
+            className="ghost"
+            onClick={() => void (many ? saveAllDocx(forms) : saveDocx(forms[0]))}
+          >
             Download as Word
           </button>
           <button className="ghost" onClick={onBack}>
             Back
           </button>
         </div>
+        {many && (
+          <p className="small">
+            <strong>{forms.length} forms, oldest first, one per page.</strong> Printed as a single
+            PDF this is the set the college asks for at the end.
+          </p>
+        )}
         <p className="help">
           Choose <strong>Save as PDF</strong> as the printer. On an iPhone: the share button, then
           Print, then pinch outwards on the preview to turn it into a PDF. It is made on this device
@@ -476,7 +540,8 @@ function PrintableForm({ values, onBack }: { values: FormValues; onBack: () => v
         </p>
       </div>
 
-      <div className="form-paper" dir="rtl" lang="ckb">
+      {forms.map((values, i) => (
+      <div className="form-paper" dir="rtl" lang="ckb" key={i}>
         <h2 className="form-title">{FORM_TITLE_KU}</h2>
         <table className="form-table">
           <tbody>
@@ -525,6 +590,12 @@ function PrintableForm({ values, onBack }: { values: FormValues; onBack: () => v
         </div>
         <p className="form-en no-print">{FORM_TITLE_EN}</p>
       </div>
+      ))}
     </>
   );
+}
+
+async function saveAllDocx(forms: FormValues[]) {
+  const bytes = await formsDocx(forms);
+  download(new Blob([bytes as BlobPart], { type: DOCX_TYPE }), 'Supervision-forms.docx');
 }

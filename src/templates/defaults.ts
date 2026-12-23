@@ -235,6 +235,12 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
       status('status', ['Not started', 'Outline', 'Drafting', 'Revising', 'Done']),
       { id: 'outline', label: 'Outline', type: 'longtext' },
       { id: 'draft', label: 'Draft', type: 'longtext' },
+      {
+        id: 'sources',
+        label: 'Sections this chapter is built from',
+        type: 'tags',
+        help: 'Say it outright and the app stops guessing from the wording. Leave it empty and it guesses.',
+      },
       { id: 'figures', label: 'Figures', type: 'longtext', help: 'One per line, e.g. Fig 3.1 – Gelation temperature of F1–F9' },
       { id: 'tables', label: 'Tables', type: 'longtext' },
       { id: 'files', label: 'Files', type: 'files' },

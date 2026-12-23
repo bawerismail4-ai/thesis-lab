@@ -25,6 +25,11 @@ export interface FigureSource {
   fieldId: string;
   xLabel: string;
   yLabel: string;
+  /** The field's units as stored, so the axes can be checked for one. */
+  xUnit?: string;
+  yUnit?: string;
+  /** A bar chart's x-axis is F1, F2, F3: a name, not a measurement. */
+  xIsCategory?: boolean;
   /** Filled for a profile. */
   series?: ProfileSeries[];
   /** Filled for a bar chart. */
@@ -110,6 +115,8 @@ export function figureSources(v: Vault): FigureSource[] {
             fieldId: field.id,
             xLabel: field.xUnit?.trim() ? `${field.xLabel || 'Time'} (${field.xUnit.trim()})` : field.xLabel || 'Time',
             yLabel: axisLabel(field, 'Value'),
+            xUnit: field.xUnit,
+            yUnit: field.unit,
             series,
             n,
             suggested: {
@@ -150,6 +157,8 @@ export function figureSources(v: Vault): FigureSource[] {
             fieldId: field.id,
             xLabel: '',
             yLabel: axisLabel(field, 'Value'),
+            yUnit: field.unit,
+            xIsCategory: true,
             bars,
             n,
             suggested: {

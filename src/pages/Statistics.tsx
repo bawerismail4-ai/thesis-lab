@@ -44,6 +44,13 @@ import { useVault } from '../ui/store';
 import { useRemembered } from '../core/remember';
 import { REPLICATION_KINDS, type ReplicationKind, type StatQuestion, sameSourceWarning } from '../calc/replication';
 import { ReplicationCard } from '../ui/ReplicationCard';
+import { StabilityCard } from '../ui/StabilityCard';
+import {
+  batchShelfLife,
+  poolability,
+  POOL_ALPHA,
+  type BatchSeries,
+} from '../calc/stabilityConditions';
 import { judgeReplication } from '../calc/replication';
 import { F2Card } from '../ui/F2Card';
 
@@ -955,11 +962,37 @@ function Stability({ sources }: { sources: DataSource[] }) {
   const [times, setTimes] = useState('');
   const [values, setValues] = useState('');
   const [limit, setLimit] = useState('95');
+  // How many independent batches, and - when there is more than one - each
+  // batch's own readings, which is what Q1E's poolability test needs.
+  const [batches, setBatches] = useRemembered<string>('stats.stabilityBatches', '0', {
+    valid: (t) => typeof t === 'string' && /^[0-5]$/.test(t),
+  });
+  const [perBatch, setPerBatch] = useState<string[]>(['', '', '']);
   const [temps, setTemps] = useState('');
   const [rates, setRates] = useState('');
   const [predictAt, setPredictAt] = useState('25');
   const life = shelfLife(parseNumbers(times), parseNumbers(values), Number(limit));
   const arr = arrhenius(parseNumbers(temps), parseNumbers(rates));
+
+  const nBatches = Number(batches);
+  const series: BatchSeries[] = useMemo(
+    () =>
+      perBatch
+        .slice(0, Math.max(0, nBatches))
+        .map((text, i) => ({
+          label: `Batch ${i + 1}`,
+          times: parseNumbers(times),
+          values: parseNumbers(text),
+        }))
+        .filter((b) => b.values.length >= 3),
+    [perBatch, nBatches, times],
+  );
+  const pooled = series.length >= 2 ? poolability(series) : undefined;
+  const individual = series.map((b) => ({
+    label: b.label,
+    months: batchShelfLife(b, Number(limit)),
+  }));
+  const lastObserved = Math.max(0, ...parseNumbers(times));
 
   return (
     <>
@@ -1007,6 +1040,95 @@ function Stability({ sources }: { sources: DataSource[] }) {
         )}
         {life && <CrossCheckButton analysis={fromShelfLife('Shelf life (ICH Q1E)', parseNumbers(times), parseNumbers(values), life)} />}
       </div>
+
+      <div className="card">
+        <h3>Where these readings came from</h3>
+        <p className="help">
+          A shelf life is a statement about the product, and ICH asks for three batches before anyone may
+          make one. The arithmetic above will run on a single batch and give you a confident-looking
+          answer either way, so this is the question that decides what the answer is worth.
+        </p>
+        <label className="field">
+          <span className="lbl">Independent batches behind these readings</span>
+          <select value={batches} onChange={(e) => setBatches(e.target.value)} aria-label="Independent batches behind these readings">
+            <option value="0">Not said yet</option>
+            <option value="1">1 &mdash; one batch, sampled through time</option>
+            <option value="2">2 batches</option>
+            <option value="3">3 batches</option>
+            <option value="4">4 batches</option>
+            <option value="5">5 or more batches</option>
+          </select>
+        </label>
+
+        {nBatches >= 2 && (
+          <>
+            <p className="help">
+              Enter each batch&rsquo;s results separately, at the same time points as above, and the app will
+              run the analysis of covariance Q1E asks for before the batches are combined &mdash; slopes
+              first, then intercepts, at a significance level of {POOL_ALPHA}.
+            </p>
+            {Array.from({ length: Math.min(nBatches, 5) }, (_, i) => (
+              <label className="field" key={i}>
+                <span className="lbl">Batch {i + 1} results</span>
+                <textarea
+                  rows={2}
+                  aria-label={`Batch ${i + 1} results`}
+                  value={perBatch[i] ?? ''}
+                  placeholder="e.g. 100.2, 99.3, 98.6, 97.5, 96.9"
+                  onChange={(e) =>
+                    setPerBatch((p) => {
+                      const next = [...p];
+                      while (next.length <= i) next.push('');
+                      next[i] = e.target.value;
+                      return next;
+                    })
+                  }
+                />
+              </label>
+            ))}
+            {pooled && (
+              <div className={`banner ${pooled.verdict === 'poolAll' ? 'ok' : 'warn'}`}>
+                <strong>
+                  {pooled.verdict === 'poolAll'
+                    ? 'These batches may be combined'
+                    : pooled.verdict === 'tooFew'
+                      ? 'The test could not be run'
+                      : 'These batches may not simply be combined'}
+                </strong>
+                <p>{pooled.message}</p>
+              </div>
+            )}
+            {individual.filter((b) => b.months !== null).length > 1 && (
+              <table className="data small">
+                <thead>
+                  <tr>
+                    <th>Batch</th>
+                    <th>Its own shelf life</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {individual.map((b) => (
+                    <tr key={b.label}>
+                      <td>{b.label}</td>
+                      <td>{b.months === null ? '\u2014' : `${fmt(b.months, 3)} months`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
+      </div>
+
+      <StabilityCard
+        input={{
+          batches: nBatches,
+          lastObserved,
+          shelfLife: life ? life.shelfLife : null,
+          pooled,
+          individual,
+        }}
+      />
       <div className="card">
         <h2>Arrhenius: carrying an accelerated result to room temperature</h2>
         <Numbers label="Temperatures (°C)" value={temps} onChange={setTemps} sources={sources} placeholder="e.g. 25, 40, 60" rows={2} />

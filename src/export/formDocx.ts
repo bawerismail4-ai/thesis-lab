@@ -85,7 +85,15 @@ function borders(): string {
   );
 }
 
-export function formDocumentXml(values: FormValues): string {
+/**
+ * One form's worth of body XML, without the document wrapper.
+ *
+ * Split out so a year of forms can be handed in as one file. The college
+ * asks for them weekly and then, at the end, wants the set - and a folder of
+ * forty files named "form (3).docx" is not a set. One file, one form per
+ * page, in date order.
+ */
+function formBody(values: FormValues): string {
   const short = FORM_FIELDS.filter((f) => !f.long || f.id === 'researchTitle');
   const tall = FORM_FIELDS.filter((f) => f.long && f.id !== 'researchTitle');
 
@@ -117,9 +125,6 @@ export function formDocumentXml(values: FormValues): string {
     );
 
   return (
-    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-    '<w:body>' +
     para(FORM_TITLE_KU, { bold: true, size: 14, rtl: true, align: 'center' }) +
     '<w:tbl><w:tblPr>' +
     '<w:tblW w:w="5000" w:type="pct"/>' +
@@ -132,14 +137,36 @@ export function formDocumentXml(values: FormValues): string {
     '<w:p/>' +
     sign(SIGNATURE_KU.studentSignature, SIGNATURE_KU.studentName, values.studentName ?? '') +
     '<w:p/>' +
-    sign(SIGNATURE_KU.supervisorSignature, SIGNATURE_KU.supervisorName, values.supervisor ?? '') +
-    '<w:sectPr>' +
-    '<w:pgSz w:w="11906" w:h="16838"/>' +
-    '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/>' +
-    '<w:bidi/>' +
-    '</w:sectPr>' +
+    sign(SIGNATURE_KU.supervisorSignature, SIGNATURE_KU.supervisorName, values.supervisor ?? '')
+  );
+}
+
+/** A page break, so each form starts on a fresh sheet. */
+const PAGE_BREAK = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+
+const SECT_PR =
+  '<w:sectPr>' +
+  '<w:pgSz w:w="11906" w:h="16838"/>' +
+  '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/>' +
+  '<w:bidi/>' +
+  '</w:sectPr>';
+
+/** Several forms in one document, one per page. */
+export function formsDocumentXml(forms: FormValues[]): string {
+  const bodies = (forms.length ? forms : [{}]).map(formBody);
+  return (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:body>' +
+    bodies.join(PAGE_BREAK) +
+    SECT_PR +
     '</w:body></w:document>'
   );
+}
+
+/** One form, which is the weekly case. */
+export function formDocumentXml(values: FormValues): string {
+  return formsDocumentXml([values]);
 }
 
 const CONTENT_TYPES =
@@ -157,10 +184,15 @@ const ROOT_RELS =
   '</Relationships>';
 
 export async function formDocx(values: FormValues): Promise<Uint8Array> {
+  return formsDocx([values]);
+}
+
+/** Every form in one file, to hand in as a set. */
+export async function formsDocx(forms: FormValues[]): Promise<Uint8Array> {
   const entries: ZipEntry[] = [
     { path: '[Content_Types].xml', bytes: utf8(CONTENT_TYPES) },
     { path: '_rels/.rels', bytes: utf8(ROOT_RELS) },
-    { path: 'word/document.xml', bytes: utf8(formDocumentXml(values)) },
+    { path: 'word/document.xml', bytes: utf8(formsDocumentXml(forms)) },
   ];
   return zip(entries);
 }
