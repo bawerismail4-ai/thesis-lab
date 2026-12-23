@@ -1,259 +1,291 @@
 /**
- * The pieces the app plays when you have not added any music of your own.
+ * The pieces.
  *
- * These are written here, in numbers, and performed by the browser. There is
- * no audio file anywhere in this app and nothing is ever fetched: the whole
- * music library, before you add to it, is this page of settings. That is why
- * it works on a plane, why it adds nothing to the download, and why it cannot
- * be anybody else's recording.
+ * Each one is a handful of numbers: a mode, a tonic, how long a note is
+ * held, how many notes to a phrase and how much breath after it, and how
+ * often the piece moves somewhere new. compose.ts turns that into notes and
+ * engine.ts into sound. There is no audio file anywhere in this app.
  *
- * They are meant to be worked to, not listened to. Slow, quiet, no rhythm to
- * fall into step with, nothing that resolves - because the moment background
- * music arrives somewhere, you notice it, and noticing it is the one thing it
- * must not do while you are counting out a dilution.
+ * WHAT MAKES THEM DIFFERENT FROM EACH OTHER
+ *
+ * The first version of this list varied the mode and almost nothing else,
+ * and the report that came back was "they are all the same". It was right.
+ * A mode is inaudible if the texture, the tempo, the register and the
+ * timbre are identical - and they were.
+ *
+ * So these differ in all of it. Notes run from three and a half seconds to
+ * seven. Phrases run from five notes to eight. Tonics run from 110 Hz to
+ * 196 Hz, better than an octave apart. Five timbres: a reed, a pad, a
+ * plucked string, a struck wooden bar, a bell. Some hold a bare tonic
+ * underneath, some a tonic and a fifth. And each moves to a new section on
+ * its own clock, between a minute and nearly two.
  */
 
 import type { Piece } from './compose';
 
 export const PIECES: Piece[] = [
   {
-    id: 'junction',
-    name: 'Junction zones',
-    blurb: 'Slow, settled, no particular direction. The one to leave on all day.',
-    scale: 'aeolian',
-    root: 146.83, // D3
-    pace: 2.4,
-    density: 0.55,
-    span: 4,
-    voice: 'pad',
-    drone: true,
-    hold: 7,
-  },
-  {
-    id: 'cleanroom',
-    name: 'Clean room',
-    blurb: 'Sparse. Single notes a long way apart over a quiet bed, for when you need to count.',
-    scale: 'lydian',
-    root: 174.61, // F3
-    // Measured at 82 % silence and a quarter of the loudness of everything
-    // else when it had no drone and a density of 0.3 - which is a defensible
-    // piece of music and a terrible thing to put near the top of the list
-    // for somebody who has just been told the music does not work. The bells
-    // are still a long way apart; there is now something underneath them.
-    pace: 3.4,
-    density: 0.42,
-    span: 5,
-    voice: 'bell',
-    drone: true,
-    hold: 5.5,
-    calm: true,
-  },
-  {
-    id: 'rast',
-    name: 'Rast at first light',
-    blurb: 'Maqam Rast, the central Arabic mode \u2014 with the half-flat third you cannot play on a piano.',
-    scale: 'rast',
-    root: 130.81, // C3
-    pace: 2.8,
-    density: 0.5,
-    span: 5,
-    voice: 'bell',
-    drone: true,
-    hold: 6,
-  },
-  {
-    id: 'bayati',
-    name: 'Bayati, evening',
-    blurb: 'Maqam Bayati. Probably the most heard mode in Arabic music, and the gentlest of these.',
-    scale: 'bayati',
-    root: 146.83,
-    pace: 2.6,
-    density: 0.5,
-    span: 4,
-    voice: 'pad',
-    drone: true,
-    hold: 7,
-  },
-  {
-    id: 'kurd',
-    name: 'Kurd\u00ee',
-    blurb: 'Maqam Kurd \u2014 a flat second over a minor. Even, unhurried, and in no hurry to arrive.',
-    scale: 'kurd',
-    root: 130.81,
-    pace: 2.6,
-    density: 0.52,
-    span: 4,
-    voice: 'pad',
-    drone: true,
-    hold: 7.5,
-  },
-  {
-    id: 'shur',
-    name: 'Shur',
-    blurb: 'Dastgah-e Shur, the largest of the Persian modes. Its second degree is lowered by a koron.',
-    scale: 'shur',
-    root: 155.56, // E flat 3
-    pace: 3.0,
-    density: 0.45,
-    span: 5,
-    voice: 'bell',
-    drone: true,
-    hold: 6.5,
-  },
-  {
-    id: 'huseyni',
-    name: 'H\u00fcseyni',
-    blurb: 'A Turkish makam. Plucked rather than held, so it is the most awake of these.',
-    scale: 'huseyni',
-    root: 164.81, // E3
-    pace: 1.9,
-    density: 0.42,
-    span: 6,
-    voice: 'pluck',
-    drone: false,
-    hold: 3.2,
-  },
-  {
-    id: 'hijaz',
-    name: 'Hijaz, late',
-    blurb: 'Maqam Hijaz. The wide step in the middle is the one everybody recognises.',
-    scale: 'hijaz',
-    root: 123.47, // B2
-    pace: 3.2,
-    density: 0.4,
-    span: 4,
-    voice: 'pluck',
-    drone: true,
-    hold: 4.5,
-  },
-  {
-    id: 'nahawand',
-    name: 'Nahawand',
-    blurb: 'The maqam closest to a European minor, which makes it the easiest to ignore.',
-    scale: 'nahawand',
-    root: 138.59, // D flat 3
-    pace: 2.5,
-    density: 0.5,
-    span: 4,
-    voice: 'pad',
-    drone: true,
-    hold: 7,
-  },
-  {
-    id: 'dorian',
-    name: 'Long afternoon',
-    blurb: 'Dorian. A minor with the weight taken out of it \u2014 for the fourth hour at the bench.',
-    scale: 'dorian',
-    root: 164.81,
-    pace: 2.2,
-    density: 0.48,
-    span: 5,
-    voice: 'pad',
-    drone: false,
-    hold: 6,
-  },
-  // ---- added after the first version was reported as too quiet to hear,
-  // along with a request for more like these. All of them are slower,
-  // sparser and lower than the ones above.
-  {
     id: 'stillwater',
     name: 'Still water',
     blurb:
-      'Five notes with no half steps in them, so nothing in it can clash. The quietest thing here.',
+      'The longest and slowest. Five notes with no half steps in them, so nothing in it can clash.',
     scale: 'pentatonic',
-    root: 130.81, // C3
-    pace: 4.2,
-    density: 0.34,
+    root: 130.81,
+    pace: 6.5,
+    bar: 10,
+    rest: 2,
     span: 4,
+    section: 96,
     voice: 'pad',
-    drone: true,
-    hold: 9,
+    drone: 'fifth',
+    calm: true,
+  },
+  {
+    id: 'nightbench',
+    name: 'Night bench',
+    blurb:
+      'The lowest of them, almost all drone, each note held the better part of seven seconds. For working very late.',
+    scale: 'aeolian',
+    root: 110,
+    pace: 7.0,
+    bar: 9,
+    rest: 2,
+    span: 3,
+    section: 110,
+    voice: 'pad',
+    drone: 'tonic',
     calm: true,
   },
   {
     id: 'breath',
     name: 'Breathing room',
-    blurb: 'A single note every few seconds and a long silence after it. For reading.',
+    blurb:
+      'A reed over a drone. Long phrases with a long breath between them.',
     scale: 'pentatonic',
-    root: 196, // G3
+    root: 196,
     pace: 5.5,
-    density: 0.26,
-    span: 5,
-    voice: 'bell',
-    drone: false,
-    hold: 6,
+    bar: 9,
+    rest: 2,
+    span: 4,
+    section: 84,
+    voice: 'reed',
+    drone: 'fifth',
     calm: true,
   },
   {
     id: 'saba',
     name: 'Saba',
     blurb:
-      'Maqam Saba, the sorrowful one \u2014 its lowered fourth leaves a wide step you hear at once.',
+      'Maqam Saba, the sorrowful one — its lowered fourth leaves a wide step you hear at once.',
     scale: 'saba',
-    root: 146.83, // D3
-    pace: 3.4,
-    density: 0.4,
+    root: 146.83,
+    pace: 5.0,
+    bar: 10,
+    rest: 2,
     span: 4,
-    voice: 'pad',
-    drone: true,
-    hold: 8,
+    section: 90,
+    voice: 'reed',
+    drone: 'tonic',
     calm: true,
   },
   {
     id: 'ajam',
     name: 'Ajam, morning',
-    blurb: 'Maqam Ajam, which matches a Western major. Open and untroubled, and slow enough to ignore.',
+    blurb:
+      'Maqam Ajam, which matches a Western major. Open and untroubled.',
     scale: 'ajam',
     root: 155.56,
-    pace: 3.2,
-    density: 0.4,
-    span: 4,
+    pace: 4.5,
+    bar: 11,
+    rest: 2,
+    span: 5,
+    section: 78,
     voice: 'pad',
-    drone: true,
-    hold: 8,
+    drone: 'fifth',
     calm: true,
   },
   {
     id: 'hijazkar',
     name: 'Hijazkar, slow',
-    blurb: 'Hijaz at both ends of the mode. Ceremonial at speed; taken slowly it simply settles.',
+    blurb:
+      'Hijaz at both ends of the mode, so the wide step comes twice. Ceremonial, taken slowly.',
     scale: 'hijazkar',
-    root: 123.47, // B2
-    pace: 3.8,
-    density: 0.36,
+    root: 123.47,
+    pace: 5.5,
+    bar: 10,
+    rest: 2,
     span: 4,
+    section: 96,
     voice: 'pad',
-    drone: true,
-    hold: 8.5,
+    drone: 'tonic',
     calm: true,
   },
   {
-    id: 'nightbench',
-    name: 'Night bench',
-    blurb: 'The lowest and slowest of them. Almost all drone, for working very late.',
-    scale: 'aeolian',
-    root: 110, // A2
-    pace: 5,
-    density: 0.3,
-    span: 3,
-    voice: 'pad',
-    drone: true,
-    hold: 10,
+    id: 'cleanroom',
+    name: 'Clean room',
+    blurb:
+      'Single bells a long way apart over a held fifth, for when you need to count.',
+    scale: 'lydian',
+    root: 174.61,
+    pace: 5.0,
+    bar: 10,
+    rest: 2,
+    span: 4,
+    section: 84,
+    voice: 'bell',
+    drone: 'fifth',
     calm: true,
   },
   {
     id: 'longroad',
     name: 'Long road',
-    blurb: 'Mixolydian \u2014 a major that never wants to arrive. Even, and it goes on and on.',
+    blurb:
+      'A major that never wants to arrive. It goes on and on, which is the point.',
     scale: 'mixolydian',
     root: 164.81,
-    pace: 3.6,
-    density: 0.38,
+    pace: 4.5,
+    bar: 12,
+    rest: 1,
     span: 5,
-    voice: 'bell',
-    drone: true,
-    hold: 7,
+    section: 72,
+    voice: 'wood',
+    drone: 'tonic',
     calm: true,
+  },
+  {
+    id: 'rast',
+    name: 'Rast at first light',
+    blurb:
+      'Maqam Rast, the one most Arabic music starts from. Its third sits between major and minor.',
+    scale: 'rast',
+    root: 146.83,
+    pace: 4.0,
+    bar: 12,
+    rest: 2,
+    span: 5,
+    section: 72,
+    voice: 'reed',
+    drone: 'fifth',
+  },
+  {
+    id: 'bayati',
+    name: 'Bayati, evening',
+    blurb:
+      'Maqam Bayati. A half-flat second, which is why it cannot be played on a piano.',
+    scale: 'bayati',
+    root: 164.81,
+    pace: 4.5,
+    bar: 11,
+    rest: 2,
+    span: 4,
+    section: 78,
+    voice: 'reed',
+    drone: 'tonic',
+  },
+  {
+    id: 'kurd',
+    name: 'Kurdî',
+    blurb:
+      'Maqam Kurd — the same ladder as a Phrygian mode, and the sound of a great deal of Kurdish music.',
+    scale: 'kurd',
+    root: 138.59,
+    pace: 4.0,
+    bar: 12,
+    rest: 2,
+    span: 5,
+    section: 72,
+    voice: 'pluck',
+    drone: 'tonic',
+  },
+  {
+    id: 'shur',
+    name: 'Shur',
+    blurb:
+      'Dastgah-e Shur, the one Persian music returns to most. Its second is lowered by a quarter tone.',
+    scale: 'shur',
+    root: 155.56,
+    pace: 4.5,
+    bar: 11,
+    rest: 2,
+    span: 5,
+    section: 84,
+    voice: 'reed',
+    drone: 'fifth',
+  },
+  {
+    id: 'huseyni',
+    name: 'Hüseyni',
+    blurb:
+      'Makam Hüseyni from Turkish music. The most awake of these.',
+    scale: 'huseyni',
+    root: 174.61,
+    pace: 3.5,
+    bar: 12,
+    rest: 1,
+    span: 5,
+    section: 66,
+    voice: 'pluck',
+    drone: 'tonic',
+  },
+  {
+    id: 'hijaz',
+    name: 'Hijaz, late',
+    blurb:
+      'The wide step between the second and third degree — the sound most people mean by "eastern".',
+    scale: 'hijaz',
+    root: 130.81,
+    pace: 4.5,
+    bar: 10,
+    rest: 2,
+    span: 4,
+    section: 84,
+    voice: 'pad',
+    drone: 'tonic',
+  },
+  {
+    id: 'nahawand',
+    name: 'Nahawand',
+    blurb:
+      'Maqam Nahawand, close to a Western minor, and the gentlest place to start.',
+    scale: 'nahawand',
+    root: 146.83,
+    pace: 4.0,
+    bar: 12,
+    rest: 2,
+    span: 5,
+    section: 72,
+    voice: 'wood',
+    drone: 'fifth',
+  },
+  {
+    id: 'junction',
+    name: 'Junction zones',
+    blurb:
+      'A plain minor, slow and wide. Named for the part of the work this was written during.',
+    scale: 'aeolian',
+    root: 123.47,
+    pace: 4.0,
+    bar: 11,
+    rest: 2,
+    span: 5,
+    section: 72,
+    voice: 'pad',
+    drone: 'tonic',
+  },
+  {
+    id: 'afternoon',
+    name: 'Long afternoon',
+    blurb:
+      'Dorian — a minor with a raised sixth, which keeps it from turning sad.',
+    scale: 'dorian',
+    root: 155.56,
+    pace: 4.0,
+    bar: 12,
+    rest: 1,
+    span: 5,
+    section: 78,
+    voice: 'wood',
+    drone: 'fifth',
   },
 ];
 

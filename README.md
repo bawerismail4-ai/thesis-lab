@@ -514,11 +514,20 @@ beat to fall into step with, and nothing that resolves &mdash; because the
 moment background music arrives somewhere you notice it, and noticing it is
 the one thing it must not do while you are counting out a dilution.
 
-Eight are marked **quietest** and sit at the top of the list: slow pieces
-with a bed underneath them, for leaving on all afternoon. *Still water* and
-*Breathing room* are built on five notes with no half steps in them, so
-nothing in them can clash at all. *Night bench* is the lowest and slowest,
-almost entirely drone.
+**One long note at a time, over a held drone.** Each note lasts between four
+and seven seconds. Phrases run for half a minute or so and then take a
+breath, with the drone carrying through it. Every minute or two the piece
+moves to a new section &mdash; the line lifts an octave, or drops one, or
+opens out &mdash; so over ten minutes it does not repeat.
+
+That is not a stylistic choice, it is how the music these modes come from is
+played: a single line over a drone, never a chord. It is also what fixes the
+fault described below.
+
+Eight are marked **quietest** and sit at the top of the list: the slowest, for
+leaving on all afternoon. *Still water* and *Breathing room* are built on five
+notes with no half steps in them, so nothing in them can clash at all. *Night
+bench* is the lowest and slowest, almost entirely drone.
 
 Several are built on the modes of the music you already listen to: **maqam
 Rast**, **Bayati**, **Saba**, **Ajam**, **Hijaz**, **Hijazkar**, **Nahawand**
@@ -576,7 +585,62 @@ morning. The rule this whole app is built on does not get an exception for
 being a nice feature, and there is a check in the privacy tests that breaks
 the build if anyone adds one.
 
-### It shipped inaudible once. What went wrong, and what now stops it
+### Then it was "all the same, just a very awkward noise"
+
+That report was exactly right, and both halves of it had one cause.
+
+The composer worked like this: every few seconds, maybe play a note; choose
+its pitch by wandering one step up or down from the last one; hold it for
+seven seconds. A hundred seconds of it, written out as scale degrees, reads
+
+```
+0 0 -1 -1 -1 -2 -3 -3 -1 -1 -1 0 0 0 1 0 -1 0 1
+```
+
+which is not a melody. No phrase, no rest, no shape, nowhere it is going.
+
+And starting a seven-second note every two and a half seconds means two are
+always sounding &mdash; two *neighbouring* ones, because the line only ever
+moved by a step. Two neighbouring degrees held together is a second, the
+harshest interval there is. **The piece was manufacturing them continuously.**
+That is the awkward noise, and it was not a side effect; it was the main
+output.
+
+It also explains "all the same". The modes were real and completely inaudible
+underneath a wash of unresolved seconds. Changing the ladder changes nothing
+if nobody can hear a tune. The pieces also shared one tempo range, one
+texture, one register and one timbre, so there was nothing else left to tell
+them apart.
+
+**What it does now**
+
+- **One note at a time.** A note runs until the next begins &mdash; no gap, no
+  overlap. Two melody notes can no longer meet on a second, and a test proves
+  it for every piece across four hundred seconds.
+- **Phrases that arrive.** A phrase leaves a resting degree, arches up, and
+  lands on the tonic, the fifth or the third. The old one stopped wherever the
+  random walk happened to be, which is why it never sounded finished.
+- **Breath between them**, with the drone carrying through, so the music does
+  not stop &mdash; the voice on top of it does.
+- **Sections.** Every minute or two the piece lifts an octave, drops one, or
+  opens out. Over ten minutes each piece covers more than an octave and does
+  not repeat.
+- **Pieces that differ in every dimension**: notes from 3.5 to 7 seconds,
+  phrases from 9 to 12 notes, tonics from 110 Hz to 196 Hz, five timbres (a
+  reed, a pad, a plucked string, a struck wooden bar, a bell), and a drone on
+  the tonic or on the tonic and fifth. A test refuses to let two pieces share
+  a shape.
+
+Two bugs were found by measurement while fixing it, and both had been audible
+without being understood. A note's envelope was never scaled to the note, so
+every pad note rang for at least 4.3 seconds whatever length it was asked for
+&mdash; which is what made the notes pile up regardless of what the composer
+intended. And a note was skipped if the beat before it *would have been* a long
+note, rather than if anything actually sounded there, so three long rolls in a
+row skipped each other and the line stopped dead for ten seconds mid-phrase.
+Phrases were coming out two notes long.
+
+### Before that, it shipped inaudible. What went wrong, and what now stops it
 
 The first version of this played at about **a fifteenth of a normal level**,
 which on a phone speaker is silence. Every test passed, because every test
@@ -610,16 +674,18 @@ Three things now stand in the way of it happening again.
   pressing play and hearing nothing for eight seconds does not read as quiet
   music, it reads as a button that did nothing.
 
-Measured afterwards, on all seventeen pieces at normal volume: peaks between
-0.31 and 0.81, and **zero clipped samples** across every one of them. At full
-volume on the densest piece, over 35 seconds and 4.4 million samples: peak
-0.85, zero clipped.
+Measured on all seventeen pieces at normal volume: peaks between 0.33 and
+0.67, and **zero clipped samples** across every one of them. At full volume on
+the loudest piece, over 35 seconds and 4.3 million samples: peak 0.53, zero
+clipped. The limiter sits at &minus;3 dB now rather than &minus;6, so it
+catches only real peaks instead of squeezing the ordinary level of a line
+whose whole character is that it swells and falls away.
 
-One piece was caught by that measurement and changed. *Clean room* was silent
-82 % of the time and a quarter the loudness of the rest &mdash; defensible as
-music, and a bad thing to put near the top of the list for somebody who has
-just been told the music does not work. It now has a quiet bed under its
-bells.
+The lower guard is written across three files on purpose, because that is
+where the bug lived: it multiplies the note gain by the master ceiling by the
+starting volume, which is what the speaker does, and fails if the product
+falls below an audible level. No test that looks at one file at a time could
+have caught it.
 
 Everything else about the engine is unchanged and still holds: every gain
 change is a ramp rather than an assignment, which is what stops the volume

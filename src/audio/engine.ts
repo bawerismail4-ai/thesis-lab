@@ -62,7 +62,7 @@ const MAX_VOICES = 12;
  * below the slider is measured from the real output rather than reasoned
  * about. The limiter still stops anything clipping.
  */
-const MASTER_CEILING = 1;
+export const MASTER_CEILING = 1;
 /** How long the music takes to fade in and out. */
 const FADE = 0.45;
 
@@ -83,7 +83,7 @@ export function audioAvailable(): boolean {
  * A short burst of noise that decays, used as the tail of a room. Made here
  * rather than loaded, like everything else.
  */
-function makeImpulse(ctx: AudioContext, seconds = 2.6): AudioBuffer {
+function makeImpulse(ctx: AudioContext, seconds = 1.9): AudioBuffer {
   const n = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(2, n, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
@@ -139,6 +139,34 @@ const SHAPES: Record<VoiceName, VoiceShape> = {
       { mult: 2, level: 0.14, type: 'sine' },
     ],
     send: 0.4,
+  },
+  // A reed: breathy, slightly nasal, the family the ney and the duduk
+  // belong to. It swells rather than starts, which is what carries a long
+  // held note without it sitting there dead.
+  reed: {
+    attack: 0.55,
+    release: 1.6,
+    cutoff: 1500,
+    partials: [
+      { mult: 1, level: 0.5, type: 'triangle' },
+      { mult: 2, level: 0.16, type: 'sine' },
+      { mult: 3, level: 0.09, type: 'sine', detune: 4 },
+      { mult: 1, level: 0.12, type: 'sine', detune: -5 },
+    ],
+    send: 0.5,
+  },
+  // A struck wooden bar, close to a marimba: a warm knock with a long
+  // decay, so a slow line still has something to begin each note with.
+  wood: {
+    attack: 0.012,
+    release: 2.4,
+    cutoff: 2100,
+    partials: [
+      { mult: 1, level: 0.58, type: 'sine' },
+      { mult: 4, level: 0.14, type: 'sine' },
+      { mult: 9.2, level: 0.05, type: 'sine' },
+    ],
+    send: 0.45,
   },
   drone: {
     attack: 1.8,
@@ -198,16 +226,23 @@ export class Engine {
     // Held back from -10 to -6: at -10 the limiter was working on ordinary
     // playing rather than only on a stack, which flattens the music and
     // costs level for no benefit.
-    limiter.threshold.value = -6;
-    limiter.knee.value = 6;
-    limiter.ratio.value = 8;
+    // A safety net, not part of the sound. At -6 dB it was catching the
+    // ordinary level of the music rather than its peaks, squeezing the life
+    // out of a line whose whole character is that it swells and falls away.
+    // At -3 it only ever touches the loudest moments.
+    limiter.threshold.value = -3;
+    limiter.knee.value = 4;
+    limiter.ratio.value = 6;
     limiter.attack.value = 0.004;
     limiter.release.value = 0.25;
 
     const verb = ctx.createConvolver();
     verb.buffer = makeImpulse(ctx);
     const wet = ctx.createGain();
-    wet.gain.value = 0.9;
+    // Enough to carry across the joins between notes, not so much that a
+  // slow line turns to fog. It was 0.9 over a texture that was already
+  // overlapping, which is a large part of why it read as noise.
+  wet.gain.value = 0.42;
 
     // A tap on the finished sound, so the screen can show that something is
     // actually coming out. Without it there is no way to tell music that is
@@ -431,21 +466,32 @@ export class Engine {
 
     // The envelope. Attack, a held body, then a release that reaches zero
     // before the oscillators are stopped - so what stops is already silent.
-    const body = Math.max(0.2, n.dur - shape.attack - shape.release);
+    //
+    // THE ATTACK AND THE RELEASE ARE SCALED TO FIT THE NOTE, and that is not
+    // a detail. Before, the body was simply clamped at a fifth of a second,
+    // so a note's real length was never less than its attack plus its
+    // release however short it was asked to be - for a pad, four and a
+    // third seconds, minimum, always. That is what made notes pile up on top
+    // of each other no matter what the composer intended, and piles of
+    // notes a step apart are the seconds that made the first version sound
+    // awkward. A note now lasts as long as it was asked to last.
+    const attack = Math.min(shape.attack, n.dur * 0.35);
+    const release = Math.min(shape.release, n.dur * 0.55);
+    const body = Math.max(0.03, n.dur - attack - release);
     const peak = Math.max(0.0001, n.gain);
     amp.gain.setValueAtTime(0.0001, start);
-    amp.gain.linearRampToValueAtTime(peak, start + shape.attack);
-    amp.gain.setValueAtTime(peak, start + shape.attack + body);
+    amp.gain.linearRampToValueAtTime(peak, start + attack);
+    amp.gain.setValueAtTime(peak, start + attack + body);
     // Exponential towards silence, which is how a note actually dies away,
     // then a short line to exactly zero, because an exponential never gets
     // there and a value left hanging is a slow leak of sound.
     amp.gain.exponentialRampToValueAtTime(
       0.0001,
-      start + shape.attack + body + shape.release * 0.9,
+      start + attack + body + release * 0.9,
     );
-    amp.gain.linearRampToValueAtTime(0, start + shape.attack + body + shape.release);
+    amp.gain.linearRampToValueAtTime(0, start + attack + body + release);
 
-    const end = start + shape.attack + body + shape.release + 0.05;
+    const end = start + attack + body + release + 0.05;
     this.live++;
     for (const o of oscs) {
       o.start(start);

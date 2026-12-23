@@ -306,8 +306,10 @@ function BuiltIn() {
         nowhere in particular.
       </p>
       <p className="small muted">
-        The quietest are marked. Those are the ones to leave on for an afternoon; the rest have
-        a little more going on.
+        One long note at a time over a held drone, which is how the music these modes come from
+        is actually played. Each note lasts four to seven seconds, phrases run for half a minute
+        or so with a breath between them, and every minute or two the piece moves somewhere new,
+        so it does not repeat. The quietest are marked.
       </p>
       <ul className="list">
         {ordered.map((p) => {
@@ -322,7 +324,8 @@ function BuiltIn() {
                 </div>
                 <div className="small muted">{p.blurb}</div>
                 <div className="small muted">
-                  {s.name} &mdash; {s.tradition}
+                  {s.name} &mdash; {s.tradition} &middot; notes of {p.pace} s &middot;{' '}
+                  {p.drone === 'fifth' ? 'drone on the tonic and fifth' : p.drone === 'tonic' ? 'drone on the tonic' : 'no drone'}
                 </div>
               </div>
               <button

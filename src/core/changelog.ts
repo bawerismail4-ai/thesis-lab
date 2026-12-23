@@ -17,6 +17,21 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-23',
+    headline: 'The music is rewritten. It is actual music now, and the pieces differ from each other.',
+    items: [
+      'The old composer started a seven second note every two and a half seconds, so two were always sounding at once \u2014 and because the line only ever moved one step at a time, the two sounding together were neighbouring notes. Two neighbouring notes held together is the harshest interval in music, and the app was producing them continuously. That was the awkward noise.',
+      'It also made every piece sound identical: the modes were real and completely inaudible underneath it.',
+      'Now there is one long note at a time over a held drone, which is how the music these modes come from is actually played. Each note lasts four to seven seconds \u2014 longer than before, not shorter \u2014 and runs right up to the next one, so the line is seamless.',
+      'The notes are arranged in phrases that go somewhere: a phrase sets off, arches up and comes to rest on the tonic or the fifth, then takes a breath while the drone carries on underneath.',
+      'And every minute or two the piece moves to a new section \u2014 the line lifts an octave, drops one, or opens out. Over ten minutes it does not repeat.',
+      'The seventeen pieces now differ in every way, not just the mode: notes from three and a half to seven seconds, tonics more than an octave apart, five different instruments (a reed, a pad, a plucked string, a struck wooden bar, a bell), and a drone on the tonic or on the tonic and the fifth.',
+      'Two older bugs were found by measurement on the way. Every pad note rang for at least four and a third seconds no matter how long it was asked for, which is what made notes pile up; and a note could be skipped by a note that had itself been skipped, which tore ten second holes in the middle of phrases.',
+      'Six new tests hold all of this down, including one that proves no piece ever plays two notes of the tune at once, and one that refuses to let two pieces be built the same way.',
+    ],
+  },
+  {
     version: '1.2.1',
     date: '2026-12-23',
     headline: 'The music was too quiet to hear. Fixed, and seven calmer pieces added.',
