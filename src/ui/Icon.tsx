@@ -1,46 +1,48 @@
 /**
  * How an icon is shown, which the student chooses.
  *
- * The app shipped with emoji throughout. They read quickly, but they are
- * drawn by the operating system, so the same notebook looks different on a
- * phone, a Mac and a Windows laptop, and some of them look out of place in a
- * piece of work going to an examiner.
+ * The app shipped with emoji throughout. They read quickly, but they are drawn
+ * by the operating system, so the same notebook looks different on a phone, a
+ * Mac and a Windows laptop, and their cartoon style sits oddly in work going to
+ * an examiner.
  *
- * There are three ways to show one, and the choice is a device preference:
+ * Initials in a tinted square were tried in their place and were worse: two
+ * letters say nothing about what a section holds, and a column of them reads
+ * like a filing cabinet rather than a notebook.
  *
+ * So there are three ways to show one:
+ *
+ *   line     an icon drawn inside the app - see lineIcons.tsx
  *   symbol   the emoji, as before
- *   mono     a monogram: the section's initials in a tinted square
- *   none     nothing at all - the label alone
+ *   none     nothing at all, the label alone
  *
- * The monogram is drawn from the LABEL, not from a table of icons, and that is
- * deliberate. The student can add, rename and remove sections without touching
- * any code, so a fixed set of drawn icons would leave every section they
- * invent without one. Initials always work, they never go out of date, and
- * they never say the wrong thing about the contents.
+ * `line` is the default. It is drawn here rather than by the operating system,
+ * so it is the same everywhere, takes the colours of whichever palette is
+ * chosen, and holds one stroke weight throughout.
  */
 
+import { LINE_ICONS, lineIconFor } from './lineIcons';
 import { usePrefs } from './store';
 
-export type IconStyle = 'symbol' | 'mono' | 'none';
+export type IconStyle = 'line' | 'symbol' | 'none';
 
 /**
  * The initials to stand for a name.
  *
- * Two letters: the FIRST and the LAST word that carries meaning. One word
- * gives its first two letters.
+ * No longer offered as a way to show icons - it reads as a filing cabinet - but
+ * kept because a few places still want a short stand-in for a name where there
+ * is no room to draw anything.
  *
- * First-and-last rather than first-and-second, because the first two words of
- * a name are often the two it shares with its neighbour. This notebook has
- * both "Checked against the source" and "Checked in another program": taking
- * the first two useful words makes both of them CA, and two squares reading
- * CA in the same menu tell you nothing. First-and-last gives CS and CP.
+ * Two letters: the FIRST and the LAST word that carries meaning. One word gives
+ * its first two letters. First-and-last rather than first-and-second, because
+ * the first two words of a name are often the two it shares with its
+ * neighbour: this notebook has both "Checked against the source" and "Checked
+ * in another program", and first-two makes both of them CA.
  */
 export function monogram(label: string): string {
   const clean = label.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim();
-  if (!clean) return '·';
+  if (!clean) return '\u00b7';
   const words = clean.split(/\s+/).filter(Boolean);
-  // Skip the little words, which say nothing: "Ion-triggered gelation" should
-  // not become "IO" when "IG" is the useful pair.
   const useful = words.filter((w) => !/^(of|in|the|and|a|an|for|to|on|at|by|with)$/i.test(w));
   const pick = useful.length ? useful : words;
   if (pick.length >= 2) return (pick[0]![0]! + pick[pick.length - 1]![0]!).toUpperCase();
@@ -50,28 +52,41 @@ export function monogram(label: string): string {
 /**
  * One icon.
  *
- * `glyph` is whatever the section or the menu carries - usually an emoji.
- * `label` is what it stands for, used for the monogram and for the reading
- * aloud. The icon is always decorative: the label is beside it in the markup,
+ * `glyph` is whatever the section or the menu carries - usually an emoji, which
+ * the drawn set reads as a statement of meaning rather than showing.
+ * `label` is what it stands for, used to pick a drawn icon when the emoji is
+ * unknown. The icon is always decorative: the label is beside it in the markup,
  * so a screen reader is not told the same thing twice.
  */
 export function Icon({ glyph, label, style }: { glyph?: string; label: string; style?: IconStyle }) {
   // Read the preference here rather than making every caller pass it down:
-  // there are a dozen places that show a section's icon, and threading the
-  // same value through all of them is how one of them gets forgotten.
-  const chosen = usePrefs().prefs.icons ?? 'symbol';
+  // there are a dozen places that show a section's icon, and threading the same
+  // value through all of them is how one of them gets forgotten.
+  const chosen = usePrefs().prefs.icons ?? 'line';
   const use = style ?? chosen;
   if (use === 'none') return null;
-  if (use === 'mono') {
+  if (use === 'symbol') {
     return (
-      <span className="ico mono-ico" aria-hidden="true" data-mono={monogram(label)}>
-        {monogram(label)}
+      <span className="ico" aria-hidden="true">
+        {glyph}
       </span>
     );
   }
+  const name = lineIconFor(glyph, label);
   return (
-    <span className="ico" aria-hidden="true">
-      {glyph}
+    <span className="ico line-ico" aria-hidden="true" data-icon={name}>
+      <svg
+        viewBox="0 0 24 24"
+        width="1.15em"
+        height="1.15em"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {LINE_ICONS[name]}
+      </svg>
     </span>
   );
 }

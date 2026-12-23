@@ -470,28 +470,42 @@ corrected a month later, and nobody redraws the chart.
 are chosen. Every option is shown drawn in the thing it offers rather than
 named, so the choice is made by looking.
 
-**Six typefaces.** Tinos (the Times New Roman look the app ships with), Source
-Serif, Lora, IBM Plex Sans, Inter, and your device's own font. All of them are
-built into the app — nothing is fetched from a font service, not on first use
-and not ever, so the app reads the same offline and no request leaves the
-device. The privacy check confirms it on every run.
+**Twelve typefaces**, in two groups. The serifs: Tinos (the Times New Roman
+look the app ships with), EB Garamond, Cormorant, Source Serif, Spectral and
+Lora. The sans faces: Manrope, Jost, DM Sans, IBM Plex Sans, Inter and your
+device's own font. All of them are built into the app - nothing is fetched from
+a font service, not on first use and not ever, so the app reads the same
+offline and no request leaves the device. The privacy check confirms it on
+every run.
 
-**Four sets of colours by day** — Clean Lab, Graphite, Oxford, Instrument — and
-**four at night** — Midnight, Carbon, Ink, Dusk. The two are chosen separately,
-so you can have warm paper by day and true black at night. Ink is worth knowing
-about on a phone: on an OLED screen a true black background is switched off
-rather than lit, which is easiest on the eyes in a dark room and kindest to the
-battery.
+**Seven sets of colours by day** - Clean Lab, Burgundy, Navy, Linen, Graphite,
+Oxford and Instrument - and **seven at night** - Midnight, Claret, Admiral,
+Noir, Carbon, Ink and Dusk. The two are chosen separately, so you can have
+burgundy paper by day and near-black with gold at night. Claret and Admiral are
+the burgundy and the navy after dark. Ink and Noir are worth knowing about on a
+phone: on an OLED screen a true black background is switched off rather than
+lit, which is easiest on the eyes in a dark room and kindest to the battery.
 
-**Three ways to show section icons.** *Symbols* is the emoji the app shipped
-with. *Initials* puts each section's initials in a small tinted square — drawn
-from the name, so a section you invent gets one automatically, and it looks the
-same on every device. *None* shows names alone, which is the most formal.
+Every one of the fourteen is measured on each release against the published
+contrast thresholds - body text, quiet text, links, buttons and the pass,
+warning and failure marks - so no palette can be made pretty at the cost of
+being readable.
 
-The app's own buttons — menu, back, search, lock, bench — no longer use emoji at
-all. They are line art drawn inside the app, so they look the same everywhere
-and take whichever colours you chose. They stay whichever icon style you pick,
-because a button with no icon and no label is a blank square.
+**Three ways to show section icons.** *Drawn icons* is the default: line art
+drawn inside the app, one stroke weight throughout, taking the colours you
+chose. *Symbols* is the emoji the app shipped with. *None* shows names alone.
+
+There is no table of section names behind the drawn icons, because you can
+invent and rename sections without touching any code. Each section is matched
+first by the symbol it carries - a thermometer means a temperature, a nose
+means nasal deposition - and failing that by words in its name, and failing
+both it gets a plain document mark rather than a wrong guess. So a section you
+add yourself gets a sensible icon on its own.
+
+The app's own marks - the logo, and the menu, back, search, lock, bench and
+delete buttons - are drawn here too, so they look the same on every device and
+take whichever colours you chose. The buttons keep their icons whichever style
+you pick, because a button with no icon and no label is a blank square.
 
 ## Getting back
 

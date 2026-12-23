@@ -247,6 +247,80 @@ await idleCtx.close();
 // Text that was meant to carry a dash, an apostrophe or a symbol but shows
 // the code for it instead. One of these on a screen looks like a broken app,
 // and they are invisible to anybody reading the source.
+step = 'every palette is readable, not only the one it ships with';
+// There are fourteen sets of colours now, and a palette is a promise that the
+// text on it can be read. Checked by measuring, because a colour that looks
+// fine to whoever chose it is exactly the one that fails for somebody else.
+//
+// The thresholds are the published ones: 4.5:1 for ordinary text. Nothing
+// here is tuned to whatever happens to pass.
+{
+  const palCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+  const cp = await openApp(palCtx);
+  await cp.waitForTimeout(600);
+
+  const LIGHTS = ['lab', 'graphite', 'oxford', 'instrument', 'burgundy', 'navy', 'linen'];
+  const DARKS = ['midnight', 'carbon', 'ink', 'dusk', 'claret', 'admiral', 'noir'];
+  const bad = [];
+
+  for (const [mode, list] of [['light', LIGHTS], ['dark', DARKS]]) {
+    for (const name of list) {
+      const fails = await cp.evaluate(
+        ({ mode, name }) => {
+          const root = document.documentElement;
+          root.dataset.theme = mode;
+          if (mode === 'light') root.dataset.palette = name;
+          else root.dataset.dark = name;
+          const v = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+
+          // sRGB relative luminance, as the standard defines it.
+          const lum = (hex) => {
+            const h = hex.replace('#', '');
+            const n = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+            const ch = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16) / 255);
+            const f = ch.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+          };
+          const ratio = (a, b) => {
+            const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+            return (x + 0.05) / (y + 0.05);
+          };
+
+          const pairs = [
+            ['body text on a card', v('--text'), v('--surface'), 4.5],
+            ['body text on the page', v('--text'), v('--bg'), 4.5],
+            ['quiet text on a card', v('--muted'), v('--surface'), 4.5],
+            ['quiet text on the page', v('--muted'), v('--bg'), 4.5],
+            ['quiet text on a panel', v('--muted'), v('--surface-2'), 4.5],
+            ['a link on a card', v('--primary'), v('--surface'), 4.5],
+            ['a button own text', v('--on-primary'), v('--primary'), 4.5],
+            ['a pass mark', v('--ok'), v('--surface'), 4.5],
+            ['a warning', v('--warn'), v('--surface'), 4.5],
+            ['a failure', v('--danger'), v('--surface'), 4.5],
+            ['a pass mark on its tint', v('--ok'), v('--ok-soft'), 4.5],
+            ['a warning on its tint', v('--warn'), v('--warn-soft'), 4.5],
+            ['a failure on its tint', v('--danger'), v('--danger-soft'), 4.5],
+            ['a link on its tint', v('--primary'), v('--primary-soft'), 4.5],
+          ];
+          const out = [];
+          for (const [what, fg, bg, want] of pairs) {
+            if (!/^#[0-9a-f]{3,8}$/i.test(fg) || !/^#[0-9a-f]{3,8}$/i.test(bg)) continue;
+            const r = ratio(fg, bg);
+            if (r < want) out.push(what + ' ' + r.toFixed(2) + ':1 (wants ' + want + ')');
+          }
+          return out;
+        },
+        { mode, name },
+      );
+      if (fails.length) bad.push(name + ': ' + fails.join('; '));
+    }
+  }
+  check(bad.length === 0, bad.length
+    ? 'colours too close to read - ' + bad.join(' | ')
+    : 'all ' + (LIGHTS.length + DARKS.length) + ' palettes clear the published contrast thresholds');
+  await palCtx.close();
+}
+
 step = 'no stray codes where words should be';
 {
   const rawCtx = await browser.newContext({ viewport: { width: 1100, height: 900 } });

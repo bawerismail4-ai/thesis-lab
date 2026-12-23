@@ -8,13 +8,15 @@ export interface Prefs {
    * with; 'sans' is whatever the device uses for its own screens. The rest are
    * bundled too - nothing is ever fetched from a font service.
    */
-  font: 'serif' | 'sans' | 'source' | 'lora' | 'plex' | 'inter';
+  font:
+    | 'serif' | 'sans' | 'source' | 'lora' | 'plex' | 'inter'
+    | 'cormorant' | 'garamond' | 'spectral' | 'manrope' | 'jost' | 'dmsans';
   /** Which light palette. 'lab' is the white-and-soft-blue the app ships with. */
-  palette: 'lab' | 'graphite' | 'oxford' | 'instrument';
+  palette: 'lab' | 'graphite' | 'oxford' | 'instrument' | 'burgundy' | 'navy' | 'linen';
   /** Which dark palette, chosen separately from the light one. */
-  dark: 'midnight' | 'carbon' | 'ink' | 'dusk';
-  /** Emoji, initials in a tinted square, or no icons at all. */
-  icons: 'symbol' | 'mono' | 'none';
+  dark: 'midnight' | 'carbon' | 'ink' | 'dusk' | 'claret' | 'admiral' | 'noir';
+  /** Icons drawn inside the app, the emoji, or no icons at all. */
+  icons: 'line' | 'symbol' | 'none';
   fontScale: number; // 0.875 … 1.375
   autoLockMinutes: number;
   backupReminderDays: number;
@@ -54,14 +56,29 @@ export interface Prefs {
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'symbol', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null };
 
 export function loadPrefs(): Prefs {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Prefs;
+    return migrate(saved);
   } catch {
     return { ...DEFAULTS };
   }
+}
+
+/**
+ * Carry a preference saved by an older version forward.
+ *
+ * Initials in a tinted square were offered for a while and then withdrawn -
+ * they read as a filing cabinet rather than a notebook. Anyone who chose them
+ * gets the drawn icons instead, which is what they were reaching for. Dropping
+ * the option without this would leave their app with no icons at all and no
+ * clue why.
+ */
+function migrate(p: Prefs): Prefs {
+  if ((p.icons as string) === 'mono') return { ...p, icons: 'line' };
+  return p;
 }
 
 export function savePrefs(p: Prefs) {
@@ -81,7 +98,7 @@ export function applyPrefs(p: Prefs) {
   root.dataset.font = p.font ?? 'serif';
   root.dataset.palette = p.palette ?? 'lab';
   root.dataset.dark = p.dark ?? 'midnight';
-  root.dataset.icons = p.icons ?? 'symbol';
+  root.dataset.icons = p.icons ?? 'line';
   root.dataset.bench = p.bench ? 'on' : 'off';
   root.style.fontSize = `${p.fontScale * 100}%`;
   // The browser paints the address bar and the task switcher with this, so it

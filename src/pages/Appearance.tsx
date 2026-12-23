@@ -9,7 +9,8 @@
 // anywhere: the samples below are drawn with files that shipped inside the
 // app, so they look the same offline and no request leaves the device.
 
-import { Icon, monogram } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import { LINE_ICONS } from '../ui/lineIcons';
 import { Glyph } from '../ui/Glyph';
 import { usePrefs } from '../ui/store';
 import type { Prefs } from '../core/prefs';
@@ -46,6 +47,42 @@ const FONTS: { id: Prefs['font']; name: string; note: string; stack: string }[] 
     stack: "'Inter', 'Tinos', system-ui, sans-serif",
   },
   {
+    id: 'garamond',
+    name: 'EB Garamond',
+    note: 'A Garamond, which is what fine books have been set in for four hundred years. The most classical of the set, and still easy at this size.',
+    stack: "'EB Garamond', 'Tinos', Garamond, Georgia, serif",
+  },
+  {
+    id: 'cormorant',
+    name: 'Cormorant',
+    note: 'A Garamond drawn finer and more open \u2014 the lightest and most elegant here. Set a little larger to hold its own on screen.',
+    stack: "'Cormorant Garamond', 'EB Garamond', 'Tinos', serif",
+  },
+  {
+    id: 'spectral',
+    name: 'Spectral',
+    note: 'Refined and even, drawn for reading on screens. Quieter than Lora, warmer than Source Serif.',
+    stack: "'Spectral', 'Tinos', Georgia, serif",
+  },
+  {
+    id: 'manrope',
+    name: 'Manrope',
+    note: 'A clean geometric sans with rounded ends. Modern and unfussy without looking like a phone app.',
+    stack: "'Manrope', 'Tinos', system-ui, sans-serif",
+  },
+  {
+    id: 'jost',
+    name: 'Jost',
+    note: 'Circles and straight lines, in the Bauhaus manner. The most minimal of the set \u2014 very little decoration anywhere.',
+    stack: "'Jost', 'Tinos', system-ui, sans-serif",
+  },
+  {
+    id: 'dmsans',
+    name: 'DM Sans',
+    note: 'Low-contrast and quietly geometric. Plain in a considered way rather than a plain way.',
+    stack: "'DM Sans', 'Tinos', system-ui, sans-serif",
+  },
+  {
     id: 'sans',
     name: 'This device\u2019s own font',
     note: 'Whatever your phone or laptop uses for its own screens. Adds nothing to download.',
@@ -80,6 +117,27 @@ const LIGHT: { id: Prefs['palette']; name: string; note: string; swatch: string[
   },
 ];
 
+const LIGHT_MORE: { id: Prefs['palette']; name: string; note: string; swatch: string[] }[] = [
+  {
+    id: 'burgundy',
+    name: 'Burgundy',
+    note: 'Warm off-white and a deep wine red. Dark enough to carry white text on a button, which is why it reads as considered rather than loud.',
+    swatch: ['#ffffff', '#f4edeb', '#6e1f33', '#1d1618'],
+  },
+  {
+    id: 'navy',
+    name: 'Navy',
+    note: 'Cool white and a deep ink blue. The most formal of the light sets.',
+    swatch: ['#ffffff', '#eef1f6', '#1b2f5c', '#121823'],
+  },
+  {
+    id: 'linen',
+    name: 'Linen',
+    note: 'Almost no colour at all \u2014 warm paper and near-black. The quietest here, and the closest to a printed page.',
+    swatch: ['#ffffff', '#f1efea', '#3f3a33', '#191817'],
+  },
+];
+
 const DARK: { id: Prefs['dark']; name: string; note: string; swatch: string[] }[] = [
   {
     id: 'midnight',
@@ -107,16 +165,37 @@ const DARK: { id: Prefs['dark']; name: string; note: string; swatch: string[] }[
   },
 ];
 
+const DARK_MORE: { id: Prefs['dark']; name: string; note: string; swatch: string[] }[] = [
+  {
+    id: 'claret',
+    name: 'Claret',
+    note: 'The burgundy after dark \u2014 wine-tinted rather than grey, with a soft rose where the blue would be.',
+    swatch: ['#1f171b', '#2a1f25', '#e2899d', '#f0e9ec'],
+  },
+  {
+    id: 'admiral',
+    name: 'Admiral',
+    note: 'The navy after dark. Deep and cool, with the same ink blue lifted enough to read.',
+    swatch: ['#131a2e', '#1b2440', '#8fb3f5', '#e8ecf7'],
+  },
+  {
+    id: 'noir',
+    name: 'Noir',
+    note: 'Near-black with a muted gold. The most formal of the dark sets, and like Ink it suits an OLED phone.',
+    swatch: ['#141415', '#1d1d1f', '#d6b771', '#ece9e3'],
+  },
+];
+
 const ICONS: { id: Prefs['icons']; name: string; note: string }[] = [
+  {
+    id: 'line',
+    name: 'Drawn icons',
+    note: 'Line art drawn inside the app, one weight throughout, taking the colours you chose. A section you invent gets one from the symbol you give it, or failing that from its name.',
+  },
   {
     id: 'symbol',
     name: 'Symbols',
     note: 'The emoji the app shipped with. Quick to pick out, but drawn by your operating system, so they differ between a phone and a laptop.',
-  },
-  {
-    id: 'mono',
-    name: 'Initials',
-    note: 'Each section\u2019s initials in a small tinted square. Consistent everywhere, and a section you invent gets one automatically.',
   },
   {
     id: 'none',
@@ -197,7 +276,7 @@ export function AppearancePage() {
             : 'This is the set in use now.'}
         </p>
         <div className="choice-grid">
-          {LIGHT.map((t) => (
+          {[...LIGHT, ...LIGHT_MORE].map((t) => (
             <button
               type="button"
               key={t.id}
@@ -233,7 +312,7 @@ export function AppearancePage() {
           {dark ? 'This is the set in use now.' : 'Chosen separately, so you can have warm paper by day and true black at night.'}
         </p>
         <div className="choice-grid">
-          {DARK.map((t) => (
+          {[...DARK, ...DARK_MORE].map((t) => (
             <button
               type="button"
               key={t.id}
@@ -288,12 +367,47 @@ export function AppearancePage() {
             </button>
           ))}
         </div>
-        {prefs.icons === 'mono' && (
-          <p className="small muted">
-            Initials are worked out from each section&apos;s name, so &ldquo;Drug content&rdquo; becomes{' '}
-            <strong>{monogram('Drug content')}</strong> and &ldquo;Rheology&rdquo; becomes{' '}
-            <strong>{monogram('Rheology')}</strong>. Rename a section and its square follows.
-          </p>
+        {prefs.icons === 'line' && (
+          <>
+            <p className="small muted">
+              There is no list of section names behind these. Each one is chosen from the symbol
+              the section carries, and failing that from words in its name &mdash; so a section you
+              add yourself gets a sensible icon without you doing anything, and renaming one
+              changes it.
+            </p>
+            <div className="glyph-demo" aria-hidden="true">
+              {([
+                ['flask', 'batches'],
+                ['thermometer', 'temperature'],
+                ['wave', 'rheology'],
+                ['nose', 'nasal'],
+                ['droplet', 'pH'],
+                ['chartLine', 'release'],
+                ['dish', 'microbiology'],
+                ['molecule', 'drug'],
+                ['book', 'references'],
+                ['clipboard', 'methods'],
+                ['target', 'criteria'],
+                ['balance', 'weighing'],
+              ] as const).map(([name, word]) => (
+                <span key={name}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {LINE_ICONS[name]}
+                  </svg>
+                  <small>{word}</small>
+                </span>
+              ))}
+            </div>
+          </>
         )}
       </div>
 

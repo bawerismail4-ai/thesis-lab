@@ -3250,8 +3250,14 @@ step = 'how the app looks';
   let text = await page.locator('main').innerText();
   check(/Typeface/.test(text) && /Colours by day/.test(text) && /Colours at night/.test(text),
     'the appearance screen offers typeface and both sets of colours');
-  check(/Tinos/.test(text) && /Source Serif/.test(text) && /IBM Plex Sans/.test(text) && /Inter/.test(text),
-    'with the typefaces named');
+  check(/Tinos/.test(text) && /Source Serif/.test(text) && /IBM Plex Sans/.test(text)
+    && /Inter/.test(text) && /EB Garamond/.test(text) && /Cormorant/.test(text)
+    && /Spectral/.test(text) && /Manrope/.test(text) && /Jost/.test(text) && /DM Sans/.test(text),
+    'with all twelve typefaces named');
+  check(/Burgundy/.test(text) && /Navy/.test(text) && /Linen/.test(text),
+    'and burgundy and navy among the day colours');
+  check(/Claret/.test(text) && /Admiral/.test(text) && /Noir/.test(text),
+    'and their counterparts at night');
   check(/Nothing is fetched from a font service/.test(text),
     'and says plainly that no font is fetched from anywhere');
 
@@ -3265,11 +3271,16 @@ step = 'how the app looks';
   let bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--surface').trim());
   check(bg.toLowerCase() === '#fffdf9', 'and so does choosing a palette');
 
-  // Icons: initials instead of emoji, and then none at all.
-  await page.getByRole('button', { name: /^Initials/ }).click();
+  // Icons: drawn ones instead of emoji, and then none at all.
+  await page.getByRole('button', { name: /^Drawn icons/ }).click();
   await page.waitForTimeout(500);
-  check((await page.locator('.sidebar .mono-ico').count()) > 5,
-    'the menu can show initials in place of emoji');
+  check((await page.locator('.sidebar .line-ico svg').count()) > 5,
+    'the menu can show drawn icons in place of emoji');
+  // Not all the same one: a mapping that falls through to the document mark
+  // everywhere passes a count but says nothing in a menu.
+  const drawn = new Set(await page.locator('.sidebar .line-ico').evaluateAll(
+    (els) => els.map((e) => e.getAttribute('data-icon'))));
+  check(drawn.size >= 7, 'and they are not all the same icon');
   const menuText = await page.locator('.sidebar').innerText();
   check(!/\p{Extended_Pictographic}/u.test(menuText), 'and then there is no emoji left in the menu');
 
@@ -3284,12 +3295,22 @@ step = 'how the app looks';
   check((await page.locator('.topbar').innerText()).replace(/\s/g, '') === 'Appearance',
     'and carry no emoji of their own');
 
-  await page.getByRole('button', { name: /^Symbols/ }).click();
+  // Burgundy, which the student asked for, really does repaint the app.
+  await page.getByRole('button', { name: /^Burgundy/ }).click();
+  await page.waitForTimeout(400);
+  const wine = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--primary').trim());
+  check(wine.toLowerCase() === '#6e1f33', 'burgundy repaints the app');
+  const mark = await page.locator('.brand-mark').evaluate(
+    (el) => getComputedStyle(el).backgroundColor);
+  check(mark === 'rgb(110, 31, 51)', 'and the app\u2019s own mark follows it rather than staying blue');
+
+  await page.getByRole('button', { name: /^Drawn icons/ }).click();
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: /^Clean Lab/ }).click();
   await page.getByRole('button', { name: /^Tinos/ }).click();
   await page.waitForTimeout(400);
-  check((await page.evaluate(() => document.documentElement.dataset.icons)) === 'symbol',
+  check((await page.evaluate(() => document.documentElement.dataset.icons)) === 'line',
     'and the choice can be put back');
   await shot(page, '14j-appearance');
 }

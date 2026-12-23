@@ -98,12 +98,27 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="app with-sidebar">
       <nav className={`sidebar nav ${open ? 'open' : ''}`} aria-label="Main">
         <div className="brand">
-          <img src="icons/icon-192.png" alt="" />
+          <span className="brand-mark" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9.5 3v6.4L5.3 17.6A2 2 0 0 0 7.1 20.6h9.8a2 2 0 0 0 1.8-3L14.5 9.4V3" />
+              <path d="M8.3 3h7.4" />
+              <path d="M7.6 14.4h8.8" />
+            </svg>
+          </span>
           Thesis Lab
         </div>
         {link('#/', '🏠', 'Dashboard')}
         {link('#/today', '', 'Today')}
-        {link('#/search', '', 'Search')}
+        {link('#/search', '\u{1F50E}', 'Search')}
         {groups.map(([group, list]) => (
           <div key={group}>
             <div className="group">{group}</div>

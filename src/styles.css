@@ -184,6 +184,163 @@
   src: url('./fonts/inter-700-italic.woff2') format('woff2');
 }
 
+
+/* Six more, for a cleaner or a more formal look. Bundled like the rest. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/cormorant-garamond-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/cormorant-garamond-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/cormorant-garamond-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/cormorant-garamond-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/eb-garamond-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/eb-garamond-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/eb-garamond-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'EB Garamond';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/eb-garamond-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/spectral-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/spectral-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/spectral-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/spectral-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/manrope-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/manrope-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/jost-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/jost-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/jost-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/jost-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/dm-sans-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/dm-sans-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/dm-sans-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/dm-sans-700-italic.woff2') format('woff2');
+}
+
 /* "Clean Lab" theme: white and soft blue, with a dark variant. */
 :root {
   --bg: #f6f9fd;
@@ -385,6 +542,141 @@
   --shadow: none;
 }
 
+/* Burgundy: warm off-white and a deep wine red. The accent is dark enough to
+   carry white text on a button, which a brighter red would not - the usual
+   reason a red interface ends up shouting. */
+:root[data-theme='light'][data-palette='burgundy'] {
+  --bg: #faf7f5;
+  --surface: #ffffff;
+  --surface-2: #f4edeb;
+  --border: #e5d8d6;
+  --line-strong: #9a8481;
+  --text: #1d1618;
+  --muted: #645457;
+  --primary: #6e1f33;
+  --primary-strong: #561827;
+  --primary-soft: #f6e8ec;
+  --on-primary: #ffffff;
+  --ok: #1f6b4c;
+  --warn: #8a5a0b;
+  --danger: #a32920;
+  --danger-soft: #f9e7e5;
+  --warn-soft: #f8f0e0;
+  --ok-soft: #e4f0e9;
+  --shadow: 0 1px 2px rgb(70 20 35 / 7%), 0 2px 10px rgb(70 20 35 / 5%);
+}
+
+/* Navy: cool white and a deep ink blue. */
+:root[data-theme='light'][data-palette='navy'] {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --border: #dbe1ea;
+  --line-strong: #7f8ca1;
+  --text: #121823;
+  --muted: #566173;
+  --primary: #1b2f5c;
+  --primary-strong: #132345;
+  --primary-soft: #e7ecf6;
+  --on-primary: #ffffff;
+  --ok: #1d6b4e;
+  --warn: #85570c;
+  --danger: #a82a22;
+  --danger-soft: #f8e8e6;
+  --warn-soft: #f7f0e1;
+  --ok-soft: #e3f0e9;
+  --shadow: 0 1px 2px rgb(15 30 60 / 7%), 0 2px 10px rgb(15 30 60 / 5%);
+}
+
+/* Linen: almost no colour at all. The quietest of the set. */
+:root[data-theme='light'][data-palette='linen'] {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-2: #f1efea;
+  --border: #e2ded6;
+  --line-strong: #938d82;
+  --text: #191817;
+  --muted: #605c55;
+  --primary: #3f3a33;
+  --primary-strong: #2b2823;
+  --primary-soft: #eceae4;
+  --on-primary: #ffffff;
+  --ok: #26684a;
+  --warn: #8a5a0b;
+  --danger: #a32920;
+  --danger-soft: #f7e7e5;
+  --warn-soft: #f6efdf;
+  --ok-soft: #e5efe9;
+  --shadow: 0 1px 2px rgb(40 36 28 / 6%), 0 2px 10px rgb(40 36 28 / 4%);
+}
+
+/* Claret: the burgundy after dark. Wine-tinted rather than grey, but kept
+   dark enough that the text sits comfortably on it. */
+:root[data-theme='dark'][data-dark='claret'] {
+  --bg: #161013;
+  --surface: #1f171b;
+  --surface-2: #2a1f25;
+  --border: #3e2e36;
+  --line-strong: #8d737d;
+  --text: #f0e9ec;
+  --muted: #ab969e;
+  --primary: #e2899d;
+  --primary-strong: #efa8b9;
+  --primary-soft: #3a222b;
+  --on-primary: #1a1013;
+  --ok: #5cc395;
+  --warn: #dfa85a;
+  --danger: #f08484;
+  --danger-soft: #3b2024;
+  --warn-soft: #382e1c;
+  --ok-soft: #1a3029;
+  --shadow: none;
+}
+
+/* Admiral: the navy after dark. */
+:root[data-theme='dark'][data-dark='admiral'] {
+  --bg: #0b1020;
+  --surface: #131a2e;
+  --surface-2: #1b2440;
+  --border: #2b3758;
+  --line-strong: #6d7ca1;
+  --text: #e8ecf7;
+  --muted: #98a4c0;
+  --primary: #8fb3f5;
+  --primary-strong: #adc8f9;
+  --primary-soft: #1e2b4d;
+  --on-primary: #0a0f1e;
+  --ok: #52c08a;
+  --warn: #dfa85a;
+  --danger: #f08080;
+  --danger-soft: #39202a;
+  --warn-soft: #362d1d;
+  --ok-soft: #172f28;
+  --shadow: none;
+}
+
+/* Noir: near-black with a muted gold. The most formal of the dark sets. */
+:root[data-theme='dark'][data-dark='noir'] {
+  --bg: #0b0b0c;
+  --surface: #141415;
+  --surface-2: #1d1d1f;
+  --border: #30302f;
+  --line-strong: #817c70;
+  --text: #ece9e3;
+  --muted: #a39e94;
+  --primary: #d6b771;
+  --primary-strong: #e6cd93;
+  --primary-soft: #2c2619;
+  --on-primary: #121110;
+  --ok: #65bf93;
+  --warn: #d9a85c;
+  --danger: #e8807c;
+  --danger-soft: #331f1e;
+  --warn-soft: #30291a;
+  --ok-soft: #192b23;
+  --shadow: none;
+}
+
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -412,6 +704,31 @@ body {
 :root[data-font='plex'] {
   --font-body: 'IBM Plex Sans', 'Tinos', system-ui, sans-serif;
   --font-size-base: 1rem;
+}
+
+:root[data-font='cormorant'] {
+  --font-body: 'Cormorant Garamond', 'EB Garamond', 'Tinos', Georgia, serif;
+  --font-size-base: 1.1875rem;
+}
+:root[data-font='garamond'] {
+  --font-body: 'EB Garamond', 'Tinos', Garamond, Georgia, serif;
+  --font-size-base: 1.125rem;
+}
+:root[data-font='spectral'] {
+  --font-body: 'Spectral', 'Tinos', Georgia, serif;
+  --font-size-base: 1.03125rem;
+}
+:root[data-font='manrope'] {
+  --font-body: 'Manrope', 'Tinos', system-ui, sans-serif;
+  --font-size-base: 0.96875rem;
+}
+:root[data-font='jost'] {
+  --font-body: 'Jost', 'Tinos', system-ui, sans-serif;
+  --font-size-base: 1rem;
+}
+:root[data-font='dmsans'] {
+  --font-body: 'DM Sans', 'Tinos', system-ui, sans-serif;
+  --font-size-base: 0.96875rem;
 }
 :root[data-font='inter'] {
   --font-body: 'Inter', 'Tinos', system-ui, sans-serif;
@@ -455,6 +772,17 @@ p { margin: 0 0 0.75rem; }
 .scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 30%); z-index: 30; }
 .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; padding: 0.25rem 0.6rem 0.75rem; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex: 0 0 auto;
+  background: var(--primary);
+  color: var(--on-primary);
+}
 .nav a {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; border-radius: 9px;
   color: var(--text); text-decoration: none; font-size: 0.95rem;
@@ -1671,6 +1999,37 @@ body.has-timer-bar { --timer-lift: 3.75rem; }
 .nav a.active .mono-ico { background: var(--surface); }
 /* With icons turned off, the gap they left goes too. */
 :root[data-icons='none'] .nav a { gap: 0; }
+
+/* The drawn icons. One stroke weight, no colour of their own: they take the
+   text colour around them, so they sit at the same visual weight as the label
+   rather than competing with it. */
+.line-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.nav a.on .line-ico,
+a:hover > .line-ico { color: var(--primary); }
+h2 > .line-ico,
+h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
+
+.glyph-demo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.2rem;
+  margin-top: 0.7rem;
+  color: var(--text);
+}
+.glyph-demo > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 3.6rem;
+}
+.glyph-demo small { color: var(--muted); font-size: 0.72rem; }
 /* Line icons for the interface's own buttons. They sit on the text baseline
    and take the text colour, so they work in every palette. */
 .glyph { display: block; flex: 0 0 auto; }
