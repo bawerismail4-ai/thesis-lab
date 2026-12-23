@@ -45,6 +45,7 @@ import { useRemembered } from '../core/remember';
 import { REPLICATION_KINDS, type ReplicationKind, type StatQuestion, sameSourceWarning } from '../calc/replication';
 import { ReplicationCard } from '../ui/ReplicationCard';
 import { judgeReplication } from '../calc/replication';
+import { F2Card } from '../ui/F2Card';
 
 type Bench = 'compare' | 'groups' | 'calibration' | 'profiles' | 'quality' | 'stability' | 'power';
 
@@ -414,6 +415,36 @@ function Groups({ sources }: { sources: DataSource[] }) {
   const groups = names.map((name, i) => ({ name: name || `Group ${i + 1}`, values: parseNumbers(texts[i] ?? '') }));
   const result = oneWayAnova(groups);
 
+  // Comparing F1 against F2 against F3 is where a thesis makes its central
+  // claim, so it is the last place that should take "three readings" on
+  // trust. One answer covers every group: a student does not prepare one
+  // formulation in triplicate and sample the next one three times.
+  const [question, setQuestion] = useRemembered<StatQuestion>(
+    'stats.anovaQuestion',
+    'betweenFormulations',
+    { valid: (k) => k === 'betweenFormulations' || k === 'withinOneBatch' },
+  );
+  const [kind, setKind] = useRemembered<ReplicationKind>('stats.anovaKind', 'unstated', {
+    valid: (k) => REPLICATION_KINDS.some((r) => r.id === k),
+  });
+  const [srcs, setSrcs] = useState<(DataSource | null)[]>([]);
+  const setSrc = (i: number, src: DataSource | null) =>
+    setSrcs((prev) => {
+      const next = [...prev];
+      next[i] = src;
+      return next;
+    });
+
+  const live = groups.filter((g) => g.values.length > 0);
+  const replication = judgeReplication(
+    live.map((g) => ({ name: g.name, count: g.values.length, kind })),
+    question,
+  );
+  const notReportable =
+    replication.state === 'collapse'
+      ? `${replication.message} The F-test below was worked out as though every reading were a separate preparation, so it cannot be quoted as a difference between formulations.`
+      : undefined;
+
   const setText = (i: number, s: string) => setTexts(texts.map((t, j) => (j === i ? s : t)));
   const setName = (i: number, s: string) => setNames(names.map((t, j) => (j === i ? s : t)));
 
@@ -426,7 +457,14 @@ function Groups({ sources }: { sources: DataSource[] }) {
             <input type="text" value={n} onChange={(e) => setName(i, e.target.value)} />
           </label>
           <div className="grow">
-            <Numbers label={`Readings ${i + 1}`} value={texts[i] ?? ''} onChange={(s) => setText(i, s)} sources={sources} rows={2} />
+            <Numbers
+              label={`Readings ${i + 1}`}
+              value={texts[i] ?? ''}
+              onChange={(s) => setText(i, s)}
+              sources={sources}
+              rows={2}
+              onSource={(src) => setSrc(i, src)}
+            />
           </div>
         </div>
       ))}
@@ -450,15 +488,35 @@ function Groups({ sources }: { sources: DataSource[] }) {
           </button>
         )}
       </div>
+      <ReplicationCard
+        groups={live.map((g) => ({
+          name: g.name,
+          count: g.values.length,
+          kind,
+          // live is a filtered view of groups, so the source index has to come
+          // from the unfiltered list or the units land on the wrong group.
+          unit: srcs[groups.indexOf(g)]?.unit,
+        }))}
+        question={question}
+        onQuestion={setQuestion}
+        onKind={(_, k) => setKind(k)}
+        oneAnswer="All of these groups were made the same way"
+      />
       {result ? (
         <>
-          <Answer result={result} />
-          <StatReportBox
+          <Answer result={result} notReportable={notReportable} />
+          {notReportable && (
+            <p className="small muted">
+              The groups and their means are still shown below, because seeing them is how you
+              decide what to prepare next. What is withheld is the claim that they differ.
+            </p>
+          )}
+          {!notReportable && <StatReportBox
             test={`${result.name}, followed by ${result.postHocName}`}
             kind="anova"
             samples={groups.filter((g) => g.values.length >= 2).map((g) => ({ label: g.name, values: g.values }))}
             extras={['Significance level: 0.05, two-sided']}
-          />
+          />}
           <CrossCheckButton
             analysis={fromAnova(
               `${result.groups.length} groups compared`,
@@ -657,6 +715,19 @@ function Profiles({ sources }: { sources: DataSource[] }) {
   const [cx, setCx] = useState('');
   const [cy, setCy] = useState('');
   const sim = similarityFactors(parseNumbers(ref), parseNumbers(test));
+
+  // f2 is the number that travels furthest with the least qualification, so
+  // the conditions the guidance puts on it are checked beside it. When a
+  // profile is pulled from a saved release study the app has the vessels and
+  // can check the spread itself; typed in as means, it says it cannot.
+  const [refSrc, setRefSrc] = useState<DataSource | null>(null);
+  const [testSrc, setTestSrc] = useState<DataSource | null>(null);
+  const [refBatches, setRefBatches] = useRemembered<number>('stats.f2RefBatches', 0, {
+    valid: (n) => typeof n === 'number' && n >= 0 && n <= 99,
+  });
+  const [testBatches, setTestBatches] = useRemembered<number>('stats.f2TestBatches', 0, {
+    valid: (n) => typeof n === 'number' && n >= 0 && n <= 99,
+  });
   const p = pearson(parseNumbers(cx), parseNumbers(cy));
   const s = spearman(parseNumbers(cx), parseNumbers(cy));
 
@@ -668,8 +739,54 @@ function Profiles({ sources }: { sources: DataSource[] }) {
           Percentage released at each time point, in the same order for both. The comparison keeps only the first point
           past 85 % release, as the guidance asks.
         </p>
-        <Numbers label="Reference profile (% released)" value={ref} onChange={setRef} sources={sources} placeholder="e.g. 20, 45, 65, 80, 88" />
-        <Numbers label="Test profile (% released)" value={test} onChange={setTest} sources={sources} placeholder="e.g. 18, 42, 62, 78, 85" />
+        <Numbers
+          label="Reference profile (% released)"
+          value={ref}
+          onChange={setRef}
+          sources={sources}
+          placeholder="e.g. 20, 45, 65, 80, 88"
+          onSource={setRefSrc}
+        />
+        <Numbers
+          label="Test profile (% released)"
+          value={test}
+          onChange={setTest}
+          sources={sources}
+          placeholder="e.g. 18, 42, 62, 78, 85"
+          onSource={setTestSrc}
+        />
+        <div className="grid two">
+          <label className="field">
+            <span className="lbl">Independent batches behind the reference</span>
+            <select
+              aria-label="Independent batches behind the reference"
+              value={String(refBatches)}
+              onChange={(e) => setRefBatches(Number(e.target.value))}
+            >
+              <option value="0">— not said —</option>
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? 'batch' : 'batches'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="lbl">Independent batches behind the test</span>
+            <select
+              aria-label="Independent batches behind the test"
+              value={String(testBatches)}
+              onChange={(e) => setTestBatches(Number(e.target.value))}
+            >
+              <option value="0">— not said —</option>
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? 'batch' : 'batches'}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {sim ? (
           <div className={sim.similar ? 'banner info' : 'banner warn'}>
             <div>
@@ -685,6 +802,22 @@ function Profiles({ sources }: { sources: DataSource[] }) {
           <p className="small muted">Three or more time points are needed in each profile.</p>
         )}
         {sim && (
+          <F2Card
+            input={{
+              reference: parseNumbers(ref),
+              test: parseNumbers(test),
+              times: refSrc?.times ?? testSrc?.times,
+              referenceCounts: refSrc?.counts,
+              testCounts: testSrc?.counts,
+              referenceRsd: refSrc?.rsd,
+              testRsd: testSrc?.rsd,
+              referenceBatches: refBatches || undefined,
+              testBatches: testBatches || undefined,
+              pointsUsed: sim.points,
+            }}
+          />
+        )}
+        {sim && (
           <StatReportBox
             test="f1 (difference factor) and f2 (similarity factor)"
             kind="profile"
@@ -692,7 +825,14 @@ function Profiles({ sources }: { sources: DataSource[] }) {
               { label: 'Reference', values: parseNumbers(ref) },
               { label: 'Test', values: parseNumbers(test) },
             ]}
-            extras={[`Time points compared: ${sim.points}`]}
+            extras={[
+              `Time points compared: ${sim.points}`,
+              ...(refBatches && testBatches
+                ? [
+                    `Independent batches: ${refBatches} reference, ${testBatches} test`,
+                  ]
+                : []),
+            ]}
           />
         )}
         {sim && (

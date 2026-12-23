@@ -22,6 +22,14 @@ export interface DataSource {
   /** For a profile: the times that go with the values. */
   times?: number[];
   unit?: string;
+  /**
+   * For a profile pulled from a saved series: how many vessels contributed to
+   * each point, and the relative standard deviation at each. f2 has
+   * conditions written in terms of both, and a profile that arrives as a row
+   * of means alone cannot be checked against them.
+   */
+  counts?: number[];
+  rsd?: number[];
 }
 
 /**
@@ -53,6 +61,8 @@ export function dataSources(v: Vault): DataSource[] {
               values: stats.map((s) => s.mean),
               times: stats.map((s) => s.t),
               unit: f.unit,
+              counts: stats.map((s) => s.n),
+              rsd: stats.map((s) => (s.mean === 0 ? NaN : Math.abs((s.sd / s.mean) * 100))),
             });
           }
         }

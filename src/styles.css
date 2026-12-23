@@ -2068,6 +2068,19 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 .unit-entry { align-items: stretch; }
 .unit-entry > input { flex: 1 1 auto; min-width: 0; }
 
+/* The tick, cross or query beside each f2 condition. Colour alone never
+   carries it: the mark says the same thing in a shape. */
+.f2-mark {
+  display: inline-block;
+  width: 1.35em;
+  text-align: center;
+  font-weight: 700;
+}
+.f2-mark.met { color: var(--ok); }
+.f2-mark.failed,
+.f2-mark.caution { color: var(--danger); }
+.f2-mark.unknown { color: var(--muted); }
+
 /* A button that reads as a link, for a choice offered inside helper text. */
 .linkish {
   background: none;

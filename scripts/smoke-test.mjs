@@ -3538,7 +3538,7 @@ step = 'three samples of one batch is not n = 3';
     'and the test result itself is marked not reportable, not just warned about');
   check(!/0\.00045/.test(text),
     'with the p-value put away rather than printed beside the warning');
-  check(/Prepare the formulation again/.test(text),
+  check(/Prepare (the|each) formulation again, on its own weighing/.test(text),
     'and it says what to do about it');
 
   // The arithmetic is still there for anyone who wants it.
@@ -3649,6 +3649,80 @@ step = 'files an instrument actually writes';
     'the import screen offers the format an FTIR or UV instrument writes');
   check(/cannot be read/.test(body) && /export ASCII, CSV or\s+JCAMP-DX/i.test(body.replace(/\n/g, ' ')),
     'and says plainly which formats it will not guess at, and what to do instead');
+}
+
+step = 'the same guard on the bench that compares F1, F2 and F3';
+{
+  // ANOVA is where a thesis makes its central claim, so it is the last place
+  // that should take "three readings" on trust.
+  await page.goto(URL0 + '#/analysis?tab=stats');
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: /Compare several/ }).first().click();
+  await page.waitForTimeout(700);
+  await page.getByLabel('Readings 1', { exact: true }).fill('120.4, 118.9, 121.2');
+  await page.getByLabel('Readings 2', { exact: true }).fill('142.1, 139.8, 144.0');
+  await page.getByLabel('Readings 3', { exact: true }).fill('131.0, 129.5, 133.2');
+  await page.waitForTimeout(700);
+
+  await page.getByLabel('What these numbers are').selectOption('batches');
+  await page.waitForTimeout(700);
+  let text = await page.locator('main').innerText();
+  check(/n = 3, 3 and 3/.test(text), 'separate preparations are counted as n = 3, 3 and 3');
+  check(!/not reportable/.test(text), 'and the F-test is reportable');
+
+  await page.getByLabel('What these numbers are').selectOption('samples');
+  await page.waitForTimeout(800);
+  text = await page.locator('main').innerText();
+  check(/not the n you think it is/.test(text),
+    'three samples of one batch is caught on the ANOVA bench too');
+  check(/F-test below was worked out as though/.test(text),
+    'and the F-test itself is marked not reportable');
+  check(/Formulation A, Formulation B and Formulation C are each 3 samples/.test(text),
+    'with three groups named as a list rather than chained with "and"');
+  check(/Reporting n = 3 here would claim/.test(text),
+    'and the n said once rather than three times');
+  check(/the groups and their means are still shown below/i.test(text),
+    'the groups are still shown, because that is how you decide what to prepare next');
+}
+
+step = 'an f2 that is not allowed to mean what it looks like';
+{
+  await page.getByRole('button', { name: /Release profiles/ }).first().click();
+  await page.waitForTimeout(700);
+  await page.getByLabel('Reference profile (% released)', { exact: true }).fill('20, 45, 65, 80, 88');
+  await page.getByLabel('Test profile (% released)', { exact: true }).fill('18, 42, 62, 78, 85');
+  await page.waitForTimeout(700);
+
+  let text = await page.locator('main').innerText();
+  check(/f2 = 77\.42/.test(text), 'the f2 is computed');
+  check(/Is this f2 allowed to mean what it looks like it means\?/.test(text),
+    'and the conditions the guidance puts on it are shown beside it');
+  check(/Twelve units per profile/.test(text) && /Cannot tell/.test(text),
+    'a profile typed in as means cannot be checked for the number of vessels, and says so');
+  check(/FDA, Dissolution Testing of Immediate Release Solid Oral Dosage Forms \(1997\)/.test(text),
+    'each condition names the guidance it comes from');
+  check(/EMA, Investigation of Bioequivalence/.test(text), 'including the European one');
+  check(/One point above 85 % at most/.test(text), 'the 85 % rule is listed as met');
+
+  // The condition the guidance does not state.
+  await page.getByLabel('Independent batches behind the reference').selectOption('1');
+  await page.getByLabel('Independent batches behind the test').selectOption('1');
+  await page.waitForTimeout(700);
+  text = await page.locator('main').innerText();
+  check(/compares those two batches/.test(text),
+    'one batch of each is called out as a comparison of batches, not formulations');
+  check(/State where this is reported: a single batch of each/.test(text),
+    'and the sentence to write beside the f2 reads as English');
+  check(!/\. more than one batch of each/.test(text),
+    'not as a condition label dropped mid-sentence');
+
+  await page.getByLabel('Independent batches behind the reference').selectOption('3');
+  await page.getByLabel('Independent batches behind the test').selectOption('3');
+  await page.waitForTimeout(700);
+  text = await page.locator('main').innerText();
+  check(/3 independent batches of the reference and 3 of the test/.test(text),
+    'three batches of each satisfies it, and the app says so');
+  check(!/compares those two batches/.test(text), 'and the warning goes away');
 }
 
 step = 'going back';

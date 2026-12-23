@@ -618,6 +618,66 @@ It also writes the sentence for your methods section — the one almost nobody
 remembers to write — and it notices when both sides of a comparison come from
 the same entry, which is a batch compared with itself.
 
+## The same question on every bench that reports a p-value
+
+The guard above now covers **Compare two** and **Compare several** (the
+one-way ANOVA — F1 against F2 against F3, which is where most of a
+formulation thesis makes its case). With three or more groups it asks once,
+not once per group: nobody prepares one formulation in triplicate and samples
+the next one three times.
+
+If the answer collapses your n, the F-test is marked not reportable, exactly
+as on the two-group bench — but the group means and the table below stay
+visible, because seeing them is how you decide what to prepare next. What is
+withheld is the claim that they differ, not the arithmetic.
+
+## f2: the number that travels furthest with the least qualification
+
+f2 is quoted everywhere and qualified almost nowhere. It is one figure, it
+has a bright line at 50, and once it is written down it travels into the
+thesis, the viva and the paper. The guidance that defines it also puts
+conditions on it — and the arithmetic will run on any two rows of numbers you
+give it, whether those conditions hold or not.
+
+So beside every f2 the app now shows whether it is allowed to mean what it
+looks like it means:
+
+| | |
+|---|---|
+| **Twelve units per profile** | FDA 1997, VI.A |
+| **The same sampling times** | EMA CPMP/EWP/QWP/1401/98 Rev. 1 |
+| **At least three points** after the 85 % rule | FDA 1997, VI.A |
+| **Spread within the limits** — 20 % RSD at the first point, 10 % after | FDA 1997, VI.A |
+| **One point above 85 % at most** | FDA 1997, VI.A |
+| **Is f2 needed at all?** — not if both release 85 % in fifteen minutes | EMA |
+| **More than one batch of each** | *not in the guidance; see below* |
+
+Each row says met, not met, "say this" or "cannot tell", and names the
+document it comes from.
+
+**Pull your profiles from a saved release study** and the app checks the
+vessel count and the spread itself, because it has the per-vessel numbers.
+Type them in as means and it says plainly that it cannot — it does not guess.
+
+**On twelve units.** That requirement was written for immediate-release oral
+tablets. An in situ nasal gel is neither, and release studies on semi-solids
+are routinely run with three or six units. That is not a mistake — but it
+does mean the f2 is being used outside the setting its cut-off of 50 was
+validated in, and your thesis has to say so rather than quote the number as
+though the guidance covered it. So the app reports the shortfall and tells
+you what to write. It never refuses to compute.
+
+**The condition the guidance does not state.** f2 compares two profiles. If
+each profile is one batch, the answer is about those two batches. "F3 is
+similar to the reference" is a claim about the *formulation*, and it needs
+more than one batch of each — the same pseudo-replication that catches people
+with a t-test, in the one place where the result is a regulatory number. Tell
+the app how many independent batches are behind each profile and it will say
+which claim you are entitled to.
+
+It also writes the sentence to put beside the f2, as English rather than as a
+list of condition names.
+
 ## Chapter readiness
 
 A progress bar that says "Evaluation 60 %" tells you nothing you can act on.

@@ -112,6 +112,14 @@ export interface ReplicationVerdict {
  * `groups` is what the student has in front of them: how many numbers in each
  * and what those numbers are.
  */
+/** A list a person would read aloud: "a, b and c", not "a and b and c". */
+export function listOf(xs: string[]): string {
+  if (xs.length === 0) return '';
+  if (xs.length === 1) return xs[0];
+  if (xs.length === 2) return `${xs[0]} and ${xs[1]}`;
+  return `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+}
+
 export function judgeReplication(
   groups: { name: string; count: number; kind: ReplicationKind }[],
   question: StatQuestion,
@@ -148,14 +156,32 @@ export function judgeReplication(
 
   const nested = live.filter((g) => g.kind !== 'batches');
   if (nested.length) {
-    const names = nested.map((g) => `${g.name} (${g.count} ${g.kind === 'samples' ? 'samples from one batch' : 'readings of one sample'})`);
+    const one = nested.length === 1;
+    const sameKind = new Set(nested.map((g) => g.kind)).size === 1;
+    const sameCount = new Set(nested.map((g) => g.count)).size === 1;
+    const what = (k: ReplicationKind) =>
+      k === 'samples' ? 'samples from one batch' : 'readings of one sample';
+
+    // With one or two groups it is worth naming each in full. With five it is
+    // not: "A and B and C and D and E" is a wall, and the reader stops at the
+    // second "and". So the message collapses as the list grows.
+    const subject = one
+      ? `${nested[0].name} (${nested[0].count} ${what(nested[0].kind)})`
+      : sameKind && sameCount
+        ? `${listOf(nested.map((g) => g.name))} are each ${nested[0].count} ${what(nested[0].kind)}, so they`
+        : listOf(nested.map((g) => `${g.name} (${g.count} ${what(g.kind)})`));
+
+    const counts = sameCount
+      ? `n = ${nested[0].count}`
+      : listOf(nested.map((g) => `n = ${g.count}`));
+
     return {
       state: 'collapse',
       message:
-        `${names.join(' and ')} ${nested.length === 1 ? 'is' : 'are'} not ${nested.length === 1 ? 'an independent preparation' : 'independent preparations'}. ` +
-        `For a question about the formulation ${nested.length === 1 ? 'it counts' : 'they count'} as one measurement, not ${nested.map((g) => g.count).join(' and ')}. ` +
-        `Reporting ${nested.map((g) => `n = ${g.count}`).join(' and ')} here would claim a reproducibility you have not measured \u2014 it is the error examiners look for. ` +
-        `Prepare the formulation again, on its own weighing, to get a second independent value.`,
+        `${subject} ${one ? 'is' : 'are'} not ${one ? 'an independent preparation' : 'independent preparations'}. ` +
+        `For a question about the formulation ${one ? 'it counts' : 'each counts'} as one measurement. ` +
+        `Reporting ${counts} here would claim a reproducibility you have not measured \u2014 it is the error examiners look for. ` +
+        `Prepare ${one ? 'the formulation' : 'each formulation'} again, on its own weighing, to get a second independent value.`,
       reportedN: ns,
       sentence: sentenceFor(live, question),
     };
@@ -165,7 +191,7 @@ export function judgeReplication(
   if (tooFew.length) {
     return {
       state: 'tooFew',
-      message: `${tooFew.map((g) => g.name).join(' and ')} ${tooFew.length === 1 ? 'has' : 'have'} only one independent preparation, which is not enough to say anything about spread.`,
+      message: `${listOf(tooFew.map((g) => g.name))} ${tooFew.length === 1 ? 'has' : 'have'} only one independent preparation, which is not enough to say anything about spread.`,
       reportedN: ns,
       sentence: sentenceFor(live, question),
     };
@@ -173,7 +199,7 @@ export function judgeReplication(
 
   return {
     state: 'ok',
-    message: `Every group is a set of separate preparations, so n is ${ns.join(' and ')} as reported.`,
+    message: `Every group is a set of separate preparations, so n is ${listOf(ns.map(String))} as reported.`,
     reportedN: ns,
     sentence: sentenceFor(live, question),
   };

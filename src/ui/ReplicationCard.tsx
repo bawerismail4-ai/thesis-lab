@@ -16,6 +16,7 @@ import {
   type ReplicationKind,
   type StatQuestion,
   judgeReplication,
+  listOf,
 } from '../calc/replication';
 import { compareManyUnits } from '../calc/unitCheck';
 
@@ -24,11 +25,18 @@ export function ReplicationCard({
   question,
   onQuestion,
   onKind,
+  oneAnswer,
 }: {
   groups: { name: string; count: number; kind: ReplicationKind; unit?: string }[];
   question: StatQuestion;
   onQuestion: (q: StatQuestion) => void;
   onKind: (index: number, kind: ReplicationKind) => void;
+  /**
+   * For a bench with many groups: ask once rather than per group. Nobody
+   * prepares one formulation in triplicate and samples the next one three
+   * times, and five identical dropdowns is a question people stop reading.
+   */
+  oneAnswer?: string;
 }) {
   const live = groups.filter((g) => g.count > 0);
   if (live.length === 0) return null;
@@ -66,6 +74,28 @@ export function ReplicationCard({
         </span>
       </label>
 
+      {oneAnswer ? (
+        <label className="field">
+          <span className="lbl">{oneAnswer}</span>
+          <select
+            aria-label="What these numbers are"
+            value={groups[0]?.kind ?? 'unstated'}
+            onChange={(e) => onKind(0, e.target.value as ReplicationKind)}
+          >
+            {REPLICATION_KINDS.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+          <span className="help">
+            {REPLICATION_KINDS.find((k) => k.id === (groups[0]?.kind ?? 'unstated'))?.note}{' '}
+            {live.length} {live.length === 1 ? 'group has' : 'groups have'} numbers in{' '}
+            {live.length === 1 ? 'it' : 'them'}:{' '}
+            {live.map((g) => `${g.name} (${g.count})`).join(', ')}.
+          </span>
+        </label>
+      ) : (
       <div className="grid two">
         {groups.map((g, i) =>
           g.count > 0 ? (
@@ -91,6 +121,7 @@ export function ReplicationCard({
           ) : null,
         )}
       </div>
+      )}
 
       <div className={tone} role="status">
         <div>
@@ -101,7 +132,7 @@ export function ReplicationCard({
                 ? 'Say what these numbers are'
                 : verdict.state === 'tooFew'
                   ? 'Not enough independent preparations'
-                  : `n = ${verdict.reportedN.join(' and ')}`}
+                  : `n = ${listOf(verdict.reportedN.map(String))}`}
           </strong>
           <p style={{ margin: '0.3rem 0 0' }}>{verdict.message}</p>
         </div>

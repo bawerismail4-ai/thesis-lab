@@ -54,7 +54,7 @@ describe('judging a comparison between formulations', () => {
     expect(v.reportedN).toEqual([1, 1]);
     expect(v.message).toMatch(/not independent preparations/);
     expect(v.message).toMatch(/examiners look for/);
-    expect(v.message).toMatch(/Prepare the formulation again/);
+    expect(v.message).toMatch(/Prepare each formulation again/);
   });
 
   it('catches the mixed case, where only one side is nested', () => {
@@ -151,5 +151,64 @@ describe('comparing a batch with itself', () => {
   it('says nothing when the numbers were typed rather than pulled', () => {
     expect(sameSourceWarning(undefined, 'rec456|ph')).toBeUndefined();
     expect(sameSourceWarning(undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe('saying it to more than two groups at once', () => {
+  // The ANOVA bench compares F1 against F2 against F3 against F4. A message
+  // that chains them with "and" is a wall the reader stops reading.
+  const many = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      name: `F${i + 1}`,
+      count: 3,
+      kind: 'samples' as const,
+    }));
+
+  it('reads as a list, not as a chain of "and"', () => {
+    const m = judgeReplication(many(4), 'betweenFormulations').message;
+    expect(m).toMatch(/^F1, F2, F3 and F4 are each 3 samples from one batch/);
+    expect(m).not.toMatch(/F1 .*and F2 .*and F3/);
+  });
+
+  it('says the n once when every group has the same one', () => {
+    const m = judgeReplication(many(5), 'betweenFormulations').message;
+    expect(m).toMatch(/Reporting n = 3 here would claim/);
+    expect(m).not.toMatch(/n = 3 and n = 3/);
+  });
+
+  it('still names each group when they differ', () => {
+    const m = judgeReplication(
+      [
+        { name: 'F1', count: 3, kind: 'samples' },
+        { name: 'F2', count: 6, kind: 'readings' },
+      ],
+      'betweenFormulations',
+    ).message;
+    expect(m).toMatch(/F1 \(3 samples from one batch\) and F2 \(6 readings of one sample\)/);
+    expect(m).toMatch(/Reporting n = 3 and n = 6/);
+  });
+
+  it('collapses the n list for three or more differing groups', () => {
+    const m = judgeReplication(
+      [
+        { name: 'F1', count: 3, kind: 'samples' },
+        { name: 'F2', count: 6, kind: 'samples' },
+        { name: 'F3', count: 9, kind: 'samples' },
+      ],
+      'betweenFormulations',
+    ).message;
+    expect(m).toMatch(/Reporting n = 3, n = 6 and n = 9/);
+  });
+
+  it('reports n as a readable list when everything is fine', () => {
+    const m = judgeReplication(
+      [
+        { name: 'F1', count: 3, kind: 'batches' },
+        { name: 'F2', count: 4, kind: 'batches' },
+        { name: 'F3', count: 5, kind: 'batches' },
+      ],
+      'betweenFormulations',
+    ).message;
+    expect(m).toMatch(/n is 3, 4 and 5 as reported/);
   });
 });
