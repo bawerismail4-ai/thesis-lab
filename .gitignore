@@ -1,7 +1,12 @@
 node_modules
 dist
 smoke-out
+# Throwaway output from an ad-hoc browser run, named whatever was handy.
 smoke-*/
+# But not this one: smoke-live holds the committed screenshots of the live
+# site, refreshed on purpose when the live site changes. Without this line
+# the rule above would shadow it and a refresh would be silently ignored.
+!smoke-live/
 quality-out
 privacy-out
 big-out

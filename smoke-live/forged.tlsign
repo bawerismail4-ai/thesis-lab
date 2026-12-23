@@ -1,0 +1,15 @@
+{
+  "format": "thesis-lab-approval",
+  "version": 1,
+  "recordId": "5r2s5e1n4o1q241e",
+  "title": "Preparation of the gellan gel",
+  "digest": "69888dcb714c0e666caae6ff742cd89ebc8d3f614c5d907733feecd92a423357",
+  "decision": "approved",
+  "at": 1798059243198,
+  "comment": "Perfect, nothing to change",
+  "signer": {
+    "name": "Dr A. Supervisor",
+    "publicKey": "5d58e3425999c3b669ee73bda5a993fa98fad6a62d3e6feaab89fc4f248d08d1"
+  },
+  "signature": "831bee842812c66629f4a3246ab1ff4d8bcbddb3f0a52daf729fa18826a2d5113676b64dd2cae91aec98bad6926114593c7b84b857f3f6fd2b0208ed1f771e2a"
+}
