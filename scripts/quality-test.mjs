@@ -100,6 +100,7 @@ const PAGES = [
   ['#/whats-new', 'What changed'],
   ['#/settings', 'Settings'],
   ['#/appearance', 'Appearance'],
+  ['#/music', 'Music'],
   ['#/flow', 'Batch flow'],
   ['#/characterisation', 'Characterisation'],
 ];

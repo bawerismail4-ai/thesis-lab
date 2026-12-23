@@ -10,6 +10,7 @@ import {
   randomBytes,
 } from './crypto';
 import { ThesisDB, readVaultMeta, type HistoryRow, type SealedRow, type VaultMeta } from './db';
+import type { Track, TrackMeta } from './music';
 import { newId } from './id';
 import {
   checkRecord,
@@ -535,6 +536,79 @@ export class Vault {
     return row ? decryptBytes(key, row) : null;
   }
 
+  // ---------- music you added yourself ----------
+  //
+  // Kept in its own table and left out of backups on purpose: see the note
+  // on MusicRow in db.ts. Encrypted with the same key as everything else,
+  // and in two parts, so that listing the library decrypts a few hundred
+  // bytes per song rather than a few megabytes.
+
+  async addTrack(bytes: ArrayBuffer | Uint8Array, meta: TrackMeta): Promise<Track> {
+    const key = this.requireKey();
+    const id = newId();
+    const audio = await encryptBytes(key, bytes);
+    const info = await encryptJSON(key, meta);
+    const row = {
+      id,
+      addedAt: Date.now(),
+      size: bytes.byteLength,
+      miv: info.iv,
+      mct: info.ct,
+      iv: audio.iv,
+      ct: audio.ct,
+    };
+    await this.db.music.put(row);
+    this.emit();
+    return { id, addedAt: row.addedAt, size: row.size, ...meta };
+  }
+
+  /** Everything in the library, without decrypting any audio. */
+  async tracks(): Promise<Track[]> {
+    const key = this.requireKey();
+    const rows = await this.db.music.toArray();
+    const out: Track[] = [];
+    for (const r of rows) {
+      try {
+        const meta = (await decryptJSON(key, { iv: r.miv, ct: r.mct })) as TrackMeta;
+        out.push({ id: r.id, addedAt: r.addedAt, size: r.size, ...meta });
+      } catch {
+        // A row that will not open is a row from a different passcode or a
+        // damaged one. Skipping it is right: the library is not the thesis,
+        // and refusing to show the rest because of one song would be worse.
+      }
+    }
+    return out;
+  }
+
+  async trackBytes(id: string): Promise<ArrayBuffer | null> {
+    const key = this.requireKey();
+    const row = await this.db.music.get(id);
+    return row ? decryptBytes(key, { iv: row.iv, ct: row.ct }) : null;
+  }
+
+  /** Change the title, singer, language or kind. The audio is not touched. */
+  async updateTrack(id: string, patch: Partial<TrackMeta>): Promise<void> {
+    const key = this.requireKey();
+    const row = await this.db.music.get(id);
+    if (!row) return;
+    const meta = (await decryptJSON(key, { iv: row.miv, ct: row.mct })) as TrackMeta;
+    const info = await encryptJSON(key, { ...meta, ...patch });
+    await this.db.music.put({ ...row, miv: info.iv, mct: info.ct });
+    this.emit();
+  }
+
+  async removeTrack(id: string): Promise<void> {
+    this.requireKey();
+    await this.db.music.delete(id);
+    this.emit();
+  }
+
+  /** What the library is costing in storage, for the screen to say plainly. */
+  async musicSize(): Promise<{ count: number; bytes: number }> {
+    const rows = await this.db.music.toArray();
+    return { count: rows.length, bytes: rows.reduce((a, r) => a + r.size, 0) };
+  }
+
   /** The ids of every file stored here. */
   async fileIds(): Promise<string[]> {
     return this.db.files.toCollection().primaryKeys() as Promise<string[]>;
@@ -824,13 +898,17 @@ export class Vault {
     this.lock();
     await this.db.transaction(
       'rw',
-      [this.db.records, this.db.files, this.db.history, this.db.meta, this.db.ledger],
+      [this.db.records, this.db.files, this.db.history, this.db.meta, this.db.ledger, this.db.music],
       async () => {
         await this.db.records.clear();
         await this.db.files.clear();
         await this.db.history.clear();
         await this.db.meta.clear();
         await this.db.ledger.clear();
+        // The music too. "Delete everything on this device" has to mean
+        // everything, and music is the one thing here that a backup would
+        // not bring back, because it is deliberately never in one.
+        await this.db.music.clear();
       },
     );
     this.ledger = [];

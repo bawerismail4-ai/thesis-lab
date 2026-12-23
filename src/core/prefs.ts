@@ -1,6 +1,8 @@
 // Device preferences that are not secret and are needed before unlocking
 // (so the lock screen already has the right theme and text size).
 
+import type { BackdropArt, BackdropStrength } from '../ui/Backdrop';
+
 export interface Prefs {
   theme: 'light' | 'dark' | 'system';
   /**
@@ -53,10 +55,22 @@ export interface Prefs {
   balanceReadability: number;
   /** Its repeatability as a standard deviation in milligrams, if measured. */
   balanceRepeatability: number | null;
+  /** What is drawn behind the page, if anything. */
+  backdrop: BackdropArt;
+  /** How strongly it is drawn. */
+  backdropStrength: BackdropStrength;
+  /** Music: off until it is asked for, and off again every time the app is locked. */
+  music: boolean;
+  /** How loud, 0 to 1. */
+  musicVolume: number;
+  /** Which built-in piece, or the id of one of your own tracks. */
+  musicTrack: string;
+  /** Play the whole list in a random order rather than in turn. */
+  musicShuffle: boolean;
 }
 
 const KEY = 'thesis-lab-prefs';
-const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null };
+const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.35, musicTrack: 'junction', musicShuffle: false };
 
 export function loadPrefs(): Prefs {
   try {

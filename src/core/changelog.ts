@@ -17,6 +17,20 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-23',
+    headline: 'Something behind the page, and something to listen to.',
+    items: [
+      'There is now a layer behind the whole app, and what it draws comes out of your own thesis: the junction zones that make gellan gum set, the ring sumatriptan is built around, release curves, the turbinates as a cast drawing shows them, a spray plume, or plain graph paper. Three strengths. It is drawn rather than photographed, so it takes the colour of whichever palette you pick.',
+      'It can never get in the way: it takes no clicks, it is hidden from a screen reader, and it is never printed, so no figure reaches your examiner with gel ribbons across it.',
+      'Music, with a Music screen in the menu and one button in the top bar that stops it from anywhere. It never starts by itself, and it stops the moment the app locks.',
+      'Ten pieces are built in, and there is no audio file in the app at all - each is a page of numbers the browser performs while you listen, which is why they work with the network off. Several are built on the modes of the music you already listen to: maqam Rast, Bayati, Kurd, Hijaz and Nahawand, the Persian dastgah-e Shur and a Turkish makam. Those use intervals that are not on a piano, and the app works them out itself rather than rounding them to the nearest key.',
+      'For everything else there is a library you fill from your own device. Tag each file with a language - Kurdish, Arabic, Persian, Turkish, English - a kind and a singer, and the playlists are built from those. The title and singer are guessed from the file name, so adding forty songs is not forty pieces of typing.',
+      'Your music is encrypted like your results, titles and singers included. It is deliberately left out of your backups: a backup you keep for years should be your work, not four hundred megabytes of songs.',
+      'Nothing about what you play leaves the device. No cover art, no artist lookup, no "now playing" - and a check in the privacy tests that breaks the build if anyone ever adds one.',
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-23',
     headline: 'Eight places where the app was still guessing, and now is not.',

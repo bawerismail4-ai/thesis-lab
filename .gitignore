@@ -1,6 +1,7 @@
 node_modules
 dist
 smoke-out
+smoke-*/
 quality-out
 privacy-out
 big-out

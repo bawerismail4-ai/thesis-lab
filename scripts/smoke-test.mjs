@@ -158,7 +158,43 @@ const check = (cond, msg) => {
 // Fake microphone so the voice-note check can run unattended. Only Chromium
 // takes those switches; WebKit has no way to fake one, so the voice-note checks
 // are skipped there (noted in the output, never silently passed).
-const CHROME_ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+/**
+ * A real, playable WAV, made here rather than committed: a one-second tone.
+ * A committed audio file would be the one binary in this repository, and
+ * every reader would wonder whose recording it was.
+ */
+function wavBytes(seconds = 1, hz = 220) {
+  const sr = 8000;
+  const n = sr * seconds;
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0);
+  buf.writeUInt32LE(36 + n * 2, 4);
+  buf.write('WAVE', 8);
+  buf.write('fmt ', 12);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sr, 24);
+  buf.writeUInt32LE(sr * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36);
+  buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    buf.writeInt16LE(Math.round(Math.sin((2 * Math.PI * hz * i) / sr) * 6000), 44 + i * 2);
+  }
+  return buf;
+}
+
+const CHROME_ARGS = [
+  '--use-fake-ui-for-media-stream',
+  '--use-fake-device-for-media-stream',
+  // A headless browser has no speakers and no person to tap the screen, so
+  // without this every attempt to play is refused and the music checks test
+  // only the refusal. The app itself never relies on this: on a real device
+  // it plays because somebody pressed play.
+  '--autoplay-policy=no-user-gesture-required',
+];
 const browser = await engine.launch(ENGINE === 'chromium' ? { args: CHROME_ARGS } : {});
 const CAN_RECORD = ENGINE === 'chromium';
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2 };
@@ -3401,6 +3437,63 @@ step = 'how the app looks';
   let text = await page.locator('main').innerText();
   check(/Typeface/.test(text) && /Colours by day/.test(text) && /Colours at night/.test(text),
     'the appearance screen offers typeface and both sets of colours');
+
+  // The art behind the page.
+  check(/Behind the page/.test(text), 'and something to put behind the page');
+  check(
+    /Gellan network/.test(text) && /The molecule/.test(text) && /Nasal contour/.test(text)
+      && /Release curves/.test(text) && /Spray plume/.test(text) && /Graph paper/.test(text),
+    'with six designs drawn from the thesis itself, and a plain option');
+  {
+    const art = await page.evaluate(() => {
+      const el = document.querySelector('.backdrop:not(.inline)');
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      // Where the art sits relative to the content, and whether anything it
+      // draws could ever land on top of a number.
+      const main = document.querySelector('main');
+      const mz = main ? getComputedStyle(main.closest('.app') ?? main).zIndex : '0';
+      return {
+        hidden: el.getAttribute('aria-hidden'),
+        pointer: cs.pointerEvents,
+        position: cs.position,
+        z: cs.zIndex,
+        appZ: mz,
+      };
+    });
+    check(art !== null, 'the art is on the page');
+    check(art && art.hidden === 'true', 'and hidden from a screen reader, because it says nothing');
+    check(art && art.pointer === 'none', 'and cannot swallow a tap meant for the thing above it');
+    check(art && art.position === 'fixed', 'and does not scroll with the page');
+    check(
+      art && Number(art.appZ) > Number(art.z),
+      'and sits behind the whole app, so nothing it draws can be over a number');
+  }
+  {
+    // What matters most: it must not be printed. A figure handed to an
+    // examiner with gel ribbons across it would be worse than no decoration.
+    const printed = await page.evaluate(async () => {
+      const el = document.querySelector('.backdrop:not(.inline)');
+      if (!el) return 'missing';
+      // matchMedia('print') cannot be forced, so read the rule instead.
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        for (const r of Array.from(rules ?? [])) {
+          if (r.conditionText === 'print' || (r.media && r.media.mediaText === 'print')) {
+            const inner = Array.from(r.cssRules ?? []).map((x) => x.cssText).join(' ');
+            if (/\.backdrop/.test(inner) && /display:\s*none/.test(inner)) return 'hidden';
+          }
+        }
+      }
+      return 'not hidden';
+    });
+    check(printed === 'hidden', 'and is never printed, so no figure goes to an examiner across it');
+  }
   check(/Tinos/.test(text) && /Source Serif/.test(text) && /IBM Plex Sans/.test(text)
     && /Inter/.test(text) && /EB Garamond/.test(text) && /Cormorant/.test(text)
     && /Spectral/.test(text) && /Manrope/.test(text) && /Jost/.test(text) && /DM Sans/.test(text),
@@ -4290,6 +4383,111 @@ await p3.goto(URL0 + '#/history');
 await p3.getByText(/Merged \d+ entr/).waitFor();
 check(true, 'the merge is in the change history, so it can be undone');
 await ctx3.close();
+
+// ---------------------------------------------------------------- music ----
+step = 'the music, and that it never starts on its own';
+{
+  const ctxM = await browser.newContext();
+  const pm = await newPage(ctxM);
+  await pm.goto(URL0);
+  await pm.getByLabel('New passcode').fill(PASS);
+  await pm.getByLabel('Type it again').fill(PASS);
+  await pm.getByText('I understand that if I forget').click();
+  await pm.getByRole('button', { name: 'Create passcode' }).click();
+  await pm.getByText('Thesis progress').waitFor({ timeout: 40000 });
+
+  await pm.goto(URL0 + '#/');
+  await pm.waitForTimeout(400);
+  check(
+    (await pm.locator('.playing-btn').count()) === 0,
+    'nothing is playing when the app is opened',
+  );
+
+  await pm.goto(URL0 + '#/music');
+  await pm.getByRole('heading', { name: 'Music', exact: true }).waitFor();
+  const intro = await pm.locator('.page').innerText();
+  check(/never starts by itself/.test(intro), 'it says plainly that it never starts by itself');
+  check(/stops when the app locks/.test(intro), 'and that it stops when the app locks');
+
+  const built = await pm.locator('.card', { hasText: 'Made by the app' }).innerText();
+  check(/no audio file in this app at all/.test(built), 'it says there are no audio files in it');
+  check(/maqam Rast/.test(built), 'the Arabic modes are named');
+  check(/dastgah-e Shur/.test(built), 'the Persian one is named');
+  check(/Turkish makam/.test(built), 'the Turkish one is named');
+  check(/maqam Kurd/.test(built), 'and the Kurdish one is named');
+  check(/half-flat/.test(built), 'and it says why those modes are not just a piano scale');
+
+  // Play one.
+  const row = pm.locator('li', { hasText: 'Rast at first light' }).first();
+  await row.getByRole('button', { name: 'Play' }).click();
+  await pm.waitForTimeout(1500);
+  check(
+    (await row.getByRole('button').first().innerText()).trim() === 'Stop',
+    'pressing play starts a piece, and the button becomes Stop',
+  );
+  check(
+    (await pm.locator('.playing-btn').count()) === 1,
+    'and the top bar says something is playing, on every screen',
+  );
+  check(
+    (await pm.locator('.banner.warn').count()) === 0,
+    'with no complaint that it could not start',
+  );
+
+  // It must survive moving about, which is the whole reason there is one
+  // player rather than one per screen.
+  await pm.goto(URL0 + '#/s/notebook');
+  await pm.waitForTimeout(700);
+  check(
+    (await pm.locator('.playing-btn').count()) === 1,
+    'it keeps playing when you move to another screen',
+  );
+
+  // Your own music.
+  await pm.goto(URL0 + '#/music');
+  await pm.getByRole('tab', { name: /My own music/ }).click();
+  const mine = await pm.locator('.card', { hasText: 'My own music' }).innerText();
+  check(
+    /left out of your backups/.test(mine),
+    'it warns that music is deliberately not in your backups',
+  );
+  await pm.setInputFiles('input[aria-label="Music files to add"]', [
+    { name: '03 - Ciwan Haco - Dilbere.mp3', mimeType: 'audio/mpeg', buffer: wavBytes(1, 220) },
+    { name: 'Fairuz - Li Beirut.m4a', mimeType: 'audio/mp4', buffer: wavBytes(1, 330) },
+    { name: 'results-notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not music') },
+  ]);
+  await pm.getByText(/Added 2 tracks/).waitFor({ timeout: 30000 });
+  check(true, 'two music files are taken in, and the text file is not');
+  const listed = await pm.locator('.card', { hasText: 'My own music' }).innerText();
+  check(/Dilbere/.test(listed), 'the title is read out of the file name');
+  check(/Ciwan Haco/.test(listed), 'and so is the singer');
+
+  await pm.locator('li.track', { hasText: 'Dilbere' }).getByRole('button', { name: 'Edit' }).click();
+  await pm.locator('li.track', { hasText: 'Dilbere' }).getByLabel('Language').selectOption('Kurdish');
+  await pm.waitForTimeout(800);
+  check(
+    /Kurdish \(1\)/.test(await pm.locator('.card', { hasText: 'My own music' }).innerText()),
+    'saying what language a song is in builds a playlist from it',
+  );
+
+  await pm.locator('li.track', { hasText: 'Dilbere' }).getByRole('button', { name: 'Play' }).click();
+  await pm.waitForTimeout(1500);
+  check(
+    (await pm.locator('.banner.warn').count()) === 0 &&
+      (await pm.locator('.playing-btn').count()) === 1,
+    'and one of your own files plays',
+  );
+
+  // The important one.
+  await pm.getByRole('button', { name: 'Lock', exact: true }).click();
+  await pm.getByText('Enter your passcode').waitFor();
+  await pm.waitForTimeout(800);
+  check(
+    (await pm.locator('.playing-btn').count()) === 0,
+    'locking the app stops the music \u2014 it does not play on behind the lock screen',
+  );
+  await ctxM.close();
+}
 
 await browser.close();
 

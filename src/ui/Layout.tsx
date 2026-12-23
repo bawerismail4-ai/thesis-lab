@@ -12,6 +12,7 @@ import { RecoveryBar } from './RecoveryBar';
 import { UpdatedBar } from './UpdatedBar';
 import { useChatEnabled } from './useAdvanced';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
+import { MusicButton } from './MusicButton';
 import { Icon } from './Icon';
 import { Glyph } from './Glyph';
 
@@ -89,6 +90,7 @@ export function Layout({ children }: { children: ReactNode }) {
         figures: 'Figures and tables',
         charts: 'Draw figures',
         appearance: 'Appearance',
+        music: 'Music',
         flow: 'Batch flow',
         readiness: 'Chapter readiness',
         supervision: 'Supervision forms',
@@ -173,6 +175,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/recovery', '🔑', 'Recovery sheet')}
         {link('#/device-check', '', 'Device check')}
         {link('#/appearance', '🎨', 'Appearance')}
+        {link('#/music', '🎵', 'Music')}
         {link('#/settings', '⚙️', 'Settings')}
         <div className="group" />
         <a href="#/" onClick={(e) => { e.preventDefault(); vault.lock(); }}>
@@ -199,6 +202,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <a className="btn ghost icon-btn" href="#/search" aria-label="Search">
           <Glyph name="search" />
         </a>
+        <MusicButton />
         <BenchToggle />
         <button className="ghost icon-btn" aria-label="Lock" title="Lock now" onClick={() => vault.lock()}>
           <Glyph name="lock" />

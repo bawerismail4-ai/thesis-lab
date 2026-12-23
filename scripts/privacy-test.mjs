@@ -138,5 +138,29 @@ check(
   'the menu entry goes away again',
 );
 
+step = 'music asks nobody anything';
+{
+  // The obvious place a future version would start talking to the internet:
+  // cover art, an artist biography, a "now playing" badge. Each of those is
+  // a request carrying what is being listened to and, with it, that somebody
+  // is at this desk at two in the morning. This check is here so that adding
+  // one breaks the build.
+  const mark = asked.length;
+  const socketMark = sockets.length;
+  await page.goto(URL0 + '#/music');
+  await page.getByRole('heading', { name: 'Music', exact: true }).waitFor();
+  const row = page.locator('li', { hasText: 'Rast at first light' }).first();
+  await row.getByRole('button', { name: 'Play' }).click();
+  await page.waitForTimeout(3000);
+  const offsite = asked.slice(mark).filter((u) => !u.startsWith(ORIGIN));
+  check(offsite.length === 0, `playing music contacts nobody (${offsite.length} off-site requests)`);
+  check(sockets.length === socketMark, 'and opens no connection');
+  const text = await page.locator('.page').innerText();
+  check(
+    /nothing about what you play leaves this device/.test(text),
+    'and the screen says so, rather than leaving it to be assumed',
+  );
+}
+
 console.log(`\nALL PRIVACY CHECKS PASSED — ${asked.length} requests, all to ${ORIGIN}; 0 sockets\n`);
 await browser.close();

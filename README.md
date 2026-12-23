@@ -464,6 +464,129 @@ That is not just tedious. It is the usual way a thesis ends up with figures that
 no longer agree with its own tables: the chart is drawn once, a reading is
 corrected a month later, and nobody redraws the chart.
 
+## Something behind the page
+
+A plain white page is restful for ten minutes and institutional for a year,
+and this app is going to be open for a year. So there is a layer behind
+everything, and what it draws comes out of the thesis rather than out of a
+pattern library: the **junction zones** that make gellan gum set, the
+**indole ring** sumatriptan is built around, **release curves** climbing to a
+plateau, the **turbinates** as a cast drawing shows them, a **spray plume**,
+or plain **graph paper**. Three strengths, from "you have to look for it" to
+"clearly there".
+
+It is drawn, not photographed, which is why it takes the colour of whichever
+palette you pick: burgundy draws it in burgundy, midnight in its own blue.
+Fourteen palettes times six pictures would otherwise be eighty-four images to
+download.
+
+Three rules it keeps. It **takes no clicks**, so it can never swallow a tap
+meant for the thing above it. It is **hidden from a screen reader**, because
+it says nothing. And it is **never printed** &mdash; a figure handed to an
+examiner with gel ribbons across it would be worse than no decoration at all.
+All four are checked by the browser tests rather than left as good
+intentions.
+
+There is a tinted wash under the drawing as well as the drawing itself. The
+first version was the line work alone and it looked well enough on a laptop,
+but almost every part of this app is cards, a card is opaque, and on a phone
+cards run the full width &mdash; so there was nothing to see. The page is now
+a tinted surface with clean paper lying on it, which is what makes it visible
+from across the room without being visible under a number.
+
+## Music while you work
+
+Press play and the app plays. Press it again and it stops. It **never starts
+by itself** &mdash; not on opening, not after an update &mdash; and it
+**stops the moment the app locks**, because music carrying on behind a lock
+screen tells whoever is holding the phone that the app is open and what you
+listen to.
+
+### Ten pieces, and not one audio file
+
+There is no music file anywhere in this app. Each of the ten built-in pieces
+is a page of numbers that the browser performs, note by note, while you
+listen. That is why they work with the network off, why they add nothing to
+the download, and why they cannot be anybody else's recording.
+
+They are written to be worked to rather than listened to: slow, quiet, no
+beat to fall into step with, and nothing that resolves &mdash; because the
+moment background music arrives somewhere you notice it, and noticing it is
+the one thing it must not do while you are counting out a dilution.
+
+Several are built on the modes of the music you already listen to: **maqam
+Rast** and **Bayati** from Arabic music, **maqam Kurd**, the Persian
+**dastgah-e Shur**, a Turkish **makam H&uuml;seyni**, **Hijaz**, **Nahawand**.
+Those are not decoration. Rast and Bayati and Shur all use a step that falls
+between the black note and the white one &mdash; the half-flat &mdash; and a
+piece that rounds it to the nearest semitone is simply in a different mode.
+The app works out every frequency itself, in cents, so the half-flats are
+where they belong.
+
+It is not a claim to be authentic. Real practice tunes those intervals by ear
+and by region, a Syrian Rast and a Turkish Rast are not the same, and a maqam
+is a way of moving through a mode rather than the mode alone. What is here is
+the ladder at the commonly quoted intervals: enough to sound like itself, not
+enough to pass for the real thing.
+
+### Why there are no songs in it, and what there is instead
+
+I cannot put recordings of songs in this app. A recording belongs to the
+people who made it, this app is published openly, and shipping their work in
+it would be handing out copies of it. There is no version of that which is
+acceptable, so there is no catalogue to browse here.
+
+What there is instead is **a library you fill from your own device**. Add the
+files you already have, and tag each with a **language** &mdash; Kurdish,
+Arabic, Persian, Turkish, English &mdash; a **kind** and a **singer**. The
+playlists are built from those three: group by language, by kind or by
+singer, and play straight through or shuffled.
+
+The title and the singer are guessed from the file name when you add one, so
+adding forty songs does not mean typing forty titles: `03 - Ciwan Haco -
+Dilbere.mp3` arrives as *Dilbere* by *Ciwan Haco*, with the track number
+dropped. All of it is editable, because it is a starting point and not a
+claim to have understood the file.
+
+Your music is encrypted with your passcode like everything else, and the
+titles and singers are encrypted too &mdash; somebody who takes this phone
+learns no more about what you listen to than about what you measured.
+
+### Two deliberate limits
+
+**Music is not in your backups.** It is kept in its own place in the database
+and the backup walks straight past it. A backup is something you copy to a
+second device, send to yourself and keep for years, and a backup that is four
+hundred megabytes of songs is a backup that does not get made &mdash; and
+then it is the results that are lost. Keep the music where you got it from.
+"Delete everything on this device" does delete it, because that has to mean
+everything.
+
+**It asks nobody anything.** No cover art, no artist biography, no "now
+playing". Each of those is a request to somebody else's server carrying what
+you are listening to and, with it, that you are at your desk at two in the
+morning. The rule this whole app is built on does not get an exception for
+being a nice feature, and there is a check in the privacy tests that breaks
+the build if anyone adds one.
+
+### What was measured rather than assumed
+
+The sound was rendered offline and looked at sample by sample, at the worst
+case the player allows &mdash; twelve voices starting at once, every one at
+the loudest a note may be. Peak 0.69 of full scale, **zero clipped samples**,
+no step between consecutive samples above 0.022 (a click would be near 1.0),
+and exact silence at the start and the end. Every gain change in the engine
+is a ramp rather than an assignment, which is what stops the volume slider
+making a zipper noise; notes fade in and out, the longest over several
+seconds; and a compressor sits across the output as a limiter.
+
+The notes themselves are worked out by a plain function that makes no sound,
+so they can be checked by machine rather than by ear: every frequency is
+checked against the mode it belongs to, every gain against its ceiling, and
+the same stretch of time asked for in pieces gives each note exactly once
+&mdash; which matters, because the player asks every quarter of a second for
+hours, and a note counted twice is audible.
+
 ## How the app looks
 
 **Appearance** (in the menu) is where the typeface, the colours and the icons

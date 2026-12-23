@@ -14,6 +14,7 @@ import { LINE_ICONS } from '../ui/lineIcons';
 import { Glyph } from '../ui/Glyph';
 import { usePrefs } from '../ui/store';
 import type { Prefs } from '../core/prefs';
+import { BACKDROPS, Backdrop } from '../ui/Backdrop';
 import { forgetAllRemembered, rememberedCount } from '../core/remember';
 import { useState } from 'react';
 
@@ -460,6 +461,55 @@ export function AppearancePage() {
       </div>
 
       <div className="card">
+        <h2>Behind the page</h2>
+        <p className="small muted">
+          A white page is restful for ten minutes and institutional for a year, and you are going to
+          have this open for a year. So there is a layer behind everything, and what it draws comes
+          out of your own work rather than out of a pattern library. It takes the colour of whichever
+          palette you have chosen, it is never printed, and it cannot be clicked &mdash; nothing it
+          draws can end up over a number.
+        </p>
+        <div className="choice-grid">
+          {BACKDROPS.map((o) => (
+            <button
+              type="button"
+              key={o.id}
+              className={`choice ${prefs.backdrop === o.id ? 'chosen' : ''}`}
+              aria-pressed={prefs.backdrop === o.id}
+              onClick={() => setPrefs({ backdrop: o.id })}
+            >
+              <span className="choice-name">
+                {o.name}
+                {prefs.backdrop === o.id ? ' \u2713' : ''}
+              </span>
+              <span className="art-sample">
+                <Backdrop art={o.id} strength="present" inline />
+                {o.id === 'none' && <span className="small muted">&mdash;</span>}
+              </span>
+              <span className="choice-note">{o.blurb}</span>
+            </button>
+          ))}
+        </div>
+        <div className="field">
+          <label className="lbl" htmlFor="art-strength">
+            How strongly
+          </label>
+          <select
+            id="art-strength"
+            value={prefs.backdropStrength}
+            onChange={(e) => setPrefs({ backdropStrength: e.target.value as Prefs['backdropStrength'] })}
+            disabled={prefs.backdrop === 'none'}
+          >
+            <option value="faint">Faint &mdash; you have to look for it</option>
+            <option value="soft">Soft &mdash; you can see it, it stays out of the way</option>
+            <option value="present">Present &mdash; clearly there</option>
+          </select>
+          <p className="help">
+            Even at its strongest it is far too pale to affect reading. If you work outdoors on a
+            phone, the faintest setting is the one that disappears.
+          </p>
+        </div>
+
         <h2>How screens open</h2>
         <p className="small muted">
           Every screen now opens the way you last left it: which column a list is sorted by and in

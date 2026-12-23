@@ -53,8 +53,35 @@ export interface BackupRow {
   savedTo?: string;
 }
 
+/**
+ * One piece of music you added yourself.
+ *
+ * It is kept in its own table, apart from the files that belong to records,
+ * for one reason: music must never end up inside a thesis backup. A backup
+ * is something you copy to a second device, send to yourself and keep for
+ * years, and a backup that is four hundred megabytes of songs is a backup
+ * that does not get made. So this table is skipped by the backup entirely,
+ * and the screen says so rather than letting you find out.
+ *
+ * Both halves are encrypted with the same key as everything else. The
+ * metadata is sealed separately from the audio so that listing your library
+ * does not mean decrypting every song.
+ */
+export interface MusicRow {
+  id: string;
+  addedAt: number;
+  /** Bytes of audio, before encryption. Plain, so a list can show sizes. */
+  size: number;
+  /** The title, singer, language and category, encrypted. */
+  miv: Uint8Array;
+  mct: ArrayBuffer;
+  /** The audio itself, encrypted. */
+  iv: Uint8Array;
+  ct: ArrayBuffer;
+}
+
 /** The shape this build expects. Raised whenever a version is added below. */
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export class ThesisDB extends Dexie {
   records!: Table<SealedRow, string>;
@@ -63,6 +90,7 @@ export class ThesisDB extends Dexie {
   meta!: Table<MetaRow, string>;
   backups!: Table<BackupRow, string>;
   ledger!: Table<LedgerRow, number>;
+  music!: Table<MusicRow, string>;
 
   constructor(name = 'thesis-lab') {
     super(name);
@@ -83,6 +111,13 @@ export class ThesisDB extends Dexie {
     // entries for its earlier changes, which the check says plainly.
     this.version(3).stores({
       ledger: '++seq',
+    });
+    // Version 4 only adds the music table, and follows the same rule as the
+    // two before it: add a table, never rewrite a row. A notebook written
+    // before this version opens with an empty music library and nothing
+    // else about it changes.
+    this.version(4).stores({
+      music: 'id, addedAt',
     });
     // Anything added below must also raise DB_VERSION, and must keep to the
     // same rule: add tables, never rewrite rows. A migration that does rewrite

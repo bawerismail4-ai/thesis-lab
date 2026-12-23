@@ -326,7 +326,13 @@ describe('a restore point after the database changes shape', () => {
     const src = readFileSync(new URL('../src/core/db.ts', import.meta.url), 'utf8');
     expect(src).not.toMatch(/\.upgrade\(/);
     const declared = [...src.matchAll(/this\.version\((\d+)\)/g)].map((m) => Number(m[1]));
-    expect(declared).toEqual([1, 2, 3]);
+    // Not a fixed list: adding a table is allowed, and writing the list out
+    // here only meant that adding one broke this test without anything being
+    // wrong. What must hold is the shape - every version from 1 upwards,
+    // each declared once, in order, with the last one matching DB_VERSION so
+    // that a table added without raising the version is caught.
+    expect(declared.length).toBeGreaterThanOrEqual(3);
+    expect(declared).toEqual(declared.map((_, i) => i + 1));
     expect(Math.max(...declared)).toBe(DB_VERSION);
   });
 });

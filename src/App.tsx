@@ -46,6 +46,9 @@ import { chatSectionId } from './core/detect';
 import { runAutoBackup } from './ui/autoBackup';
 import { SupervisionPage } from './pages/Supervision';
 import { ReadinessPage } from './pages/Readiness';
+import { Backdrop } from './ui/Backdrop';
+import { MusicPage } from './pages/Music';
+import { player } from './audio/player';
 
 export function App() {
   const prefsState = usePrefsState();
@@ -58,6 +61,7 @@ export function App() {
   }, [prefsState.prefs]);
   return (
     <PrefsContext.Provider value={prefsState}>
+      <Backdrop art={prefsState.prefs.backdrop} strength={prefsState.prefs.backdropStrength} />
       <UpdateBanner />
       <Shell />
       <Toaster />
@@ -74,6 +78,27 @@ function Shell() {
     // Ask the browser not to clean up our storage (helps on Android/desktop).
     if (v.unlocked) navigator.storage?.persist?.().catch(() => undefined);
   }, [v.unlocked]);
+  useEffect(() => {
+    // Music stops the moment the app locks, and the player is left with no
+    // way to read a file until it is unlocked again. Music carrying on
+    // behind a lock screen would announce that the app is open, and what
+    // you listen to, to whoever is holding the phone.
+    if (!v.unlocked) {
+      player.lock();
+      return;
+    }
+    player.connect({ bytes: (id) => v.trackBytes(id), all: () => v.tracks() });
+  }, [v, v.unlocked]);
+  useEffect(() => {
+    // The volume and the shuffle setting are remembered between sessions.
+    // What is deliberately NOT remembered is whether music was playing:
+    // sound out of a phone that was only just opened is a bad surprise.
+    player.setVolume(prefs.musicVolume);
+    player.setShuffle(prefs.musicShuffle);
+    // Only on the way in. After that the player owns them, or dragging the
+    // volume slider would fight with this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     // The automatic backup: a quiet check every ten minutes while unlocked.
     // It writes nothing unless something has changed and enough time has
@@ -159,6 +184,8 @@ function Page() {
       return <FiguresPage />;
     case 'appearance':
       return <AppearancePage />;
+    case 'music':
+      return <MusicPage />;
     case 'flow':
       return <FlowPage />;
     case 'supervision':

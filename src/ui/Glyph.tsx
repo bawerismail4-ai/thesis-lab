@@ -15,9 +15,28 @@
  * any size.
  */
 
-export type GlyphName = 'menu' | 'back' | 'search' | 'lock' | 'bench' | 'alert' | 'close' | 'trash' | 'shield';
+export type GlyphName =
+  | 'menu'
+  | 'back'
+  | 'search'
+  | 'lock'
+  | 'bench'
+  | 'alert'
+  | 'close'
+  | 'trash'
+  | 'shield'
+  | 'music';
 
 const PATHS: Record<GlyphName, React.ReactNode> = {
+  // Two notes under a beam. Drawn rather than the emoji, like the rest of
+  // the app's own buttons.
+  music: (
+    <>
+      <path d="M9.2 17.4V5.6l9-1.8v11.4" />
+      <circle cx="6.9" cy="17.6" r="2.3" />
+      <circle cx="15.9" cy="15.4" r="2.3" />
+    </>
+  ),
   menu: (
     <>
       <path d="M4 7h16" />

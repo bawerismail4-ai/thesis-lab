@@ -747,6 +747,81 @@ p { margin: 0 0 0.75rem; }
 
 /* ---------- layout ---------- */
 .app { min-height: 100vh; }
+/* The art behind the work. Fixed, so it does not scroll with the page and
+   become a moving texture; behind everything, so nothing it draws can ever
+   sit over a number; and untouchable, so it cannot swallow a tap meant for
+   the thing above it. The colour comes from the palette. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  color: var(--primary);
+  overflow: hidden;
+}
+.app { position: relative; z-index: 1; }
+/* The same art, inside a sample tile on the Appearance screen, where it is
+   drawn much stronger because a tile is small and a wash nobody can see is a
+   choice nobody can make. */
+.backdrop.inline { position: absolute; }
+.backdrop-art { position: absolute; inset: 0; }
+/* The tinted surface the cards lie on. Two very soft pools of the palette's
+   own colour, one warm corner and one cool one, so the page has a direction
+   to it rather than being one flat shade. The numbers are small on purpose:
+   at the strongest setting the darkest point is about a tenth of the way
+   from the page colour towards the palette colour, which is a long way from
+   anything that could affect reading. */
+.backdrop-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      120% 80% at 8% 0%,
+      color-mix(in srgb, var(--primary) 100%, transparent) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      100% 90% at 100% 100%,
+      color-mix(in srgb, var(--primary-strong) 100%, transparent) 0%,
+      transparent 55%
+    );
+}
+.backdrop-wash[data-strength='faint'] { opacity: 0.035; }
+.backdrop-wash[data-strength='soft'] { opacity: 0.075; }
+.backdrop-wash[data-strength='present'] { opacity: 0.13; }
+.art-sample {
+  position: relative;
+  display: block;
+  height: 72px;
+  margin: 0.4rem 0;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) / 2);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.art-sample .small { position: absolute; inset: 0; display: grid; place-items: center; }
+/* The music library. */
+.group-block { margin-top: 1rem; }
+.group-block h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+.track { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.track:last-child { border-bottom: 0; }
+.playing-btn { color: var(--primary); }
+/* The one button that says sound is coming out. It is the only thing in the
+   top bar that moves, because it is the only thing there that is doing
+   something right now. */
+@keyframes playing-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.playing-btn svg { animation: playing-pulse 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .playing-btn svg { animation: none; }
+}
+@media print {
+  /* Never. A figure handed to an examiner with gel ribbons across it would
+     be worse than no decoration at all. */
+  .backdrop { display: none !important; }
+}
 .topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; gap: 0.5rem;
