@@ -4434,6 +4434,48 @@ step = 'the music, and that it never starts on its own';
     'with no complaint that it could not start',
   );
 
+  // THE CHECK THAT WAS MISSING, and the reason the music shipped inaudible.
+  // Every earlier check asked the app whether it was playing, and the app
+  // said yes, because it was - at about a fifteenth of a normal level. This
+  // one reads the meter, which is fed from the sound itself.
+  let widest = 0;
+  for (let i = 0; i < 24; i++) {
+    const w = await pm
+      .locator('.meter-fill')
+      .first()
+      .evaluate((e) => parseFloat(e.style.width) || 0)
+      .catch(() => 0);
+    if (w > widest) widest = w;
+    if (widest >= 25) break;
+    await pm.waitForTimeout(250);
+  }
+  check(widest >= 25, `and sound is really coming out, measured, not assumed (meter reached ${Math.round(widest)} %)`);
+  check(
+    /The bar moves, so the app is producing sound/.test(
+      await pm.locator('.meter-box').innerText(),
+    ),
+    'and the screen says so, so quiet music cannot be mistaken for broken music',
+  );
+
+  // A closed <details> yields only its summary, so open it before reading.
+  await pm.getByText('I cannot hear anything').click();
+  await pm.waitForTimeout(300);
+  const cannot = await pm.locator('details.card', { hasText: 'I cannot hear anything' }).innerText();
+  check(/silent switch/.test(cannot), 'there is a list of what silences a phone');
+  check(
+    /not allowed to make any sound at all/.test(cannot),
+    'and it leads with the iPhone silent switch, which mutes a web page outright');
+
+  check(
+    (await pm.locator('.chip.ok', { hasText: 'quietest' }).count()) >= 6,
+    'the calmest pieces are marked as such');
+  const firstPiece = await pm
+    .locator('.card', { hasText: 'Made by the app' })
+    .locator('li .item-title')
+    .first()
+    .innerText();
+  check(/quietest/.test(firstPiece), 'and one of them is at the top of the list');
+
   // It must survive moving about, which is the whole reason there is one
   // player rather than one per screen.
   await pm.goto(URL0 + '#/s/notebook');

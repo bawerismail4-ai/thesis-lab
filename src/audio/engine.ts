@@ -42,10 +42,29 @@ const LOOKAHEAD = 1.2;
 const TICK_MS = 250;
 /** The most voices that may sound at once, whatever the piece asks for. */
 const MAX_VOICES = 12;
-/** The master level at full volume. Low: this is background music. */
-const MASTER_CEILING = 0.5;
+/**
+ * The master level at the top of the volume slider.
+ *
+ * This was 0.5, and with it the music was INAUDIBLE. The first version of
+ * this file reasoned its way to a number: background music should be quiet,
+ * so halve it; a note is one of several, so keep its gain low; leave plenty
+ * of headroom. Each step was defensible and the product of all of them was
+ * a peak of 0.04 of full scale - about a fifteenth of normal - which on a
+ * phone speaker is nothing at all.
+ *
+ * What made it worse was how it was checked. The sound was measured at
+ * twelve voices all at maximum, which is the loudest the player will ever
+ * permit, and that measurement said there was no clipping. True, and beside
+ * the point: the pieces never go near it. Headroom was measured and reported
+ * as loudness.
+ *
+ * It is now 1.0, the volume slider is what sets the level, and the figure
+ * below the slider is measured from the real output rather than reasoned
+ * about. The limiter still stops anything clipping.
+ */
+const MASTER_CEILING = 1;
 /** How long the music takes to fade in and out. */
-const FADE = 0.6;
+const FADE = 0.45;
 
 type Ctor = typeof AudioContext;
 
@@ -90,7 +109,7 @@ interface VoiceShape {
 
 const SHAPES: Record<VoiceName, VoiceShape> = {
   pad: {
-    attack: 1.6,
+    attack: 0.9,
     release: 3.2,
     cutoff: 900,
     partials: [
@@ -122,7 +141,7 @@ const SHAPES: Record<VoiceName, VoiceShape> = {
     send: 0.4,
   },
   drone: {
-    attack: 3.5,
+    attack: 1.8,
     release: 4.5,
     cutoff: 520,
     partials: [
@@ -138,6 +157,8 @@ export class Engine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private wet: GainNode | null = null;
+  private meter: AnalyserNode | null = null;
+  private frame: Float32Array<ArrayBuffer> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   /** Where in the piece we have scheduled up to, in piece seconds. */
   private cursor = 0;
@@ -174,9 +195,12 @@ export class Engine {
     // The limiter. A high ratio and a low knee, sitting just below the
     // ceiling, so that a stack of notes is held rather than clipped.
     const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -10;
+    // Held back from -10 to -6: at -10 the limiter was working on ordinary
+    // playing rather than only on a stack, which flattens the music and
+    // costs level for no benefit.
+    limiter.threshold.value = -6;
     limiter.knee.value = 6;
-    limiter.ratio.value = 12;
+    limiter.ratio.value = 8;
     limiter.attack.value = 0.004;
     limiter.release.value = 0.25;
 
@@ -185,14 +209,25 @@ export class Engine {
     const wet = ctx.createGain();
     wet.gain.value = 0.9;
 
+    // A tap on the finished sound, so the screen can show that something is
+    // actually coming out. Without it there is no way to tell music that is
+    // playing too quietly from music that is not playing - which is exactly
+    // the hole the first version fell into.
+    const meter = ctx.createAnalyser();
+    meter.fftSize = 1024;
+    meter.smoothingTimeConstant = 0.5;
+
     wet.connect(verb);
     verb.connect(master);
     master.connect(limiter);
+    limiter.connect(meter);
     limiter.connect(ctx.destination);
 
     this.ctx = ctx;
     this.master = master;
     this.wet = wet;
+    this.meter = meter;
+    this.frame = new Float32Array(new ArrayBuffer(meter.fftSize * 4));
     return ctx;
   }
 
@@ -263,6 +298,25 @@ export class Engine {
     }
   }
 
+  /**
+   * How loud the output is right now, 0 to 1, measured from the sound
+   * itself. Returns null when there is nothing to measure - including while
+   * one of your own files is playing, which goes out through the browser's
+   * own player rather than through this graph.
+   */
+  level(): number | null {
+    const m = this.meter;
+    const buf = this.frame;
+    if (!m || !buf || !this.timer) return null;
+    m.getFloatTimeDomainData(buf);
+    let peak = 0;
+    for (let i = 0; i < buf.length; i++) {
+      const x = Math.abs(buf[i]);
+      if (x > peak) peak = x;
+    }
+    return Math.min(1, peak);
+  }
+
   /** What is playing, if it is one of your own files. */
   get fileElement(): HTMLAudioElement | null {
     return this.element;
@@ -287,6 +341,8 @@ export class Engine {
     this.ctx = null;
     this.master = null;
     this.wet = null;
+    this.meter = null;
+    this.frame = null;
     if (ctx) {
       // After the fade, or the last note is cut off mid-air.
       await new Promise((r) => setTimeout(r, FADE * 1000 + 80));

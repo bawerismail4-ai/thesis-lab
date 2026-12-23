@@ -48,6 +48,13 @@ export interface Piece {
   drone: boolean;
   /** Seconds a note is held. */
   hold: number;
+  /**
+   * Marked as one of the quiet ones, so the calmest are easy to find
+   * without playing all of them. A piece earns this by being slow, sparse
+   * and low: see the test that checks the label against those numbers
+   * rather than trusting whoever wrote the list.
+   */
+  calm?: boolean;
 }
 
 export interface Note {
@@ -61,8 +68,17 @@ export interface Note {
   voice: VoiceName;
 }
 
-/** The loudest any single note may be asked for. */
-export const MAX_NOTE_GAIN = 0.5;
+/**
+ * The loudest any single note may be asked for.
+ *
+ * Raised along with the master level. See the long note in engine.ts: the
+ * first version set every one of these numbers low "to be safe", and the
+ * product of all of them was music nobody could hear.
+ */
+export const MAX_NOTE_GAIN = 0.7;
+
+/** What an ordinary note is worth before its loudness breathes. */
+const NOTE_GAIN = 0.46;
 
 /**
  * A hash, so that step 412 of a piece always decides the same thing without
@@ -123,13 +139,17 @@ export function notesBetween(piece: Piece, from: number, to: number, seed = 1): 
           at,
           freq: degreeHz(piece.root / 2, s, 0),
           dur: piece.hold * 2,
-          gain: 0.16,
+          gain: 0.3,
           voice: 'drone',
         });
       }
     }
 
-    if (hash(seed + 7, k) > piece.density) continue;
+    // The first step always sounds. Without this the density roll could
+    // skip it, and with a slow piece the first note could be eight or ten
+    // seconds after the button was pressed - which does not read as quiet
+    // music, it reads as a button that did nothing.
+    if (k > 0 && hash(seed + 7, k) > piece.density) continue;
 
     // Where in the mode this note sits. The drift gives a smooth line; the
     // rounding puts it on a degree, because a mode is the point.
@@ -139,7 +159,7 @@ export function notesBetween(piece: Piece, from: number, to: number, seed = 1): 
     // Loudness breathes slowly, so a long stretch does not sit at exactly
     // one level - which is what makes background music feel mechanical.
     const breath = 0.6 + 0.4 * drift(seed + 29, k / 11);
-    const gain = Math.min(MAX_NOTE_GAIN, 0.22 * breath);
+    const gain = Math.min(MAX_NOTE_GAIN, NOTE_GAIN * breath);
 
     out.push({
       at,

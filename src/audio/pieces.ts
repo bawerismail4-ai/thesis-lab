@@ -32,15 +32,21 @@ export const PIECES: Piece[] = [
   {
     id: 'cleanroom',
     name: 'Clean room',
-    blurb: 'Very sparse. Single notes a long way apart, for when you need to count.',
+    blurb: 'Sparse. Single notes a long way apart over a quiet bed, for when you need to count.',
     scale: 'lydian',
     root: 174.61, // F3
-    pace: 3.6,
-    density: 0.3,
+    // Measured at 82 % silence and a quarter of the loudness of everything
+    // else when it had no drone and a density of 0.3 - which is a defensible
+    // piece of music and a terrible thing to put near the top of the list
+    // for somebody who has just been told the music does not work. The bells
+    // are still a long way apart; there is now something underneath them.
+    pace: 3.4,
+    density: 0.42,
     span: 5,
     voice: 'bell',
-    drone: false,
-    hold: 5,
+    drone: true,
+    hold: 5.5,
+    calm: true,
   },
   {
     id: 'rast',
@@ -146,7 +152,113 @@ export const PIECES: Piece[] = [
     drone: false,
     hold: 6,
   },
+  // ---- added after the first version was reported as too quiet to hear,
+  // along with a request for more like these. All of them are slower,
+  // sparser and lower than the ones above.
+  {
+    id: 'stillwater',
+    name: 'Still water',
+    blurb:
+      'Five notes with no half steps in them, so nothing in it can clash. The quietest thing here.',
+    scale: 'pentatonic',
+    root: 130.81, // C3
+    pace: 4.2,
+    density: 0.34,
+    span: 4,
+    voice: 'pad',
+    drone: true,
+    hold: 9,
+    calm: true,
+  },
+  {
+    id: 'breath',
+    name: 'Breathing room',
+    blurb: 'A single note every few seconds and a long silence after it. For reading.',
+    scale: 'pentatonic',
+    root: 196, // G3
+    pace: 5.5,
+    density: 0.26,
+    span: 5,
+    voice: 'bell',
+    drone: false,
+    hold: 6,
+    calm: true,
+  },
+  {
+    id: 'saba',
+    name: 'Saba',
+    blurb:
+      'Maqam Saba, the sorrowful one \u2014 its lowered fourth leaves a wide step you hear at once.',
+    scale: 'saba',
+    root: 146.83, // D3
+    pace: 3.4,
+    density: 0.4,
+    span: 4,
+    voice: 'pad',
+    drone: true,
+    hold: 8,
+    calm: true,
+  },
+  {
+    id: 'ajam',
+    name: 'Ajam, morning',
+    blurb: 'Maqam Ajam, which matches a Western major. Open and untroubled, and slow enough to ignore.',
+    scale: 'ajam',
+    root: 155.56,
+    pace: 3.2,
+    density: 0.4,
+    span: 4,
+    voice: 'pad',
+    drone: true,
+    hold: 8,
+    calm: true,
+  },
+  {
+    id: 'hijazkar',
+    name: 'Hijazkar, slow',
+    blurb: 'Hijaz at both ends of the mode. Ceremonial at speed; taken slowly it simply settles.',
+    scale: 'hijazkar',
+    root: 123.47, // B2
+    pace: 3.8,
+    density: 0.36,
+    span: 4,
+    voice: 'pad',
+    drone: true,
+    hold: 8.5,
+    calm: true,
+  },
+  {
+    id: 'nightbench',
+    name: 'Night bench',
+    blurb: 'The lowest and slowest of them. Almost all drone, for working very late.',
+    scale: 'aeolian',
+    root: 110, // A2
+    pace: 5,
+    density: 0.3,
+    span: 3,
+    voice: 'pad',
+    drone: true,
+    hold: 10,
+    calm: true,
+  },
+  {
+    id: 'longroad',
+    name: 'Long road',
+    blurb: 'Mixolydian \u2014 a major that never wants to arrive. Even, and it goes on and on.',
+    scale: 'mixolydian',
+    root: 164.81,
+    pace: 3.6,
+    density: 0.38,
+    span: 5,
+    voice: 'bell',
+    drone: true,
+    hold: 7,
+    calm: true,
+  },
 ];
+
+/** The quiet ones, for the top of the list. */
+export const CALM = PIECES.filter((p) => p.calm);
 
 export function piece(id: string): Piece | undefined {
   return PIECES.find((p) => p.id === id);

@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.2.1',
+    date: '2026-12-23',
+    headline: 'The music was too quiet to hear. Fixed, and seven calmer pieces added.',
+    items: [
+      'The music played at about a fifteenth of a normal level, which on a phone speaker is nothing at all. It is now eight times louder and starts the moment you press play, rather than fading up from silence over several seconds.',
+      'There is a bar on the Music screen showing the sound actually coming out. If it moves, the app is making sound and the problem is between the app and your ears; if it does not, it is the app. There was no way to tell those apart before.',
+      'And a panel listing what silences a phone. The first item is the one that catches everybody: on an iPhone the silent switch stops a web page making any sound at all, whatever the volume says, and nothing in a web page can even detect that it is set.',
+      'Seven more pieces, all of them slower and quieter than the ones before: Still water and Breathing room on five notes that cannot clash, Saba, Ajam, Hijazkar, Long road, and Night bench for working very late. Eight pieces are now marked as the quietest and sit at the top of the list.',
+      'Clean room was silent four fifths of the time and a quarter the loudness of everything else. It now has a quiet bed under its bells.',
+      'The tests had a ceiling on how loud a note could be and no floor, and the browser checks asked the app whether it was playing instead of listening to it. Both are fixed: every piece must now be above a set level and must sound at the moment it starts, and a browser check reads the meter rather than taking the app at its word.',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-23',
     headline: 'Something behind the page, and something to listen to.',

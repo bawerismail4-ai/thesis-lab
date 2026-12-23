@@ -29,6 +29,7 @@ import {
   type Track,
 } from '../core/music';
 import { Empty } from '../ui/components';
+import { CannotHear, SoundMeter } from '../ui/SoundMeter';
 import { useRemembered } from '../core/remember';
 
 export function MusicPage() {
@@ -181,6 +182,7 @@ export function MusicPage() {
           />
           <span>Play in a random order</span>
         </label>
+        {state.playing && <SoundMeter />}
         {state.playing && (
           <div className="row wrap gap" style={{ marginTop: '0.5rem' }}>
             <button className="ghost" onClick={() => player.stop()}>
@@ -196,6 +198,8 @@ export function MusicPage() {
           </div>
         )}
       </div>
+
+      {state.playing && <CannotHear />}
 
       {tab === 'built-in' ? (
         <BuiltIn />
@@ -276,6 +280,9 @@ export function MusicPage() {
 
 function BuiltIn() {
   const state = usePlayer();
+  // Calmest first. Somebody looking for something to work to should not have
+  // to play eight of them to find it.
+  const ordered = [...PIECES].sort((a, b) => Number(!!b.calm) - Number(!!a.calm));
   const queue: Playing[] = PIECES.map((p) => ({
     id: p.id,
     kind: 'piece',
@@ -298,14 +305,21 @@ function BuiltIn() {
         key. They are meant to be worked to rather than listened to: slow, quiet, and going
         nowhere in particular.
       </p>
+      <p className="small muted">
+        The quietest are marked. Those are the ones to leave on for an afternoon; the rest have
+        a little more going on.
+      </p>
       <ul className="list">
-        {PIECES.map((p) => {
+        {ordered.map((p) => {
           const on = state.playing?.kind === 'piece' && state.playing.id === p.id;
           const s = scale(p.scale);
           return (
             <li key={p.id} className="spread">
               <div className="grow">
-                <div className="item-title">{p.name}</div>
+                <div className="item-title">
+                  {p.name}
+                  {p.calm && <span className="chip ok">quietest</span>}
+                </div>
                 <div className="small muted">{p.blurb}</div>
                 <div className="small muted">
                   {s.name} &mdash; {s.tradition}

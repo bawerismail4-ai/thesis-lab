@@ -806,6 +806,27 @@ p { margin: 0 0 0.75rem; }
 .track { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
 .track:last-child { border-bottom: 0; }
 .playing-btn { color: var(--primary); }
+/* The bar that proves sound is coming out. */
+.meter-box { margin-top: 0.75rem; }
+.meter-box .lbl { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.3rem; }
+.meter {
+  height: 0.9rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  /* Quick up, slow down, so a peak is visible rather than a blur. */
+  transition: width 90ms linear;
+}
+.meter-fill.steady { transition: width 400ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill { transition: none; }
+}
 /* The one button that says sound is coming out. It is the only thing in the
    top bar that moves, because it is the only thing there that is doing
    something right now. */

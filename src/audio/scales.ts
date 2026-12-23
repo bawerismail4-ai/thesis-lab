@@ -40,7 +40,12 @@ export type ScaleId =
   | 'kurd'
   | 'nahawand'
   | 'shur'
-  | 'huseyni';
+  | 'huseyni'
+  | 'saba'
+  | 'ajam'
+  | 'hijazkar'
+  | 'pentatonic'
+  | 'mixolydian';
 
 export interface Scale {
   id: ScaleId;
@@ -123,6 +128,45 @@ export const SCALES: Scale[] = [
     tradition: 'Persian',
     cents: [0, 150, 300, 500, 700, 800, 1000],
     note: 'The largest of the Persian dastgah-ha. The second degree is a koron, lowered by about a quarter tone.',
+  },
+  {
+    id: 'saba',
+    name: 'Maqam Saba',
+    tradition: 'Arabic',
+    // Saba on D is D, E half-flat, F, G flat, A, B flat, C. The fourth
+    // degree sits only 400 cents above the tonic, which leaves an unusually
+    // wide step up to the fifth - that gap is what makes Saba recognisable
+    // in two notes, and why it cannot be written as any Western mode.
+    cents: [0, 150, 300, 400, 700, 800, 1000],
+    note: 'The sorrowful one. Its fourth degree is lowered, which leaves a wide step in the middle.',
+  },
+  {
+    id: 'ajam',
+    name: 'Maqam Ajam',
+    tradition: 'Arabic, and the Turkish \u00c7argah',
+    cents: [0, 200, 400, 500, 700, 900, 1100],
+    note: 'The one that matches a Western major scale. Open and untroubled, which is rare among the maqamat.',
+  },
+  {
+    id: 'hijazkar',
+    name: 'Maqam Hijazkar',
+    tradition: 'Arabic and Turkish',
+    cents: [0, 100, 400, 500, 700, 800, 1100],
+    note: 'Hijaz at both ends, so the wide step appears twice. Ceremonial, and slow it is restful.',
+  },
+  {
+    id: 'pentatonic',
+    name: 'Five notes',
+    tradition: 'Nearly everywhere, including Kurdish and Turkish folk music',
+    cents: [0, 300, 500, 700, 1000],
+    note: 'Five notes with no half steps anywhere, so no two of them can clash. The calmest thing here.',
+  },
+  {
+    id: 'mixolydian',
+    name: 'Mixolydian',
+    tradition: 'European folk, and a great deal else',
+    cents: [0, 200, 400, 500, 700, 900, 1000],
+    note: 'A major with a lowered seventh, which takes away its wish to arrive anywhere.',
   },
   {
     id: 'huseyni',

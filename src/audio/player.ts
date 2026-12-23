@@ -174,6 +174,27 @@ class Player {
     await this.play(what, queue);
   }
 
+  /**
+   * How loud the sound coming out is, 0 to 1, measured from the output
+   * itself. Null while one of your own files is playing, which goes through
+   * the browser's own player instead.
+   *
+   * This exists because of a real failure: the music played at a fifteenth
+   * of the level it should have, and there was no way on the screen to tell
+   * that from it not playing at all. A moving bar answers the question the
+   * person is actually asking, which is "is this thing working?"
+   */
+  level(): number | null {
+    return this.engine.level();
+  }
+
+  /** How far through one of your own files you are. Null for a piece. */
+  elapsed(): { at: number; of: number } | null {
+    const el = this.engine.fileElement;
+    if (!el) return null;
+    return { at: el.currentTime, of: isFinite(el.duration) ? el.duration : 0 };
+  }
+
   async next(): Promise<void> {
     const now = this.state.playing;
     if (!now) return;

@@ -7,7 +7,7 @@ import {
   worstCaseVoices,
   type Piece,
 } from '../src/audio/compose';
-import { PIECES, piece } from '../src/audio/pieces';
+import { CALM, PIECES, piece } from '../src/audio/pieces';
 
 const P = (over: Partial<Piece> = {}): Piece => ({
   id: 't',
@@ -170,6 +170,29 @@ describe('working out which notes fall in a stretch of time', () => {
     }
   });
 
+  it('nor so quiet that nobody can hear it', () => {
+    // The fault that made the whole feature useless on the first try. Every
+    // number in the chain was set low "to be safe", each defensibly, and the
+    // product of them came out at about a fifteenth of a normal level -
+    // which on a phone speaker is silence. This is the lower guard the first
+    // version did not have.
+    for (const p of PIECES) {
+      const notes = notesBetween(p, 0, 400, 4).filter((n) => n.voice !== 'drone');
+      const loudest = Math.max(...notes.map((n) => n.gain));
+      expect(loudest, `${p.name} never gets above ${loudest}`).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('and something sounds the moment the piece starts', () => {
+    // Press play, hear nothing for eight seconds, conclude it is broken.
+    // Every piece must put a note at zero.
+    for (const p of PIECES) {
+      const opening = notesBetween(p, 0, 0.001, 4);
+      expect(opening.length, `${p.name} begins with silence`).toBeGreaterThan(0);
+      expect(Math.max(...opening.map((n) => n.at))).toBe(0);
+    }
+  });
+
   it('the melody steps rather than leaps about', () => {
     // Independent random numbers sound like a fault. The drift is there to
     // make a line somebody could have decided on.
@@ -189,13 +212,26 @@ describe('working out which notes fall in a stretch of time', () => {
 });
 
 describe('the drone', () => {
-  it('is below the melody and quiet', () => {
+  it('is below the melody, and quieter than it', () => {
+    // Stated against the melody rather than against a fixed number. The
+    // first version said "under 0.2", which was true of the numbers at the
+    // time and said nothing about the rule, so raising the level failed it
+    // with nothing actually wrong.
+    //
+    // The rule is that the drone is a bed and the melody sits on top of it:
+    // quieter than an ordinary note, and never the loudest thing playing.
+    // Not quieter than every note - the melody breathes, and a drone that
+    // had to duck under its quietest moment would be inaudible.
     const notes = notesBetween(P({ drone: true, root: 220 }), 0, 200, 1);
     const drones = notes.filter((n) => n.voice === 'drone');
+    const melody = notes.filter((n) => n.voice !== 'drone');
     expect(drones.length).toBeGreaterThan(0);
+    const ordinary = melody.reduce((a, n) => a + n.gain, 0) / melody.length;
+    const loudest = Math.max(...melody.map((n) => n.gain));
     for (const d of drones) {
       expect(d.freq).toBeLessThanOrEqual(220);
-      expect(d.gain).toBeLessThan(0.2);
+      expect(d.gain).toBeLessThan(ordinary);
+      expect(d.gain).toBeLessThan(loudest);
     }
   });
 
@@ -231,6 +267,24 @@ describe('the pieces that ship with the app', () => {
       expect(worstCaseVoices(p), p.name).toBeLessThanOrEqual(12);
       expect(typicalVoices(p), p.name).toBeLessThanOrEqual(5);
     }
+  });
+
+  it('a piece called one of the quietest really is one', () => {
+    // The label is checked against the numbers rather than trusted. It would
+    // be very easy to mark a piece calm because it felt calm while writing
+    // it, and the person looking for something to leave on all afternoon has
+    // no way to argue with the list.
+    for (const p of CALM) {
+      expect(p.pace, `${p.name} pace`).toBeGreaterThanOrEqual(3);
+      expect(p.density, `${p.name} density`).toBeLessThanOrEqual(0.42);
+      expect(p.hold / p.pace, `${p.name} overlap`).toBeLessThanOrEqual(2.6);
+    }
+    expect(CALM.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('and every mode the app knows is actually used by something', () => {
+    const used = new Set(PIECES.map((p) => p.scale));
+    for (const s of SCALES) expect(used.has(s.id), `${s.name} is listed but never played`).toBe(true);
   });
 
   it('none of them is fast enough to work to a beat', () => {

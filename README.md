@@ -502,11 +502,11 @@ by itself** &mdash; not on opening, not after an update &mdash; and it
 screen tells whoever is holding the phone that the app is open and what you
 listen to.
 
-### Ten pieces, and not one audio file
+### Seventeen pieces, and not one audio file
 
-There is no music file anywhere in this app. Each of the ten built-in pieces
-is a page of numbers that the browser performs, note by note, while you
-listen. That is why they work with the network off, why they add nothing to
+There is no music file anywhere in this app. Each of the seventeen built-in
+pieces is a page of numbers that the browser performs, note by note, while
+you listen. That is why they work with the network off, why they add nothing to
 the download, and why they cannot be anybody else's recording.
 
 They are written to be worked to rather than listened to: slow, quiet, no
@@ -514,9 +514,16 @@ beat to fall into step with, and nothing that resolves &mdash; because the
 moment background music arrives somewhere you notice it, and noticing it is
 the one thing it must not do while you are counting out a dilution.
 
+Eight are marked **quietest** and sit at the top of the list: slow pieces
+with a bed underneath them, for leaving on all afternoon. *Still water* and
+*Breathing room* are built on five notes with no half steps in them, so
+nothing in them can clash at all. *Night bench* is the lowest and slowest,
+almost entirely drone.
+
 Several are built on the modes of the music you already listen to: **maqam
-Rast** and **Bayati** from Arabic music, **maqam Kurd**, the Persian
-**dastgah-e Shur**, a Turkish **makam H&uuml;seyni**, **Hijaz**, **Nahawand**.
+Rast**, **Bayati**, **Saba**, **Ajam**, **Hijaz**, **Hijazkar**, **Nahawand**
+and **maqam Kurd**, the Persian **dastgah-e Shur**, a Turkish **makam
+H&uuml;seyni**.
 Those are not decoration. Rast and Bayati and Shur all use a step that falls
 between the black note and the white one &mdash; the half-flat &mdash; and a
 piece that rounds it to the nearest semitone is simply in a different mode.
@@ -569,16 +576,63 @@ morning. The rule this whole app is built on does not get an exception for
 being a nice feature, and there is a check in the privacy tests that breaks
 the build if anyone adds one.
 
-### What was measured rather than assumed
+### It shipped inaudible once. What went wrong, and what now stops it
 
-The sound was rendered offline and looked at sample by sample, at the worst
-case the player allows &mdash; twelve voices starting at once, every one at
-the loudest a note may be. Peak 0.69 of full scale, **zero clipped samples**,
-no step between consecutive samples above 0.022 (a click would be near 1.0),
-and exact silence at the start and the end. Every gain change in the engine
-is a ramp rather than an assignment, which is what stops the volume slider
-making a zipper noise; notes fade in and out, the longest over several
+The first version of this played at about **a fifteenth of a normal level**,
+which on a phone speaker is silence. Every test passed, because every test
+asked the app whether it was playing and the app said yes &mdash; truthfully.
+It was playing. Nobody could hear it.
+
+Three separate decisions caused it, each defensible on its own. Background
+music should be quiet, so the master level was halved. A note is one of
+several, so each note's gain was kept low. Leave headroom, so the volume
+started at a third. The product of all three was a peak of 0.04 of full
+scale.
+
+What let it ship was how it was checked. The sound was measured at twelve
+voices all at maximum &mdash; the loudest the player will ever permit &mdash;
+and that said there was no clipping. Perfectly true, and beside the point:
+the pieces never go near it. **Headroom was measured and reported as
+loudness.**
+
+Three things now stand in the way of it happening again.
+
+- **A meter on the screen**, fed from the real output. If it moves, the app
+  is making sound and the problem is between here and your ears. If it does
+  not, it is the app. There is no longer a state where the app believes one
+  thing and you hear another with no way to tell which is right.
+- **A browser check that reads that meter**, rather than asking the app how
+  it is getting on. It fails if the level does not reach a quarter of the bar
+  within six seconds of pressing play.
+- **A lower guard in the unit tests.** There was a ceiling on how loud a note
+  could be and no floor at all. Now every piece must produce a note above a
+  set level, and every piece must put a note at second zero &mdash; because
+  pressing play and hearing nothing for eight seconds does not read as quiet
+  music, it reads as a button that did nothing.
+
+Measured afterwards, on all seventeen pieces at normal volume: peaks between
+0.31 and 0.81, and **zero clipped samples** across every one of them. At full
+volume on the densest piece, over 35 seconds and 4.4 million samples: peak
+0.85, zero clipped.
+
+One piece was caught by that measurement and changed. *Clean room* was silent
+82 % of the time and a quarter the loudness of the rest &mdash; defensible as
+music, and a bad thing to put near the top of the list for somebody who has
+just been told the music does not work. It now has a quiet bed under its
+bells.
+
+Everything else about the engine is unchanged and still holds: every gain
+change is a ramp rather than an assignment, which is what stops the volume
+slider making a zipper noise; notes fade in and out, the longest over several
 seconds; and a compressor sits across the output as a limiter.
+
+### If you cannot hear it
+
+There is a panel on the Music screen that lists what actually silences a
+phone, and the first item is the one that catches everybody: **on an iPhone,
+the silent switch stops a web page making any sound at all**, whatever the
+volume is set to. No app can reach past it and no web page can even detect
+that it is set. The meter will be moving and you will hear nothing.
 
 The notes themselves are worked out by a plain function that makes no sound,
 so they can be checked by machine rather than by ear: every frequency is
