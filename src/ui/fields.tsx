@@ -29,6 +29,8 @@ import { MicroDisplay, MicroField } from './MicroField';
 import { CharacterisationDisplay, CharacterisationField } from './CharacterisationField';
 export { Photos, thumbRef, useFileUrl } from './photos';
 import { ValueChecks, type Checker } from './checks';
+import { UnitEntry, enteringUnits } from './UnitEntry';
+import { convertAllowingPercentWeightVolume } from '../calc/units';
 
 /**
  * A box for a number that accepts decimals.
@@ -124,7 +126,15 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
       return (
         <label className="field" htmlFor={id}>
           {label}
-          <NumberBox id={id} value={value as number | null} onChange={onChange} />
+          <UnitEntry
+            id={id}
+            fieldUnit={field.unit}
+            value={value as number | null}
+            onChange={onChange}
+            ariaLabel={`Unit for ${field.label}`}
+          >
+            {(shown, setShown) => <NumberBox id={id} value={shown} onChange={setShown} />}
+          </UnitEntry>
           {help}
         </label>
       );
@@ -262,7 +272,12 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
       return (
         <div className="field">
           {label}
-          <Replicates value={(value as number[]) ?? []} unit={field.unit} onChange={onChange} />
+          <Replicates
+            value={(value as number[]) ?? []}
+            unit={field.unit}
+            onChange={onChange}
+            label={field.label}
+          />
           {help}
         </div>
       );
@@ -345,22 +360,81 @@ function TagsBox({ id, value, onChange }: { id: string; value: string[]; onChang
   );
 }
 
-function Replicates({ value, unit, onChange }: { value: number[]; unit?: string; onChange: (v: number[]) => void }) {
+function Replicates({
+  value,
+  unit,
+  onChange,
+  label,
+}: {
+  value: number[];
+  unit?: string;
+  onChange: (v: number[]) => void;
+  label?: string;
+}) {
   const [raw, setRaw] = useState<string[]>(() => {
     const r = value.map(String);
     while (r.length < 3) r.push('');
     return r;
   });
+  // What is on screen is in whatever unit the student says they are typing
+  // in; what is stored is always the field's own unit, so a column never ends
+  // up half in one unit and half in another.
+  const [typedIn, setTypedIn] = useState(unit);
+  const store = (text: string[], from: string | undefined) => {
+    const nums = text.map(parseNum).filter((n): n is number => n !== null);
+    if (from === unit) return onChange(nums);
+    onChange(nums.map((n) => convertAllowingPercentWeightVolume(n, from, unit) ?? n));
+  };
   const update = (next: string[]) => {
     setRaw(next);
-    onChange(next.map(parseNum).filter((n): n is number => n !== null));
+    store(next, typedIn);
   };
   const nums = raw.map(parseNum).filter((n): n is number => n !== null);
   const s = summarize(nums);
+  const storedNums =
+    typedIn === unit
+      ? nums
+      : nums.map((n) => convertAllowingPercentWeightVolume(n, typedIn, unit) ?? n);
   // In bench mode the keypad writes into whichever box was last touched.
   const [here, setHere] = useState(0);
+
+  // Repeats are read off one instrument, so they share one unit. Changing it
+  // converts every box at once rather than asking for the arithmetic value by
+  // value - which is where a set of readings ends up half in one unit.
+  const unitOptions = enteringUnits(unit);
+  useEffect(() => setTypedIn(unit), [unit]);
+  const retype = (next: string) => {
+    // The numbers on screen stay exactly as typed; saying "these were in
+    // kelvin" changes what they mean, not what was written down.
+    setTypedIn(next);
+    store(raw, next);
+  };
+
   return (
     <div>
+      {unitOptions.length > 0 && (
+        <label className="row gap small" style={{ alignItems: 'center', marginBottom: '0.4rem' }}>
+          <span className="muted">Typed in</span>
+          <select
+            aria-label={label ? `Unit for ${label}` : 'Unit these are typed in'}
+            value={typedIn ?? ''}
+            onChange={(e) => retype(e.target.value)}
+            style={{ width: 'auto' }}
+          >
+            {unitOptions.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.id}
+              </option>
+            ))}
+          </select>
+          {typedIn !== unit && (
+            <span className="muted">
+              &mdash; saved in {unit}, which is what this field is kept in
+              {nums.length > 0 && `: ${meanSdText(storedNums, unit)}`}
+            </span>
+          )}
+        </label>
+      )}
       <div className="rep-grid">
         {raw.map((r, i) => (
           <input
@@ -381,7 +455,7 @@ function Replicates({ value, unit, onChange }: { value: number[]; unit?: string;
       />
       <div className="spread">
         <span className="result">
-          {s.n ? `Mean ± SD: ${meanSdText(nums, unit)}` : 'Enter values; mean and SD appear here'}
+          {s.n ? `Mean ± SD: ${meanSdText(nums, typedIn)}` : 'Enter values; mean and SD appear here'}
           {s.n > 1 && <span className="muted small"> · RSD {fmt(s.rsd, 3)} %</span>}
         </span>
         <span className="row">

@@ -535,7 +535,9 @@ await page.getByRole('heading', { name: 'Solubility' }).waitFor();
 step = 'edit template: add field and show on dashboard';
 await page.goto(URL0 + '#/sections/preformulation');
 await page.locator('.field-row', { hasText: 'Measurements' }).getByRole('button', { name: 'Edit' }).click();
-await page.getByLabel('Unit', { exact: true }).fill('°C');
+// The unit is now picked rather than spelled, so it can be converted.
+await page.getByLabel('What unit measures').selectOption('temperature');
+await page.getByLabel('Unit', { exact: true }).selectOption('°C');
 await page.getByText('Show on dashboard').click();
 await page.getByRole('button', { name: 'OK' }).click();
 await page.getByRole('button', { name: '+ Add field' }).click();
@@ -3423,6 +3425,139 @@ step = 'screens open the way they were left';
   await page.waitForTimeout(400);
   check(await page.getByRole('button', { name: 'No screens are remembered yet' }).isVisible(),
     'and says so once there is nothing left to forget');
+}
+
+step = 'units are things the app knows, not words';
+{
+  // Picking a unit instead of spelling it.
+  await page.goto(URL0 + '#/sections/batches');
+  await page.waitForTimeout(900);
+  await page.locator('.field-row', { hasText: 'Batch size' }).getByRole('button', { name: 'Edit' })
+    .first().click();
+  await page.waitForTimeout(500);
+
+  // This field shipped with the unit spelled "g or mL" - a hedge from before
+  // units were real, and exactly the kind the app can do nothing with.
+  check(/does not know this unit/.test(await page.locator('main').innerText()),
+    'a unit spelled as a hedge ("g or mL") is reported as one the app cannot convert');
+  await page.getByRole('button', { name: 'Choose from the list instead' }).first().click();
+  await page.waitForTimeout(400);
+
+  const what = page.getByLabel('What unit measures').first();
+  await what.selectOption('mass');
+  await page.waitForTimeout(400);
+  const unitBox = page.getByLabel('Unit', { exact: true }).first();
+  const offered = await unitBox.locator('option').evaluateAll((o) => o.map((e) => e.value));
+  check(offered.includes('mg') && offered.includes('g') && offered.includes('kg'),
+    'choosing "mass" offers milligrams, grams and kilograms');
+  check(!offered.includes('mL'), 'and does not offer a unit of volume among them');
+
+  await what.selectOption('volume');
+  await page.waitForTimeout(400);
+  const vol = await page.getByLabel('Unit', { exact: true }).first().locator('option')
+    .evaluateAll((o) => o.map((e) => e.value));
+  check(vol.includes('mL') && vol.includes('L'), 'and "volume" offers millilitres and litres');
+
+  // Typing one that is not in the list is still allowed, and says what it means.
+  await page.getByRole('button', { name: /type a unit that is not here/i }).first().click();
+  await page.waitForTimeout(400);
+  const typed = page.getByLabel(/Unit typed out/).first();
+  await typed.fill('arbitrary units');
+  await page.waitForTimeout(500);
+  check(/does not know this unit/.test(await page.locator('main').innerText()),
+    'a unit the app does not know is allowed, and it says so plainly');
+  await typed.fill('NM');
+  await page.waitForTimeout(500);
+  const caseText = await page.locator('main').innerText();
+  check(/Check the capital letters/.test(caseText) && /nanomolar/.test(caseText) && /nanometre/.test(caseText),
+    'and a unit in the wrong case is caught, with both things it could mean');
+}
+
+step = 'typing a reading in the unit the instrument showed';
+{
+  // The point of the whole thing: the instrument reads one unit, the field is
+  // kept in another, and nobody should be doing that arithmetic at the bench.
+  await page.goto(URL0 + '#/s/eval-gel-temp/new');
+  await page.waitForTimeout(900);
+  const unitPick = page.getByLabel('Unit for Gelation temperature');
+  const names = await unitPick.locator('option').evaluateAll((o) => o.map((e) => e.value));
+  check(names.includes('\u00b0C') && names.includes('K') && names.includes('\u00b0F'),
+    'a temperature field offers the other temperature scales');
+
+  // A probe reading fahrenheit, into a field kept in celsius.
+  await unitPick.selectOption('\u00b0F');
+  await page.waitForTimeout(400);
+  await page.getByLabel('Value 1').fill('89.6');
+  await page.getByLabel('Value 2').fill('91.4');
+  await page.getByLabel('Value 3').fill('93.2');
+  await page.waitForTimeout(500);
+
+  const live = await page.locator('main').innerText();
+  check(/Mean ± SD: 91.4 ± 1.8 °F/.test(live),
+    'what is on screen is summarised in the unit being typed in');
+  check(/saved in °C/.test(live) && /33 ± 1 °C/.test(live),
+    'and the app shows, as you type, what will actually be stored (33 ± 1 °C)');
+
+  // Saying "these were fahrenheit" must not rewrite what was written down.
+  check((await page.getByLabel('Value 1').inputValue()) === '89.6',
+    'changing the unit does not rewrite the numbers you typed');
+
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(1400);
+  const saved = await page.locator('main').innerText();
+  check(/32/.test(saved) && !/89\.6/.test(saved),
+    'and what is stored is 32 °C, so the column stays comparable');
+}
+
+step = 'three samples of one batch is not n = 3';
+{
+  await page.goto(URL0 + '#/analysis?tab=stats');
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: /Compare two\b/ }).first().click();
+  await page.waitForTimeout(600);
+  await page.getByLabel('Group 1', { exact: true }).fill('120.4, 118.9, 121.2');
+  await page.getByLabel('Group 2', { exact: true }).fill('142.1, 139.8, 144.0');
+  await page.waitForTimeout(600);
+
+  // Told they are separate preparations, the answer stands.
+  await page.getByLabel('What the numbers in Group 1 are').selectOption('batches');
+  await page.getByLabel('What the numbers in Group 2 are').selectOption('batches');
+  await page.waitForTimeout(600);
+  let text = await page.locator('main').innerText();
+  check(/n = 3 and 3/.test(text), 'separate preparations are counted as n = 3 and 3');
+  check(!/not reportable/.test(text), 'and the answer is reportable');
+
+  // Told they are samples of one batch, it is not.
+  await page.getByLabel('What the numbers in Group 1 are').selectOption('samples');
+  await page.getByLabel('What the numbers in Group 2 are').selectOption('samples');
+  await page.waitForTimeout(700);
+  text = await page.locator('main').innerText();
+  check(/not the n you think it is/.test(text),
+    'three samples of one batch is called out as not three preparations');
+  check(/not reportable as it stands/.test(text),
+    'and the test result itself is marked not reportable, not just warned about');
+  check(!/0\.00045/.test(text),
+    'with the p-value put away rather than printed beside the warning');
+  check(/Prepare the formulation again/.test(text),
+    'and it says what to do about it');
+
+  // The arithmetic is still there for anyone who wants it.
+  await page.getByText('Show the arithmetic anyway').click();
+  await page.waitForTimeout(500);
+  check(/0\.00045/.test(await page.locator('main').innerText()),
+    'the arithmetic can still be opened, since it is not wrong arithmetic');
+
+  // And the sentence nobody remembers to write.
+  check(/samples taken from a single batch \(n = 1 preparation\)/.test(await page.locator('main').innerText()),
+    'the methods sentence says plainly what the numbers were');
+
+  // Asking about ONE batch makes the same numbers correct.
+  await page.getByLabel('What is this test meant to answer').selectOption('withinOneBatch');
+  await page.waitForTimeout(700);
+  text = await page.locator('main').innerText();
+  check(!/not reportable as it stands/.test(text),
+    'the same numbers are fine for a question about one batch');
+  check(/right way round/.test(text), 'and the app says so rather than nagging');
 }
 
 step = 'going back';

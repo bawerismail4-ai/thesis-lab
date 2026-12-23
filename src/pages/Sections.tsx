@@ -6,6 +6,7 @@ import { Empty, Modal } from '../ui/components';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { Icon } from '../ui/Icon';
+import { UnitPicker } from '../ui/UnitPicker';
 
 export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'text', label: 'Short text', hint: 'A name, code or short answer' },
@@ -507,19 +508,21 @@ function FieldDialog({
             <span className="lbl">First column is</span>
             <input value={f.xLabel ?? ''} onChange={(e) => set({ xLabel: e.target.value || undefined })} placeholder="Time" />
           </label>
-          <label className="field">
-            <span className="lbl">Its unit</span>
-            <input value={f.xUnit ?? ''} onChange={(e) => set({ xUnit: e.target.value || undefined })} placeholder="h" />
-          </label>
+          <UnitPicker
+            value={f.xUnit}
+            onChange={(u) => set({ xUnit: u })}
+            label="Its unit"
+            help="The unit of the first column."
+          />
         </div>
       )}
       {(f.type === 'number' || f.type === 'replicates' || f.type === 'series') && (
         <>
-          <label className="field">
-            <span className="lbl">Unit</span>
-            <input value={f.unit ?? ''} onChange={(e) => set({ unit: e.target.value })} placeholder="e.g. °C, cP, %, s" />
-            {f.type === 'series' && <span className="help">The unit of the measured value (the columns).</span>}
-          </label>
+          <UnitPicker
+            value={f.unit}
+            onChange={(u) => set({ unit: u })}
+            help={f.type === 'series' ? 'The unit of the measured value (the columns).' : undefined}
+          />
           <label className="check">
             <input type="checkbox" checked={!!f.dashboard} onChange={(e) => set({ dashboard: e.target.checked })} />
             <span>Show on dashboard as a key result (with mini chart)</span>

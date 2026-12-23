@@ -2058,6 +2058,28 @@ a:hover > .line-ico { color: var(--primary); }
 h2 > .line-ico,
 h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 
+/* A number and the unit it is being typed in, side by side. The number takes
+   the room; the unit takes only what it needs. */
+/* An answer the app will not stand behind. The numbers stay readable - they
+   are not wrong arithmetic - but nothing about them should look quotable. */
+.not-reportable .struck .result { text-decoration: line-through; opacity: 0.75; }
+.not-reportable summary { cursor: pointer; font-weight: 600; }
+
+.unit-entry { align-items: stretch; }
+.unit-entry > input { flex: 1 1 auto; min-width: 0; }
+
+/* A button that reads as a link, for a choice offered inside helper text. */
+.linkish {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.linkish:active { transform: none; }
+
 .glyph-demo {
   display: flex;
   flex-wrap: wrap;

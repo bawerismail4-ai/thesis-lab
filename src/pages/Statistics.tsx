@@ -42,6 +42,9 @@ import { dataSources, parseNumbers, type DataSource } from '../ui/numbers';
 import { StatReportBox } from '../ui/StatReportBox';
 import { useVault } from '../ui/store';
 import { useRemembered } from '../core/remember';
+import { REPLICATION_KINDS, type ReplicationKind, type StatQuestion, sameSourceWarning } from '../calc/replication';
+import { ReplicationCard } from '../ui/ReplicationCard';
+import { judgeReplication } from '../calc/replication';
 
 type Bench = 'compare' | 'groups' | 'calibration' | 'profiles' | 'quality' | 'stability' | 'power';
 
@@ -64,6 +67,7 @@ export function Numbers({
   placeholder,
   rows = 3,
   takeTimes,
+  onSource,
 }: {
   label: string;
   value: string;
@@ -72,6 +76,8 @@ export function Numbers({
   placeholder?: string;
   rows?: number;
   takeTimes?: boolean;
+  /** Told which saved set these came from, so the bench can see its unit. */
+  onSource?: (s: DataSource | null) => void;
 }) {
   const nums = parseNumbers(value);
   const id = `n-${label.replace(/\W+/g, '-').toLowerCase()}`;
@@ -85,7 +91,11 @@ export function Numbers({
         rows={rows}
         value={value}
         placeholder={placeholder ?? 'e.g. 32.1, 31.8, 32.4'}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          // Typed over by hand: whatever was pulled no longer describes this.
+          onSource?.(null);
+        }}
       />
       {usable.length > 0 && (
         <select
@@ -93,7 +103,10 @@ export function Numbers({
           value=""
           onChange={(e) => {
             const s = usable.find((x) => x.id === e.target.value);
-            if (s) onChange((takeTimes ? s.times! : s.values).map((n) => String(Number(n.toPrecision(10)))).join(', '));
+            if (s) {
+              onChange((takeTimes ? s.times! : s.values).map((n) => String(Number(n.toPrecision(10)))).join(', '));
+              onSource?.(s);
+            }
           }}
         >
           <option value="">Use numbers already saved…</option>
@@ -115,8 +128,53 @@ export function Numbers({
   );
 }
 
-function Answer({ result }: { result: TestResult | null }) {
+function Answer({ result, notReportable }: { result: TestResult | null; notReportable?: string }) {
   if (!result) return <p className="small muted">Type at least two readings in each box.</p>;
+  // A warning that is followed by the inflated p-value printed in full is
+  // decoration: the eye goes to the small number and the warning is read as a
+  // technicality. So when the n is wrong, the answer says so IN the answer.
+  // The arithmetic is still shown, because it is not wrong arithmetic - what
+  // is wrong is the claim it would be used to make.
+  if (notReportable) {
+    return (
+      <div className="banner warn not-reportable">
+        <div>
+          <strong>{result.name} — not reportable as it stands</strong>
+          <p style={{ margin: '0.3rem 0 0.5rem' }}>{notReportable}</p>
+          <details>
+            <summary>Show the arithmetic anyway</summary>
+            <p className="small" style={{ margin: '0.5rem 0' }}>
+              These numbers are correct for the values typed in. They describe the difference
+              between two sets of readings. They do <strong>not</strong> describe a difference
+              between formulations, and the p-value below is the one that must not be quoted.
+            </p>
+            <table className="data small struck">
+              <tbody>
+                <tr>
+                  <th>Test statistic</th>
+                  <td className="result">{fmt(result.statistic, 5)}</td>
+                </tr>
+                <tr>
+                  <th>Degrees of freedom</th>
+                  <td>{fmt(result.df, 4)}</td>
+                </tr>
+                <tr>
+                  <th>p-value</th>
+                  <td className="result">{pText(result.p)}</td>
+                </tr>
+                {result.detail.map((d) => (
+                  <tr key={d.label}>
+                    <th>{d.label}</th>
+                    <td>{d.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={result.significant ? 'banner info' : 'banner warn'}>
       <div>
@@ -183,6 +241,22 @@ function Compare({ sources }: { sources: DataSource[] }) {
   const [kind, setKind] = useState<'two' | 'one' | 'paired'>('two');
   const [a, setA] = useState('');
   const [b, setB] = useState('');
+  // What the numbers are, and what the test is for. Remembered, because
+  // nobody wants to answer the same question on every visit - and asked
+  // before any p-value is reported, because it decides what n is.
+  const [question, setQuestion] = useRemembered<StatQuestion>(
+    'stats.question',
+    'betweenFormulations',
+    { valid: (k) => k === 'betweenFormulations' || k === 'withinOneBatch' },
+  );
+  const [kindA, setKindA] = useRemembered<ReplicationKind>('stats.kindA', 'unstated', {
+    valid: (k) => REPLICATION_KINDS.some((r) => r.id === k),
+  });
+  const [kindB, setKindB] = useRemembered<ReplicationKind>('stats.kindB', 'unstated', {
+    valid: (k) => REPLICATION_KINDS.some((r) => r.id === k),
+  });
+  const [srcA, setSrcA] = useState<DataSource | null>(null);
+  const [srcB, setSrcB] = useState<DataSource | null>(null);
   const [claimed, setClaimed] = useState('');
   const [welch, setWelch] = useState(true);
   const av = parseNumbers(a);
@@ -197,6 +271,29 @@ function Compare({ sources }: { sources: DataSource[] }) {
   const spread = kind === 'two' ? varianceRatioTest(av, bv) : null;
   const normA = normality(av);
   const normB = kind === 'one' ? null : normality(bv);
+  // Choosing the same entry on both sides compares a batch with itself. It is
+  // easy to do by accident from a list of saved numbers, and it looks exactly
+  // like a real comparison once the p-value is printed.
+  const sameWarning = kind === 'one' ? undefined : sameSourceWarning(srcA?.id, srcB?.id);
+
+  // Whether the answer may be quoted at all. A p-value worked out from six
+  // readings of two preparations is not a statement about formulations, and
+  // printing it beside a warning is how it ends up in a thesis regardless.
+  const replication = judgeReplication(
+    kind === 'one'
+      ? [{ name: 'Group 1', count: av.length, kind: kindA }]
+      : [
+          { name: kind === 'paired' ? 'Before' : 'Group 1', count: av.length, kind: kindA },
+          { name: kind === 'paired' ? 'After' : 'Group 2', count: bv.length, kind: kindB },
+        ],
+    question,
+  );
+  const notReportable =
+    replication.state === 'collapse'
+      ? `${replication.message} The p-value below was worked out as though every reading were a separate preparation, so it cannot be quoted as a difference between formulations.`
+      : sameWarning
+        ? `${sameWarning} Whatever the p-value says, it is not a comparison between formulations.`
+        : undefined;
 
   return (
     <div className="card">
@@ -208,7 +305,13 @@ function Compare({ sources }: { sources: DataSource[] }) {
           <option value="one">One group against a claimed value</option>
         </select>
       </label>
-      <Numbers label={kind === 'paired' ? 'Before' : 'Group 1'} value={a} onChange={setA} sources={sources} />
+      <Numbers
+        label={kind === 'paired' ? 'Before' : 'Group 1'}
+        value={a}
+        onChange={setA}
+        sources={sources}
+        onSource={setSrcA}
+      />
       {kind === 'one' ? (
         <label className="field">
           <span className="lbl">Claimed value</span>
@@ -222,7 +325,13 @@ function Compare({ sources }: { sources: DataSource[] }) {
           <span className="help">The label claim, the specification, or the value from the literature.</span>
         </label>
       ) : (
-        <Numbers label={kind === 'paired' ? 'After' : 'Group 2'} value={b} onChange={setB} sources={sources} />
+        <Numbers
+          label={kind === 'paired' ? 'After' : 'Group 2'}
+          value={b}
+          onChange={setB}
+          sources={sources}
+          onSource={setSrcB}
+        />
       )}
       {kind === 'two' && (
         <label className="row" style={{ gap: '0.5rem', alignItems: 'center' }}>
@@ -234,8 +343,29 @@ function Compare({ sources }: { sources: DataSource[] }) {
           </span>
         </label>
       )}
-      <Answer result={result} />
-      {result && (
+      <ReplicationCard
+        groups={
+          kind === 'one'
+            ? [{ name: 'Group 1', count: av.length, kind: kindA, unit: srcA?.unit }]
+            : [
+                { name: kind === 'paired' ? 'Before' : 'Group 1', count: av.length, kind: kindA, unit: srcA?.unit },
+                { name: kind === 'paired' ? 'After' : 'Group 2', count: bv.length, kind: kindB, unit: srcB?.unit },
+              ]
+        }
+        question={question}
+        onQuestion={setQuestion}
+        onKind={(i, k) => (i === 0 ? setKindA(k) : setKindB(k))}
+      />
+      {sameWarning && (
+        <div className="banner warn" role="status">
+          <div>
+            <strong>Both columns are the same batch</strong>
+            <p style={{ margin: '0.3rem 0 0' }}>{sameWarning}</p>
+          </div>
+        </div>
+      )}
+      <Answer result={result} notReportable={notReportable} />
+      {result && !notReportable && (
         <StatReportBox
           test={result.name}
           kind={kind === 'one' ? 'one-sample-t' : kind === 'paired' ? 'paired-t' : welch ? 'welch-t' : 'pooled-t'}
