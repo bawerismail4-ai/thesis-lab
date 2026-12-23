@@ -507,6 +507,32 @@ delete buttons - are drawn here too, so they look the same on every device and
 take whichever colours you chose. The buttons keep their icons whichever style
 you pick, because a button with no icon and no label is a blank square.
 
+## Screens open the way you left them
+
+Sort your batches by code once and they stay sorted by code. The same goes for
+the direction, for which tab or bench you were on, and for which status a list
+is filtered to. Each section keeps its own arrangement, because how you read
+your batches says nothing about how you read the lab notebook.
+
+It survives closing the app. None of it is in your backups: how you like a
+screen on your phone is not a result, and it is not something to carry to your
+laptop.
+
+**One thing is deliberately not kept: what you type into a search box.** Two
+reasons. A search box holds your own words, and those words can be about the
+work - everything you record is encrypted on this device, and a remembered
+search term would sit outside that in plain text for no good reason. More
+importantly, a search box still full when you come back *hides entries without
+telling you*: forty entries, four on screen, and no reason to suspect the other
+thirty-six. In a lab notebook that is a hazard, not a convenience.
+
+The status filter is kept, because it is a named choice from a short list
+rather than free text - and wherever a filter is hiding entries the list says
+so plainly and offers to show them all in one tap.
+
+**Appearance → How screens open** has a button to put every screen back to how
+it started, and it says how many it will forget.
+
 ## Getting back
 
 Every screen except the dashboard has a **←** button in the top bar, next to the

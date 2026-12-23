@@ -30,6 +30,7 @@ import {
 } from './NasalCalculators';
 import { WeighSheetCalc } from './WeighSheet';
 import { Icon } from '../ui/Icon';
+import { useRemembered } from '../core/remember';
 
 export function Num({ label, value, onChange, unit, placeholder }: { label: string; value: string; onChange: (s: string) => void; unit?: string; placeholder?: string }) {
   return (
@@ -47,25 +48,42 @@ export function Answer({ children }: { children: React.ReactNode }) {
   return <p className="calc-answer">{children}</p>;
 }
 
+/**
+ * The benches on this screen, written down once.
+ *
+ * Once was the point: the list was spelled out in the buttons, again in the
+ * type, and a third time in the check that decides whether a remembered
+ * choice is still valid. Three copies of a list is three chances for one to
+ * go stale, and the symptom there is silent - a bench that simply refuses to
+ * be remembered, with nothing on screen to say why.
+ */
+const GROUPS = [
+  { id: 'general', glyph: '\u{1F9EE}', label: 'Making up solutions' },
+  { id: 'nasal', glyph: '\u{1F443}', label: 'Nasal in situ gel' },
+  { id: 'analysis', glyph: '\u{2697}\u{FE0F}', label: 'Release and permeation' },
+  { id: 'weigh', glyph: '\u{2696}\u{FE0F}', label: 'Weighing sheet' },
+] as const;
+
+type CalcGroup = (typeof GROUPS)[number]['id'];
+
 export function CalculatorsPage() {
-  const [group, setGroup] = useState<'general' | 'nasal' | 'analysis' | 'weigh'>('general');
+  const [group, setGroup] = useRemembered<CalcGroup>('calculators.group', 'general', {
+    valid: (k) => GROUPS.some((g) => g.id === k),
+  });
   return (
     <div>
       <h1>Calculators</h1>
       <p className="muted">Everything is worked out on this device as you type. Nothing is saved unless you copy it into an entry.</p>
       <div className="row tabs" style={{ flexWrap: 'wrap' }}>
-        <button className={group === 'general' ? 'primary' : ''} onClick={() => setGroup('general')}>
-          🧮 Making up solutions
-        </button>
-        <button className={group === 'nasal' ? 'primary' : ''} onClick={() => setGroup('nasal')}>
-          👃 Nasal in situ gel
-        </button>
-        <button className={group === 'analysis' ? 'primary' : ''} onClick={() => setGroup('analysis')}>
-          ⚗️ Release and permeation
-        </button>
-        <button className={group === 'weigh' ? 'primary' : ''} onClick={() => setGroup('weigh')}>
-          ⚖️ Weighing sheet
-        </button>
+        {GROUPS.map((g) => (
+          <button
+            key={g.id}
+            className={group === g.id ? 'primary' : ''}
+            onClick={() => setGroup(g.id)}
+          >
+            <Icon glyph={g.glyph} label={g.label} /> {g.label}
+          </button>
+        ))}
       </div>
       {group === 'general' && (
         <>

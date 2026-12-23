@@ -919,9 +919,11 @@ step = 'the confirmation batch, judged against the model itself';
   await page.waitForTimeout(400);
   await page.goto(URL0 + '#/analysis');
   await page.waitForTimeout(900);
-  // Pick the same design again, the way a student coming back would.
-  await page.getByText('Response surface').click();
-  await page.waitForTimeout(600);
+  // Coming back used to mean picking the bench again. It now opens on the
+  // bench it was left on, which is both the point of remembering and the
+  // reason this step no longer clicks anything to get here.
+  check(await page.getByLabel('Design to analyse').isVisible(),
+    'the analysis screen comes back on the bench it was left on, with nothing to re-pick');
   const picker = page.getByLabel('Design to analyse');
   const wanted = await picker
     .locator('option')
@@ -2884,6 +2886,10 @@ check(
 step = 'checked in another program';
 await page.goto(URL0 + '#/analysis?tab=stats');
 await page.waitForTimeout(600);
+// Name the bench rather than assuming the default: benches are remembered
+// now, so whichever one was last used is the one that opens.
+await page.getByRole('button', { name: /Compare two\b/ }).first().click();
+await page.waitForTimeout(500);
 await page.getByLabel('Group 1', { exact: true }).fill('120.4, 118.9, 121.2, 119.6');
 await page.getByLabel('Group 2', { exact: true }).fill('142.1, 139.8, 144.0, 141.3');
 await page.waitForTimeout(400);
@@ -3313,6 +3319,110 @@ step = 'how the app looks';
   check((await page.evaluate(() => document.documentElement.dataset.icons)) === 'line',
     'and the choice can be put back');
   await shot(page, '14j-appearance');
+}
+
+step = 'screens open the way they were left';
+{
+  // Sorting a section, walking away, and coming back to find it sorted by
+  // date again is a small insult repeated a hundred times over a thesis.
+  await page.goto(URL0 + '#/s/batches');
+  await page.waitForTimeout(700);
+  const sortBox = page.getByLabel('Sort by');
+  const options = await sortBox.locator('option').evaluateAll((o) => o.map((e) => e.value));
+  const firstValue = await sortBox.inputValue();
+  const other = options.find((o) => o !== firstValue) ?? firstValue;
+  await sortBox.selectOption(other);
+  await page.waitForTimeout(400);
+  const dirBtn = page.locator('button[aria-label^="Sort direction"]').first();
+  const dirBefore = await dirBtn.getAttribute('aria-label');
+  await dirBtn.click();
+  await page.waitForTimeout(400);
+  const dirAfter = await dirBtn.getAttribute('aria-label');
+  check(dirBefore !== dirAfter, 'the sort direction can be turned around');
+
+  // Go somewhere else entirely, then come back.
+  await page.goto(URL0 + '#/analysis');
+  await page.waitForTimeout(500);
+  await page.goto(URL0 + '#/s/batches');
+  await page.waitForTimeout(700);
+  check((await page.getByLabel('Sort by').inputValue()) === other,
+    'a section opens sorted the way it was left');
+  check((await page.locator('button[aria-label^="Sort direction"]').first().getAttribute('aria-label')) === dirAfter,
+    'and in the direction it was left');
+
+  // Each section keeps its own: how you read batches says nothing about how
+  // you read the lab notebook.
+  await page.goto(URL0 + '#/s/notebook');
+  await page.waitForTimeout(700);
+  const nbSort = await page.getByLabel('Sort by').inputValue();
+  check(nbSort !== other || options.length === 1,
+    'while another section keeps its own arrangement');
+
+  // A link that names a sort still wins for that visit.
+  await page.goto(URL0 + '#/s/batches?sort=' + encodeURIComponent(options[0]));
+  await page.waitForTimeout(700);
+  check((await page.getByLabel('Sort by').inputValue()) === options[0],
+    'but a link that names a sort still wins');
+
+  // Tabs and benches too.
+  await page.goto(URL0 + '#/analysis?tab=rheology');
+  await page.waitForTimeout(600);
+  await page.goto(URL0 + '#/');
+  await page.waitForTimeout(400);
+  await page.goto(URL0 + '#/analysis');
+  await page.waitForTimeout(600);
+  check(/Resting shear rate|shear/i.test(await page.locator('main').innerText()),
+    'the analysis bench opens on the tab it was left on');
+
+  // Surviving a full reload is the real test: a value kept only in memory
+  // passes everything above and still forgets overnight.
+  await page.reload();
+  await page.waitForTimeout(1200);
+  if (await page.getByRole('button', { name: 'Unlock' }).isVisible().catch(() => false)) {
+    await page.getByLabel('Passcode', { exact: true }).fill(PASS);
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await page.waitForTimeout(1500);
+  }
+  await page.goto(URL0 + '#/s/batches');
+  await page.waitForTimeout(800);
+  check((await page.getByLabel('Sort by').inputValue()) === options[0],
+    'and it is still there after closing and reopening the app');
+
+  // A remembered filter is only safe if it can never quietly hide work. This
+  // is the dangerous case: you filter a section, forget, come back a week
+  // later, and see four entries where there are forty.
+  await page.goto(URL0 + '#/s/batches');
+  await page.waitForTimeout(700);
+  const statusBox = page.getByLabel('Filter by status').first();
+  if (await statusBox.isVisible().catch(() => false)) {
+    const values = await statusBox.locator('option').evaluateAll((o) =>
+      o.map((e) => e.value).filter(Boolean));
+    if (values.length) {
+      await statusBox.selectOption(values[0]);
+      await page.waitForTimeout(600);
+      await page.goto(URL0 + '#/');
+      await page.waitForTimeout(400);
+      await page.goto(URL0 + '#/s/batches');
+      await page.waitForTimeout(800);
+      const body = await page.locator('main').innerText();
+      check(/hidden/.test(body) && /Show all/.test(body),
+        'a filter kept from last time says out loud how much it is hiding');
+      await page.getByRole('button', { name: /^Show all \d+/ }).first().click();
+      await page.waitForTimeout(600);
+      check(!/are hidden|entry is hidden/.test(await page.locator('main').innerText()),
+        'and one tap shows everything again');
+    }
+  }
+
+  // Starting fresh really does put everything back.
+  await page.goto(URL0 + '#/appearance');
+  await page.waitForTimeout(600);
+  const fresh = page.getByRole('button', { name: /Start all \d+ screens fresh/ });
+  check(await fresh.isVisible(), 'the appearance screen offers to start the screens fresh');
+  await fresh.click();
+  await page.waitForTimeout(400);
+  check(await page.getByRole('button', { name: 'No screens are remembered yet' }).isVisible(),
+    'and says so once there is nothing left to forget');
 }
 
 step = 'going back';

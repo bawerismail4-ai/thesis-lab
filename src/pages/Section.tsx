@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatDate, isEmpty, recordDate, recordTitle, searchText, valueText } from '../core/records';
+import { useRemembered } from '../core/remember';
 import { blankCount, findSortOption, sortBy, sortOptions } from '../core/sorting';
 import type { FieldValue, Rec, SectionSchema } from '../core/types';
 import { applyUpdate } from '../core/types';
@@ -62,11 +63,25 @@ function SectionList({ schema }: { schema: SectionSchema }) {
   const listIsProcedure = procedureSections(v).some((p) => p.schema.id === schema.id);
   const { query } = useRoute();
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState('');
+  // A remembered status filter is only safe because the list says out loud
+  // when it is hiding entries - see the banner below.
+  const [status, setStatus] = useRemembered(`status:${schema.id}`, '', {
+    valid: (k) => typeof k === 'string',
+  });
   const choices = useMemo(() => sortOptions(schema), [schema]);
-  const asked = findSortOption(schema, query.get('sort'));
-  const [sortId, setSortId] = useState(asked.id);
-  const [desc, setDesc] = useState(asked.defaultDescending);
+  const asked = query.get('sort');
+  const fallback = findSortOption(schema, asked);
+  // Each section keeps its own arrangement: sorting batches by code says
+  // nothing about how you want to read the lab notebook. A link that names a
+  // sort still wins for that visit.
+  const [sortId, setSortId] = useRemembered(`sort:${schema.id}`, fallback.id, {
+    valid: (k) => typeof k === 'string' && choices.some((o) => o.id === k),
+    override: asked ? fallback.id : null,
+  });
+  const [desc, setDesc] = useRemembered(`sortDesc:${schema.id}`, fallback.defaultDescending, {
+    valid: (k) => typeof k === 'boolean',
+    override: asked ? fallback.defaultDescending : null,
+  });
   const sort = findSortOption(schema, sortId);
   const sf = statusField(schema);
   const all = v.list(schema.id);
@@ -85,6 +100,13 @@ function SectionList({ schema }: { schema: SectionSchema }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   useEffect(() => setShown(PAGE_SIZE), [q, status, sortId, desc, schema.id]);
   const onScreen = shown >= items.length ? items : items.slice(0, shown);
+  // How much work a filter is keeping off the screen. Zero when nothing is
+  // filtered, which is the usual case and shows nothing.
+  const hiding = all.length - items.length;
+  const showEverything = () => {
+    setStatus('');
+    setQ('');
+  };
 
   const pickSort = (id: string) => {
     setSortId(id);
@@ -166,7 +188,19 @@ function SectionList({ schema }: { schema: SectionSchema }) {
             </a>
           </Empty>
         ) : items.length === 0 ? (
-          <Empty>No matches.</Empty>
+          <Empty>
+            {status || q ? (
+              <>
+                None of your {all.length} entries match what this screen is filtered to.
+                <br />
+                <button className="btn" style={{ marginTop: '0.75rem' }} onClick={showEverything}>
+                  Show all {all.length}
+                </button>
+              </>
+            ) : (
+              'No matches.'
+            )}
+          </Empty>
         ) : (
           <ul className="list">
             {onScreen.map((r) => {
@@ -198,6 +232,25 @@ function SectionList({ schema }: { schema: SectionSchema }) {
               );
             })}
           </ul>
+        )}
+        {hiding > 0 && (
+          /* A filter is kept from last time, so it can be hiding work you have
+             forgotten you filtered. Saying how many are hidden, and offering
+             one tap to show them, is what makes remembering the filter safe
+             rather than dangerous. */
+          <div className="banner info" role="status">
+            <span>
+              <strong>
+                {hiding} {hiding === 1 ? 'entry is' : 'entries are'} hidden
+              </strong>{' '}
+              by what this screen is filtered to
+              {status && sf ? ` (${sf.label}: ${status})` : ''}
+              {q ? ` (searching for “${q}”)` : ''}.
+            </span>
+            <button className="ghost" onClick={showEverything}>
+              Show all {all.length}
+            </button>
+          </div>
         )}
         {onScreen.length < items.length && (
           <div className="row" style={{ justifyContent: 'center', marginTop: '0.75rem' }}>

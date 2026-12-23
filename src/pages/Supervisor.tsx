@@ -24,6 +24,7 @@ import {
 import { live, useLive } from '../net/live';
 import { LinkPanel } from './SupervisorLink';
 import { MessageFileCard } from '../ui/MessageFileCard';
+import { useRemembered } from '../core/remember';
 
 const SPEAKERS = ['Me', 'Supervisor'] as const;
 type Speaker = (typeof SPEAKERS)[number];
@@ -69,7 +70,12 @@ export function SupervisorPage() {
   const [topics, setTopics] = useState('');
   const [showTopics, setShowTopics] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [filter, setFilter] = useState<ChatFilter>('all');
+  const [filter, setFilter] = useRemembered<ChatFilter>('supervisor.filter', 'all', {
+    // Taken from the list the buttons are built from, not written out again:
+    // a hand-copied list goes stale the moment a filter is added, and the
+    // symptom is a filter that silently refuses to be remembered.
+    valid: (k) => FILTERS.some((f) => f.id === k),
+  });
   const [query, setQuery] = useState('');
   const [topicPick, setTopicPick] = useState('');
   const [found, setFound] = useState('');

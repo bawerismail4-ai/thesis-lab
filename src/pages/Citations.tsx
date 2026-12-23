@@ -8,6 +8,7 @@ import { Empty } from '../ui/components';
 import { saveFile } from '../ui/files';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
+import { useRemembered } from '../core/remember';
 
 function toReference(rec: Rec, schema: SectionSchema): Reference {
   const get = (id: string) => {
@@ -33,12 +34,18 @@ export function CitationsPage() {
   const sections = referenceSections(v);
   const [style, setStyle] = useState<CitationStyle>('vancouver');
   const [chosen, setChosen] = useState<Set<string>>(new Set());
-  const [onlyRead, setOnlyRead] = useState(false);
+  const [onlyRead, setOnlyRead] = useRemembered('citations.onlyRead', false, {
+    valid: (k) => typeof k === 'boolean',
+  });
   const main = sections[0];
   const choices = useMemo(() => (main ? sortOptions(main) : []), [main]);
-  const [sortId, setSortId] = useState('f:authors');
+  const [sortId, setSortId] = useRemembered('citations.sort', 'f:authors', {
+    valid: (k) => typeof k === 'string' && choices.some((o) => o.id === k),
+  });
   const sort = main ? findSortOption(main, sortId) : null;
-  const [desc, setDesc] = useState(false);
+  const [desc, setDesc] = useRemembered('citations.sortDesc', false, {
+    valid: (k) => typeof k === 'boolean',
+  });
 
   const items = useMemo(() => {
     const out: { rec: Rec; schema: SectionSchema; ref: Reference }[] = [];

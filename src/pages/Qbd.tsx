@@ -30,6 +30,7 @@ import type { Vault } from '../core/vault';
 import { Empty, Progress } from '../ui/components';
 import { href, useRoute } from '../ui/router';
 import { useVault } from '../ui/store';
+import { useRemembered } from '../core/remember';
 
 const MARK: Record<Verdict, string> = { pass: '✓ pass', fail: '✗ fail', unknown: '– no result' };
 
@@ -58,7 +59,11 @@ function samplesFor(v: Vault, sectionId?: string, fieldId?: string): Sample[] {
 
 export function QbdPage() {
   const { query } = useRoute();
-  const [tab, setTab] = useState<'targets' | 'risk'>(query.get('tab') === 'risk' ? 'risk' : 'targets');
+  const askedTab = query.get('tab');
+  const [tab, setTab] = useRemembered<'targets' | 'risk'>('qbd.tab', 'targets', {
+    valid: (k) => k === 'targets' || k === 'risk',
+    override: askedTab === 'risk' ? 'risk' : askedTab === 'targets' ? 'targets' : null,
+  });
   return (
     <div>
       <h1>Quality by Design</h1>

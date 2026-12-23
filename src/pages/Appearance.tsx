@@ -14,6 +14,8 @@ import { LINE_ICONS } from '../ui/lineIcons';
 import { Glyph } from '../ui/Glyph';
 import { usePrefs } from '../ui/store';
 import type { Prefs } from '../core/prefs';
+import { forgetAllRemembered, rememberedCount } from '../core/remember';
+import { useState } from 'react';
 
 const FONTS: { id: Prefs['font']; name: string; note: string; stack: string }[] = [
   {
@@ -224,6 +226,13 @@ function SampleRows({ icons }: { icons: Prefs['icons'] }) {
 }
 
 export function AppearancePage() {
+  // Counted rather than guessed, so the button can say how much it will undo
+  // and can be unavailable when there is nothing to undo.
+  const [kept, setKept] = useState(() => rememberedCount());
+  const forget = () => {
+    forgetAllRemembered();
+    setKept(0);
+  };
   const { prefs, setPrefs } = usePrefs();
   const dark =
     prefs.theme === 'dark' ||
@@ -448,6 +457,29 @@ export function AppearancePage() {
             onChange={(e) => setPrefs({ fontScale: Number(e.target.value) })}
           />
         </label>
+      </div>
+
+      <div className="card">
+        <h2>How screens open</h2>
+        <p className="small muted">
+          Every screen now opens the way you last left it: which column a list is sorted by and in
+          which direction, which tab or bench you were on, which status you were looking at. You do
+          not have to set any of it again, and none of it is in your backups &mdash; it is about
+          this device, not about your results.
+        </p>
+        <p className="small muted">
+          What a search box holds is the one thing deliberately not kept. It would be your own
+          words sitting outside the encryption, and worse, a search box still full when you come
+          back hides entries without telling you. Where a status filter is hiding entries, the list
+          says so and offers to show them all.
+        </p>
+        <div className="row wrap gap">
+          <button className="ghost" onClick={forget} disabled={kept === 0}>
+            {kept === 0
+              ? 'No screens are remembered yet'
+              : `Start all ${kept} screens fresh`}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -41,6 +41,7 @@ import { residualsOf } from '../calc/reporting';
 import { dataSources, parseNumbers, type DataSource } from '../ui/numbers';
 import { StatReportBox } from '../ui/StatReportBox';
 import { useVault } from '../ui/store';
+import { useRemembered } from '../core/remember';
 
 type Bench = 'compare' | 'groups' | 'calibration' | 'profiles' | 'quality' | 'stability' | 'power';
 
@@ -151,7 +152,9 @@ function Answer({ result }: { result: TestResult | null }) {
 export function StatisticsBench() {
   const v = useVault();
   const sources = useMemo(() => dataSources(v), [v]);
-  const [bench, setBench] = useState<Bench>('compare');
+  const [bench, setBench] = useRemembered<Bench>('statistics.bench', 'compare', {
+    valid: (k) => BENCHES.some((b) => b.id === k),
+  });
 
   return (
     <div>

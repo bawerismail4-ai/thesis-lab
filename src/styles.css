@@ -754,6 +754,7 @@ p { margin: 0 0 0.75rem; }
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
+  contain: layout paint;
 }
 .topbar .title { font-weight: 650; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The bar holds six controls. On a narrow screen with the text turned right
@@ -766,10 +767,37 @@ p { margin: 0 0 0.75rem; }
   position: fixed; inset: 0 auto 0 0; width: min(85vw, var(--sidebar)); z-index: 40;
   background: var(--surface); border-right: 1px solid var(--border);
   padding: calc(env(safe-area-inset-top) + 0.75rem) 0.5rem 1rem;
-  overflow-y: auto; transform: translateX(-102%); transition: transform 0.2s ease;
+  overflow-y: auto; transform: translateX(-102%);
+  /* Opening is animated; see .sidebar.leaving for why closing often is not. */
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
 }
 .sidebar.open { transform: none; }
-.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 30%); z-index: 30; }
+
+/* Tapping a link in the menu used to leave you looking at the menu for a fifth
+   of a second while it slid away, with the screen you asked for already drawn
+   and hidden behind it. You have made your choice by then, so the menu simply
+   goes: the new screen is what you want to see, not an animation of a menu you
+   have finished with.
+
+   Dismissing the menu WITHOUT choosing anything - the scrim, Escape, the menu
+   button again - still slides, because there the movement is the whole answer:
+   it shows you the menu going back where it came from and leaves you where you
+   were. */
+.sidebar.leaving { transition: none; }
+
+.scrim {
+  position: fixed; inset: 0; background: rgb(0 0 0 / 30%); z-index: 30;
+  animation: scrim-in 0.18s ease both;
+}
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* A tap that shows nothing for 200 ms reads as a tap that did not land, and
+   the usual answer is to tap again. These give the finger an answer at once. */
+.nav a:active { background: var(--primary-soft); }
+.icon-btn:active,
+.btn:active,
+button:active { transform: scale(0.97); }
 .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; padding: 0.25rem 0.6rem 0.75rem; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
 .brand-mark {
@@ -1283,6 +1311,21 @@ table.merge-diff td:first-child {
   padding: 0.35rem 0.5rem;
   background: var(--surface-2);
   user-select: all;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .scrim,
+  .nav a,
+  .icon-btn,
+  .btn,
+  button {
+    transition: none !important;
+    animation: none !important;
+  }
+  .icon-btn:active,
+  .btn:active,
+  button:active { transform: none; }
 }
 
 @media print {

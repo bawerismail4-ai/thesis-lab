@@ -45,6 +45,7 @@ import { toast, useVault } from '../ui/store';
 import { asLines, keepRun } from './modellingSave';
 import { Numbers } from './Statistics';
 import { Num } from './Calculators';
+import { useRemembered } from '../core/remember';
 
 type Bench = 'nca' | 'fit' | 'ivivc' | 'pbpk';
 
@@ -82,7 +83,9 @@ const BENCHES: { id: Bench; icon: string; name: string; blurb: string }[] = [
 export function ModellingPage() {
   const v = useVault();
   const sources = useMemo(() => dataSources(v), [v]);
-  const [bench, setBench] = useState<Bench>('nca');
+  const [bench, setBench] = useRemembered<Bench>('modelling.bench', 'nca', {
+    valid: (k) => BENCHES.some((b) => b.id === k),
+  });
   return (
     <div>
       <h1>In-silico modelling</h1>

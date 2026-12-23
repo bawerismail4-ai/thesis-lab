@@ -32,6 +32,7 @@ import { WeighSheetCalc } from './WeighSheet';
 import { ValidationBench } from './Validation';
 import { MicroBench } from './Micro';
 import { StatisticsBench } from './Statistics';
+import { useRemembered } from '../core/remember';
 
 interface Holder {
   rec: Rec;
@@ -42,19 +43,13 @@ interface Holder {
 export function AnalysisPage() {
   const { query } = useRoute();
   const asked = query.get('tab');
-  const [tab, setTab] = useState<'kinetics' | 'surface' | 'stats' | 'rheology' | 'validation' | 'micro'>(
-    asked === 'surface'
-      ? 'surface'
-      : asked === 'stats'
-        ? 'stats'
-        : asked === 'rheology'
-          ? 'rheology'
-          : asked === 'validation'
-            ? 'validation'
-            : asked === 'micro'
-              ? 'micro'
-              : 'kinetics',
-  );
+  const TABS = ['kinetics', 'surface', 'stats', 'rheology', 'validation', 'micro'] as const;
+  type Tab = (typeof TABS)[number];
+  const fromLink = (TABS as readonly string[]).includes(asked ?? '') ? (asked as Tab) : null;
+  const [tab, setTab] = useRemembered<Tab>('analysis.tab', 'kinetics', {
+    valid: (k) => (TABS as readonly string[]).includes(k as string),
+    override: fromLink,
+  });
   return (
     <div>
       <h1>Analysis</h1>
@@ -343,7 +338,9 @@ function Surface() {
       .filter((n) => Number.isFinite(n));
   const [xIndex, setXIndex] = useState(0);
   const [yIndex, setYIndex] = useState(1);
-  const [view, setView] = useState<'contour' | 'surface'>('contour');
+  const [view, setView] = useRemembered<'contour' | 'surface'>('analysis.surfaceView', 'contour', {
+    valid: (k) => k === 'contour' || k === 'surface',
+  });
   const [corner, setCorner] = useState<[number, number, number]>([0, 1, 2]);
 
   const mix = design ? isMixtureDesign(design.type) : false;

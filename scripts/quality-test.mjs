@@ -247,6 +247,78 @@ await idleCtx.close();
 // Text that was meant to carry a dash, an apostrophe or a symbol but shows
 // the code for it instead. One of these on a screen looks like a broken app,
 // and they are invisible to anybody reading the source.
+step = 'the menu gets out of the way at once';
+// Tapping a tool in the menu used to leave you looking at the menu for about
+// a fifth of a second: the screen you asked for was already drawn, and the
+// menu was sliding away in front of it. Measured on a phone with its
+// processor slowed fourfold, that was 181 ms of staring at a menu you had
+// finished with. It now goes at once.
+//
+// Measured as "when can the student READ the new screen", not "when did the
+// code run" - the code was never the slow part.
+{
+  const phCtx = await browser.newContext({
+    viewport: { width: 393, height: 851 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 1,
+  });
+  const ph = await openApp(phCtx);
+  const cdp = await phCtx.newCDPSession(ph);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+
+  const runs = [];
+  for (let i = 0; i < 5; i++) {
+    await ph.goto(URL0 + '#/');
+    await ph.waitForTimeout(700);
+    await ph.getByRole('button', { name: 'Open menu' }).click();
+    await ph.locator('.sidebar.open').waitFor();
+    await ph.waitForTimeout(350);
+    const ms = await ph.evaluate(
+      () =>
+        new Promise((done) => {
+          const nav = document.querySelector('.sidebar');
+          const a = [...document.querySelectorAll('.sidebar a')].find(
+            (e) => e.textContent.trim() === 'Analysis',
+          );
+          if (!a) return done(-1);
+          const t0 = performance.now();
+          a.click();
+          const tick = () => {
+            const r = nav.getBoundingClientRect();
+            if (r.right <= 1 || getComputedStyle(nav).visibility === 'hidden') {
+              done(performance.now() - t0);
+            } else if (performance.now() - t0 > 3000) done(performance.now() - t0);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    runs.push(ms);
+  }
+  runs.sort((a, z) => a - z);
+  const median = runs[2];
+  check(median >= 0 && median < 90,
+    median < 0
+      ? 'could not find the Analysis link to measure'
+      : `tapping a tool clears the menu in ${Math.round(median)} ms on a slowed phone (was 181 ms)`);
+
+  // And dismissing it WITHOUT choosing still slides, because there the
+  // movement is the answer: it puts the menu back and leaves you put.
+  await ph.goto(URL0 + '#/');
+  await ph.waitForTimeout(500);
+  await ph.getByRole('button', { name: 'Open menu' }).click();
+  await ph.locator('.sidebar.open').waitFor();
+  await ph.waitForTimeout(350);
+  await ph.locator('.scrim').click({ position: { x: 380, y: 400 } });
+  const slides = await ph.evaluate(() => {
+    const nav = document.querySelector('.sidebar');
+    return !nav.classList.contains('leaving') && getComputedStyle(nav).transitionDuration !== '0s';
+  });
+  check(slides, 'while dismissing the menu without choosing still slides it away');
+  await phCtx.close();
+}
+
 step = 'every palette is readable, not only the one it ships with';
 // There are fourteen sets of colours now, and a palette is a promise that the
 // text on it can be read. Checked by measuring, because a colour that looks

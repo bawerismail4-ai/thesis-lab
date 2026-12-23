@@ -20,6 +20,14 @@ export function Layout({ children }: { children: ReactNode }) {
   const v = useVault();
   const route = useRoute();
   const [open, setOpen] = useState(false);
+  // Whether the menu is on its way out because a link was tapped, rather than
+  // because it was dismissed. See .sidebar.leaving in the stylesheet: a menu
+  // you have finished with should not stand between you and the screen you
+  // asked for.
+  const [leaving, setLeaving] = useState(false);
+  const choose = () => { setLeaving(true); setOpen(false); };
+  const dismiss = () => { setLeaving(false); setOpen(false); };
+  const reveal = () => { setLeaving(false); setOpen(true); };
   const cur = '#/' + route.path.join('/');
   const isActive = (h: string) => (h === '#/' ? cur === '#/' : cur === h || cur.startsWith(h + '/'));
   const backup = useBackupStatus();
@@ -38,12 +46,12 @@ export function Layout({ children }: { children: ReactNode }) {
     ) {
       return;
     }
-    setOpen(false);
+    dismiss();
     back(route.path);
   };
 
   const link = (to: string, icon: string, label: string) => (
-    <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={() => setOpen(false)}>
+    <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={choose}>
       <Icon glyph={icon} label={label} />
       <span>{label}</span>
     </a>
@@ -96,7 +104,10 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="app with-sidebar">
-      <nav className={`sidebar nav ${open ? 'open' : ''}`} aria-label="Main">
+      <nav
+        className={`sidebar nav ${open ? 'open' : ''} ${leaving && !open ? 'leaving' : ''}`}
+        aria-label="Main"
+      >
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
             <svg
@@ -160,9 +171,9 @@ export function Layout({ children }: { children: ReactNode }) {
           <span>Lock now</span>
         </a>
       </nav>
-      {open && <div className="scrim" onClick={() => setOpen(false)} />}
+      {open && <div className="scrim" onClick={dismiss} />}
       <header className="topbar">
-        <button className="ghost icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
+        <button className="ghost icon-btn menu-btn" aria-label="Open menu" onClick={reveal}>
           <Glyph name="menu" />
         </button>
         {showBack && (
