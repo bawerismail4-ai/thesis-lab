@@ -28,6 +28,7 @@ import { toast, useVault, vault } from '../ui/store';
 import { ValueChecks, useChecker } from '../ui/checks';
 import type { Check } from '../core/checking';
 import { Icon } from '../ui/Icon';
+import { isJcamp, readSpectrum, SpectrumError } from '../calc/spectra';
 
 // Reading a file an instrument wrote, or a block of cells from Excel, and
 // putting the numbers where they belong — asking first, and only once per
@@ -83,6 +84,9 @@ function TargetPicker({
 }
 
 export function ImportDataPage() {
+  // What a spectrum reader wants the student to know: how many points were
+  // read, and anything that looked wrong. Never swallowed silently.
+  const [spectrumNotes, setSpectrumNotes] = useState<string[]>([]);
   const v = useVault();
   const { query } = useRoute();
   const sections = v.schemas().filter((s) => !s.id.startsWith('_'));
@@ -133,14 +137,42 @@ export function ImportDataPage() {
   }, [table, schema, mapping, v, fileName]);
 
   const openFile = async () => {
-    const [f] = await pickFile('.csv,.tsv,.txt,text/csv,text/plain');
+    const [f] = await pickFile(
+      '.csv,.tsv,.txt,.jdx,.dx,.jcm,.asc,.prn,.dat,text/csv,text/plain',
+    );
     if (!f) return;
     if (/\.xlsx?$/i.test(f.name)) {
       toast('Excel files cannot be opened directly. In Excel use File → Save As → CSV, or copy the cells and paste them here.', { kind: 'error' });
       return;
     }
+    const raw = await f.text();
     setFileName(f.name);
-    setText(await f.text());
+    setSpectrumNotes([]);
+
+    // A spectrum from an FTIR or UV instrument is not a spreadsheet: it is a
+    // JCAMP-DX file, or two columns under a block of instrument settings.
+    // Turn either into the two named columns the rest of this screen expects,
+    // so the student maps them once like any other file.
+    if (isJcamp(raw) || /\.(jdx|dx|jcm|asc|prn|dat)$/i.test(f.name)) {
+      try {
+        const spec = readSpectrum(raw, f.name);
+        const x = `${spec.xLabel ?? 'x'}${spec.xUnit ? ` (${spec.xUnit})` : ''}`;
+        const y = `${spec.yLabel ?? 'y'}${spec.yUnit ? ` (${spec.yUnit})` : ''}`;
+        setText(
+          [`${x}\t${y}`, ...spec.points.map((p) => `${p.x}\t${p.y}`)].join('\n'),
+        );
+        setSpectrumNotes([
+          `Read ${spec.points.length} points${spec.title ? ` from \u201c${spec.title}\u201d` : ''}${spec.kind ? ` (${spec.kind.toLowerCase()})` : ''}.`,
+          ...spec.notes,
+        ]);
+        return;
+      } catch (err) {
+        toast(err instanceof SpectrumError ? err.message : String(err), { kind: 'error' });
+        return;
+      }
+    }
+
+    setText(raw);
   };
 
   const save = async () => {
@@ -240,9 +272,28 @@ export function ImportDataPage() {
         <div className="card">
           <h2>2. The data</h2>
           <div className="row">
-            <button onClick={openFile}>Open a CSV or TSV file…</button>
+            <button onClick={openFile}>Open a file from the instrument…</button>
             {fileName && <span className="small muted">{fileName}</span>}
           </div>
+          <p className="small muted">
+            CSV and TSV, and the files an FTIR or UV instrument writes: JCAMP-DX (.jdx, .dx, .jcm)
+            and two columns of numbers under whatever settings the software printed above them
+            (.asc, .prn, .dat, .txt). Files in a maker\u2019s own binary format \u2014 .spa, .spc, OPUS,
+            an Agilent .D folder, a Netzsch DSC file \u2014 cannot be read; export ASCII, CSV or
+            JCAMP-DX from that program instead.
+          </p>
+          {spectrumNotes.length > 0 && (
+            <div className={spectrumNotes.length > 1 ? 'banner warn' : 'banner info'} role="status">
+              <div>
+                <strong>What was read</strong>
+                <ul style={{ margin: '0.3rem 0 0' }}>
+                  {spectrumNotes.map((n, i) => (
+                    <li key={i}>{n}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
           <label className="field">
             <span className="lbl">…or paste the cells here</span>
             <textarea

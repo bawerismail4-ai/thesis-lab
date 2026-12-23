@@ -44,6 +44,7 @@ import { live } from './net/live';
 import { moveWordsIntoVault } from './ui/spell';
 import { chatSectionId } from './core/detect';
 import { runAutoBackup } from './ui/autoBackup';
+import { ReadinessPage } from './pages/Readiness';
 
 export function App() {
   const prefsState = usePrefsState();
@@ -159,6 +160,8 @@ function Page() {
       return <AppearancePage />;
     case 'flow':
       return <FlowPage />;
+    case 'readiness':
+      return <ReadinessPage />;
     case 'characterisation':
       return <CharacterisationBench />;
     case 'thesis':

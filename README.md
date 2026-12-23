@@ -551,6 +551,129 @@ asks when there is really something to lose: a form you opened and did not type
 in is let go without a question, because a warning you see every time is a
 warning you stop reading.
 
+## Units you pick, instead of words you type
+
+A unit used to be whatever you typed into a box. "mg", "mg/ml", "MG", "g or
+mL" — all the same to the app, which printed them beside your numbers and
+understood none of them. Now you pick the unit from a list: first what it
+measures (mass, volume, concentration, temperature, viscosity…), then the
+unit itself.
+
+Three things follow from that.
+
+**You can type a reading in whatever unit the instrument showed you.** The
+balance reads grams, the field is kept in milligrams. Beside the number there
+is now the unit you are typing in. Change it to grams, type 0.0025, and the
+app stores 2.5 mg — and tells you, as you type, exactly what it is about to
+store. You never do that arithmetic at the bench holding a weighing boat.
+
+What you type stays exactly as you typed it. Changing the unit does not
+rewrite your numbers; it says what they *mean*. What gets **saved** is always
+the field's own unit, so a column never ends up half in one unit and half in
+another.
+
+**Two sets of numbers can be checked against each other.** Same unit, nothing
+to say. Same kind of thing in different units — the app offers to put them in
+one. Different things altogether — it says so, because averaging a mass with
+a volume gives a number that means nothing.
+
+**Capital letters are respected, because they have to be.** `nm` and `nM` are
+different things. Type `NM` and the app stops and asks which you meant, with
+both spelled out.
+
+A unit the app does not know is still allowed. It prints it, never converts
+it, and says so plainly — nothing is broken by it.
+
+## Three samples of one batch is not n = 3
+
+This is the most common statistical mistake in formulation work, and it is
+one of the first things an examiner looks for.
+
+You make one batch of gel. You take three samples. You measure each. You now
+have three numbers, and every statistics program in the world will happily
+call that n = 3 and give you a small p-value.
+
+They are not three batches. They are one batch measured three times. They
+tell you how **uniform that batch** is. They tell you nothing about whether
+your **formulation** is reproducible — which is what a comparison between
+formulations needs.
+
+So before the statistics bench reports anything, it asks two questions:
+
+- **What is this test meant to answer?** Do these formulations differ, or is
+  one batch uniform / on target / the method repeatable?
+- **What are these numbers?** Separate preparations, samples from one batch,
+  or repeat readings of one sample?
+
+If you are asking about the formulation and the numbers are not separate
+preparations, the result is marked **not reportable**, and the p-value is
+tucked away behind "show the arithmetic anyway" rather than printed in bold
+beside a warning. A warning next to a small number in bold is decoration —
+the eye goes to the number.
+
+The arithmetic is still there if you want it. It is not wrong arithmetic.
+What is wrong is the claim it would be used to make.
+
+It also writes the sentence for your methods section — the one almost nobody
+remembers to write — and it notices when both sides of a comparison come from
+the same entry, which is a batch compared with itself.
+
+## Chapter readiness
+
+A progress bar that says "Evaluation 60 %" tells you nothing you can act on.
+**Chapter readiness** (in the menu) turns the same information into three
+lists.
+
+**What blocks each chapter.** One sentence per thing, and each says roughly
+what it costs: *Bench work* (an experiment that has not been run — three
+weeks), *Desk work*, or *A few minutes* (a caption with no picture behind it).
+Bench work is listed first, because that is the one with a lead time. Each
+item has a button that takes you to where you fix it.
+
+It works out which sections feed a chapter from the figures and tables you
+have attached, and from the section names the chapter mentions. Where it is
+guessing, it says so, and says what it matched on.
+
+**Numbers against the data.** It takes every number in a chapter and looks for
+it in what you have recorded.
+
+- A number that **matches** — nothing to do.
+- A number that is **close but not equal** — this is the one worth your time.
+  Your chapter says 32.4, the notebook says 32.9. Almost always the chapter
+  was written before the batch was remade. It tells you which entry to look
+  at.
+- A number it **cannot find at all** — usually from a paper or a
+  specification. It says it could not check it, and says no more than that.
+
+It will not argue with you about rounding: "about 33 °C" where the mean is
+32.9 is correct English and is left alone.
+
+**Where a number came from.** Type a number as it appears in your thesis and
+the app finds every recorded value it could be: the readings behind the mean,
+which entry, when it was last changed, and whether anybody has checked it
+against the instrument. This is the question you get asked in a viva.
+
+## Files your instrument actually writes
+
+**Import measurements** now reads more than spreadsheets:
+
+- **JCAMP-DX** (`.jdx`, `.dx`, `.jcm`) — what an FTIR or UV spectrophotometer
+  exports. Both the plain form and the squeezed/difference shorthand most
+  instruments use. The check value JCAMP puts on every line is verified, so a
+  file that was cut short in transfer is caught rather than read short and
+  believed.
+- **Two columns of numbers** (`.asc`, `.prn`, `.dat`, `.txt`, `.csv`) under
+  whatever method and settings the software printed above them — which is what
+  DSC and rheometer software calls "export ASCII". It finds the numbers, takes
+  the column headings from the line above them, and tells you how many lines
+  it did not read, so nothing is dropped silently.
+
+**What it will not read:** anything binary and proprietary — `.spa`, `.spc`,
+OPUS, an Agilent `.D` folder, a Netzsch DSC file. These are undocumented
+vendor formats, and a half-working reader for them would be worse than none:
+it would put numbers in your thesis that nobody could check. Every one of
+those programs can export ASCII, CSV or JCAMP-DX. Do that instead.
+
 ## Batch flow: a batch that fails goes no further
 
 **Batch flow** (in the menu) follows every batch through your tests and shows,

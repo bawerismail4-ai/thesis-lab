@@ -90,6 +90,7 @@ export function Layout({ children }: { children: ReactNode }) {
         charts: 'Draw figures',
         appearance: 'Appearance',
         flow: 'Batch flow',
+        readiness: 'Chapter readiness',
         characterisation: 'Characterisation',
         thesis: 'Thesis builder (Word)',
         compare: 'Compare photos',
@@ -153,6 +154,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/charts', '📈', 'Draw figures')}
         {link('#/flow', '🚦', 'Batch flow')}
+        {link('#/readiness', '🚧', 'Chapter readiness')}
         {link('#/characterisation', '🔎', 'Characterisation')}
         {link('#/thesis', '', 'Thesis builder (Word)')}
         {link('#/compare', '🔬', 'Compare photos')}

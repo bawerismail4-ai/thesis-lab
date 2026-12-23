@@ -3560,6 +3560,97 @@ step = 'three samples of one batch is not n = 3';
   check(/right way round/.test(text), 'and the app says so rather than nagging');
 }
 
+step = 'what blocks a chapter, and numbers that drifted';
+{
+  // A measurement, and a chapter quoting a number that no longer matches it.
+  await page.goto(URL0 + '#/s/preformulation/new');
+  await page.waitForTimeout(900);
+  await page.getByLabel('Study').selectOption('Melting point');
+  await page.getByLabel('Value 1', { exact: true }).fill('32.8');
+  await page.getByLabel('Value 2', { exact: true }).fill('32.9');
+  await page.getByLabel('Value 3', { exact: true }).fill('33.0');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(1200);
+
+  await page.goto(URL0 + '#/s/writing/new');
+  await page.waitForTimeout(900);
+  await page.locator('#f-number').fill('4');
+  await page.locator('#f-chapter').fill('Results: preformulation');
+  await page.locator('#f-draft').fill(
+    'The melting point of the Preformulation samples was 32.4 \u00b0C, against a literature value of 165.0 \u00b0C. See Figure 2.');
+  await page.locator('#f-figures').fill('Melting endotherm of sumatriptan succinate');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(1200);
+
+  await page.goto(URL0 + '#/readiness');
+  await page.waitForTimeout(1200);
+  let text = await page.locator('main').innerText();
+  check(/Results: preformulation/.test(text), 'the chapter appears on the readiness screen');
+  check(/has nothing behind it yet/.test(text),
+    'a caption written with no picture behind it is listed as a block');
+  check(/A few minutes/.test(text) && /Desk work/.test(text),
+    'and each block says roughly what it will cost to clear');
+  check(/no more bench work/.test(text),
+    'with a one-line summary that separates bench work from desk work');
+
+  await page.getByRole('button', { name: /Numbers against the data/ }).click();
+  await page.waitForTimeout(900);
+  text = await page.locator('main').innerText();
+  check(/32\.4/.test(text) && /Does not match/.test(text),
+    'a number in the chapter that no longer matches the data is found');
+  check(/written before the data changed/.test(text),
+    'and the app says what probably happened rather than only flagging it');
+  check(/the mean/.test(text),
+    'matched against the mean, which is what a chapter quotes');
+  check(/was 32\.4 \u00b0C, against a literature value of 165\.0 \u00b0C\./.test(text),
+    'the sentence is quoted back whole, not cut at a decimal point');
+
+  await page.getByText('Only show numbers that do not match').click();
+  await page.waitForTimeout(600);
+  text = await page.locator('main').innerText();
+  check(/165/.test(text) && /Not in your data/.test(text),
+    'a number from the literature is reported as unchecked, not as wrong');
+  check(/That is often fine/.test(text), 'and the app says so in as many words');
+}
+
+step = 'where a number came from';
+{
+  await page.goto(URL0 + '#/readiness');
+  await page.waitForTimeout(900);
+  await page.getByRole('button', { name: /Where a number came from/ }).click();
+  await page.waitForTimeout(600);
+  await page.getByLabel('The number').fill('32.9');
+  await page.waitForTimeout(700);
+  const text = await page.locator('main').innerText();
+  check(/the mean measurements/i.test(text) || /mean/i.test(text),
+    'typing a number finds the recorded value behind it');
+  check(/Made from 3 readings: 32\.8, 32\.9, 33/.test(text),
+    'and shows the readings the mean was made from');
+  check(/Not checked/.test(text),
+    'and whether anybody has checked it against the instrument');
+  check(/last changed/.test(text), 'and when it was last changed');
+
+  await page.getByLabel('The number').fill('912.5');
+  await page.waitForTimeout(700);
+  check(/Nothing recorded matches 912\.5/.test(await page.locator('main').innerText()),
+    'a number that is nowhere in the notebook is reported plainly');
+}
+
+step = 'files an instrument actually writes';
+{
+  await page.goto(URL0 + '#/import-data');
+  await page.waitForTimeout(900);
+  await page.getByLabel('Section').selectOption('preformulation');
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: /Dissolution|HPLC|Other|UV/ }).first().click();
+  await page.waitForTimeout(600);
+  const body = await page.locator('main').innerText();
+  check(/JCAMP-DX/.test(body) && /\.jdx/.test(body),
+    'the import screen offers the format an FTIR or UV instrument writes');
+  check(/cannot be read/.test(body) && /export ASCII, CSV or\s+JCAMP-DX/i.test(body.replace(/\n/g, ' ')),
+    'and says plainly which formats it will not guess at, and what to do instead');
+}
+
 step = 'going back';
 {
   // The case that prompted this: you are reading one section, you go to
