@@ -313,6 +313,215 @@ solubility, the concentration the dose needs, filter loss, the proof of
 saturation &mdash; moved here. The drug colour-over-three-days field on *Each
 component alone* is gone too, since the hold grid covers it.
 
+## The five subsections the regulators ask for
+
+After the gellan and sumatriptan chapters were finished, the whole
+Preformulation chapter was checked against four documents: the European
+Pharmacopoeia monograph on nasal preparations (0676), its chapter on
+microbiological quality (5.1.4), the United States Pharmacopeia chapter on
+whether a preservative actually works (&lt;51&gt;), and the European Medicines
+Agency guideline on inhalation and nasal products.
+
+That check found five things the chapter could not record, and two places
+where the same work was being asked for twice. All seven are fixed.
+
+### Microbial quality and preservative
+
+**This is the one with a trap in it, and the trap is specific to your
+formulation.**
+
+The European Pharmacopoeia says that an aqueous nasal preparation supplied in
+a multidose container has to contain a suitable preservative at a suitable
+concentration — unless the preparation has adequate antimicrobial properties
+of its own, or unless leaving it out is otherwise justified and authorised.
+It also says that where you use one, you must demonstrate during development
+both that you *needed* it and that it *works*.
+
+The usual preservative in a nasal spray is benzalkonium chloride. It carries
+a positive charge. Deacetylated gellan gum carries a negative charge — that
+is the whole reason calcium turns it into a gel. Put a positive and a
+negative together in one bottle and the expected result is that they stick to
+each other: the preservative stops preserving and the gel stops gelling.
+
+So the subsection asks the questions in the order that saves you a month:
+
+1. **Do you even need one?** A single-dose container removes the requirement
+   outright. So does a product that preserves itself. Both are proper
+   answers, and both are offered.
+2. **What charge is it?** Rule out the cationic ones on principle, and record
+   that you did. This is the step that is worth an afternoon.
+3. **Does the gel survive it?** Before any 28-day study. Gelation grade, pH
+   and drug assay, each against the preservative-free control.
+4. **Only then, does it kill anything?**
+
+The 28-day challenge test is **one table, not twenty boxes**. Press
+*Preservative challenge, 28 days* and the app lays out a row for each of the
+five organisms the pharmacopoeia names — *S. aureus*, *E. coli*,
+*P. aeruginosa*, *C. albicans*, *A. brasiliensis* — against columns for days
+0, 7, 14 and 28.
+
+Two more things the subsection insists on, because both are ways a failed
+preservative turns into an apparent pass:
+
+- **Validate the recovery method first, not afterwards.** A preserved product
+  suppresses the very organisms you are trying to count. Unless the
+  preservative is neutralised and you have shown the neutralisation works,
+  your counts are of something else.
+- **Count the inoculum, do not assume it.** Every log reduction is expressed
+  relative to what went in. If that number is wrong, all of them are.
+
+Microbial limits and the in-use test sit on the same record. The in-use test
+— actuating the bottle as a patient would, over the labelled in-use period —
+is the one that fails, because it is the only one where the container is
+opened, touched and breathed on repeatedly.
+
+**On the acceptance criteria, the app is deliberately careful.** For a
+non-sterile nasal product the figures reported are a 2.0 log reduction in
+bacteria by day 14 with no increase to day 28, and no increase in yeasts and
+moulds. But secondary sources disagree about whether a nasal product sits in
+USP Category 1 or Category 2, and the difference matters. The app says so,
+rather than printing a number it cannot stand behind. Copy the criteria out
+of the chapter edition your laboratory follows, and tell the app which one
+you used — it will not let you mix the European and American criteria in one
+table, because they are different tests with different numbers.
+
+### Drug and polymer interaction
+
+Sumatriptan has a tertiary amine with a pKa of 9.63, so at nasal pH it is
+protonated and positively charged. Gellan is negatively charged. They will
+interact.
+
+**No study of a small cationic drug with deacetylated gellan was found
+anywhere in the literature search done for this app.** Gellan's
+polyelectrolyte complexation is well documented with chitosan — which is a
+*polymer* that happens to be positively charged, not a drug molecule. So this
+is a finding for you to make rather than a result to repeat, and the app says
+that in the subsection's own description instead of inventing a citation.
+
+Why it matters: if a real fraction of your drug is held on the polymer, then
+your content assay and your release profile are both measuring something
+other than what they appear to be measuring.
+
+The subsection asks for the bound fraction across a range of pH — the
+interaction should weaken as the pH falls and the carboxylates protonate, and
+showing that switch is what proves the effect is electrostatic rather than
+something else. It also asks two questions that are cheap and easy to forget:
+
+- **Was the membrane checked with drug alone first?** Filters and dialysis
+  membranes adsorb drug. Without a blank, that loss is reported as binding to
+  the polymer, and the two have completely different consequences.
+- **Does the drug itself trigger gelation?** It is a cation, and gellan gels
+  with cations. A formulation that sets in its own bottle before it ever
+  reaches a nose has failed, and this is the cheapest possible test for it.
+
+### Container and device compatibility
+
+How much drug the bottle and the pump quietly take out of solution, and what
+they put in.
+
+Everything is measured **against a glass control filled from the same batch
+on the same day** — without one, a drop in assay cannot be told from the
+assay drifting. The pulls go in as a grid: a row per time point, columns for
+container assay, control assay, appearance and pH.
+
+One easy mistake the subsection guards against: a surfactant changes what
+sticks to plastic. Testing the drug on its own and using that result for the
+real formulation is common and wrong, so there is a box to confirm you
+repeated it with the enhancer present.
+
+### pH profile: solubility and stability
+
+Two curves, not two numbers.
+
+Sumatriptan brings its own acid-base chemistry — the succinate pKa values are
+4.21 and 5.67, the amine 9.63 — so both solubility and stability turn inside
+the range a nasal formulation can use. **The pH that dissolves best and the
+pH that keeps best need not be the same pH**, and the subsection is built
+around letting them disagree: it records each separately, then asks which one
+you chose and why, in a sentence that goes straight into the thesis.
+
+It also holds you to two things that make the curves mean something: keep the
+ionic strength constant across the series (with an ion-triggered polymer,
+salt is never neutral), and say which buffer species you used at each point,
+because changing species mid-curve puts a step in the data that looks like
+chemistry.
+
+And one last question that is easy to skip: **does it still gel at the pH you
+chose?** Gellan is a polyacid. A pH picked purely on drug grounds can quietly
+cost you the gel.
+
+### What carries into the design
+
+The last record of the chapter, and the shortest.
+
+The gellan range with both edges and what set them, the drug concentration
+and which basis it is stated on, the enhancer levels, the pH, the osmolality
+target, the preservative decision, the container. Everything here was
+measured somewhere else; the point of collecting it is that it is **signed
+and dated before the first design batch is made**.
+
+Three fields matter more than they look:
+
+- **What was excluded, and why.** The rungs and combinations that failed.
+  This is what stops a reader asking why you did not try the obvious thing,
+  and it is what your design space is built from.
+- **What is being assumed rather than measured.** Every design rests on
+  something untested. Naming those things now is what lets you interpret a
+  surprising result later instead of explaining it away.
+- **The date the ranges stopped changing.** If that date is later than your
+  first design batch, say so in the thesis. It is a protocol deviation, not a
+  detail.
+
+### Two duplicates removed
+
+**"Gellan solutions" is gone.** It lived under Evaluation and described
+itself as "the polymer on its own, before any drug" — which is exactly what
+Gellan testing does, one menu group away. Two sections asking for the same
+readings is how a notebook ends up with half a ladder in each. Its result
+boxes now land in Gellan testing.
+
+**"Each component alone" no longer offers gellan.** It kept a leftover copy
+of the 0.1 to 1.0 % ladder. The ladder field stays — the enhancer and the
+tonicity agent need one — but gellan is asked for in one place and one place
+only.
+
+### Reading the traces, not just filing them
+
+*Materials as received* used to attach the DSC, FTIR and XRD files and stop
+there. A file nobody can interpret two years later is not a result, so there
+are now fields for what each one **showed**: the DSC onset and peak, the FTIR
+bands you identified and whether the spectrum matches a reference, and
+whether the diffractogram says crystalline or amorphous.
+
+The FTIR bands in particular have to be written down *here*, before anything
+is mixed — the compatibility work compares against them, and without them
+recorded first, "no band shifted" has nothing to be measured against.
+
+Certificates of analysis stay where you put them, in Materials and inventory.
+The new field is a cross-reference, not a second copy — with one piece of
+advice attached: check that the certificate's melting point and your own DSC
+onset agree, because when they disagree, one of them is about a different
+batch.
+
+### The enhancer, past the point where it forms micelles
+
+*Each component alone* measured surface tension and the critical micelle
+concentration and stopped. Three questions have been added:
+
+- **Which side of the CMC does your working level sit on?** Below it the
+  enhancer acts as single molecules; above it there are micelles that can
+  hold drug. The two sides are different formulations, and the answer changes
+  how your release data must be read.
+- **What does it do to the gel?** A surfactant that quietly weakens the gel
+  is found far too late, because the sol still looks and sprays the same.
+- **Haemolysis against concentration**, as a cheap stand-in for membrane
+  damage — with a box for the two controls, because a haemolysis percentage
+  without a 0 % and a 100 % is not a percentage of anything.
+
+No published haemolysis or ciliotoxicity figure for dodecyl maltoside turned
+up in the literature search for this app, so the app says so: measuring it is
+a contribution rather than a repetition.
+
 ## UV and calibration
 
 The assay sits underneath every number in the thesis, so it has a section of

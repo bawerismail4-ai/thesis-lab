@@ -120,7 +120,10 @@ describe('the new procedures', () => {
 
   it('sends the gelation readings to the gelation sections', () => {
     const targets = (id: string) => byId.get(id)!.steps.flatMap((s) => (s.capture?.into ? [s.capture.into] : []));
-    expect(targets('gellan-only')).toContain('eval-gellan');
+    // "Gellan solutions" used to hold this and duplicated Gellan testing;
+    // the panels land in the one gellan subsection now.
+    expect(targets('gellan-only')).toContain('pre-gellan');
+    expect(targets('gellan-only')).not.toContain('eval-gellan');
     expect(targets('gel-screening')).toContain('eval-gel-time');
     expect(targets('gel-screening')).toContain('eval-sol-gel');
     expect(targets('incorporation')).toContain('eval-feasibility');
@@ -128,11 +131,17 @@ describe('the new procedures', () => {
   });
 
   it('gives the new sections to put the readings in', () => {
-    for (const id of ['eval-gellan', 'eval-feasibility']) {
+    for (const id of ['pre-gellan', 'eval-feasibility']) {
       const s = sections.get(id);
       expect(s, `missing ${id}`).toBeTruthy();
       expect(s!.fields.some((f) => f.dashboard), `${id} has nothing for the dashboard`).toBe(true);
-      expect(s!.titleField).toBe('batchLabel');
+      // Each is titled by its own unit of work: a gellan record by the rung,
+      // an incorporation trial by the batch. What matters is that the title
+      // field is one the section actually has, or the list shows blanks.
+      expect(
+        s!.fields.some((f) => f.id === s!.titleField),
+        `${id} is titled by ${s!.titleField}, which is not one of its fields`,
+      ).toBe(true);
     }
   });
 });

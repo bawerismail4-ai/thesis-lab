@@ -15,12 +15,23 @@ describe('the preformulation sections', () => {
       // Second, because knowing what the drug will dissolve to decides
       // whether the formulation is possible at all.
       'pre-drug',
+      // A cationic drug and an anionic polymer, and the two pH curves: both
+      // ask about the drug, so both sit beside it.
+      'pre-binding',
+      'pre-ph',
       'pre-materials',
       'pre-components',
       'pre-matrix',
       'pre-compatibility',
+      'pre-container',
+      // Ph. Eur. 0676 requires the need for a preservative AND its
+      // effectiveness to be shown during development.
+      'pre-micro',
       'pre-irritation',
       'pre-stress',
+      // Last, and deliberately: the ranges the design starts from, dated
+      // before the first design batch is made.
+      'pre-handover',
     ]);
     for (const gone of ['pre-hydration', 'pre-gelation', 'pre-spray']) {
       expect(ids, `${gone} was merged into pre-gellan`).not.toContain(gone);
@@ -95,6 +106,11 @@ describe('the preformulation sections', () => {
       'pre-components',
       'pre-matrix',
       'pre-compatibility',
+      // The container pulls, as a grid of time point against assay.
+      'pre-container',
+      // The 28 day preservative challenge: five organisms, four time points,
+      // one table.
+      'pre-micro',
       'pre-irritation',
       'pre-stress',
     ]);
@@ -161,6 +177,16 @@ describe('the preformulation sections', () => {
     expect(onDash).toContain('pre-components.cmc');
     // Folding three subsections into one must not fold three dashboards into
     // one either. A dashboard with everything on it shows nothing.
-    expect(onDash.length).toBeLessThan(15);
+    //
+    // This used to be a flat "fewer than 15", written when the chapter had
+    // eight subsections. It now has thirteen, and a flat total would have to
+    // be edited every time one is added - which is how a guard quietly stops
+    // guarding. What the rule is really about is DENSITY: one or two numbers
+    // per subsection, never a whole form.
+    for (const s of PREFORM_SECTIONS) {
+      const n = s.fields.filter((f) => f.dashboard).length;
+      expect(n, `${s.id} puts ${n} fields on the dashboard`).toBeLessThanOrEqual(5);
+    }
+    expect(onDash.length).toBeLessThan(PREFORM_SECTIONS.length * 2);
   });
 });

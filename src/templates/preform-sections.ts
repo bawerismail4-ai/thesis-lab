@@ -15,6 +15,13 @@
 
 import type { FieldDef, SectionSchema } from '../core/types';
 import { GELLAN_SECTION } from './gellan-section';
+import {
+  BINDING_SECTION,
+  CONTAINER_SECTION,
+  HANDOVER_SECTION,
+  PH_SECTION,
+} from './interaction-sections';
+import { MICRO_SECTION } from './micro-section';
 import { SUMA_SECTION } from './suma-section';
 
 const date: FieldDef = { id: 'date', label: 'Date', type: 'date' };
@@ -53,6 +60,13 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
   // version of the same 0.1 to 1.0 % ladder. They are one subsection now.
   GELLAN_SECTION,
   SUMA_SECTION,
+  // Charge against charge: a cationic drug and an anionic polymer in one
+  // bottle. Placed right after the drug, because its answer changes how the
+  // drug's own numbers must be read.
+  BINDING_SECTION,
+  // Two curves rather than two values. The pH that dissolves best and the pH
+  // that keeps best need not be the same pH.
+  PH_SECTION,
   // ------------------------------------------------------------ stage 0
   {
     id: 'pre-materials',
@@ -100,9 +114,49 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
       },
       { id: 'mp', label: 'Melting point or DSC onset', type: 'number', unit: '°C', help: 'Drug melting is reported near 174 °C' },
       { id: 'dsc', label: 'DSC trace', type: 'files' },
-      { id: 'ftir', label: 'FTIR trace and key wavenumbers', type: 'files' },
+      {
+        id: 'dscOnset',
+        label: 'DSC: onset of the melting endotherm',
+        type: 'number',
+        unit: '°C',
+        help: 'Read off the trace, not off the certificate. Sumatriptan succinate is reported to melt at about 165 °C; a lower or broader endotherm points to a different form or to something wet.',
+      },
+      { id: 'dscPeak', label: 'DSC: peak temperature', type: 'number', unit: '°C' },
+      {
+        id: 'dscRead',
+        label: 'DSC: what the trace shows',
+        type: 'longtext',
+        help: 'A sentence a reader can check against the attached file. One sharp endotherm at the expected temperature is a crystalline material of the expected form; extra events, a broad hump or a shifted onset all mean something and all belong here.',
+      },
+      { id: 'ftir', label: 'FTIR trace', type: 'files' },
+      {
+        id: 'ftirBands',
+        label: 'FTIR: the bands you identified',
+        type: 'longtext',
+        help: 'Wavenumber and the group each belongs to. These are the bands the compatibility work will compare against, so they have to be written down once, here, before anything is mixed — otherwise “no band shifted” has nothing to be measured against.',
+      },
+      {
+        id: 'ftirMatch',
+        label: 'FTIR: does it match the reference spectrum?',
+        type: 'select',
+        options: ['Matches', 'Matches with minor differences', 'Does not match', 'No reference available'],
+        help: 'Identity confirmed against a pharmacopoeial or supplier reference spectrum. Say which reference you compared with.',
+      },
       { id: 'xrd', label: 'XRD diffractogram', type: 'files' },
-      { id: 'coa', label: 'Certificate of analysis', type: 'files' },
+      {
+        id: 'xrdForm',
+        label: 'XRD: crystalline or amorphous?',
+        type: 'select',
+        options: ['Crystalline, sharp peaks', 'Partly crystalline', 'Amorphous, broad halo', 'Not run'],
+        help: 'The one thing the diffractogram is for. An amorphous batch of a drug you expect to be crystalline dissolves differently and stores differently, and nothing else in this chapter would catch it.',
+      },
+      { id: 'xrdRead', label: 'XRD: what the pattern shows', type: 'longtext', help: 'The main peak positions, and whether they match the expected form.' },
+      {
+        id: 'coaNote',
+        label: 'Where the certificate of analysis is filed',
+        type: 'text',
+        help: 'The certificates live in Materials and inventory, not here. Put the lot reference so the two records find each other — and check that the certificate’s melting point and the DSC onset above actually agree, because when they disagree one of them is about a different batch.',
+      },
       photos,
       notes,
       refs,
@@ -129,14 +183,14 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
         id: 'component',
         label: 'Component',
         type: 'select',
-        options: ['Gellan gum', 'Sumatriptan succinate', 'Dodecyl maltoside', 'Mannitol', 'Sodium citrate'],
+        options: ['Dodecyl maltoside', 'Mannitol', 'Sodium citrate', 'Preservative'],
       },
       lot,
       {
         id: 'ladder',
         label: 'The concentration ladder',
         type: 'screening',
-        help: 'For gellan the app offers 0.1 to 1.0 % in ten steps. It must not gel in the bottle.',
+        help: 'For the enhancer or the tonicity agent. The gellan ladder is NOT here — it belongs to Gellan testing, which is the one place in the app that holds it.',
       },
       {
         id: 'tension',
@@ -149,6 +203,56 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
       },
       { id: 'cmc', label: 'Critical micelle concentration found', type: 'number', unit: '% w/v', dashboard: true },
       { id: 'cmcMethod', label: 'How it was measured', type: 'text', help: 'du Noüy ring, Wilhelmy plate, or drop count' },
+      {
+        id: 'workingLevel',
+        label: 'Level the formulation will use',
+        type: 'number',
+        unit: '% w/v',
+        help: 'Published intranasal formulations use dodecyl maltoside at roughly 0.005 to 0.25 % w/v. Say whether yours sits above or below the critical micelle concentration you measured, because the two sides of that line are different formulations.',
+      },
+      {
+        id: 'aboveCmc',
+        label: 'Is the working level above the CMC?',
+        type: 'select',
+        options: ['Below the CMC', 'At the CMC', 'Above the CMC', 'Not yet decided'],
+        help: 'Below it the enhancer acts as single molecules; above it there are micelles, which can hold drug and change both apparent solubility and release. This one answer changes how your release data must be interpreted.',
+      },
+      {
+        id: 'gelEffect',
+        label: 'Effect on gelation',
+        type: 'select',
+        options: ['No change', 'Gels sooner', 'Gels later', 'Weaker gel', 'Stops gelling'],
+        dashboard: true,
+        help: 'Add the enhancer to a gellan sol at the chosen rung and repeat the gelation test. A surfactant that quietly weakens the gel is the kind of thing found far too late, because the sol still looks and sprays the same.',
+      },
+      {
+        id: 'gelEffectNote',
+        label: 'What changed about the gel',
+        type: 'longtext',
+        help: 'Grade, time to gel and gel strength beside the enhancer-free control. Measured, not remembered.',
+      },
+      {
+        id: 'solubilityEffect',
+        label: 'Effect on drug solubility',
+        type: 'number',
+        unit: 'mg/mL',
+        help: 'Drug solubility with the enhancer present, against the figure from Sumatriptan concentration. Above the CMC a surfactant can raise APPARENT solubility by holding drug in micelles — which is solubilisation, not dissolution, and it does not necessarily mean more drug crosses the mucosa.',
+      },
+      {
+        id: 'haemolysis',
+        label: 'Haemolysis against concentration',
+        type: 'series',
+        xLabel: 'Concentration',
+        xUnit: '% w/v',
+        unit: '% haemolysis',
+        help: 'Red cells lysed by the enhancer, as a cheap stand-in for membrane damage. No published haemolysis or ciliotoxicity figure for dodecyl maltoside was found in the literature sweep for this app, so measuring it is a contribution rather than a repetition — and it must be reported as your own scale, with the positive and negative controls stated.',
+      },
+      {
+        id: 'haemolysisControls',
+        label: 'The two controls used',
+        type: 'text',
+        help: 'Water or a known surfactant for 100 %, and saline for 0 %. A haemolysis percentage without both is not a percentage of anything.',
+      },
       {
         id: 'osmolality',
         label: 'Osmolality against concentration',
@@ -282,6 +386,11 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
   },
 
   // ------------------------------------------------------------ stage 7
+  // What the bottle and the pump take out of solution, and put into it.
+  CONTAINER_SECTION,
+  // The most regulated part of the chapter, and the one with a real trap in
+  // it: the usual nasal preservative is a cation and gellan is an anion.
+  MICRO_SECTION,
   {
     id: 'pre-irritation',
     name: 'Irritation screening',
@@ -383,4 +492,6 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
       verdict(['Stable', 'Changed but usable', 'Failed the stress']),
     ],
   },
+  // Last: the ranges the design of experiments starts from, dated.
+  HANDOVER_SECTION,
 ];

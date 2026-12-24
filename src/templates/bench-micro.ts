@@ -6,10 +6,18 @@
 
 import type { Step } from '../calc/steps';
 import { b } from './bench';
+import {
+  MICRO_CHARGE,
+  MICRO_COMPAT,
+  MICRO_INOCULUM,
+  MICRO_LIMITS,
+  MICRO_NEEDED,
+} from './captures';
 
 export const MICRO_STEPS: Step[] = [
   b({
     do: 'Decide whether you need a preservative at all, before you test one',
+    logs: MICRO_NEEDED,
     time: '1 hour, with your supervisor',
     needs: [
       'The container and closure you intend to use',
@@ -30,6 +38,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Rule out every cationic preservative, and understand why',
+    logs: MICRO_CHARGE,
     time: '30 min of reading, and it saves weeks',
     needs: ['The list of preservatives used in nasal products', 'Your gelation results from the screening'],
     how: [
@@ -47,6 +56,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Check the preservative does not break the formulation before testing whether it works',
+    logs: MICRO_COMPAT,
     time: 'A day, plus a week of watching',
     needs: [
       'Placebo and drug-loaded gel with the preservative at the intended concentration',
@@ -129,6 +139,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Inoculate the product and count what actually went in',
+    logs: MICRO_INOCULUM,
     time: 'Half a day',
     needs: [
       'The final formulation in its final container, enough for every time point plus spares',
@@ -166,6 +177,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Run the microbial limits on the product as made',
+    logs: MICRO_LIMITS,
     time: 'A day, plus incubation',
     needs: ['Product from the batches as manufactured, not inoculated', 'Media for total counts and for the specified organisms'],
     how: [

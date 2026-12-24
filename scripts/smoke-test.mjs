@@ -5155,6 +5155,133 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   await ctxG.close();
 }
 
+// ---------------------------------------------------------------------------
+// The five subsections added after auditing the chapter against the
+// pharmacopoeias, and the two duplicates the audit removed.
+// ---------------------------------------------------------------------------
+{
+  const ctxA = await browser.newContext();
+  const pg = await newPage(ctxA);
+  await pg.goto(URL0);
+  await pg.getByLabel('New passcode').fill(PASS);
+  await pg.getByLabel('Type it again').fill(PASS);
+  await pg.getByText('I understand that if I forget').click();
+  await pg.getByRole('button', { name: 'Create passcode' }).click();
+  await pg.getByText('Thesis progress').waitFor({ timeout: 40000 });
+
+  // --- the Preformulation plan now lists thirteen stages, not eight
+  await pg.goto(URL0 + '#/preformulation');
+  await pg.getByRole('heading', { name: /stages/ }).first().waitFor({ timeout: 20000 });
+  const planText = await pg.locator('main').innerText();
+  for (const name of [
+    'Microbial quality and preservative',
+    'Drug and polymer interaction',
+    'Container and device compatibility',
+    'pH profile: solubility and stability',
+    'What carries into the design',
+  ]) {
+    check(planText.includes(name), `the plan offers “${name}”`);
+  }
+  check(!planText.includes('Gellan solutions'), 'the duplicate “Gellan solutions” is gone from the chapter');
+
+  // add every stage to the notebook so the sections below exist
+  const addBtn = pg.getByRole('button', { name: /to my notebook/ });
+  if (await addBtn.count()) {
+    await addBtn.first().click();
+    await pg.waitForTimeout(1200);
+  }
+
+  // --- microbial quality: the order of the questions is the point
+  await pg.goto(URL0 + '#/s/pre-micro/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const micro = await pg.locator('main').innerText();
+  check(/preservative/i.test(micro), 'the microbial section opens');
+  check(
+    micro.indexOf('Charge on the preservative') < micro.indexOf('Log reduction'),
+    'it asks the charge before it asks for a 28 day challenge',
+  );
+  check(
+    micro.indexOf('Does the formulation survive it?') < micro.indexOf('Log reduction'),
+    'and checks the gel survives before the four week study',
+  );
+  check(/single dose container/i.test(micro), 'a single-dose container is offered as an answer');
+  check(/Total aerobic microbial count/.test(micro), 'microbial limits are on the same record');
+  check(/In-use test/i.test(micro), 'and the in-use test, which is the one that fails');
+
+  // the challenge grid: five organisms, four time points, one table
+  const challenge = pg.locator('.field', { hasText: 'Log reduction: organism against time' }).first();
+  await challenge.scrollIntoViewIfNeeded();
+  const preset = challenge.getByRole('button', { name: 'Preservative challenge, 28 days' });
+  check((await preset.count()) > 0, 'the challenge grid offers a 28 day preset to start from');
+  if (await preset.count()) {
+    await preset.click();
+    await pg.waitForTimeout(600);
+    const rows = (await challenge.locator('.screen-table tbody tr th').allInnerTexts()).map((t) => t.trim());
+    check(
+      rows.join('|') === 'S. aureus|E. coli|P. aeruginosa|C. albicans|A. brasiliensis',
+      `a row for each of the five USP organisms (${rows.length} rows)`,
+    );
+    // the entry table shows one observation column at a time, chosen above it
+    const cols = (await challenge.locator('button').allInnerTexts()).map((t) => t.trim());
+    for (const d of ['Day 0', 'Day 7', 'Day 14', 'Day 28']) {
+      check(cols.includes(d), `a column for ${d}`);
+    }
+    check(!cols.includes('Day 56'), 'and nothing past the 28 days the criteria are stated at');
+  }
+
+  // --- drug and polymer: the honesty about what is not in the literature
+  await pg.goto(URL0 + '#/s/pre-binding/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const bind = await pg.locator('main').innerText();
+  check(/Bound fraction/.test(bind), 'the binding section asks for a bound fraction');
+  check(/membrane|Membrane/.test(bind), 'and insists the membrane is blanked with drug alone first');
+  check(/gels the polymer|trigger gelation|Does the drug itself/i.test(bind), 'and whether the drug itself gels the polymer');
+
+  // --- container: always against a control
+  await pg.goto(URL0 + '#/s/pre-container/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const cont = await pg.locator('main').innerText();
+  check(/Control used/.test(cont), 'the container section insists on a control held alongside');
+  check(/Drug lost to the container/.test(cont), 'and measures what the bottle takes out');
+  check(/Still gels after contact/.test(cont), 'and whether it still gels afterwards');
+
+  // --- pH: two curves, and permission for them to disagree
+  await pg.goto(URL0 + '#/s/pre-ph/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const ph = await pg.locator('main').innerText();
+  check(/Solubility against pH/.test(ph), 'the pH section plots solubility against pH');
+  check(/Drug remaining against pH/.test(ph), 'and stability against pH, as a second curve');
+  check(/pH of best solubility/.test(ph) && /pH of best stability/.test(ph), 'and lets the two optima differ');
+
+  // --- the handover
+  await pg.goto(URL0 + '#/s/pre-handover/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const hand = await pg.locator('main').innerText();
+  check(/Gellan, low level/.test(hand) && /Gellan, high level/.test(hand), 'the handover records both edges of the range');
+  check(/As the free base/.test(hand) || /On which basis/.test(hand), 'and which basis the drug amount is on');
+  check(/Ranges fixed on/.test(hand), 'and the date the ranges stopped changing');
+
+  // --- the traces now have somewhere to say what they showed
+  await pg.goto(URL0 + '#/s/pre-materials/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const mats = await pg.locator('main').innerText();
+  check(/DSC: onset of the melting endotherm/.test(mats), 'the DSC onset is a number, not only a file');
+  check(/FTIR: the bands you identified/.test(mats), 'the FTIR bands are written down');
+  check(/crystalline or amorphous/i.test(mats), 'and the diffractogram answers its one question');
+  check(/Materials and inventory/.test(mats), 'with the certificate of analysis cross-referenced, not duplicated');
+
+  // --- the enhancer, beyond the CMC
+  await pg.goto(URL0 + '#/s/pre-components/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const comp = await pg.locator('main').innerText();
+  check(/above the CMC/i.test(comp), 'the component section asks which side of the CMC you are on');
+  check(/Effect on gelation/.test(comp), 'and what the enhancer does to the gel');
+  check(/Haemolysis against concentration/.test(comp), 'and asks for haemolysis against concentration');
+  check(!/Gellan gum/.test(comp), 'and no longer offers gellan, which has its own subsection');
+
+  await ctxA.close();
+}
+
 await browser.close();
 
 const real = errors.filter((e) => !/favicon/.test(e));

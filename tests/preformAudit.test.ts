@@ -1,0 +1,394 @@
+// The five subsections added after auditing the chapter against Ph. Eur.
+// 0676, Ph. Eur. 5.1.4, USP <51> and the FDA nasal guidance, plus the two
+// duplicates the audit found and removed.
+
+import { describe, expect, it } from 'vitest';
+import { AET_DAYS, AET_ORGANISMS } from '../src/calc/preform';
+import { inPreform } from '../src/core/preform-hub';
+import { MICRO_SOURCES, microSource } from '../src/templates/micro-sources';
+import {
+  BINDING_SECTION,
+  CONTAINER_SECTION,
+  HANDOVER_SECTION,
+  PH_SECTION,
+} from '../src/templates/interaction-sections';
+import { MICRO_SECTION } from '../src/templates/micro-section';
+import { PREFORM_SECTIONS } from '../src/templates/preform-sections';
+import { templateLibrary } from '../src/templates/library';
+import { allProcedures } from '../src/templates/procedures';
+
+const NEW = [BINDING_SECTION, PH_SECTION, CONTAINER_SECTION, MICRO_SECTION, HANDOVER_SECTION];
+
+describe('the duplicates the audit found', () => {
+  it('no longer has a second gellan section hiding under Evaluation', () => {
+    // "Gellan solutions" described itself as "the polymer on its own, before
+    // any drug" - which is exactly what Gellan testing does, one menu group
+    // away. Two sections asking for the same readings is how a notebook ends
+    // up with half the ladder in each.
+    const ids = templateLibrary().map((t) => t.id);
+    expect(ids).not.toContain('eval-gellan');
+    expect(ids).toContain('pre-gellan');
+  });
+
+  it('leaves the gellan ladder in exactly one place', () => {
+    const components = PREFORM_SECTIONS.find((s) => s.id === 'pre-components')!;
+    // The ladder field stays - the enhancer and the tonicity agent need one -
+    // but it must no longer offer gellan, or the same ten rungs get entered
+    // twice.
+    const ladder = components.fields.find((f) => f.id === 'ladder')!;
+    expect(ladder.help).toMatch(/Gellan testing/);
+    const component = components.fields.find((f) => f.id === 'component')!;
+    expect(component.options).not.toContain('Gellan gum');
+  });
+});
+
+describe('every new subsection is a proper section', () => {
+  it('belongs to Preformulation and is reachable from the hub', () => {
+    for (const s of NEW) {
+      expect(s.group, s.id).toBe('Preformulation');
+      expect(inPreform(s), `${s.id} is not in the hub`).toBe(true);
+      expect(PREFORM_SECTIONS.some((p) => p.id === s.id), `${s.id} not registered`).toBe(true);
+      expect(templateLibrary().some((t) => t.id === s.id), `${s.id} not offered`).toBe(true);
+    }
+  });
+
+  it('has a title field and a date field that exist', () => {
+    for (const s of NEW) {
+      expect(s.fields.some((f) => f.id === s.titleField), `${s.id} titleField`).toBe(true);
+      if (s.dateField) expect(s.fields.some((f) => f.id === s.dateField), `${s.id} dateField`).toBe(true);
+    }
+  });
+
+  it('gives no field a duplicate id', () => {
+    for (const s of NEW) {
+      const ids = s.fields.map((f) => f.id);
+      expect(new Set(ids).size, `${s.id} repeats a field id`).toBe(ids.length);
+    }
+  });
+});
+
+describe('microbial quality and the preservative', () => {
+  it('asks whether a preservative is needed before asking which one', () => {
+    // Ph. Eur. 0676 accepts a product with adequate intrinsic antimicrobial
+    // properties, and a single-dose container removes the requirement
+    // outright. Both are answers, and the section has to allow them.
+    const needed = MICRO_SECTION.fields.find((f) => f.id === 'needed')!;
+    expect(needed.options).toContain('No — single dose container');
+    expect(needed.options!.some((o) => /preserves itself/.test(o))).toBe(true);
+    const verdict = MICRO_SECTION.fields.find((f) => f.id === 'verdict')!;
+    expect(verdict.options!.some((o) => /single dose/.test(o))).toBe(true);
+    expect(verdict.options!.some((o) => /justified another way/.test(o))).toBe(true);
+  });
+
+  it('puts compatibility with the gel before the 28 day challenge', () => {
+    // The whole point of the ordering: there is no sense running a four week
+    // study on a preservative that has already complexed with the polymer.
+    const at = (id: string) => MICRO_SECTION.fields.findIndex((f) => f.id === id);
+    expect(at('charge')).toBeGreaterThan(-1);
+    expect(at('compatible')).toBeLessThan(at('challenge'));
+    expect(at('charge')).toBeLessThan(at('compatible'));
+  });
+
+  it('warns that the usual nasal preservative is the wrong charge', () => {
+    const charge = MICRO_SECTION.fields.find((f) => f.id === 'charge')!;
+    expect(charge.options).toContain('Cationic');
+    expect(charge.help).toMatch(/anionic/i);
+    expect(MICRO_SECTION.description).toMatch(/cation/i);
+    expect(MICRO_SECTION.description).toMatch(/anion/i);
+  });
+
+  it('requires the recovery method to be validated before the test', () => {
+    const rv = MICRO_SECTION.fields.find((f) => f.id === 'recoveryValidated')!;
+    expect(rv.type).toBe('checkbox');
+    expect(rv.help).toMatch(/before the test/i);
+    // and a counted inoculum, because every log reduction is relative to it
+    expect(MICRO_SECTION.fields.find((f) => f.id === 'inoculum')!.unit).toBe('CFU/mL');
+  });
+
+  it('holds the challenge, the limits and the in-use test', () => {
+    const byId = new Map(MICRO_SECTION.fields.map((f) => [f.id, f]));
+    expect(byId.get('challenge')!.type).toBe('screening');
+    expect(byId.get('inUse')!.type).toBe('screening');
+    expect(byId.get('tamc')!.unit).toBe('CFU/mL');
+    expect(byId.get('tymc')!.unit).toBe('CFU/mL');
+    expect(byId.get('specified')!.options).toContain('Both absent');
+  });
+
+  it('does not mix the European and American criteria in one list', () => {
+    // They are different tests with different numbers. Picking one is a
+    // decision; blending them is an error that looks like thoroughness.
+    const c = MICRO_SECTION.fields.find((f) => f.id === 'criteria')!;
+    const usp = c.options!.filter((o) => /USP/.test(o));
+    const eur = c.options!.filter((o) => /Ph\. Eur\./.test(o));
+    expect(usp.length).toBeGreaterThan(0);
+    expect(eur.length).toBeGreaterThan(0);
+    for (const o of c.options!) expect(/USP/.test(o) && /Ph\. Eur\./.test(o)).toBe(false);
+  });
+
+  it('says plainly which category claim is uncertain', () => {
+    // Secondary sources disagree on whether a nasal product is USP Category 1
+    // or 2. The app must not present a number it cannot stand behind.
+    const s = microSource('usp-51')!;
+    expect(s.note).toMatch(/Category 2/);
+    expect(s.note).toMatch(/disagree|check/i);
+  });
+
+  it('gives every source a note saying what it actually supports', () => {
+    expect(MICRO_SOURCES.length).toBeGreaterThanOrEqual(8);
+    for (const s of MICRO_SOURCES) {
+      expect(s.note, `${s.id} has no note`).toBeTruthy();
+      expect(s.note!.length, `${s.id} note is too thin`).toBeGreaterThan(80);
+      expect(s.short, s.id).toBeTruthy();
+    }
+    expect(new Set(MICRO_SOURCES.map((s) => s.id)).size).toBe(MICRO_SOURCES.length);
+  });
+
+  it('marks the charge argument as reasoned, not cited', () => {
+    // It follows from the charge on the two materials. No paper was found
+    // testing this preservative with this polymer, and saying otherwise in a
+    // thesis would be a fabricated citation.
+    expect(microSource('bkc-anionic')!.kind).toBe('reasoned');
+    expect(microSource('gellan-chitosan-pec')!.note).toMatch(/not for a small cationic molecule|polycation/);
+  });
+});
+
+describe('the preservative challenge grid', () => {
+  it('lays out the five USP organisms against the stated time points', () => {
+    expect(AET_ORGANISMS).toEqual([
+      'S. aureus',
+      'E. coli',
+      'P. aeruginosa',
+      'C. albicans',
+      'A. brasiliensis',
+    ]);
+    expect(AET_DAYS).toEqual([0, 7, 14, 28]);
+  });
+
+  it('counts day 0, so a reduction has something to be measured from', () => {
+    expect(AET_DAYS[0]).toBe(0);
+    expect(AET_DAYS).toContain(14);
+    expect(AET_DAYS).toContain(28);
+  });
+
+  it('is one grid rather than twenty separate fields', () => {
+    // Five organisms at four time points. As fields that is twenty boxes and
+    // nobody finishes it; as a table it is one thing you fill in as the
+    // plates come back.
+    expect(AET_ORGANISMS.length * AET_DAYS.length).toBe(20);
+    expect(MICRO_SECTION.fields.filter((f) => f.type === 'screening').length).toBe(2);
+  });
+});
+
+describe('drug and polymer interaction', () => {
+  it('is honest that no paper was found for this pair', () => {
+    expect(BINDING_SECTION.description).toMatch(/No study .* was found|not found/i);
+    expect(BINDING_SECTION.description).toMatch(/chitosan/);
+  });
+
+  it('insists the membrane is checked with drug alone first', () => {
+    // Otherwise adsorption to the filter is reported as binding to the
+    // polymer, and the two have completely different consequences.
+    const f = BINDING_SECTION.fields.find((f) => f.id === 'membraneBlank')!;
+    expect(f.type).toBe('checkbox');
+    expect(f.help).toMatch(/adsorption|adsorb/i);
+  });
+
+  it('asks whether the drug itself gels the polymer', () => {
+    const f = BINDING_SECTION.fields.find((f) => f.id === 'drugTriggers')!;
+    expect(f.options).toContain('Gels in the bottle');
+    expect(f.help).toMatch(/cation/i);
+  });
+
+  it('carries the bound fraction across pH, where the effect switches off', () => {
+    const f = BINDING_SECTION.fields.find((f) => f.id === 'phSeries')!;
+    expect(f.type).toBe('series');
+    expect(f.xLabel).toBe('pH');
+  });
+
+  it('asks for a viscosity-matched control before claiming slower release', () => {
+    expect(BINDING_SECTION.fields.find((f) => f.id === 'releaseCompare')!.help).toMatch(
+      /matched viscosity|matched control/i,
+    );
+  });
+});
+
+describe('container and device compatibility', () => {
+  it('always measures against a control held alongside', () => {
+    const f = CONTAINER_SECTION.fields.find((f) => f.id === 'control')!;
+    expect(f.help).toMatch(/glass/i);
+    expect(CONTAINER_SECTION.fields.find((f) => f.id === 'adsorbed')!.unit).toBe('%');
+  });
+
+  it('remembers that a surfactant changes what sticks', () => {
+    const f = CONTAINER_SECTION.fields.find((f) => f.id === 'withSurfactant')!;
+    expect(f.type).toBe('checkbox');
+    expect(f.help).toMatch(/surfactant/i);
+  });
+
+  it('checks the gel still gels after contact', () => {
+    expect(CONTAINER_SECTION.fields.find((f) => f.id === 'gelUnchanged')!.options).toContain(
+      'No longer gels',
+    );
+  });
+
+  it('records the pulls as a grid rather than a field per time point', () => {
+    expect(CONTAINER_SECTION.fields.find((f) => f.id === 'pulls')!.type).toBe('screening');
+  });
+});
+
+describe('the pH profile', () => {
+  it('keeps solubility and stability as two separate curves', () => {
+    const sol = PH_SECTION.fields.find((f) => f.id === 'solubilityCurve')!;
+    const sta = PH_SECTION.fields.find((f) => f.id === 'stabilityCurve')!;
+    expect(sol.type).toBe('series');
+    expect(sta.type).toBe('series');
+    expect(sol.xLabel).toBe('pH');
+    expect(sta.xLabel).toBe('pH');
+    expect(sol.unit).toBe('mg/mL');
+    expect(sta.unit).toBe('% remaining');
+  });
+
+  it('allows the two optima to be in different places', () => {
+    const ids = PH_SECTION.fields.map((f) => f.id);
+    expect(ids).toContain('phMax');
+    expect(ids).toContain('phStable');
+    expect(ids).toContain('chosen');
+    const v = PH_SECTION.fields.find((f) => f.id === 'verdict')!;
+    expect(v.options!.some((o) => /compromise/i.test(o))).toBe(true);
+    expect(v.options!.some((o) => /No pH satisfies both/.test(o))).toBe(true);
+  });
+
+  it('holds ionic strength constant, because salt is never neutral here', () => {
+    expect(PH_SECTION.fields.find((f) => f.id === 'ionicStrength')!.help).toMatch(/salt/i);
+  });
+
+  it('asks whether the gel survives the pH that was chosen', () => {
+    expect(PH_SECTION.fields.find((f) => f.id === 'gelAtChosen')!.options).toContain('No');
+  });
+});
+
+describe('what carries into the design', () => {
+  it('holds both edges of the gellan range and what set them', () => {
+    const ids = HANDOVER_SECTION.fields.map((f) => f.id);
+    expect(ids).toContain('gellanLow');
+    expect(ids).toContain('gellanHigh');
+    expect(HANDOVER_SECTION.fields.find((f) => f.id === 'gellanWhy')!.help).toMatch(/rung/i);
+  });
+
+  it('separates the drug amount from the basis it is stated on', () => {
+    // Base and succinate differ by a factor of 1.4. A design that records
+    // "20 mg" without saying which is a forty per cent dose error waiting.
+    expect(HANDOVER_SECTION.fields.find((f) => f.id === 'drugBasis')!.options).toEqual([
+      'As the free base',
+      'As the succinate salt',
+    ]);
+  });
+
+  it('asks what was excluded and what is being assumed', () => {
+    const ids = HANDOVER_SECTION.fields.map((f) => f.id);
+    expect(ids).toContain('excluded');
+    expect(ids).toContain('assumptions');
+    expect(ids).toContain('responses');
+  });
+
+  it('dates the point at which the ranges stopped changing', () => {
+    const f = HANDOVER_SECTION.fields.find((f) => f.id === 'locked')!;
+    expect(f.type).toBe('date');
+    expect(f.help).toMatch(/deviation/i);
+  });
+
+  it('comes last in the chapter', () => {
+    expect(PREFORM_SECTIONS[PREFORM_SECTIONS.length - 1].id).toBe('pre-handover');
+  });
+});
+
+describe('the microbiology walkthrough now has somewhere to write', () => {
+  const micro = allProcedures().find((p) => /preserv|microb/i.test(p.name))!;
+
+  it('exists at all', () => {
+    expect(micro, 'no microbiology procedure found').toBeTruthy();
+  });
+
+  it('sends its result boxes to the microbial section', () => {
+    // Before the audit this walkthrough had ten written steps and not one
+    // result box, so none of it could be recorded.
+    const withCapture = micro.steps.filter((s) => s.capture);
+    expect(withCapture.length).toBeGreaterThanOrEqual(5);
+    for (const s of withCapture) expect(s.capture!.into).toBe('pre-micro');
+  });
+
+  it('offers only choices the section itself offers', () => {
+    const byId = new Map(MICRO_SECTION.fields.map((f) => [f.id, f]));
+    for (const s of micro.steps) {
+      for (const f of s.capture?.fields ?? []) {
+        const target = byId.get(f.id);
+        expect(target, `pre-micro has no field ${f.id}`).toBeTruthy();
+        if (f.options && target!.options) expect(f.options, f.id).toEqual(target!.options);
+      }
+    }
+  });
+});
+
+describe('the traces have somewhere to say what they showed', () => {
+  const materials = PREFORM_SECTIONS.find((s) => s.id === 'pre-materials')!;
+
+  it('reads the DSC trace, not just attaches it', () => {
+    const ids = materials.fields.map((f) => f.id);
+    expect(ids).toContain('dsc');
+    expect(ids).toContain('dscOnset');
+    expect(ids).toContain('dscRead');
+    expect(materials.fields.find((f) => f.id === 'dscOnset')!.unit).toBe('°C');
+  });
+
+  it('writes the FTIR bands down before anything is mixed', () => {
+    // The compatibility work compares against these. Without them recorded
+    // first, "no band shifted" has nothing to be measured against.
+    const f = materials.fields.find((f) => f.id === 'ftirBands')!;
+    expect(f.type).toBe('longtext');
+    expect(f.help).toMatch(/compatibility/i);
+    expect(materials.fields.find((f) => f.id === 'ftirMatch')!.options).toContain('Does not match');
+  });
+
+  it('asks the one question the diffractogram is for', () => {
+    expect(materials.fields.find((f) => f.id === 'xrdForm')!.options!.some((o) => /Amorphous/.test(o))).toBe(
+      true,
+    );
+  });
+
+  it('points at where the certificate of analysis is actually filed', () => {
+    // The certificates live in Materials and inventory. This field is the
+    // cross-reference, not a second copy.
+    expect(materials.fields.find((f) => f.id === 'coaNote')!.help).toMatch(/Materials and inventory/);
+  });
+});
+
+describe('the enhancer, beyond the critical micelle concentration', () => {
+  const comp = PREFORM_SECTIONS.find((s) => s.id === 'pre-components')!;
+
+  it('asks which side of the CMC the formulation sits on', () => {
+    const f = comp.fields.find((f) => f.id === 'aboveCmc')!;
+    expect(f.options).toContain('Above the CMC');
+    expect(f.options).toContain('Below the CMC');
+  });
+
+  it('asks what the enhancer does to the gel', () => {
+    const f = comp.fields.find((f) => f.id === 'gelEffect')!;
+    expect(f.options).toContain('Stops gelling');
+    expect(f.options).toContain('Weaker gel');
+  });
+
+  it('warns that solubilisation is not dissolution', () => {
+    expect(comp.fields.find((f) => f.id === 'solubilityEffect')!.help).toMatch(/micelle/i);
+  });
+
+  it('will not take a haemolysis percentage without its two controls', () => {
+    const h = comp.fields.find((f) => f.id === 'haemolysis')!;
+    expect(h.type).toBe('series');
+    expect(h.unit).toBe('% haemolysis');
+    expect(comp.fields.find((f) => f.id === 'haemolysisControls')!.help).toMatch(/100|0 %/);
+  });
+
+  it('says that no published haemolysis figure was found', () => {
+    expect(comp.fields.find((f) => f.id === 'haemolysis')!.help).toMatch(/no published|was found/i);
+  });
+});

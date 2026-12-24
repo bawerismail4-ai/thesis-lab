@@ -16,46 +16,6 @@ const temp: FieldDef = { id: 'temperature', label: 'Test temperature', type: 'nu
 /** Evaluation panels (section 7 of the thesis plan). */
 export const EVALUATION_SECTIONS: SectionSchema[] = [
   {
-    id: 'eval-gellan',
-    name: 'Gellan solutions',
-    icon: '🧪',
-    group: 'Evaluation',
-    description:
-      'The polymer on its own, before any drug: how each gellan concentration hydrates, how it looks, how it flows and whether it sets on contact with nasal fluid. This is what the later formulation work is built on.',
-    titleField: 'batchLabel',
-    dateField: 'date',
-    showInProgress: true,
-    order: 69.3,
-    fields: [
-      { id: 'batchLabel', label: 'Sample', type: 'text', help: 'e.g. Gellan 0.5 % \u2013 lot A' },
-      date,
-      { id: 'concentration', label: 'Gellan concentration', type: 'number', unit: '% w/v', dashboard: true },
-      { id: 'grade', label: 'Gellan grade and lot', type: 'text', help: 'Low-acyl (deacetylated); the lot it came from' },
-      {
-        id: 'hydration',
-        label: 'How it hydrated',
-        type: 'select',
-        options: ['Clear solution', 'Clear with a few specks', 'Hazy', 'Lumps that would not disperse', 'Did not dissolve'],
-      },
-      { id: 'appearance', label: 'Appearance at room temperature', type: 'text', help: 'Colour, clarity, bubbles, anything floating' },
-      { id: 'ph', label: 'pH', type: 'replicates' },
-      { id: 'values', label: 'Viscosity as poured (25 \u00b0C)', type: 'replicates', unit: 'cP', dashboard: true },
-      { id: 'flows', label: 'Pours and sprays freely', type: 'checkbox', help: 'A solution that will not leave a pipette will not leave a spray pump either' },
-      {
-        id: 'setsWithFluid',
-        label: 'Sets when nasal fluid is added',
-        type: 'select',
-        options: ['Firm gel', 'Soft gel', 'Thickened only', 'No change'],
-      },
-      { id: 'ratio', label: 'Formulation : nasal fluid ratio tested', type: 'text', help: 'e.g. 1 part solution to 0.2 parts simulated nasal fluid' },
-      { id: 'verdict', label: 'Take it forward?', type: 'select', options: ['Yes', 'Maybe', 'No'] },
-      temp,
-      photos,
-      method,
-      notes,
-    ],
-  },
-  {
     id: 'eval-feasibility',
     name: 'Incorporation trials',
     icon: '\u2697\ufe0f',

@@ -59,18 +59,12 @@ const cap = (label: string, into: string | undefined, fields: FieldDef[], expect
 
 export const GELLAN_HYDRATION = cap(
   'How this gellan concentration hydrated',
-  'eval-gellan',
+  'pre-gellan',
   [
-    num('concentration', 'Gellan concentration', '% w/v'),
-    txt('grade', 'Gellan grade and lot'),
-    pick('hydration', 'How it hydrated', [
-      'Clear solution',
-      'Clear with a few specks',
-      'Hazy',
-      'Lumps that would not disperse',
-      'Did not dissolve',
-    ]),
-    txt('appearance', 'Appearance at room temperature'),
+    num('pc', 'Gellan concentration', '% w/v'),
+    txt('gumLot', 'Gellan grade and lot'),
+    pick('clarity', 'Clarity', ['Clear', 'Slight haze', 'Cloudy', 'Opaque']),
+    txt('colour', 'Colour and anything visible'),
     reps('ph', 'pH'),
     pics('Photo of the solution'),
   ],
@@ -79,11 +73,11 @@ export const GELLAN_HYDRATION = cap(
 
 export const GELLAN_FLOW = cap(
   'How it flows before it is triggered',
-  'eval-gellan',
+  'pre-gellan',
   [
-    num('concentration', 'Gellan concentration', '% w/v'),
-    reps('values', 'Viscosity as poured (25 °C)', 'cP'),
-    yesNo('flows', 'Pours and sprays freely'),
+    num('pc', 'Gellan concentration', '% w/v'),
+    reps('solViscosity', 'Viscosity as poured (25 °C)', 'mPa s'),
+    txt('viscConditions', 'Viscometer conditions'),
     note('notes', 'What it felt like to pour'),
   ],
   'Low enough to leave a spray pump: usually well under 300 cP at 25 °C',
@@ -91,13 +85,18 @@ export const GELLAN_FLOW = cap(
 
 export const GELLAN_SETS = cap(
   'Does it set when nasal fluid is added?',
-  'eval-gellan',
+  'pre-gellan',
   [
-    num('concentration', 'Gellan concentration', '% w/v'),
+    num('pc', 'Gellan concentration', '% w/v'),
     txt('ratio', 'Formulation : nasal fluid ratio tested'),
-    pick('setsWithFluid', 'Sets when nasal fluid is added', ['Firm gel', 'Soft gel', 'Thickened only', 'No change']),
-    num('temperature', 'Test temperature', '°C'),
-    pick('verdict', 'Take it forward?', ['Yes', 'Maybe', 'No']),
+    pick('gelGrade', 'Gelation capacity', [
+      'No gelation',
+      '+ gels but slips from the vial',
+      '++ between slipping and firm',
+      '+++ firm, does not slip',
+    ]),
+    num('snfTemp', 'Test temperature', '°C'),
+    pick('verdict', 'Verdict for this rung', ['Carry forward', 'Borderline', 'Rejected']),
     pics('Photo of the inverted tube'),
   ],
   'A gel that holds when the tube is turned over, at a ratio the nose can actually supply',
@@ -366,4 +365,88 @@ export const DOSE_CHECK = cap(
     note('notes', 'How the figure was worked out, salt or base'),
   ],
   'A concentration that is comfortably below the solubility at the formulation pH',
+);
+
+// ---------- microbial quality and the preservative ----------
+// The walkthrough in bench-micro.ts was written before there was a section to
+// record it into, so none of its ten steps had result boxes. These five give
+// it the four decisions and the two counts that matter.
+
+export const MICRO_NEEDED = cap(
+  'Is a preservative needed, and which one is being tried?',
+  'pre-micro',
+  [
+    txt('candidate', 'Preservative tried'),
+    pick('needed', 'Is a preservative needed here?', [
+      'Yes — multidose container',
+      'No — single dose container',
+      'No — the product preserves itself, shown below',
+      'Not yet decided',
+    ]),
+    num('inUseDays', 'In-use period claimed', 'days'),
+    note('notes', 'The reasoning, in a sentence or two'),
+  ],
+  'A written decision with a reason, before any plate is poured',
+);
+
+export const MICRO_CHARGE = cap(
+  'The charge on the preservative',
+  'pre-micro',
+  [
+    pick('charge', 'Charge on the preservative', ['Cationic', 'Anionic', 'Non-ionic', 'Not known']),
+    note('notes', 'Why it was kept or ruled out'),
+  ],
+  'Cationic preservatives ruled out on principle, and the exclusion recorded',
+);
+
+export const MICRO_COMPAT = cap(
+  'Does the formulation survive the preservative?',
+  'pre-micro',
+  [
+    num('concentration', 'Concentration', '% w/v'),
+    pick('compatible', 'Does the formulation survive it?', [
+      'No visible change',
+      'Hazy',
+      'Precipitate or stringy complex',
+      'Gel will not form',
+      'Not yet tested',
+    ]),
+    pick('gelAfter', 'Gelation grade with the preservative present', [
+      'No gelation',
+      '+ gels but slips from the vial',
+      '++ between slipping and firm',
+      '+++ firm, does not slip',
+    ]),
+    reps('phAfter', 'pH with the preservative present'),
+    pics('Photograph beside the preservative-free control'),
+  ],
+  'No haze, no complex, and a gel as firm as the control',
+);
+
+export const MICRO_INOCULUM = cap(
+  'What actually went into the product',
+  'pre-micro',
+  [
+    yesNo('recoveryValidated', 'Recovery method validated first'),
+    txt('neutraliser', 'How the preservative was neutralised'),
+    reps('inoculum', 'What actually went in', 'CFU/mL'),
+  ],
+  'A counted inoculum, and a recovery method shown to work on THIS product',
+);
+
+export const MICRO_LIMITS = cap(
+  'Microbial limits on the product as made',
+  'pre-micro',
+  [
+    reps('tamc', 'Total aerobic microbial count', 'CFU/mL'),
+    reps('tymc', 'Total yeasts and moulds', 'CFU/mL'),
+    pick('specified', 'Specified organisms absent in 1 mL', [
+      'Both absent',
+      'S. aureus found',
+      'P. aeruginosa found',
+      'Both found',
+      'Not yet tested',
+    ]),
+  ],
+  'Within 10^2 CFU/mL total aerobes and 10^1 yeasts and moulds, with both specified organisms absent',
 );

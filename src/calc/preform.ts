@@ -275,6 +275,27 @@ export const SNF_STRENGTH_UNIT = '% of the standard recipe';
  * short enough to finish inside one working week.
  */
 export const HOLD_HOURS = [0, 24, 72];
+
+/**
+ * The preservative challenge, as one grid per candidate.
+ *
+ * Five organisms at four time points is twenty cells. As separate fields it
+ * would be twenty boxes nobody finishes; as a grid it is one table you fill
+ * in as the plates come back.
+ *
+ * The organisms are the five USP <51> names. The days are the points the
+ * criteria are stated at - a Category 2 product is judged at 14 and 28, but
+ * 0 and 7 are counted because a preservative that does nothing by day 7 is
+ * worth knowing about three weeks early.
+ */
+export const AET_ORGANISMS = [
+  'S. aureus',
+  'E. coli',
+  'P. aeruginosa',
+  'C. albicans',
+  'A. brasiliensis',
+];
+export const AET_DAYS = [0, 7, 14, 28];
 export const HOLD_HOUR_UNIT = 'h after making';
 
 export const SNF_TIMES = [

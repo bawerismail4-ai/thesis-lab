@@ -22,11 +22,16 @@ export const DEFAULT_PREFORM_IDS = [
   'pre-gellan',
   'pre-materials',
   'pre-drug',
+  'pre-binding',
+  'pre-ph',
   'pre-components',
   'pre-matrix',
   'pre-compatibility',
+  'pre-container',
+  'pre-micro',
   'pre-irritation',
   'pre-stress',
+  'pre-handover',
 ];
 
 export const inPreform = membership(PREFORM_GROUP, DEFAULT_PREFORM_IDS);

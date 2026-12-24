@@ -17,6 +17,23 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-24',
+    headline: 'Five subsections the regulators ask for, and two duplicates removed',
+    items: [
+      'Preformulation has a new subsection, Microbial quality and preservative. The European Pharmacopoeia requires an aqueous nasal preparation in a multidose bottle to contain a preservative unless the product preserves itself or you can justify leaving it out, and it requires you to show BOTH that you needed one and that it works. There was a full written procedure for this in the app and nowhere at all to record it; now there is.',
+      'That subsection asks the awkward question first. Benzalkonium chloride is the usual nasal preservative and it is positively charged; gellan is negatively charged. They are likely to stick to each other and ruin both. The section asks about charge, then whether the gel survives the preservative, and only then starts the 28 day challenge test - so you find that out in an afternoon rather than a month.',
+      'The 28 day challenge is one table, not twenty boxes. One button lays out a row for each of the five organisms the pharmacopoeia names and a column for days 0, 7, 14 and 28.',
+      'New subsection: Drug and polymer interaction. Sumatriptan is positively charged at nasal pH and gellan is negatively charged, so they will interact. No study of this particular pairing was found anywhere in the literature, which the app says plainly - it is your finding to make, not a result to repeat.',
+      'New subsection: Container and device compatibility. How much drug the bottle and the pump quietly take out of solution, measured against glass held alongside, and whether the gel still gels afterwards.',
+      'New subsection: pH profile. Solubility against pH and stability against pH as two separate curves, because the pH that dissolves best and the pH that keeps best need not be the same one.',
+      'New subsection: What carries into the design. The ranges and fixed values your design of experiments will start from, written down and dated before the first design batch is made.',
+      'Materials as received now has somewhere to say what the DSC, FTIR and XRD traces actually SHOWED, instead of only attaching the files. Certificates of analysis stay in Materials and inventory; the new field just points at them.',
+      'Each component alone now asks which side of the critical micelle concentration your enhancer sits on, what it does to the gel, and for haemolysis against concentration.',
+      'Two duplicates removed. "Gellan solutions" under Evaluation described itself as the polymer on its own before any drug - which is exactly what Gellan testing does - so it is gone. "Each component alone" no longer offers gellan either, so the ten-rung ladder is asked for in one place and one place only.',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-24',
     headline:
