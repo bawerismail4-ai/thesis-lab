@@ -13,9 +13,9 @@
  * at all. Change the heading in Add / edit sections and it moves. No code.
  */
 
+import { membership, sectionTabs, type Tab } from './hub';
 import type { SectionSchema } from './types';
 import type { Vault } from './vault';
-import type { Tab } from './library';
 
 /** The heading that puts a section inside Quality by Design. */
 export const QBD_GROUP = 'Quality by Design';
@@ -23,11 +23,7 @@ export const QBD_GROUP = 'Quality by Design';
 /** Sections that start off here, and the fallback for older notebooks. */
 export const DEFAULT_QBD_IDS = ['qbd', 'design'];
 
-export function inQbd(s: SectionSchema): boolean {
-  const g = s.group?.trim();
-  if (g) return g === QBD_GROUP;
-  return DEFAULT_QBD_IDS.includes(s.id);
-}
+export const inQbd = membership(QBD_GROUP, DEFAULT_QBD_IDS);
 
 export function qbdSections(v: Vault): SectionSchema[] {
   return v.schemas().filter(inQbd);
@@ -63,14 +59,7 @@ export const QBD_VIEWS: Tab[] = [
 
 /** Every tab: the three views of the chapter, then the sections. */
 export function qbdTabs(v: Vault): Tab[] {
-  const sections: Tab[] = qbdSections(v).map((s) => ({
-    href: `#/s/${s.id}`,
-    label: s.name,
-    about: s.description || '',
-    icon: s.icon || '📁',
-    match: (p: string[]) => p[0] === 's' && p[1] === s.id,
-  }));
-  return [...QBD_VIEWS, ...sections];
+  return [...QBD_VIEWS, ...sectionTabs(v, inQbd)];
 }
 
 /** Is the screen being shown one of Quality by Design's? */

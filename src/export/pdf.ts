@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { summarize, fmt } from '../calc/stats';
+import { calibrationReport, type CalibrationValue } from '../calc/calibration';
 import { seriesStats, maxReplicates, type SeriesValue } from '../calc/series';
 import { percentOf, remainder, sumAmounts, usedRows, type CompositionValue } from '../calc/composition';
 import { actualValue, designSummary, isMixtureDesign, mixtureRow, mixtureTotal, optionsOf, orderedRuns, type DesignValue } from '../calc/doe';
@@ -948,6 +949,53 @@ class Report {
     for (const c of r.caveats) this.text(c, 8, { color: MUTED });
   }
 
+  calibrationTable(field: FieldDef, value: CalibrationValue) {
+    const r = calibrationReport(value);
+    const where = [value.medium.trim(), value.lambda != null ? `${value.lambda} nm` : '']
+      .filter(Boolean)
+      .join(' at ');
+    this.text(where ? `${field.label} \u2014 ${where}` : field.label, 10, { bold: true, gap: 1 });
+    if (r.blocked || !r.fit) {
+      this.text(r.blocked ?? 'Nothing recorded yet.', 9, { color: MUTED });
+      return;
+    }
+    const fit = r.fit;
+    this.text(`${fit.equation}    r2 = ${fmt(fit.r2, 5)}`, 10, { bold: true, gap: 1 });
+    this.text(
+      `${fit.levels} levels, ${fit.n} readings, ${fmt(fit.range[0], 3)} to ${fmt(fit.range[1], 3)} ${value.unit}. ` +
+        `Slope ${fmt(fit.slope, 5)} (95 % CI ${fmt(fit.ciSlope[0], 5)} to ${fmt(fit.ciSlope[1], 5)}); ` +
+        `intercept ${fmt(fit.intercept, 5)} (95 % CI ${fmt(fit.ciIntercept[0], 5)} to ${fmt(fit.ciIntercept[1], 5)}); ` +
+        `residual SD ${fmt(fit.residualSd, 5)}.`,
+      9,
+      { gap: 1 },
+    );
+    this.table(
+      ['Nominal', 'Mean absorbance', 'Read back off the line', '% of nominal'],
+      fit.residuals.map((p) => [
+        fmt(p.conc, 3),
+        fmt(p.observed, 4),
+        Number.isFinite(p.backCalculated) ? fmt(p.backCalculated, 3) : '-',
+        Number.isFinite(p.percentOfNominal) ? fmt(p.percentOfNominal, 2) : '-',
+      ]),
+    );
+    this.table(
+      ['Characteristic', 'Found', 'Criterion set', 'Verdict'],
+      r.rows.map((row) => [
+        row.label,
+        row.found,
+        row.against,
+        row.outcome === 'pass' ? 'pass' : row.outcome === 'fail' ? 'FAIL' : 'not judged',
+      ]),
+    );
+    for (const row of r.rows) for (const n of row.notes ?? []) this.text(n, 8, { color: MUTED });
+    this.text(
+      `Detection limit ${fmt(fit.lod, 3)} and quantitation limit ${fmt(fit.loq, 3)} ${value.unit}, both estimated from the line. ` +
+        'Neither has been confirmed by analysing samples at that level, so both are predictions about concentrations that were never measured.',
+      8,
+      { color: MUTED },
+    );
+  }
+
   screeningTable(field: FieldDef, value: ScreeningValue) {
     const judged = judgeAll(value);
     if (!judged.length) return;
@@ -1052,6 +1100,7 @@ class Report {
     const risks: { f: FieldDef; v: RiskValue }[] = [];
     const screens: { f: FieldDef; v: ScreeningValue }[] = [];
     const validations: { f: FieldDef; v: ValidationValue }[] = [];
+    const calibrations: { f: FieldDef; v: CalibrationValue }[] = [];
     const micros: { f: FieldDef; v: MicroValue }[] = [];
     const chars: { f: FieldDef; v: CharacterisationValue }[] = [];
     for (const f of schema.fields) {
@@ -1084,6 +1133,10 @@ class Report {
       }
       if (f.type === 'validation') {
         validations.push({ f, v: v as ValidationValue });
+        continue;
+      }
+      if (f.type === 'calibration') {
+        calibrations.push({ f, v: v as CalibrationValue });
         continue;
       }
       if (f.type === 'micro') {
@@ -1135,6 +1188,7 @@ class Report {
     for (const { f, v } of risks) this.riskTable(f, v);
     for (const { f, v } of screens) this.screeningTable(f, v);
     for (const { f, v } of validations) this.validationTable(f, v);
+    for (const { f, v } of calibrations) this.calibrationTable(f, v);
     for (const { f, v } of micros) this.microTable(f, v);
     for (const { f, v } of chars) this.characterisationTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);

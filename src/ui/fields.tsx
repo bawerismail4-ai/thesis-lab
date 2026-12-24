@@ -25,6 +25,7 @@ import { toast, useVault, vault } from './store';
 import { CorrectingText } from './autocorrect';
 import { Photos, useFileUrl } from './photos';
 import { ValidationDisplay, ValidationField } from './ValidationField';
+import { CalibrationDisplay, CalibrationField } from './CalibrationField';
 import { MicroDisplay, MicroField } from './MicroField';
 import { CharacterisationDisplay, CharacterisationField } from './CharacterisationField';
 export { Photos, thumbRef, useFileUrl } from './photos';
@@ -244,6 +245,13 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
         <div className="field">
           {label}
           <ValidationField value={value} onChange={(v) => onChange(v as Update<FieldValue>)} editable />
+        </div>
+      );
+    case 'calibration':
+      return (
+        <div className="field">
+          {label}
+          <CalibrationField value={value} onChange={(v) => onChange(v as Update<FieldValue>)} />
         </div>
       );
     case 'micro':
@@ -620,6 +628,8 @@ export function FieldDisplay({
       return <PreformDisplay value={value as ScreeningValue} />;
     case 'validation':
       return <ValidationDisplay value={value} />;
+    case 'calibration':
+      return <CalibrationDisplay value={value} />;
     case 'micro':
       return <MicroDisplay value={value} />;
     case 'characterisation':

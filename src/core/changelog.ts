@@ -17,6 +17,22 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-24',
+    headline: 'UV and calibration: its own section, with the method worked out and the curve analysed as you type.',
+    items: [
+      'A new section for the assay that underpins every number in the thesis. Four screens: what the literature says, the wavelength you find in each medium, the stock and aliquots worked out for you, and the curves you have built.',
+      'The published UV methods for sumatriptan disagree about the wavelength: 282 nm, 226, 228, 220, 230. The app explains why, and the explanation is the useful part. Sumatriptan is an indole, and the indole chromophore has two bands, not one. Both are genuine. Which a paper reports sets its working range, which is why one method works from 1 to 12 micrograms per mL and another from 21 to 39.',
+      'It argues for the longer band for this formulation, and says why: below about 240 nm the buffers and the surfactant absorb, and gellan gum SCATTERS light, which a spectrophotometer cannot tell from absorbance. You pay in sensitivity. For a nasal gel carrying milligrams per mL that is a price worth paying.',
+      'The wavelength table keeps the literature value and your own measured value in separate columns, on purpose. A value you measured is data; a value you copied is a citation.',
+      'The stock and aliquot planner: set the stock, the range and how many standards, up to fifteen, and it gives the volume to take for each one. It flags an aliquot too small to pipette accurately, a standard stronger than the stock, and a top standard that would read above 1 absorbance.',
+      'Type the concentrations and absorbances and the line appears as you go: the equation, r squared, the graph, a residual plot, every standard read back off the line, confidence intervals on the slope and intercept, and estimated detection and quantitation limits.',
+      'It also runs the test that r squared cannot: a lack-of-fit F test. A visibly bent calibration still returns r squared of 0.999, because the range dominates the arithmetic. The F test asks the sharper question and catches it.',
+      'And it checks the placebo against a standard at your wavelength, which for a gellan and surfactant formulation is most of what UV can say about specificity.',
+      'UV and calibration is one menu entry, not two, with the section folded in beneath it - the same arrangement as the Library and Quality by Design.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-24',
     headline: 'The Quality by Design chapter is written out for you, with the source beside every line.',

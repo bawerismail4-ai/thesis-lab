@@ -9,6 +9,130 @@ app, and works with **no internet connection**.
 ---
 
 
+## UV and calibration
+
+The assay sits underneath every number in the thesis, so it has a section of
+its own: the method, the wavelength in each medium, the standards worked out
+rather than guessed, and the curves themselves.
+
+### The published methods disagree, and that is the interesting part
+
+Search for a UV method for sumatriptan and you will find 282&nbsp;nm in
+water, 226&nbsp;nm in 0.1&nbsp;M hydrochloric acid, 228&nbsp;nm in
+acetonitrile, 220&nbsp;nm in double distilled water, 230&nbsp;nm for HPTLC
+detection. A student finding this assumes somebody is wrong.
+
+Nobody is wrong. Sumatriptan is an **indole**, and the indole chromophore has
+**two** absorption bands: a strong one near 220&ndash;230&nbsp;nm and a much
+weaker one near 275&ndash;285&nbsp;nm. Both are genuine maxima. Which band a
+paper used sets its working range, which is why one method is linear from 1
+to 12&nbsp;µg/mL and another from 21 to 39. The ratio between those ranges is
+the ratio between the two absorptivities &mdash; one molecule, seen two ways.
+
+### Which band this formulation can actually use
+
+The longer one, near 282&nbsp;nm, **despite** being the less sensitive. Below
+about 240&nbsp;nm nearly everything absorbs: buffer end-absorption, the
+surfactant, anything with a carbonyl. And gellan gum adds a problem that is
+not absorption at all &mdash; a polysaccharide solution **scatters** light,
+and a spectrophotometer cannot tell scattered light from absorbed light.
+Scatter rises steeply as wavelength falls, so it is worst exactly where the
+sensitive band sits.
+
+That argument is graded **reasoned here**, not cited. The chemistry is
+standard and the published ranges fit it, but no paper was found comparing
+the two bands in a gellan nasal formulation. So the app says: do not assert
+it, demonstrate it, with your own placebo scans. It is an afternoon of work
+and it turns an assumption into a result.
+
+### Literature value and measured value are kept in separate columns
+
+Every medium shows what the literature reports beside a box for what you
+found. The two never merge. A value you measured is data; a value you copied
+is a citation, and a methods chapter must not blur them. Media with nothing
+published &mdash; simulated nasal fluid, the placebo &mdash; say so rather
+than borrowing a number from somewhere else.
+
+### The standards, worked out
+
+Set the stock, the range and how many standards &mdash; up to fifteen &mdash;
+and the planner gives the aliquot for each. The warnings are the useful part,
+because a dilution scheme can be arithmetically perfect and impossible to
+perform:
+
+- an aliquot below what your pipette measures accurately (the commonest
+  reason the bottom point of a curve is the bad one), with the fix named:
+  make an intermediate dilution;
+- a standard stronger than the stock it comes from;
+- a top standard that would read above about 1.0, where stray light bends the
+  line.
+
+The starting defaults used to walk straight into the first of those &mdash; a
+1000&nbsp;µg/mL stock forces the 5&nbsp;µg/mL standard down to a
+0.05&nbsp;mL aliquot. A test caught it. The stock is now 200&nbsp;µg/mL and
+every standard needs between 0.25 and 2&nbsp;mL.
+
+### The curve, analysed as you type
+
+Type concentrations and absorbances &mdash; several readings per level, comma
+separated &mdash; and the line appears: the equation, r², the graph, a
+residual plot, every standard read back off the line as a percentage of
+nominal, confidence intervals on slope and intercept, and estimated detection
+and quantitation limits (labelled as estimates about concentrations that were
+never measured).
+
+**It fits every reading, not the level means.** Averaging first throws away
+how repeatable each level was, inflates r², and makes the next test
+impossible.
+
+### The test r² cannot do
+
+> "The curve was linear (r² = 0.999)."
+
+That sentence is close to worthless. r² says how much of the spread in
+absorbance the spread in concentration explains, and over a wide range the
+range dominates the arithmetic &mdash; a **visibly bent** calibration still
+returns 0.999. Which is exactly what you get when the top standard runs past
+the linear range, and it gives wrong answers up there.
+
+The test that detects it is a **lack-of-fit F test**: is the scatter of the
+level means about the line bigger than the scatter of replicates about their
+own mean? If so, the line is the wrong shape, whatever r² says. There is a
+unit test that builds a flattening curve and asserts **both** that r² stays
+above 0.98 and that lack of fit fails it.
+
+It needs genuine replicates &mdash; separately prepared standards. The same
+cuvette read three times measures the detector, makes pure error far too
+small, and can declare a straight line bent. The app says so where you would
+read it.
+
+### Two more things it will not let slide
+
+**The intercept is a measurement, not a nuisance.** One significantly above
+zero means something is adding absorbance that is not the drug. The app tests
+it, and requires the offset to be *both* statistically significant *and* big
+enough to shift a result &mdash; because a large data set makes a trivial
+offset significant. When it does matter, it names the likely causes in order,
+and excipients absorbing or scattering at the chosen wavelength is first.
+
+**The placebo is judged, not assumed.** In UV there is no retention time to
+separate anything, so the placebo response is most of what the technique can
+say about specificity. If it fails, the app distinguishes the two causes
+&mdash; absorption, fixed by moving to the longer band; scatter, reduced by
+filtering &mdash; and says plainly not to subtract the placebo and carry on,
+because a blank correction hides an interference that may not be constant
+across the range.
+
+### Where the numbers come from
+
+As everywhere else: ICH Q2 names the characteristics to assess and says the
+criteria follow from the purpose. It does **not** set numbers. r² ≥ 0.999,
+RSD ≤ 2&nbsp;%, recovery 98&ndash;102&nbsp;% are laboratory conventions. They
+are the defaults here, every one can be changed, and the app says in as many
+words that they are the laboratory's own &mdash; because a thesis sentence
+reading "ICH requires an r² of 0.999" is wrong, and an examiner who knows the
+guideline will say so.
+
 ## The Quality by Design chapter
 
 For a long time Quality by Design in this app was two tools and an empty

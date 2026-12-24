@@ -17,8 +17,10 @@ import { Icon } from './Icon';
 import { Glyph } from './Glyph';
 import { inLibrary, isLibraryRoute } from '../core/library';
 import { inQbd, isQbdRoute } from '../core/qbd-hub';
+import { inUv, isUvRoute } from '../core/uv-hub';
 import { LibraryTabs } from '../pages/Library';
 import { QbdTabs } from '../pages/QbdTabs';
+import { UvTabs } from '../pages/UvTabs';
 
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -64,7 +66,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // The Library's own sections are reached through the Library, not from a
   // line of their own here. That is the whole point of folding them in.
-  const schemas = v.schemas().filter((s) => !inLibrary(s) && !inQbd(s));
+  const schemas = v.schemas().filter((s) => !inLibrary(s) && !inQbd(s) && !inUv(s));
   // Sections with the same "menu heading" are shown together.
   const groups: [string, typeof schemas][] = [];
   for (const s of schemas) {
@@ -104,6 +106,7 @@ export function Layout({ children }: { children: ReactNode }) {
         thesis: 'Thesis builder (Word)',
         compare: 'Compare photos',
         library: 'Library',
+      uv: 'UV and calibration',
         timers: 'Timers',
         today: 'Today',
         verification: 'Checked against the source',
@@ -160,6 +163,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/modelling', '🫀', 'In-silico modelling')}
         {chatOn && link('#/supervisor', '💬', 'Supervisor')}
         {link('#/preformulation', '⚗️', 'Preformulation')}
+        {link('#/uv', '📈', 'UV and calibration')}
         {link('#/qbd', '🎯', 'Quality by Design')}
         {link('#/verification', '✓', 'Checked against the source')}
         {link('#/crosscheck', '🔁', 'Checked in another program')}
@@ -215,6 +219,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>
         {isLibraryRoute(v, route.path) && <LibraryTabs />}
         {isQbdRoute(v, route.path) && <QbdTabs />}
+        {isUvRoute(v, route.path) && <UvTabs />}
         <SelfCheckBar />
         <RecoveryBar />
         <UpdatedBar />

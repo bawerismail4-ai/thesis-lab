@@ -34,20 +34,11 @@
  * viva. A citation that does not say what it is claimed to say does not.
  */
 
-export type Evidence = 'guideline' | 'label' | 'literature' | 'reasoned';
+export type { Evidence, Source } from '../core/evidence';
+export { EVIDENCE_LABEL, EVIDENCE_NOTE } from '../core/evidence';
 
-export interface Source {
-  id: string;
-  kind: Evidence;
-  /** Short name used in the tables. */
-  short: string;
-  /** The full citation, ready to paste into a reference list. */
-  full: string;
-  /** Which part of it carries the point. */
-  locator?: string;
-  doi?: string;
-  url?: string;
-}
+import type { Source } from '../core/evidence';
+import { findSource } from '../core/evidence';
 
 export const SOURCES: Source[] = [
   // ---------------------------------------------------------- guidelines ----
@@ -231,23 +222,5 @@ export const SOURCES: Source[] = [
 ];
 
 export function source(id: string): Source | undefined {
-  return SOURCES.find((s) => s.id === id);
+  return findSource(SOURCES, id);
 }
-
-export const EVIDENCE_LABEL: Record<Evidence, string> = {
-  guideline: 'Guideline',
-  label: 'Approved product',
-  literature: 'Published study',
-  reasoned: 'Reasoned here',
-};
-
-export const EVIDENCE_NOTE: Record<Evidence, string> = {
-  guideline:
-    'A regulator or a pharmacopoeia requires this, or recommends it in terms a reviewer will expect you to have followed.',
-  label:
-    'An approved product does this. Not a rule, but proof that a regulator has accepted it at least once for the same job.',
-  literature:
-    'A published study found this. Weigh it by how the study was designed, and remember it was a particular formulation, which may not behave like yours.',
-  reasoned:
-    'A decision taken here from mechanism and context, with no paper behind it. Say so in the thesis. An honest argument stands; a citation that does not say what you claim does not.',
-};

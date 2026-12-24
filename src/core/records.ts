@@ -12,6 +12,7 @@ import { isValidation, reportFor, reportText, validationIsEmpty } from '../calc/
 import { isMicro, microIsEmpty, microValueText } from '../calc/micro';
 import { characterisationIsEmpty, characterisationText, isCharacterisation } from '../calc/characterisation';
 import { calibration } from '../calc/tests';
+import { calibrationText, isCalibration } from '../calc/calibrationText';
 import { isScreening, screeningText, type ScreeningValue } from '../calc/preform';
 
 export function recordTitle(rec: Rec, schema?: SectionSchema): string {
@@ -94,6 +95,8 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
       return screeningText(v as ScreeningValue);
     case 'validation':
       return isValidation(v) ? reportText(reportFor(v, calibration), v.procedure || 'Validation of the analytical procedure') : '';
+    case 'calibration':
+      return isCalibration(v) ? calibrationText(v) : '';
     case 'micro':
       return isMicro(v) ? microValueText(v) : '';
     case 'characterisation':

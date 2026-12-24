@@ -12,6 +12,7 @@ import type { CriteriaValue } from '../calc/qbd';
 import type { RiskValue } from '../calc/risk';
 import type { ScreeningValue } from '../calc/preform';
 import type { ValidationValue } from '../calc/validation';
+import type { CalibrationValue } from '../calc/calibration';
 import type { MicroValue } from '../calc/micro';
 import type { CharacterisationValue } from '../calc/characterisation';
 import type { CaptionInput } from '../export/figures';
@@ -30,6 +31,7 @@ export type FieldType =
   | 'risk'
   | 'screening'
   | 'validation'
+  | 'calibration'
   | 'micro'
   | 'characterisation'
   | 'date'
@@ -104,6 +106,7 @@ export type FieldValue =
   | RiskValue
   | ScreeningValue
   | ValidationValue
+  | CalibrationValue
   | MicroValue
   | CharacterisationValue
   | null

@@ -768,11 +768,76 @@ export const CHARACTERISATION_SECTION: SectionSchema = {
   ],
 };
 
+
+/**
+ * UV and calibration: its own section, because the assay underpins every
+ * number in the thesis and nothing else can be trusted until it is settled.
+ *
+ * One entry per medium. Scan, record the wavelength you FOUND, build the
+ * curve in that medium, and read the placebo alongside it.
+ */
+export const UV_SECTION: SectionSchema = {
+  id: 'uv',
+  // Named so that the tab strip does not read "UV and calibration | UV and
+  // calibration": the hub carries that name, and this is the list of entries
+  // inside it.
+  name: 'Calibration records',
+  icon: '\u{1F4C8}',
+  description:
+    'One calibration per medium: the wavelength you scanned, the standards, the line and its equation, and the placebo that says whether you can use that wavelength at all.',
+  titleField: 'name',
+  dateField: 'date',
+  order: 12,
+  group: 'UV and calibration',
+  fields: [
+    {
+      id: 'name',
+      label: 'What this curve is',
+      type: 'text',
+      help: 'Name it by the medium and the wavelength, e.g. "Water, 282 nm" - you will make several and they are easy to confuse',
+    },
+    { id: 'date', label: 'Date', type: 'date' },
+    {
+      id: 'curve',
+      label: 'The calibration',
+      type: 'calibration',
+      help: 'Type the concentrations and the absorbance readings; the line, the equation, r squared, the graph and the checks are worked out as you go',
+      dashboard: true,
+    },
+    {
+      id: 'scan',
+      label: 'The scan it came from',
+      type: 'files',
+      help: 'The full 200-400 nm scan of drug, medium and placebo. This is the evidence for the wavelength you chose',
+    },
+    {
+      id: 'instrument',
+      label: 'Instrument and cuvette',
+      type: 'text',
+      help: 'Make, model and path length. A result is not reproducible without it',
+    },
+    {
+      id: 'stock',
+      label: 'How the stock was made',
+      type: 'longtext',
+      help: 'What you weighed, into what volume, as salt or as base, and the lot number of the drug',
+    },
+    {
+      id: 'status',
+      label: 'Status',
+      type: 'select',
+      options: ['Planned', 'Scanned', 'Curve built', 'Accepted', 'Rejected'],
+    },
+    { id: 'notes', label: 'Notes', type: 'longtext' },
+  ],
+};
+
 export function templateLibrary(): SectionSchema[] {
   return [
     ...DEFAULT_SECTIONS,
     PROCEDURE_SECTION,
     QBD_SECTION,
+    UV_SECTION,
     SUPERVISOR_SECTION,
     DESIGN_SECTION,
     ...PREFORM_SECTIONS,

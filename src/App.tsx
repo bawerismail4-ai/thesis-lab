@@ -25,6 +25,7 @@ import { AnalysisPage } from './pages/Analysis';
 import { ModellingPage } from './pages/Modelling';
 import { CitationsPage } from './pages/Citations';
 import { LibraryPage } from './pages/Library';
+import { UvPage } from './pages/Uv';
 import { ImportReferencesPage } from './pages/ImportReferences';
 import { ProceduresPage } from './pages/Procedures';
 import { ComparePage } from './pages/Compare';
@@ -175,6 +176,8 @@ function Page() {
       return <ModellingPage />;
     case 'library':
       return <LibraryPage />;
+    case 'uv':
+      return <UvPage />;
     case 'citations':
       return <CitationsPage />;
     case 'import-references':

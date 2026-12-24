@@ -4740,6 +4740,142 @@ step = 'the Quality by Design chapter, written out with its sources';
   await ctxQ.close();
 }
 
+step = 'UV and calibration: the method, the plan, and a curve end to end';
+{
+  const ctxU = await browser.newContext();
+  const pu = await newPage(ctxU);
+  await pu.goto(URL0);
+  await pu.getByLabel('New passcode').fill(PASS);
+  await pu.getByLabel('Type it again').fill(PASS);
+  await pu.getByText('I understand that if I forget').click();
+  await pu.getByRole('button', { name: 'Create passcode' }).click();
+  await pu.getByText('Thesis progress').waitFor({ timeout: 40000 });
+
+  await pu.goto(URL0 + '#/uv');
+  await pu.getByRole('heading', { name: 'UV and calibration' }).waitFor({ timeout: 20000 });
+
+  const uvStrip = pu.locator('nav[aria-label="UV and calibration"]');
+  check((await uvStrip.count()) === 1, 'UV and calibration has one strip of tabs');
+  for (const t of ['The method', 'Wavelength per medium', 'Stock and aliquots', 'Your curves']) {
+    check((await uvStrip.innerText()).includes(t), `the strip offers ${t}`);
+  }
+
+  // The method: the thing a student most needs explained.
+  let body = await pu.locator('main').innerText();
+  check(body.includes('indole'), 'it explains that sumatriptan is an indole with two bands');
+  for (const nm of ['282', '226', '220']) {
+    check(body.includes(nm), `and names the reported wavelength ${nm} nm`);
+  }
+  check(body.includes('scatter'), 'it warns that gellan scatters light, which reads as absorbance');
+  check(
+    body.includes('does NOT set numbers'),
+    'and says plainly that ICH sets none of the acceptance numbers',
+  );
+
+  // Wavelength per medium: literature beside your own, never merged.
+  await pu.getByRole('link', { name: 'Wavelength per medium' }).click();
+  await pu.waitForTimeout(400);
+  body = await pu.locator('main').innerText();
+  check(body.includes('Simulated nasal fluid'), 'every medium is listed');
+  check(body.includes('Placebo in each medium'), 'including the placebo, as a medium of its own');
+  check(body.includes('not scanned yet'), 'and it says which you have not scanned');
+  check(
+    body.includes('a value you copied is a citation'),
+    'it keeps the published wavelength apart from the one you measure',
+  );
+
+  // The planner, pushed to fifteen standards.
+  await pu.getByRole('link', { name: 'Stock and aliquots' }).click();
+  await pu.waitForTimeout(400);
+  body = await pu.locator('main').innerText();
+  check(/Weigh\s+[\d.]+\s*mg/.test(body), 'the planner says what to weigh for the stock');
+  check((await pu.locator('main table.data tbody tr').count()) === 8, 'and plans the standards');
+  const warnedBefore = await pu.locator('main tr.warn-row').count();
+  check(warnedBefore === 0, 'the starting scheme is one you can actually pipette');
+  await pu.getByLabel('How many standards (up to 15)').fill('15');
+  await pu.getByLabel('Lowest standard (µg/mL)').fill('0.5');
+  await pu.waitForTimeout(400);
+  check((await pu.locator('main table.data tbody tr').count()) === 15, 'fifteen standards can be planned');
+  check((await pu.locator('main tr.warn-row').count()) > 0, 'and an aliquot too small to pipette is flagged');
+  check(
+    (await pu.locator('main').innerText()).includes('intermediate dilution'),
+    'with the fix named, not just the problem',
+  );
+
+  // Adding the section, then a real curve.
+  await pu.getByRole('link', { name: 'Your curves' }).click();
+  await pu.waitForTimeout(400);
+  await pu.getByRole('button', { name: /Add the UV and calibration section/ }).click();
+  await pu.waitForTimeout(900);
+  check(
+    (await pu.locator('nav[aria-label="UV and calibration"]').innerText()).includes('Calibration records'),
+    'adding the section puts it in the strip, named so it does not repeat the hub',
+  );
+
+  await pu.goto(URL0 + '#/s/uv/new');
+  await pu.waitForTimeout(600);
+  await pu.locator('#f-name').fill('Water, 282 nm');
+  await pu.locator('input[list="cal-media"]').fill('Purified water');
+  await pu.getByLabel('Wavelength you found (nm)').fill('282');
+  check(
+    (await pu.locator('main').innerText()).includes('The literature reports'),
+    'the form shows what the literature reports for that medium, as a comparison',
+  );
+  const rows = [
+    [5, '0.0631, 0.0628, 0.0634'],
+    [10, '0.1258, 0.1262, 0.1255'],
+    [15, '0.1881, 0.1889, 0.1884'],
+    [20, '0.2510, 0.2503, 0.2515'],
+    [25, '0.3134, 0.3141, 0.3128'],
+    [30, '0.3762, 0.3755, 0.3769'],
+  ];
+  for (let i = 0; i < rows.length; i++) {
+    const row = pu.locator('table.cal-table tbody tr').nth(i);
+    await row.locator('input[type="number"]').fill(String(rows[i][0]));
+    await row.locator('input:not([type="number"]):not([type="checkbox"])').fill(rows[i][1]);
+  }
+  await pu.getByLabel('Placebo absorbance at this wavelength').fill('0.0021');
+  await pu.getByLabel('A standard read alongside it').fill('0.2510');
+  await pu.waitForTimeout(600);
+
+  const out = await pu.locator('.cal-out').innerText();
+  check(/A = 0\.0125\d* C/.test(out), `the equation is worked out as you type (${out.split('\n')[0]})`);
+  check(/r² = 0\.9999/.test(out), 'with r squared');
+  check((await pu.locator('.cal-out svg').count()) >= 2, 'the curve and the residual plot are both drawn');
+  check(out.includes('Read back off the line'), 'every standard is read back off the line');
+  // \s matches the non-breaking space that &nbsp; puts in the rendered text.
+  check(/95\s*%\s*CI/.test(out), 'the slope and intercept carry confidence intervals');
+  check(/LOD 0\.\d+ and LOQ 0\.\d+/.test(out), 'and the detection and quantitation limits are estimated');
+  check(
+    out.includes('estimates from the line'),
+    'which are labelled as estimates about concentrations never measured',
+  );
+  check(out.includes('✓ pass Lack of fit'), 'a lack-of-fit test runs on the replicates');
+  check(
+    out.includes('This is the test that r-squared cannot do'),
+    'and says why that test matters more than r squared',
+  );
+  check(out.includes('✓ pass Specificity'), 'the placebo is judged against a standard');
+  check(!out.includes('✗ fail'), 'a good curve passes every check');
+
+  await pu.getByRole('button', { name: 'Save' }).click();
+  await pu.waitForTimeout(900);
+  await pu.goto(URL0 + '#/uv?tab=curves');
+  await pu.waitForTimeout(500);
+  body = await pu.locator('main').innerText();
+  check(body.includes('Water, 282 nm'), 'the saved curve is listed');
+  check(body.includes('all checks passed'), 'with its verdict');
+  check(/A = 0\.0125/.test(body), 'and its equation');
+
+  // Back on the media tab, the scan is now recorded against its medium.
+  await pu.getByRole('link', { name: 'Wavelength per medium' }).click();
+  await pu.waitForTimeout(400);
+  body = await pu.locator('main').innerText();
+  check(body.includes('you found 282 nm'), 'and the medium now shows the wavelength YOU found');
+
+  await ctxU.close();
+}
+
 await browser.close();
 
 const real = errors.filter((e) => !/favicon/.test(e));
