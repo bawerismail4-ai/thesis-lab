@@ -14,6 +14,7 @@
 // that lets the two look alike is worse than one that admits the difference.
 
 import type { FieldDef, SectionSchema } from '../core/types';
+import { GELLAN_SECTION } from './gellan-section';
 
 const date: FieldDef = { id: 'date', label: 'Date', type: 'date' };
 const photos: FieldDef = { id: 'photos', label: 'Photographs', type: 'photos' };
@@ -45,6 +46,11 @@ const GROUP = 'Preformulation';
  * experiment before you know which concentrations can be sprayed at all.
  */
 export const PREFORM_SECTIONS: SectionSchema[] = [
+  // First, and deliberately so: the polymer alone, before anything is mixed
+  // with it. Gellan hydration trials, gelation screening and spray
+  // feasibility used to be three separate subsections, each running its own
+  // version of the same 0.1 to 1.0 % ladder. They are one subsection now.
+  GELLAN_SECTION,
   // ------------------------------------------------------------ stage 0
   {
     id: 'pre-materials',
@@ -164,66 +170,6 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
     ],
   },
 
-  // -------------------------------------------------------------- stage 1
-  {
-    id: 'pre-hydration',
-    name: 'Gellan hydration trials',
-    icon: '🌡️',
-    group: GROUP,
-    description:
-      'Temperature against time against stirring, scored for lumps, clarity and whether the viscosity holds at 24 hours. The sources disagree — suppliers say low acyl gellan needs 75 °C or more without a sequestrant, practical guides say 80 to 90 °C, others say 85 to 95 °C — so this has to be measured rather than quoted. Under-hydrated gellan is the commonest hidden cause of a notebook that will not reproduce.',
-    titleField: 'label',
-    dateField: 'date',
-    showInProgress: true,
-    order: 30.3,
-    fields: [
-      { id: 'label', label: 'Trial', type: 'text', help: 'e.g. 0.5 % at 85 °C for 20 min, 400 rpm' },
-      date,
-      lot,
-      { id: 'concentration', label: 'Gellan concentration', type: 'number', unit: '% w/v', dashboard: true },
-      { id: 'temperature', label: 'Hydration temperature', type: 'number', unit: '°C', dashboard: true },
-      { id: 'minutes', label: 'Time held', type: 'number', unit: 'min' },
-      { id: 'stirring', label: 'Stirring', type: 'text', help: 'e.g. 400 rpm magnetic, or overhead at 600 rpm' },
-      {
-        id: 'sequestrant',
-        label: 'Sequestrant added',
-        type: 'text',
-        help: 'Sodium citrate 0.05 to 0.15 % holds back calcium so the gum hydrates more easily — but it also competes with the calcium you want for gelation later. Record it, and screen both ways.',
-      },
-      {
-        id: 'trials',
-        label: 'The hydration matrix',
-        type: 'screening',
-        help: 'One row per temperature and time, scored the same way each time',
-      },
-      {
-        id: 'lumps',
-        label: 'Lumps or fish-eyes',
-        type: 'select',
-        options: ['None', 'A few specks', 'Visible lumps', 'Would not disperse'],
-      },
-      { id: 'clarity', label: 'Clarity', type: 'select', options: ['Clear', 'Slight haze', 'Cloudy', 'Opaque'] },
-      { id: 'viscosity', label: 'Viscosity when made', type: 'replicates', unit: 'mPa s' },
-      {
-        id: 'viscosity24',
-        label: 'Viscosity at 24 h',
-        type: 'replicates',
-        unit: 'mPa s',
-        help: 'A sol that keeps thickening overnight was not fully hydrated',
-      },
-      {
-        id: 'visSurrogate',
-        label: 'If you have no viscometer: flow time',
-        type: 'replicates',
-        unit: 's',
-        help: 'Seconds for a fixed volume to run out of a pipette or funnel. A stand-in, not a viscosity — say so in the thesis.',
-      },
-      photos,
-      notes,
-      refs,
-      verdict(['Fully hydrated', 'Partly hydrated', 'Failed']),
-    ],
-  },
 
   // ------------------------------------------------------------ stage 1.5
   {
@@ -346,129 +292,7 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
     ],
   },
 
-  // -------------------------------------------------------------- stage 3
-  {
-    id: 'pre-gelation',
-    name: 'Gelation screening',
-    icon: '💧',
-    group: GROUP,
-    description:
-      'The heart of the feasibility work: whether the sol sets when it meets nasal fluid, at the dilutions the nose actually produces. Graded by eye on a five-point scale this app defines, because no published grading scale was found; grade 3 is anchored to the criterion published protocols do use, no flow within thirty seconds at ninety degrees. Two observers, photographs of every tube, and the critical calcium concentration that characterises your polymer lot better than any other number.',
-    titleField: 'label',
-    dateField: 'date',
-    showInProgress: true,
-    order: 30.6,
-    fields: [
-      { id: 'label', label: 'Study', type: 'text', help: 'e.g. gellan ladder against simulated nasal fluid' },
-      date,
-      {
-        id: 'snf',
-        label: 'Simulated nasal fluid recipe and date made',
-        type: 'text',
-        help: 'The common recipe is 8.77 mg/mL NaCl, 2.98 mg/mL KCl, 0.59 mg/mL CaCl₂. Everything here depends on it, so it needs a recipe and a date, not a footnote.',
-      },
-      { id: 'mucin', label: 'Mucin added', type: 'text', help: 'e.g. 0.5 % type II porcine, or none' },
-      { id: 'temperature', label: 'Temperature', type: 'number', unit: '°C', help: '34 °C is the nasal cavity' },
-      {
-        id: 'grades',
-        label: 'Gelation grade at each dilution',
-        type: 'screening',
-        help: 'Formulation to nasal fluid at 1:1, 1:2, 1:4 and 1:7. The nose holds very little fluid, so a formulation that only gels at 1:1 is a laboratory artefact.',
-      },
-      {
-        id: 'secondObserver',
-        label: 'Second observer\u2019s grades',
-        type: 'screening',
-        help: 'The same tubes graded by somebody else. A visual scale earns its place by two people agreeing on it.',
-      },
-      { id: 'gelTime', label: 'Gelation time', type: 'replicates', unit: 's', dashboard: true, help: 'Tilt every 10 s until flow stops' },
-      {
-        id: 'criticalCa',
-        label: 'Calcium at gelation onset',
-        type: 'replicates',
-        unit: 'mM',
-        dashboard: true,
-        help: 'Titrate calcium chloride in until it gels. The supplier window for a fluid low acyl gel is about 2 to 5 mM; published work spans 2 to 80 mM.',
-      },
-      {
-        id: 'strength',
-        label: 'Gel strength',
-        type: 'replicates',
-        unit: 's',
-        help: 'Seconds for a weighted piston to travel 5 cm through the gel. Published values run from under 1 s to over 50 s, so define yours precisely.',
-      },
-      {
-        id: 'strengthInstrument',
-        label: 'Gel strength on a texture analyser',
-        type: 'replicates',
-        unit: 'g',
-        help: 'If you have one. The timed piston above is the stand-in when you do not.',
-      },
-      { id: 'syneresis', label: 'Water lost at 1, 3 and 6 h', type: 'series', xLabel: 'Time', xUnit: 'h', unit: '% weight lost' },
-      { id: 'reversible', label: 'Re-liquefies on dilution or shear', type: 'checkbox' },
-      photos,
-      notes,
-      refs,
-      verdict(['Gels as needed', 'Gels only at low dilution', 'Does not gel']),
-    ],
-  },
 
-  // -------------------------------------------------------------- stage 4
-  {
-    id: 'pre-spray',
-    name: 'Spray feasibility',
-    icon: '💨',
-    group: GROUP,
-    description:
-      'Not the full spray characterisation — that belongs to the formulation batches — but the question that has to be answered first: can this liquid be sprayed at all, and at what concentration does that stop being true. That single answer puts a hard ceiling on the design space before any factorial design is run. Weight per actuation is a real measurement; the dye imprint and the plume photograph are stand-ins for the instrumented tests and are labelled as such everywhere they appear.',
-    titleField: 'label',
-    dateField: 'date',
-    showInProgress: true,
-    order: 30.7,
-    fields: [
-      { id: 'label', label: 'Study', type: 'text', help: 'e.g. sprayability ladder, gellan alone' },
-      date,
-      { id: 'pump', label: 'Pump and bottle used', type: 'text', help: 'Make, nominal volume per actuation, and the lot if it has one' },
-      {
-        id: 'ladder',
-        label: 'What the pump did, at each concentration',
-        type: 'screening',
-        help: 'Sprays, streams, drips or blocks — alone, then with DDM, mannitol and drug',
-      },
-      {
-        id: 'shotWeight',
-        label: 'Weight per actuation',
-        type: 'replicates',
-        unit: 'mg',
-        dashboard: true,
-        help: 'Ten actuations weighed one at a time on a 0.1 mg balance. One worked example cites individual sprays within 15 % of target and the mean within 10 %.',
-      },
-      { id: 'rsd', label: 'Relative standard deviation', type: 'number', unit: '%' },
-      { id: 'priming', label: 'Actuations to reach a steady weight', type: 'number' },
-      { id: 'repriming', label: 'Actuations to re-prime after 24 h and 7 days', type: 'text' },
-      { id: 'blocking', label: 'Blocked after ten actuations', type: 'checkbox' },
-      { id: 'overnight', label: 'Recovered after standing overnight', type: 'checkbox' },
-      { id: 'force', label: 'How hard it was to press', type: 'select', options: ['1 easy', '2', '3', '4', '5 very hard'] },
-      {
-        id: 'imprint',
-        label: 'Spray-pattern imprint: smallest and largest width',
-        type: 'text',
-        help: 'Dye on paper at a fixed 3 cm, traced and measured. A screening stand-in for the instrumented spray pattern test, not the test itself.',
-      },
-      { id: 'ovality', label: 'Ovality ratio', type: 'number', help: 'Largest width divided by smallest' },
-      { id: 'plumeAngle', label: 'Plume angle from the photograph', type: 'number', unit: '°' },
-      {
-        id: 'droplet',
-        label: 'Droplet size by laser diffraction',
-        type: 'screening',
-        help: 'Dv10, Dv50, Dv90 and the fraction below 10 µm, if you have the instrument. That fraction matters because it can reach the lung rather than the nose. With no instrument, leave this empty and say so — do not let the imprint stand in for it.',
-      },
-      photos,
-      notes,
-      refs,
-      verdict(['Sprays well', 'Sprays but near the limit', 'Will not spray']),
-    ],
-  },
 
   // ------------------------------------------------------------ stage 6
   {

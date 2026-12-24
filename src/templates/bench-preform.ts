@@ -82,13 +82,15 @@ export const HYDRATION_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'The grid you are going to run',
-      'pre-hydration',
+      'pre-gellan',
       [
-        txt('label', 'Trial'),
-        num('concentration', 'Gellan concentration', '% w/v'),
-        screen('trials', 'The hydration matrix', 'One row per temperature and time'),
+        txt('label', 'Which rung'),
+        num('pc', 'Gellan concentration', '% w/v'),
+        num('batchVolume', 'Batch volume made', 'mL'),
+        num('weighed', 'Gellan actually weighed', 'g'),
+        txt('gumLot', 'Gellan grade and lot'),
       ],
-      'Six to twelve cells, each one a row in the table',
+      'The weight written down before the balance is touched',
     ),
   }),
   b({
@@ -192,11 +194,11 @@ export const HYDRATION_STEPS: Step[] = [
     gate: 'Every cell photographed and scored, and a second viscosity 24 h later.',
     logs: cap(
       'What each cell gave',
-      'pre-hydration',
+      'pre-gellan',
       [
-        num('temperature', 'Hydration temperature', '°C'),
-        num('minutes', 'Time held', 'min'),
-        reps('viscosity', 'Viscosity when made', 'mPa s'),
+        num('hydrationTemp', 'Hydration temperature', '°C'),
+        num('hydrationMin', 'Time held at temperature', 'min'),
+        reps('solViscosity', 'Viscosity of the sol', 'mPa s'),
         reps('viscosity24', 'Viscosity at 24 h', 'mPa s'),
         reps('visSurrogate', 'Flow time, if no viscometer', 's'),
         pics(),
@@ -344,7 +346,7 @@ export const MANNITOL_STEPS: Step[] = [
     gate: 'Grades within one point of each other, or a written explanation of why not.',
     logs: cap(
       'With and without mannitol',
-      'pre-gelation',
+      'pre-matrix',
       [
         screen('grades', 'Gelation grade at each dilution', 'One row with mannitol, one without'),
         reps('gelTime', 'Gelation time', 's'),
@@ -738,11 +740,11 @@ export const SPRAYABILITY_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'The ladder',
-      'pre-spray',
+      'pre-gellan',
       [
-        txt('label', 'Study'),
-        txt('pump', 'Pump and bottle used'),
-        num('priming', 'Actuations to reach a steady weight'),
+        txt('label', 'Which rung'),
+        txt('pump', 'Pump and bottle'),
+        num('primeCount', 'Actuations to prime'),
         screen('ladder', 'What the pump did, at each concentration', 'Sprays, streams, drips or blocks'),
       ],
       'Every concentration tried with its own pump',
@@ -785,7 +787,7 @@ export const SPRAYABILITY_STEPS: Step[] = [
     gate: 'Every rung graded, and the overnight recovery checked.',
     logs: cap(
       'What it did',
-      'pre-spray',
+      'pre-gellan',
       [
         { id: 'force', label: 'How hard it was to press', type: 'select', options: ['1 easy', '2', '3', '4', '5 very hard'] },
         { id: 'blocking', label: 'Blocked after ten actuations', type: 'checkbox' },
@@ -831,7 +833,7 @@ export const SPRAYABILITY_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'Weight per actuation',
-      'pre-spray',
+      'pre-gellan',
       [reps('shotWeight', 'Weight per actuation', 'mg'), num('rsd', 'Relative standard deviation', '%')],
       'Individuals within 15 % of target, mean within 10 %',
     ),
@@ -858,9 +860,10 @@ export const SPRAYABILITY_STEPS: Step[] = [
     gate: 'Imprint traced, plume photographed, and both marked as stand-ins in the app.',
     logs: cap(
       'The screening stand-ins',
-      'pre-spray',
+      'pre-gellan',
       [
-        txt('imprint', 'Smallest and largest width'),
+        num('patternMin', 'Shortest axis of the stain', 'mm'),
+        num('patternMax', 'Longest axis of the stain', 'mm'),
         num('ovality', 'Ovality ratio'),
         num('plumeAngle', 'Plume angle', '°'),
         pics(),
@@ -907,7 +910,7 @@ export const SPRAYABILITY_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'Sprayed onto a warm wet surface',
-      'pre-spray',
+      'pre-gellan',
       [
         num('holdTime', 'Time to stop running', 's'),
         num('runLength', 'How far it ran', 'mm'),

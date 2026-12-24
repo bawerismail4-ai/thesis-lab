@@ -15,6 +15,9 @@ import { useState } from 'react';
 import {
   BUILT_IN_SCALES,
   GELLAN_LADDER,
+  SNF_STRENGTHS,
+  SNF_STRENGTH_UNIT,
+  SNF_TIMES,
   buildLadder,
   buildMatrix,
   emptyScreening,
@@ -218,6 +221,30 @@ export function PreformInput({
             }
           >
             Gellan ladder, 0.1 to 1.0 %
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onChange(
+                buildLadder(
+                  'Simulated nasal fluid strength',
+                  SNF_STRENGTHS,
+                  [
+                    ...SNF_TIMES.map((t) => ({
+                      id: newId(),
+                      label: t.label,
+                      kind: 'grade' as const,
+                      scaleId: 'gelation',
+                    })),
+                    { id: newId(), label: 'First reached grade 3', kind: 'number', unit: 's' },
+                    { id: newId(), label: 'Note', kind: 'text' },
+                  ],
+                  SNF_STRENGTH_UNIT,
+                ),
+              )
+            }
+          >
+            Gelation time course, one batch
           </button>
           <button
             type="button"

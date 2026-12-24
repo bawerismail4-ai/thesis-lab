@@ -33,6 +33,15 @@ export interface Source {
   locator?: string;
   doi?: string;
   url?: string;
+  /**
+   * What this source actually says, in one or two sentences.
+   *
+   * The most useful column in a reference table and the one usually left
+   * out. A bare citation asks the reader to take on trust that it supports
+   * the claim; this says what you would find if you opened it, which is
+   * also how a wrong citation gets caught.
+   */
+  note?: string;
 }
 
 export const EVIDENCE_LABEL: Record<Evidence, string> = {

@@ -17,6 +17,29 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-24',
+    headline: 'Gellan testing: the polymer alone, 0.1 to 1.0 % w/v, from how to make each rung to whether it will go through a pump.',
+    items: [
+      'A new first subsection under Preformulation holding the whole gellan-only ladder. Before a single design-of-experiments batch is made, the polymer on its own has to be understood: in the finished formulation gellan, drug, enhancer and mannitol all move at once, so a sprayability failure there cannot be pinned on any of them.',
+      'Three subsections became one. Gellan hydration trials, Gelation screening and Spray feasibility were each running their own version of the same ladder. There is now exactly one.',
+      'Ten rungs of 0.1 %, bracketing the published window at both ends. The nasal literature sits between about 0.2 and 0.5 % w/v, and the ends of the ladder are not padding - they are where the behaviour changes, and a ladder that covers only the window cannot show you the edges of it.',
+      'Eight preparation steps, written to be followed with the bottle in your hand. Three independent nasal in situ gel papers agree on 90 °C with stirring and cooling to room temperature; they do not agree on the hold time, which runs from 20 minutes to an hour. Where they agree the app states it; where they disagree it says so and tells you to follow the endpoint instead.',
+      'The traps are named with the step: % w/v is grams per 100 mL of FINAL solution, so make up to volume cold in a volumetric flask; sprinkle the gum onto a vortex rather than tipping it in, because a lump gels on the outside and seals dry powder inside; a rung with fisheyes is discarded, not strained, because you no longer know its concentration; and a rung that sets solid while cooling is a real, reportable result, not a failed preparation.',
+      'Ten evaluation tests: appearance and clarity, pH, osmolality, sol viscosity, gelation capacity on the three-step vial scale from the risperidone gellan work, time to gel, viscosity after gelation, gel strength, mucoadhesion, and retention on a tilted surface. The two judged tests get a second observer and a written endpoint, because "when it gels" means different things to different people.',
+      'Eight sprayability tests, taken from the FDA nasal spray guidance read directly for this chapter: priming and repriming, shot weight consistency, spray pattern with dye coverage area, plume geometry, droplet size distribution, tail-off near container exhaustion, number of actuations per container, and weight loss.',
+      'The FDA numbers are quoted exactly where the guidance gives them: individual sprays within ±15 % of the target weight and the mean within ±10 %; an ovality range of 1.00 to 1.30 as its own worked example; D10, D50, D90, span and the percentage of droplets below 10 µm.',
+      'And the app refuses to invent the numbers the guidance does not give. There is no standard priming count to copy - the guidance requires you to establish "the number of sprays recommended to prime or reprime the unit" yourself. There is no named spray-pattern distance either; it requires data showing your distance discriminates best.',
+      'Tail-off is what answers low fill weight, and it is nearly always skipped. Keep weighing every actuation past the labelled number until the bottle is empty: the guidance says these studies "help determine if the target fill and any proposed overfill of the containers are justified", and it allows weighing instead of an assay for solution formulations, so no analysis is needed.',
+      'The gelation test in simulated nasal fluid is written out step by step, and recorded as ONE grid per batch: a row for each nasal fluid strength (25, 50, 75 and 100 % of the standard recipe) and a column for 30 s, 1, 2, 5, 15, 30 and 60 min, plus the time it first became a gel. One tap lays the whole table out. Nothing is entered twice.',
+      'Both things have to vary. How much nasal fluid the sol meets decides whether it gels at all - a formulation that only sets at equal volumes is a laboratory artefact, because the nose holds very little. When it sets decides whether it was any use. A gel that forms in ten seconds at quarter-strength fluid is a different formulation from one that needs an hour at full strength, and only a time course tells them apart.',
+      'It stops at an hour, on purpose. A tube not gelled by 60 minutes is recorded as not gelled - mucociliary clearance has carried the dose away long before then, so an overnight gel written down as a gel is the most misleading number this test can produce.',
+      'And it names the two ways the test is quietly ruined: stirring after the sol and the fluid meet, which breaks the structure as it forms, and tilting a tube repeatedly, since every tilt is itself a small experiment.',
+      'Preformulation is one menu entry now, not two. A free-form section called Preformulation sat one line away from the Preformulation workbench; the section is "Preformulation notes" and both live under the one hub, as the Library, Quality by Design and UV and calibration already do.',
+      'Every source says what it actually contains, not just where to find it - the most useful column in a reference table and the one usually left out.',
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-24',
     headline: 'UV and calibration: its own section, with the method worked out and the curve analysed as you type.',

@@ -9,6 +9,182 @@ app, and works with **no internet connection**.
 ---
 
 
+## Gellan testing: the polymer alone, before anything is mixed with it
+
+The first subsection under Preformulation, and deliberately first. Ten rungs
+of gellan in water, 0.1 to 1.0&nbsp;% w/v, with no drug, no dodecyl maltoside
+and no mannitol.
+
+### Why alone, and why first
+
+In the finished formulation everything moves at once. If the spray pump
+blocks there, nothing tells you which component did it. This ladder answers
+one question &mdash; **what does gellan concentration alone do?** &mdash; and
+every later result is read against it. It also fixes the range the design of
+experiments will explore, which is otherwise guessed.
+
+### Why 0.1 to 1.0, when the literature says 0.2 to 0.5
+
+Because the ends are the interesting part. Galgatte studied 0.2, 0.3 and 0.4
+and found 0.2 the best balance of viscosity and mucoadhesion; the salbutamol
+work used 0.2 to 0.5; the gastrodin work used 0.5. A ladder that covers only
+that window cannot show you where the behaviour changes. The rungs below and
+above are there to find the edges, and **a rung that fails is a result**
+&mdash; it is what defines the space the factorial design may use.
+
+### Making each rung
+
+Eight steps, written to be followed with the bottle in your hand. Three
+independent nasal in situ gel papers agree on the temperature: **90&nbsp;°C
+with stirring until no solids remain, then cool to room temperature.** They
+do *not* agree on the hold time &mdash; 20 minutes in one, an hour in
+another, "until dissolved" in the third. Where the sources agree, the app
+states it; where they disagree, it says so and tells you to follow the
+endpoint rather than a clock.
+
+The traps are printed with the step they belong to:
+
+- **% w/v is grams per 100&nbsp;mL of *final* solution.** Not per 100&nbsp;g,
+  not per 100&nbsp;mL of water. Make up to volume *cold*, in a volumetric
+  flask. Getting this wrong biases every rung the same way, so nothing in the
+  data looks odd.
+- **Sprinkle the gum onto a vortex; never tip it in.** A lump gels on the
+  outside and seals dry powder inside, and no amount of stirring will fix it.
+- **A rung with fisheyes is discarded, not strained.** Once you have taken
+  solid out, you no longer know its concentration.
+- **A rung that sets solid while cooling is a reportable result**, not a
+  failed preparation. It means that concentration is not sprayable at all.
+  Photograph it and move on &mdash; do not reheat it to rescue it.
+- **Rest every rung for the same time, in the same water.** Otherwise the
+  ladder is measuring time, or your water's calcium, as well as
+  concentration.
+
+### Looking at it, and gelling it
+
+Appearance and clarity, pH, osmolality, sol viscosity, gelation capacity in
+simulated nasal fluid, time to gel, viscosity after gelation, the calcium at
+gelation onset, gel strength, mucoadhesion, and retention on a tilted
+surface.
+
+Two of those are judgements rather than measurements, and the app treats them
+as such. **Gelation capacity** uses the three-step vial scale from the
+risperidone gellan work (+ gels but slips, ++ between, +++ firm and does not
+slip) and asks for a second observer who has not seen your grades. **Time to
+gel** makes you write the endpoint down before the first rung, because "when
+it gels" means different things to different people and to the same person on
+different days.
+
+A viscosity may not be reported without its instrument, geometry, shear rate
+and temperature &mdash; gellan is shear-thinning, so a number without them is
+not a measurement. And where a published figure exists (one review collects
+post-transition viscosities at roughly 56 to 4681&nbsp;cP and a gel strength
+near 89&nbsp;g), the app gives it as orientation and says in as many words
+that it is **not a specification**.
+
+### The gelation test, and why it is one grid per batch
+
+Two things vary at once, and neither can be dropped. **How much nasal fluid**
+the sol meets decides whether it gels at all &mdash; a formulation that only
+sets at equal volumes of fluid is a laboratory artefact, because the nose
+holds very little. **How long it takes** decides whether it was any use; a
+gel that forms after the dose has run down the throat has not helped.
+
+So the record is a single table for each gellan batch: a row for each nasal
+fluid strength (25, 50, 75 and 100&nbsp;% of the standard recipe) and a
+column for 30&nbsp;s, 1, 2, 5, 15, 30 and 60&nbsp;min, plus the time it first
+reached grade 3. One tap on *Gelation time course, one batch* lays the whole
+grid out. You grade the cells, and nothing is typed twice &mdash; the
+alternative is the same data entered thirty times, which is how a long
+experiment stops being recorded properly somewhere around tube eleven.
+
+A gel that forms in ten seconds at quarter-strength fluid is a different
+formulation from one needing an hour at full strength, and only a time course
+tells them apart.
+
+**It stops at an hour.** A tube not gelled by 60&nbsp;minutes is recorded as
+not gelled, because mucociliary clearance has carried the dose away long
+before then. An overnight gel written down as a gel is the single most
+misleading number this test can produce, since it reads as a pass in a
+results table.
+
+The nine written steps cover making and dating the fluid (calcium chloride
+last, into a large volume &mdash; added to concentrated salt it comes out of
+solution and you have made a weaker fluid than you recorded), diluting it to
+the four strengths, bringing everything to 34&nbsp;°C, **fixing the endpoint
+and the go/no-go rule in writing before the first tube**, mixing once and
+starting the clock, grading at each time point, stopping at an hour, a second
+observer, and photographing each tube against its own row.
+
+Two ways this test is quietly ruined, both named with the step they belong
+to: **stirring after the sol and the fluid meet**, which breaks the structure
+as it forms and makes a good rung look like it never set; and **tilting a set
+tube repeatedly**, since every tilt is itself a small experiment.
+
+### Sprayability
+
+Eight tests, taken from the FDA nasal spray CMC guidance, which was read
+directly for this chapter rather than from memory.
+
+| Test | What it answers |
+|---|---|
+| Priming and repriming | How many actuations before a full shot, and how long before it needs priming again |
+| Shot weight consistency | Does every actuation deliver the same amount |
+| Spray pattern and dye coverage | What shape and how big is the footprint |
+| Plume geometry | What shape is the spray in the air |
+| Droplet size distribution | How fine is it &mdash; and how much could reach the lung |
+| Tail-off near exhaustion | What comes out past the labelled number of sprays |
+| Actuations per container | How many full doses a bottle really gives |
+| Weight loss | Does water escape and concentrate the gellan left behind |
+
+Where the guidance gives a number, it is quoted exactly: individual sprays
+within **±15&nbsp;%** of target weight and the mean within **±10&nbsp;%**; an
+ovality range of **1.00 to 1.30** as its own worked example; **D10, D50, D90,
+span and the percentage of droplets below 10&nbsp;µm**.
+
+### Where the app refuses to give you a number
+
+This is the part worth reading twice.
+
+**There is no standard priming count.** The guidance requires you to
+establish "the number of sprays recommended to prime or reprime the unit" and
+sets no value. Published and commercial products use anywhere from five to
+ten, because it depends on the pump, the bottle and the formulation &mdash;
+and with a viscous gellan sol it is very likely to differ from the pump
+maker's figure for water. So the app gives you the study, not a number.
+
+**There is no named spray-pattern distance either.** The guidance asks for
+the opposite: data showing that the distance you chose "will provide the
+optimal discriminatory capability". Run more than one and pick the one that
+separates the rungs.
+
+### Tail-off, which is what "low fill weight" actually means
+
+Keep actuating past the labelled number of sprays, weighing every shot, until
+no more sprays are possible. Plot it. The guidance calls this *Profiling of
+Sprays Near Container Exhaustion* and says plainly what it is for: these
+studies "help determine if the target fill and any proposed overfill of the
+containers are justified".
+
+Two things make it practical for a student. It explicitly allows weighing
+instead of an assay &mdash; "SCU testing can be replaced by pump delivery
+testing for solution formulations" &mdash; so you need a balance, not an
+HPLC. And it is nearly always skipped, which means doing it is a real
+contribution rather than a box ticked. It is also where a viscous formulation
+misbehaves most, since tail-off "can vary as a function of pump design,
+container geometry, and formulation", and gellan left in a dip tube is
+exactly that.
+
+### Preformulation is one menu entry now
+
+A free-form section called "Preformulation" used to sit one line away from
+the Preformulation workbench in the menu. The section is **Preformulation
+notes**, and both live under one hub with the subsections as tabs &mdash; the
+same arrangement as the Library, Quality by Design and UV and calibration.
+
+Three subsections also became one. *Gellan hydration trials*, *Gelation
+screening* and *Spray feasibility* were each running their own version of the
+same ladder. There is now exactly one place the gellan ladder lives.
+
 ## UV and calibration
 
 The assay sits underneath every number in the thesis, so it has a section of

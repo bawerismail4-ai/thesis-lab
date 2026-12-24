@@ -244,6 +244,37 @@ export function ladderLevels(from: number, to: number, step: number): number[] {
 /** The pre-loaded gellan ladder: 0.1 to 1.0 % in ten steps. */
 export const GELLAN_LADDER = { from: 0.1, to: 1.0, step: 0.1, unit: '% w/v' };
 
+/**
+ * The ion-triggered gelation time course, as ONE table per gellan batch.
+ *
+ * Two things vary at once and neither can be dropped. How much nasal fluid
+ * the formulation meets decides whether it gels at all - a formulation that
+ * only sets at equal volumes of fluid is a laboratory artefact, because the
+ * nose holds very little. And WHEN it sets decides whether it was any use:
+ * a gel that forms after the dose has run down the throat has not helped.
+ *
+ * So the rows are nasal fluid strengths and the columns are times, and one
+ * grid holds the whole experiment for one batch. The alternative - a set of
+ * fields repeated for every strength and every time - is the same data typed
+ * out thirty times, which is how a long experiment stops being recorded
+ * properly somewhere around tube eleven.
+ *
+ * The times stop at an hour because mucociliary clearance has long since
+ * carried the dose away by then; a gel that has not formed within the hour
+ * has answered the question with a no.
+ */
+export const SNF_STRENGTHS = [25, 50, 75, 100];
+export const SNF_STRENGTH_UNIT = '% of the standard recipe';
+export const SNF_TIMES = [
+  { id: 't30s', label: '30 s' },
+  { id: 't1m', label: '1 min' },
+  { id: 't2m', label: '2 min' },
+  { id: 't5m', label: '5 min' },
+  { id: 't15m', label: '15 min' },
+  { id: 't30m', label: '30 min' },
+  { id: 't60m', label: '60 min' },
+];
+
 export function buildLadder(
   varying: string,
   levels: number[],

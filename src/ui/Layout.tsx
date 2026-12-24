@@ -17,9 +17,11 @@ import { Icon } from './Icon';
 import { Glyph } from './Glyph';
 import { inLibrary, isLibraryRoute } from '../core/library';
 import { inQbd, isQbdRoute } from '../core/qbd-hub';
+import { inPreform, isPreformRoute } from '../core/preform-hub';
 import { inUv, isUvRoute } from '../core/uv-hub';
 import { LibraryTabs } from '../pages/Library';
 import { QbdTabs } from '../pages/QbdTabs';
+import { PreformTabs } from '../pages/PreformTabs';
 import { UvTabs } from '../pages/UvTabs';
 
 
@@ -66,7 +68,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
   // The Library's own sections are reached through the Library, not from a
   // line of their own here. That is the whole point of folding them in.
-  const schemas = v.schemas().filter((s) => !inLibrary(s) && !inQbd(s) && !inUv(s));
+  const schemas = v
+    .schemas()
+    .filter((s) => !inLibrary(s) && !inQbd(s) && !inUv(s) && !inPreform(s));
   // Sections with the same "menu heading" are shown together.
   const groups: [string, typeof schemas][] = [];
   for (const s of schemas) {
@@ -220,6 +224,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {isLibraryRoute(v, route.path) && <LibraryTabs />}
         {isQbdRoute(v, route.path) && <QbdTabs />}
         {isUvRoute(v, route.path) && <UvTabs />}
+        {isPreformRoute(v, route.path) && <PreformTabs />}
         <SelfCheckBar />
         <RecoveryBar />
         <UpdatedBar />

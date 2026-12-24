@@ -16,15 +16,26 @@ import { Empty } from '../ui/components';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { Icon } from '../ui/Icon';
+import { GellanMethod } from './GellanMethod';
+import { usePreformView } from './PreformTabs';
 
 
 /** The stages, in the order the work is done, for the map at the top. */
 const STAGES = PREFORM_SECTIONS.map((s) => ({ id: s.id, name: s.name, icon: s.icon }));
 
 export function PreformulationPage() {
+  const view = usePreformView();
+  if (view === 'gellan') return <GellanMethod />;
+  return <PreformPlan />;
+}
+
+function PreformPlan() {
   const v = useVault();
 
-  const screens = useMemo<Screen[]>(() => screensIn(v), [v]);
+  // useVault() hands back the same object every time, so [v] alone never
+  // changes and this would never recompute after the first render. The
+  // version is what actually moves when a record is saved.
+  const screens = useMemo<Screen[]>(() => screensIn(v), [v, v.getVersion()]);
 
   const have = new Set(v.schemas().map((s) => s.id));
   const missing = PREFORM_SECTIONS.filter((s) => !have.has(s.id));
@@ -74,7 +85,7 @@ export function PreformulationPage() {
 
       {missing.length > 0 && (
         <div className="card">
-          <h2>The ten stages</h2>
+          <h2>The {PREFORM_SECTIONS.length} stages</h2>
           <p className="small">
             {missing.length === PREFORM_SECTIONS.length
               ? 'None of the preformulation sections are in your notebook yet.'
@@ -90,7 +101,7 @@ export function PreformulationPage() {
             ))}
           </ul>
           <button type="button" onClick={addAll}>
-            Add {missing.length === PREFORM_SECTIONS.length ? 'all ten' : `the missing ${missing.length}`} to my notebook
+            Add {missing.length === PREFORM_SECTIONS.length ? `all ${missing.length}` : `the missing ${missing.length}`} to my notebook
           </button>
           <p className="small muted">
             Nothing is overwritten: a section you already have is left exactly as it is. You can rename or remove any of
@@ -101,7 +112,7 @@ export function PreformulationPage() {
 
       {missing.length === 0 && (
         <div className="card">
-          <h2>The ten stages</h2>
+          <h2>The {PREFORM_SECTIONS.length} stages</h2>
           <div className="stage-map">
             {STAGES.map((s, i) => (
               <a key={s.id} className="stage-chip" href={href('s', s.id)}>

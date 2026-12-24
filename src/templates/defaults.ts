@@ -94,9 +94,16 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'preformulation',
-    name: 'Preformulation',
+    // Named "General notes" rather than "Preformulation": this is the
+    // free-form section every notebook starts with, and the word
+    // Preformulation now belongs to the hub it sits under, which has the
+    // written-out chapter and eight subsections of its own. Two menu lines
+    // one apart reading the same word helped nobody.
+    name: 'Preformulation notes',
     icon: '⚗️',
-    description: 'Drug characterisation and compatibility studies.',
+    group: 'Preformulation',
+    description:
+      'The free-form section this notebook starts with, for a characterisation or compatibility note that does not belong to one of the stages. The structured work lives in the subsections beside it.',
     titleField: 'test',
     dateField: 'date',
     showInProgress: true,

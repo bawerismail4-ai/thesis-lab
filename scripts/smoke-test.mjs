@@ -517,26 +517,26 @@ await page.goto(URL0 + '#/preformulation');
   const before = await main.innerText();
   check(/None of the preformulation sections are in your notebook yet/.test(before), 'it starts by saying none of the stages are there yet');
   check(/boundary in the app is the boundary in the thesis/.test(before), 'and why they are kept apart from the formulation batches');
-  check(/Combination matrix/.test(before) && /Spray feasibility/.test(before), 'and lists what each stage is for before you add it');
+  check(/Combination matrix/.test(before) && /Gellan testing/.test(before), 'and lists what each stage is for before you add it');
 
-  await page.getByRole('button', { name: /Add all ten to my notebook/ }).click();
+  await page.getByRole('button', { name: /Add all \d+ to my notebook/ }).click();
   await page.getByText('sections added').waitFor({ timeout: 15000 });
   await page.goto(URL0 + '#/preformulation');
   await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
   const after = await main.innerText();
-  check(!/Add all ten/.test(after), 'once added, it stops asking');
-  check(/Gelation screening/.test(after) && /Materials as received/.test(after), 'and shows the ten stages as a map you can walk');
+  check(!/Add all \d+ to my notebook/.test(after), 'once added, it stops asking');
+  check(/Gellan testing/.test(after) && /Materials as received/.test(after), 'and shows the stages as a map you can walk');
   check(/No screening table has anything in it yet/.test(after), 'with nothing claimed about screens that do not exist');
 }
 
 step = 'a gellan ladder, graded by eye';
 {
-  await page.goto(URL0 + '#/s/pre-gelation/new');
-  await page.getByLabel('Study').waitFor({ timeout: 15000 });
-  await page.getByLabel('Study').fill('Gellan ladder against simulated nasal fluid');
+  await page.goto(URL0 + '#/s/pre-gellan/new');
+  await page.getByLabel('Which rung').waitFor({ timeout: 15000 });
+  await page.getByLabel('Which rung').fill('Gellan ladder against simulated nasal fluid');
 
   // The field offers a ladder and a matrix to start from, rather than a blank grid.
-  const field = page.locator('.field', { hasText: 'Gelation grade at each dilution' });
+  const field = page.locator('.field', { hasText: 'Gelation in nasal fluid: strength against time' });
   check(await field.getByRole('button', { name: /Gellan ladder, 0.1 to 1.0 %/ }).isVisible(), 'a screening table offers the gellan ladder to start from');
   check(await field.getByRole('button', { name: /Combination matrix, all 15/ }).isVisible(), 'and the fifteen-row combination matrix');
   await field.getByRole('button', { name: /Gellan ladder, 0.1 to 1.0 %/ }).click();
@@ -554,7 +554,7 @@ step = 'a gellan ladder, graded by eye';
 
 step = 'the rule is written before the numbers, and dated';
 {
-  const field = page.locator('.field', { hasText: 'Gelation grade at each dilution' });
+  const field = page.locator('.field', { hasText: 'Gelation in nasal fluid: strength against time' });
   await field.getByRole('button', { name: 'Write the rule' }).click();
   await field.getByLabel('The rule, in your own words').fill('Goes forward only if it reaches grade 3 at 1:4 nasal fluid.');
   await field.getByRole('button', { name: 'Add a condition' }).click();
@@ -611,7 +611,7 @@ step = 'a photograph of the tube, kept against the row it belongs to';
 {
   // A grade given by eye is an assertion until the tube is beside it, so the
   // picture has to stay attached to its own row and survive a save.
-  await page.goto(URL0 + '#/s/pre-gelation');
+  await page.goto(URL0 + '#/s/pre-gellan');
   await page.getByRole('link', { name: 'Gellan ladder against simulated nasal fluid' }).first().click();
   await page.getByRole('link', { name: /Edit/ }).first().click();
   await page.getByText('Notes, observers and photographs, row by row').click();
@@ -4874,6 +4874,197 @@ step = 'UV and calibration: the method, the plan, and a curve end to end';
   check(body.includes('you found 282 nm'), 'and the medium now shows the wavelength YOU found');
 
   await ctxU.close();
+}
+
+step = 'Preformulation: one menu entry, and the gellan ladder written out';
+{
+  const ctxG = await browser.newContext();
+  const pg = await newPage(ctxG);
+  await pg.goto(URL0);
+  await pg.getByLabel('New passcode').fill(PASS);
+  await pg.getByLabel('Type it again').fill(PASS);
+  await pg.getByText('I understand that if I forget').click();
+  await pg.getByRole('button', { name: 'Create passcode' }).click();
+  await pg.getByText('Thesis progress').waitFor({ timeout: 40000 });
+
+  await pg.goto(URL0 + '#/preformulation');
+  await pg.waitForTimeout(600);
+
+  // The duplication the whole hub exists to fix.
+  const sidebar = await pg.locator('nav').first().innerText();
+  check(
+    (sidebar.match(/Preformulation/g) || []).length === 1,
+    'Preformulation appears once in the menu, not twice',
+  );
+  const gStrip = pg.locator('nav[aria-label="Preformulation"]');
+  check((await gStrip.count()) === 1, 'and it has one strip of tabs');
+  check((await gStrip.innerText()).includes('Gellan method'), 'the strip offers the gellan chapter');
+
+  await pg.getByRole('link', { name: 'Gellan method' }).click();
+  await pg.waitForTimeout(500);
+  let g = await pg.locator('main').innerText();
+
+  check(g.includes('0.1 to 1.0 % w/v'), 'the chapter names the ladder it covers');
+  check((await pg.locator('main table.data tbody tr').count()) === 10, 'and sets out all ten rungs');
+  check(
+    g.includes('No drug, no dodecyl maltoside, no mannitol'),
+    'it says plainly that this is the polymer alone',
+  );
+  check(
+    g.includes('cannot be pinned on any one component'),
+    'and why that has to come first',
+  );
+
+  // Preparation, in enough detail to repeat.
+  check(/90\s*°C/.test(g), 'the hydration temperature three papers agree on is given');
+  check(
+    g.includes('agrees on the temperature and not on the time'),
+    'and the chapter admits where those papers disagree, rather than picking one',
+  );
+  check(g.includes('not per 100 g and not per 100 mL of water'), '% w/v is defined, because it is the commonest error');
+  check(g.includes('Discard and remake'), 'a rung with fisheyes is discarded, not rescued');
+  check(
+    g.includes('real and reportable result'),
+    'and a rung that sets solid in the beaker is treated as a result',
+  );
+
+  // The evaluation battery.
+  for (const t of ['Appearance, clarity and colour', 'Osmolality', 'Gelation capacity in simulated nasal fluid', 'Gel strength', 'Mucoadhesive strength']) {
+    check(g.includes(t), `the evaluation covers ${t.toLowerCase()}`);
+  }
+  check(
+    g.includes('judgement, not a measurement'),
+    'the graded tests are called judgements and given a second observer',
+  );
+  check(
+    g.includes('Define the endpoint or this test is worthless'),
+    'and gelation time is made to define its endpoint',
+  );
+  check(
+    g.includes('a viscosity without them is not a measurement'),
+    'a viscosity may not be reported without its conditions',
+  );
+
+  // Sprayability, every test the request named.
+  for (const t of ['Priming and repriming', 'Shot weight consistency', 'Spray pattern and dye coverage area', 'Plume geometry', 'Droplet size distribution', 'Tail-off']) {
+    check(g.includes(t), `sprayability covers ${t.toLowerCase()}`);
+  }
+  check(/±15 percent of the target weight/.test(g), 'the FDA shot weight limit is quoted exactly');
+  check(/±10 percent of the target weight/.test(g), 'including the separate limit on the mean');
+  check(g.includes('1.00-1.30'), 'and the ovality range the guidance gives as an example');
+  check(g.includes('D10, D50, D90'), 'droplet size asks for the parameters the guidance names');
+  check(
+    g.includes('no standard prime count to copy'),
+    'the chapter refuses to hand over a prime count, because the guidance sets none',
+  );
+  check(
+    g.includes('does not name a collection distance'),
+    'and refuses to name a spray-pattern distance for the same reason',
+  );
+  check(
+    g.includes('target fill and any proposed overfill'),
+    'tail-off is tied to justifying the fill weight, which is what it is for',
+  );
+  check(
+    g.includes('replaced by pump delivery testing for solution formulations'),
+    'and says weighing may stand in for an assay, as the guidance allows',
+  );
+  check(
+    g.includes('an invented number costs you everything'),
+    'an unmeasured droplet size is to be declared, never estimated',
+  );
+
+  // The gelation test: one grid per batch, strength against time.
+  check(g.includes('The gelation test, step by step'), 'the gelation test is written out as a procedure');
+  check(g.includes('One grid per batch, not thirty entries'), 'and says plainly it is one table per batch');
+  check(g.includes('8.77 mg/mL'), 'the nasal fluid recipe is given');
+  check(/34\s*°C/.test(g), 'and the temperature the sumatriptan precedent used');
+  check(
+    g.includes('written after the numbers are in is a story'),
+    'the rule has to be fixed before the first tube',
+  );
+  check(
+    g.includes('carried the dose away'),
+    'a tube not gelled at an hour is an answer, not one to leave overnight',
+  );
+  check(g.includes('Continued stirring breaks the gel'), 'and the two ways the test is quietly ruined are named');
+
+  // Sources, and that they can be opened.
+  check(g.includes('July 2002'), 'the FDA guidance is cited with its date');
+  check(g.includes('10.3109/10717544.2013.849778'), 'and Galgatte with its DOI');
+  await pg.getByRole('button', { name: 'Show every source', exact: true }).click();
+  await pg.waitForTimeout(400);
+  check(
+    (await pg.locator('main details.src[open]').count()) > 20,
+    'one button opens every source beside the line it supports',
+  );
+
+  // The section, and that it holds the whole job.
+  await pg.goto(URL0 + '#/preformulation?tab=plan');
+  await pg.waitForTimeout(400);
+  const addG = pg.getByRole('button', { name: /to my notebook/ });
+  if (await addG.count()) {
+    await addG.first().click();
+    await pg.waitForTimeout(1200);
+  }
+  const after = await pg.locator('nav[aria-label="Preformulation"]').innerText();
+  check(after.includes('Gellan testing'), 'the gellan section joins the strip once added');
+  for (const gone of ['Gellan hydration trials', 'Gelation screening', 'Spray feasibility']) {
+    check(!after.includes(gone), `and ${gone} is no longer a separate subsection`);
+  }
+
+  await pg.goto(URL0 + '#/s/pre-gellan/new');
+  await pg.waitForTimeout(700);
+  const form = await pg.locator('main').innerText();
+  check(form.includes('Gellan actually weighed'), 'the record asks what was really weighed');
+  check(form.includes('Gellan grade and lot'), 'and which lot of gum, since lots differ');
+  check(form.includes('Gelation in nasal fluid: strength against time'), 'the record holds the time course as one grid');
+  check(form.includes('Gelation capacity'), 'and a summary gelation grade for the rung');
+  check(form.includes('Calcium at gelation onset'), 'and the calcium that characterises the lot');
+  check(form.includes('Actuations to prime'), 'it records the prime count you measured');
+  check(form.includes('Shot weight to container exhaustion'), 'and the whole tail-off run');
+  check(
+    (await pg.locator('main input, main select, main textarea').count()) > 50,
+    'the whole battery is on one record, not scattered across three',
+  );
+
+  {
+    const grid = pg.locator('.field', { hasText: 'Gelation in nasal fluid: strength against time' }).first();
+    await grid.getByRole('button', { name: 'Gelation time course, one batch' }).click();
+    await pg.waitForTimeout(400);
+    const rows = await grid.locator('.screen-table tbody tr').count();
+    check(rows === 4, `one tap lays out a row per nasal fluid strength (${rows})`);
+    // While you are entering, the table shows ONE time at a time, chosen from
+    // the row of buttons above it, and you grade all four strengths for that
+    // time before moving on. That is what keeps a thirty-cell experiment
+    // usable on a phone at the bench.
+    const cols = (await grid.locator('button').allInnerTexts()).map((t) => t.trim());
+    for (const t of ['30 s', '1 min', '2 min', '5 min', '15 min', '30 min', '60 min']) {
+      check(cols.some((h) => h === t || h.startsWith(`${t} `)), `and a time point for ${t}`);
+    }
+    check(
+      cols.some((h) => /First reached grade 3/.test(h)),
+      'with the time it first became a gel',
+    );
+    check(
+      !cols.some((h) => /90 min|2 h|overnight/i.test(h)),
+      'and nothing past an hour, because by then the dose has been cleared',
+    );
+    // Each strength gets the five-point scale, so one tap records a grade.
+    // The accessible name carries what each grade MEANS, so match the text.
+    const firstRow = (await grid.locator('.screen-table tbody tr').first().locator('button').allInnerTexts())
+      .map((t) => t.trim())
+      .filter((t) => /^[0-4]$/.test(t));
+    check(firstRow.join('') === '01234', `every row grades on the five-point scale, one tap per tube (${firstRow.join(' ')})`);
+    const first = (await grid.locator('.screen-table tbody tr th').first().innerText()).trim();
+    const last = (await grid.locator('.screen-table tbody tr th').last().innerText()).trim();
+    check(
+      /^25 % of the standard recipe/.test(first) && /^100 % of the standard recipe/.test(last),
+      `labelled by how strong the fluid is (${first} … ${last})`,
+    );
+  }
+
+  await ctxG.close();
 }
 
 await browser.close();
