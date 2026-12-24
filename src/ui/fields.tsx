@@ -11,9 +11,11 @@ import { KeypadButton, VoiceNoteButton } from './bench';
 import { ScheduleDisplay, ScheduleInput } from './ScheduleField';
 import type { ScheduleValue } from '../calc/schedule';
 import { CriteriaDisplay, CriteriaInput } from './CriteriaField';
+import { GateDisplay, GateInput } from './GateField';
 import { RiskInput, RiskDisplay } from './RiskField';
 import type { StepsValue } from '../calc/steps';
 import type { CriteriaValue } from '../calc/qbd';
+import type { GateValue } from '../calc/gate';
 import type { RiskValue } from '../calc/risk';
 import type { ScreeningValue } from '../calc/preform';
 import { PreformDisplay, PreformInput } from './PreformField';
@@ -229,6 +231,14 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
         <div className="field">
           {label}
           <CriteriaInput value={value as CriteriaValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
+          {help}
+        </div>
+      );
+    case 'gate':
+      return (
+        <div className="field">
+          {label}
+          <GateInput value={value as GateValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
           {help}
         </div>
       );
@@ -622,6 +632,8 @@ export function FieldDisplay({
       return <ScheduleDisplay value={value as ScheduleValue} />;
     case 'criteria':
       return <CriteriaDisplay value={value as CriteriaValue} />;
+    case 'gate':
+      return <GateDisplay value={value as GateValue} />;
     case 'risk':
       return <RiskDisplay value={value as RiskValue} />;
     case 'screening':

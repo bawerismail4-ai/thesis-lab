@@ -85,48 +85,15 @@ export const MICRO_SECTION: SectionSchema = {
     },
     { id: 'neutraliser', label: 'How the preservative was neutralised', type: 'text', help: 'The diluent, the neutraliser and the evidence it worked — recovery of a known inoculum within the accepted range.' },
     {
-      id: 'inoculum',
-      label: 'What actually went in',
-      type: 'replicates',
-      unit: 'CFU/mL',
-      help: 'Count the inoculum, do not assume it. The whole test is expressed as a reduction from this number, so if it is wrong every log reduction is wrong.',
-    },
-    {
-      id: 'challenge',
-      label: 'Log reduction: organism against time',
-      type: 'screening',
-      help: 'The whole 28 day challenge in ONE table. Press “Preservative challenge, 28 days” and it lays out a row for each of the five USP organisms — S. aureus, E. coli, P. aeruginosa, C. albicans, A. brasiliensis — with columns for days 0, 7, 14 and 28. For a non-sterile nasal product in USP Category 2, bacteria must fall at least 2.0 log by day 14 with no increase to day 28, and yeasts and moulds must not increase from the initial count at day 14 or 28. Check which category the current chapter gives your product: sterile nasal products sit in Category 1, which is stricter.',
-    },
-    {
-      id: 'criteria',
-      label: 'Which criteria you are judging against',
-      type: 'select',
-      options: ['USP <51> Category 2 (non-sterile nasal)', 'USP <51> Category 1 (sterile nasal)', 'Ph. Eur. 5.1.3 criteria A', 'Ph. Eur. 5.1.3 criteria B'],
-      help: 'Copy them out of the chapter and edition your laboratory follows, and say which. Ph. Eur. criteria B are for cases where A cannot be met for justified reasons, and using B needs the justification written down.',
-    },
-    { id: 'aetVerdict', label: 'Does it pass?', type: 'select', options: ['Passes', 'Fails on bacteria', 'Fails on yeasts or moulds', 'Not yet complete'] },
-
-    // -------------------------------------------------------------- microbial limits
-    {
-      id: 'tamc',
-      label: 'Total aerobic microbial count',
-      type: 'replicates',
-      unit: 'CFU/mL',
-      help: 'The limit reported for nasal preparations is 10² CFU/mL. Fungi growing on the bacterial medium count towards this total.',
-    },
-    {
-      id: 'tymc',
-      label: 'Total yeasts and moulds',
-      type: 'replicates',
-      unit: 'CFU/mL',
-      help: 'The limit reported for nasal preparations is 10¹ CFU/mL. Bacteria growing on the fungal medium count towards this total.',
-    },
-    {
-      id: 'specified',
-      label: 'Specified organisms absent in 1 mL',
-      type: 'select',
-      options: ['Both absent', 'S. aureus found', 'P. aeruginosa found', 'Both found', 'Not yet tested'],
-      help: 'Absence of Staphylococcus aureus and of Pseudomonas aeruginosa is required for nasal preparations. P. aeruginosa is the one that grows in water, which is what this product mostly is.',
+      id: 'test',
+      label: 'The preservative challenge and the microbial limits',
+      type: 'micro',
+      // NOTE: this field type renders its own guidance and does NOT show
+      // `help` on screen, so keep this short - it reaches reports and
+      // exports, not the person filling the form. The panel itself explains
+      // the log arithmetic and refuses to supply acceptance criteria it
+      // cannot source, which is the right behaviour and not repeated here.
+      help: 'Counts in, counts at each sampling day, and the microbial limits, judged against criteria you copy from your own pharmacopoeia. For nasal preparations the reported limits are 10\u00b2 CFU/mL total aerobes and 10\u00b9 yeasts and moulds, with Staphylococcus aureus and Pseudomonas aeruginosa absent in 1 mL.',
     },
 
     // ----------------------------------------------------------------- the in-use test

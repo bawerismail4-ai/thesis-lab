@@ -14,8 +14,6 @@
 import { useState } from 'react';
 import {
   BUILT_IN_SCALES,
-  AET_DAYS,
-  AET_ORGANISMS,
   GELLAN_LADDER,
   HOLD_HOURS,
   HOLD_HOUR_UNIT,
@@ -269,25 +267,6 @@ export function PreformInput({
             }
           >
             Hold at 0, 24 and 72 hours
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onChange({
-                type: 'screening',
-                shape: 'conditions',
-                varying: 'Organism',
-                columns: AET_DAYS.map((d) => ({
-                  id: newId(),
-                  label: `Day ${d}`,
-                  kind: 'number' as const,
-                  unit: 'log',
-                })),
-                rows: AET_ORGANISMS.map((o) => ({ id: newId(), label: o, obs: {} })),
-              })
-            }
-          >
-            Preservative challenge, 28 days
           </button>
           <button
             type="button"

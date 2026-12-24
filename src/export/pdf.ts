@@ -32,6 +32,7 @@ import { approvalRows, approvalSummary } from '../core/signoff';
 import { outstandingRows, standing, standingText, totals, verifiedRows } from '../core/verify';
 import { readingRows } from '../core/capture';
 import { checkCriterion, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
+import { DECISION_LABEL, gateOutcome, type GateValue } from '../calc/gate';
 import { SCALE_MAX, bandLabel, rankRisks, riskWarnings, summariseRisk, type RiskValue } from '../calc/risk';
 import { findings, judgeAll, scaleById, type ScreeningValue } from '../calc/preform';
 import { designSpace } from '../core/designSpace';
@@ -791,6 +792,41 @@ class Report {
     }
   }
 
+  /** The decision gate: the verdict, the reason, and every criterion. */
+  gateTable(field: FieldDef, value: GateValue) {
+    const out = gateOutcome(value);
+    if (!out.checks.length) return;
+    this.ensure(26);
+    this.text(field.label, 10, { bold: true, gap: 1 });
+    this.text(DECISION_LABEL[out.decision].toUpperCase(), 11, {
+      bold: true,
+      color: out.decision === 'reject' ? RED : out.decision === 'carry' ? GREEN : MUTED,
+    });
+    this.text(out.why, 9, { gap: 1 });
+    this.text(out.next, 8.5, { color: MUTED, gap: 2 });
+    this.table(
+      ['Quality attribute', 'How critical', 'Target', 'Measured', 'Verdict'],
+      out.checks.map((c) => [
+        c.check.attribute + (c.check.source ? `\n(${c.check.source})` : ''),
+        c.check.level,
+        ruleText(c.check) || 'no limit set',
+        c.check.value == null || c.check.value === '' ? '-' : String(c.check.value),
+        c.gap === 'none'
+          ? c.verdict === 'pass'
+            ? 'meets it'
+            : 'FAILS'
+          : c.gap === 'skipped'
+            ? 'out of scope'
+            : c.gap,
+      ]),
+    );
+    this.text(
+      'The verdict above is worked out from the targets and the measurements in this table. No verdict is stored, so this report cannot disagree with the app.',
+      8,
+      { color: MUTED },
+    );
+  }
+
   /** Quality targets, with the verdict when results are available. */
   criteriaTable(field: FieldDef, value: CriteriaValue) {
     const rows = usedCriteria(value);
@@ -1097,6 +1133,7 @@ class Report {
     const procedures: { f: FieldDef; v: StepsValue }[] = [];
     const plans: { f: FieldDef; v: ScheduleValue }[] = [];
     const targets: { f: FieldDef; v: CriteriaValue }[] = [];
+    const gates: { f: FieldDef; v: GateValue }[] = [];
     const risks: { f: FieldDef; v: RiskValue }[] = [];
     const screens: { f: FieldDef; v: ScreeningValue }[] = [];
     const validations: { f: FieldDef; v: ValidationValue }[] = [];
@@ -1125,6 +1162,10 @@ class Report {
       }
       if (f.type === 'criteria') {
         targets.push({ f, v: v as CriteriaValue });
+        continue;
+      }
+      if (f.type === 'gate') {
+        gates.push({ f, v: v as GateValue });
         continue;
       }
       if (f.type === 'risk') {
@@ -1178,6 +1219,7 @@ class Report {
       !designs.length &&
       !procedures.length &&
       !targets.length &&
+      !gates.length &&
       !risks.length &&
       !screens.length
     )
@@ -1185,6 +1227,7 @@ class Report {
     for (const { f, v } of plans) this.scheduleTable(f, v);
     for (const { f, v } of procedures) this.stepsTable(f, v);
     for (const { f, v } of targets) this.criteriaTable(f, v);
+    for (const { f, v } of gates) this.gateTable(f, v);
     for (const { f, v } of risks) this.riskTable(f, v);
     for (const { f, v } of screens) this.screeningTable(f, v);
     for (const { f, v } of validations) this.validationTable(f, v);

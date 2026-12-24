@@ -2461,3 +2461,47 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   .qbd-row { break-inside: avoid; }
   .src { break-inside: avoid; }
 }
+
+/* ------------------------------------------------------------------ */
+/* The decision gate.                                                   */
+/*                                                                      */
+/* The verdict banner is colour-coded, but never ONLY colour-coded: the */
+/* decision is always spelled out in words beside it, because a chip a  */
+/* colour-blind reader cannot tell apart is not a decision.             */
+/* ------------------------------------------------------------------ */
+.gate-verdict {
+  border-left: 4px solid var(--border);
+  margin-bottom: 0.8rem;
+}
+.gate-verdict p { margin: 0.35rem 0 0; }
+.gate-verdict.gate-carry { border-left-color: var(--ok); }
+.gate-verdict.gate-conditional { border-left-color: var(--warn); }
+.gate-verdict.gate-reject { border-left-color: var(--danger); }
+.gate-verdict.gate-undecided { border-left-color: var(--muted); }
+
+.gate-table { width: 100%; }
+.gate-table td { vertical-align: top; }
+.gate-table input[type='number'],
+.gate-table input[type='text'],
+.gate-table select {
+  width: 100%;
+  min-width: 5rem;
+  margin-bottom: 0.2rem;
+}
+.gate-row.gate-fail > td:first-child { border-left: 3px solid var(--danger); }
+.gate-row.gate-pass > td:first-child { border-left: 3px solid var(--ok); }
+.gate-row.gate-gap-no-limit > td:first-child { border-left: 3px dashed var(--warn); }
+.gate-detail {
+  padding: 0.5rem 0 0.2rem;
+  border-top: 1px dashed var(--border);
+  margin-top: 0.4rem;
+}
+.gate-detail p { margin: 0 0 0.4rem; }
+
+@media (max-width: 700px) {
+  /* On a phone the five columns stack, each labelled, rather than
+     scrolling sideways - the gate is read at the bench. */
+  .gate-table thead { display: none; }
+  .gate-table tr { display: block; border-bottom: 1px solid var(--border); padding: 0.5rem 0; }
+  .gate-table td { display: block; padding: 0.2rem 0; }
+}

@@ -522,6 +522,104 @@ No published haemolysis or ciliotoxicity figure for dodecyl maltoside turned
 up in the literature search for this app, so the app says so: measuring it is
 a contribution rather than a repetition.
 
+## The decision gate: which formulations go into the design
+
+The last subsection of Preformulation, and the only place in the app where
+**the app makes the decision, not you**.
+
+One record per candidate formulation — including the ones you expect to fail.
+Press *Load the quality attributes from my QbD work* and every critical
+quality attribute from your Quality by Design chapter arrives as a row,
+carrying how critical it is and how it is measured. You set the limit for
+each, you enter what you measured, and the verdict follows.
+
+**There is nowhere in this section to type a verdict.** No field for it, and
+nothing stores one. The decision is worked out again from the limits and the
+measurements every single time it is shown — on screen, in a report, in the
+exported data. Change one number and the decision changes with it. A report
+printed last month and the app today cannot disagree, because neither is
+remembering a conclusion; both are doing the arithmetic.
+
+### How it decides
+
+Four outcomes, in this order:
+
+| Outcome | When |
+|---|---|
+| **Does not go into the design** | A critical attribute failed its limit |
+| **Cannot be decided yet** | A critical attribute has no limit, or no measurement |
+| **Goes forward, with a reason in writing** | Everything critical passed, something lower failed |
+| **Goes into the design** | Every critical attribute was judged, and passed |
+
+The order is the argument.
+
+**One failed critical attribute is enough.** It rejects the candidate on its
+own, and nothing else is weighed against it. That is what *critical* means in
+the ICH Q8 sense — an attribute the product fails the patient without. If the
+gate averaged a score across attributes, a good viscosity could buy off a
+failed assay, and that would be the most dangerous thing this app could do.
+So it does not average anything.
+
+**A criterion with no limit cannot pass.** This is the one people expect to
+work differently. An attribute you never set a limit for is not quietly
+satisfied — it leaves the gate *undecided*, which is the honest answer and the
+one that sends you somewhere useful. The app tells you which attributes are
+blocking and which of the two things they need: a limit, or a measurement.
+Those send you to different places — one to the literature and your
+supervisor, the other to the bench — so the app names them separately and
+reports the missing limits first.
+
+### Why most of the limits arrive empty
+
+This is deliberate, and it is the part worth understanding.
+
+**There is no pharmacopoeial monograph for an in situ nasal gel.** Your
+Quality by Design chapter already says so, attribute by attribute: gelation on
+contact says *"No pharmacopoeial criterion exists — set your own, state the
+scale, and keep it"*; viscosity before gelation says *"Set from your own pump
+trials; there is no compendial number."*
+
+So the gate loads those attributes **with no number in them**. The only one it
+pre-fills is the drug assay, at 90.0 to 110.0 % of label claim — and even
+there it carries a note telling you to confirm the interval against the
+monograph you are actually working to.
+
+It would have been easy to fill the rest with plausible-looking figures. That
+would have turned *your* decision into *the app's guess*, and your thesis
+would then be defending a number nobody chose. A limit in a thesis is a claim,
+and you have to be able to say where it came from. Each row has a box for
+exactly that: where this limit comes from — a pharmacopoeia, a paper, or your
+own argument — and the source or the reasoning in one line.
+
+### Out of scope is not the same as passed
+
+Some attributes genuinely cannot be judged before the design batches exist. A
+full droplet size distribution needs a laser diffractometer and real batches.
+
+You can mark such a row **out of scope, with a reason**. It stops blocking the
+decision, it is not counted as a pass, and the reason stays on the record and
+goes into the report. Three states that would otherwise look identical — not
+measured, deliberately deferred, and passed — stay visibly different.
+
+### The question the gate asks you
+
+> **The limits were set before the measurements.**
+
+Setting a limit after seeing the result is the single commonest way a go/no-go
+gate stops being one: the limit quietly becomes whatever the batch achieved,
+and a decision turns into a justification. The app cannot stop you doing that.
+It can only ask, record your answer, and leave the question visible in the
+report. If you cannot tick it, say why in the notes — an honest protocol
+deviation is worth more than a tidy table.
+
+### What to do with a rejection
+
+Write down why. A rejected candidate is not a wasted experiment: the rungs and
+combinations that fail are what define the edges of your design space, and
+"we rejected 0.8 % because it would not spray" is a result that belongs in the
+thesis. The notes field at the bottom says so, and the gate asks you to agree
+a rejection with your supervisor before you stop work on it.
+
 ## UV and calibration
 
 The assay sits underneath every number in the thesis, so it has a section of

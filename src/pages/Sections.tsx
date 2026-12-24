@@ -18,6 +18,11 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'design', label: 'Experimental design', hint: 'Factors, levels and a generated run table (Box-Behnken, central composite)' },
   { type: 'steps', label: 'Step-by-step procedure', hint: 'Numbered steps with settings, critical steps and decision gates' },
   { type: 'schedule', label: 'Plan of time points', hint: 'When each sample is due \u2014 stability pulls, release sampling, overnight checks' },
+  {
+    type: 'gate',
+    label: 'Decision gate (the app decides)',
+    hint: 'Critical quality attributes loaded from your QbD work, a limit and a measurement for each, and a go / no-go worked out by the app. A failed critical attribute rejects on its own; one with no limit leaves it undecided rather than passing',
+  },
   { type: 'criteria', label: 'Quality targets (pass / fail)', hint: 'Limits your results are checked against, e.g. gelation 28–34 °C' },
   { type: 'risk', label: 'Risk assessment (fishbone and FMEA)', hint: 'Causes of variation, scored and ranked, with the control that lowered each one' },
   { type: 'screening', label: 'Screening table (ladder or combination matrix)', hint: 'A row per concentration or per combination, the same observations for each, and a go/no-go rule fixed before the data' },

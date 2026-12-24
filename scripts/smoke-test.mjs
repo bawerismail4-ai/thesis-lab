@@ -5196,38 +5196,31 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   await pg.locator('main').waitFor({ timeout: 20000 });
   const micro = await pg.locator('main').innerText();
   check(/preservative/i.test(micro), 'the microbial section opens');
+  const panel = 'The preservative challenge and the microbial limits';
   check(
-    micro.indexOf('Charge on the preservative') < micro.indexOf('Log reduction'),
+    micro.indexOf('Charge on the preservative') < micro.indexOf(panel),
     'it asks the charge before it asks for a 28 day challenge',
   );
   check(
-    micro.indexOf('Does the formulation survive it?') < micro.indexOf('Log reduction'),
+    micro.indexOf('Does the formulation survive it?') < micro.indexOf(panel),
     'and checks the gel survives before the four week study',
   );
   check(/single dose container/i.test(micro), 'a single-dose container is offered as an answer');
-  check(/Total aerobic microbial count/.test(micro), 'microbial limits are on the same record');
+  check(
+    /The preservative challenge and the microbial limits/.test(micro),
+    'the challenge and the microbial limits are on the same record',
+  );
   check(/In-use test/i.test(micro), 'and the in-use test, which is the one that fails');
 
-  // the challenge grid: five organisms, four time points, one table
-  const challenge = pg.locator('.field', { hasText: 'Log reduction: organism against time' }).first();
-  await challenge.scrollIntoViewIfNeeded();
-  const preset = challenge.getByRole('button', { name: 'Preservative challenge, 28 days' });
-  check((await preset.count()) > 0, 'the challenge grid offers a 28 day preset to start from');
-  if (await preset.count()) {
-    await preset.click();
-    await pg.waitForTimeout(600);
-    const rows = (await challenge.locator('.screen-table tbody tr th').allInnerTexts()).map((t) => t.trim());
-    check(
-      rows.join('|') === 'S. aureus|E. coli|P. aeruginosa|C. albicans|A. brasiliensis',
-      `a row for each of the five USP organisms (${rows.length} rows)`,
-    );
-    // the entry table shows one observation column at a time, chosen above it
-    const cols = (await challenge.locator('button').allInnerTexts()).map((t) => t.trim());
-    for (const d of ['Day 0', 'Day 7', 'Day 14', 'Day 28']) {
-      check(cols.includes(d), `a column for ${d}`);
-    }
-    check(!cols.includes('Day 56'), 'and nothing past the 28 days the criteria are stated at');
-  }
+  // the challenge itself goes in the purpose-built microbiology panel, which
+  // re-judges the log reductions from the counts rather than storing a verdict
+  // the microbiology panel brings its own guidance in, so re-read the page
+  await pg.waitForTimeout(600);
+  const micro2 = await pg.locator('main').innerText();
+  check(
+    /does not supply the acceptance criteria/.test(micro2),
+    'the panel refuses to supply criteria it cannot source, and says so at the point of entry',
+  );
 
   // --- drug and polymer: the honesty about what is not in the literature
   await pg.goto(URL0 + '#/s/pre-binding/new');
@@ -5278,6 +5271,123 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   check(/Effect on gelation/.test(comp), 'and what the enhancer does to the gel');
   check(/Haemolysis against concentration/.test(comp), 'and asks for haemolysis against concentration');
   check(!/Gellan gum/.test(comp), 'and no longer offers gellan, which has its own subsection');
+
+  // --- the microbiology panel, in place of the grid that duplicated it
+  await pg.goto(URL0 + '#/s/pre-micro/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const mic2 = await pg.locator('main').innerText();
+  check(
+    /The preservative challenge and the microbial limits/.test(mic2),
+    'the microbial section uses the purpose-built microbiology panel',
+  );
+  check(
+    !/Log reduction: organism against time/.test(mic2),
+    'and no longer carries the screening grid that duplicated it',
+  );
+
+  // ---------------------------------------------------------- the decision gate
+  await pg.goto(URL0 + '#/s/pre-gate/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  const gateTop = () => pg.locator('.gate-verdict').first();
+  const verdictLine = async () => (await gateTop().innerText()).split('\n')[0].trim();
+
+  check((await verdictLine()) === 'Cannot be decided yet', 'the gate starts undecided, not passed');
+  const gBefore = await pg.locator('main').innerText();
+  check(
+    /nowhere here to type a verdict/.test(gBefore),
+    'and says plainly that the verdict is not something you type',
+  );
+
+  const loadBtn = pg.getByRole('button', { name: 'Load the quality attributes from my QbD work' });
+  check((await loadBtn.count()) > 0, 'it offers to load the attributes from the QbD work');
+  await loadBtn.click();
+  await pg.waitForTimeout(900);
+
+  const rows = await pg.locator('.gate-table tbody tr').count();
+  check(rows > 12, `every critical quality attribute arrives as a row (${rows})`);
+  const warnBanner = await pg.locator('.banner.warn').first().innerText();
+  check(
+    /no limit set/.test(warnBanner) && /no monograph/.test(warnBanner),
+    'and it says which limits are yours to set, and why there is no number to copy',
+  );
+  check(
+    (await verdictLine()) === 'Cannot be decided yet',
+    'a freshly loaded gate still decides nothing: it is a list of questions, not a verdict',
+  );
+
+  // assay arrives pre-filled at 90 to 110 %, the one figure with a real basis
+  const assayRow = pg.locator('tr.gate-row', { hasText: 'Assay (drug content)' }).first();
+  check(/90 to 110/.test(await assayRow.innerText()), 'assay comes with its conventional interval already in place');
+  const assayBox = pg.getByLabel('Measured value for Assay (drug content)');
+  await assayBox.fill('99');
+  await pg.waitForTimeout(400);
+  check(/meets it/.test(await assayRow.innerText()), 'a value inside the interval reads as meeting it');
+
+  await assayBox.fill('70');
+  await pg.waitForTimeout(400);
+  check(
+    (await verdictLine()) === 'Does not go into the design',
+    'ONE failed critical attribute rejects the candidate',
+  );
+  const rejectWhy = await gateTop().innerText();
+  check(
+    /Assay \(drug content\)/.test(rejectWhy),
+    'and the app names the attribute that drove the rejection',
+  );
+  check(
+    /one failure is enough on its own/.test(rejectWhy),
+    'and states why nothing else is weighed against it',
+  );
+  check(/FAILS/.test(await assayRow.innerText()), 'with the row itself marked as failing');
+
+  await assayBox.fill('99');
+  await pg.waitForTimeout(400);
+  check(
+    (await verdictLine()) === 'Cannot be decided yet',
+    'correcting the number re-decides the gate, rather than leaving the rejection behind',
+  );
+
+  // a limit that is set but not measured still blocks
+  const gelRow = pg.locator('tr.gate-row', { hasText: 'Gelation on contact' }).first();
+  await gelRow.getByLabel(/Limit type for Gelation on contact/).selectOption('max');
+  await pg.waitForTimeout(300);
+  await gelRow.getByLabel(/Upper limit for Gelation on contact/).fill('30');
+  await pg.waitForTimeout(400);
+  check(
+    /not measured/.test(await gelRow.innerText()),
+    'a limit with no measurement says so, rather than counting as a pass',
+  );
+  await gelRow.getByLabel(/Measured value for Gelation on contact/).fill('12');
+  await pg.waitForTimeout(400);
+  check(/meets it/.test(await gelRow.innerText()), 'and reads as met once the measurement is in');
+
+  // marking the rest out of scope should let the gate reach a decision
+  const titles = await pg.locator('.gate-table tbody tr td:first-child button').allInnerTexts();
+  let marked = 0;
+  for (const t of titles) {
+    const r = pg.locator('tr.gate-row', { hasText: t.trim() }).first();
+    if (!/no limit set/.test(await r.innerText())) continue;
+    await r.locator('td:first-child button').first().click();
+    await pg.waitForTimeout(150);
+    const box = r.getByRole('checkbox');
+    if (await box.count()) {
+      await box.first().check();
+      marked += 1;
+      await pg.waitForTimeout(120);
+    }
+    await r.locator('td:first-child button').first().click();
+    await pg.waitForTimeout(100);
+  }
+  check(marked > 0, `attributes can be put out of scope with a reason (${marked} marked)`);
+  const after = await verdictLine();
+  check(
+    after === 'Goes into the design' || after === 'Goes forward, with a reason in writing',
+    `once nothing critical is unjudged, the gate decides (${after})`,
+  );
+  check(
+    !/Cannot be decided/.test(after),
+    'and an attribute put out of scope stops blocking without being counted as a pass',
+  );
 
   await ctxA.close();
 }

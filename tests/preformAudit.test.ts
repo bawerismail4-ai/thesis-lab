@@ -85,7 +85,7 @@ describe('microbial quality and the preservative', () => {
     // study on a preservative that has already complexed with the polymer.
     const at = (id: string) => MICRO_SECTION.fields.findIndex((f) => f.id === id);
     expect(at('charge')).toBeGreaterThan(-1);
-    expect(at('compatible')).toBeLessThan(at('challenge'));
+    expect(at('compatible')).toBeLessThan(at('test'));
     expect(at('charge')).toBeLessThan(at('compatible'));
   });
 
@@ -101,28 +101,36 @@ describe('microbial quality and the preservative', () => {
     const rv = MICRO_SECTION.fields.find((f) => f.id === 'recoveryValidated')!;
     expect(rv.type).toBe('checkbox');
     expect(rv.help).toMatch(/before the test/i);
-    // and a counted inoculum, because every log reduction is relative to it
-    expect(MICRO_SECTION.fields.find((f) => f.id === 'inoculum')!.unit).toBe('CFU/mL');
+    // and a counted inoculum, because every log reduction is relative to it.
+    // That now lives inside the microbiology panel, which asks for the count
+    // actually RECOVERED at time zero rather than the one you intended.
+    // The counts themselves live in the microbiology panel, which asks for
+    // what was recovered rather than what was intended. That panel renders
+    // its own guidance and does not display this field's help, so the help
+    // is kept short on purpose and carries only the limits.
+    expect(MICRO_SECTION.fields.find((f) => f.id === 'test')!.type).toBe('micro');
   });
 
   it('holds the challenge, the limits and the in-use test', () => {
     const byId = new Map(MICRO_SECTION.fields.map((f) => [f.id, f]));
-    expect(byId.get('challenge')!.type).toBe('screening');
+    // counts, criteria and limits all live in the one microbiology panel
+    expect(byId.get('test')!.type).toBe('micro');
+    expect(byId.get('test')!.help).toMatch(/absent in 1 mL/);
+    // short, because the panel does not render it
+    expect(byId.get('test')!.help!.length).toBeLessThan(400);
     expect(byId.get('inUse')!.type).toBe('screening');
-    expect(byId.get('tamc')!.unit).toBe('CFU/mL');
-    expect(byId.get('tymc')!.unit).toBe('CFU/mL');
-    expect(byId.get('specified')!.options).toContain('Both absent');
   });
 
-  it('does not mix the European and American criteria in one list', () => {
-    // They are different tests with different numbers. Picking one is a
-    // decision; blending them is an error that looks like thoroughness.
-    const c = MICRO_SECTION.fields.find((f) => f.id === 'criteria')!;
-    const usp = c.options!.filter((o) => /USP/.test(o));
-    const eur = c.options!.filter((o) => /Ph\. Eur\./.test(o));
-    expect(usp.length).toBeGreaterThan(0);
-    expect(eur.length).toBeGreaterThan(0);
-    for (const o of c.options!) expect(/USP/.test(o) && /Ph\. Eur\./.test(o)).toBe(false);
+  it('makes you name one chapter and edition rather than blending two', () => {
+    // The European and American tests give different numbers. Picking one is
+    // a decision; blending them is an error that looks like thoroughness.
+    // The criteria themselves are copied into the microbiology panel, which
+    // records which source they came from; this field is where you say so.
+    const r = MICRO_SECTION.fields.find((f) => f.id === 'reference')!;
+    expect(r.help).toMatch(/Ph\. Eur/);
+    expect(r.help).toMatch(/USP/);
+    expect(r.help).toMatch(/edition/i);
+    expect(r.help).toMatch(/never be mixed|must not be mixed/i);
   });
 
   it('says plainly which category claim is uncertain', () => {
@@ -152,8 +160,8 @@ describe('microbial quality and the preservative', () => {
   });
 });
 
-describe('the preservative challenge grid', () => {
-  it('lays out the five USP organisms against the stated time points', () => {
+describe('the preservative challenge', () => {
+  it('names the five USP organisms and the stated time points', () => {
     expect(AET_ORGANISMS).toEqual([
       'S. aureus',
       'E. coli',
@@ -170,12 +178,17 @@ describe('the preservative challenge grid', () => {
     expect(AET_DAYS).toContain(28);
   });
 
-  it('is one grid rather than twenty separate fields', () => {
-    // Five organisms at four time points. As fields that is twenty boxes and
-    // nobody finishes it; as a table it is one thing you fill in as the
-    // plates come back.
-    expect(AET_ORGANISMS.length * AET_DAYS.length).toBe(20);
-    expect(MICRO_SECTION.fields.filter((f) => f.type === 'screening').length).toBe(2);
+  it('uses the purpose-built microbiology panel, not a screening grid', () => {
+    // A `micro` field type already existed - challenges, log reductions,
+    // per-organism criteria, counts against their limits - and no section
+    // used it. A screening grid can store numbers but cannot judge them; the
+    // micro panel re-judges from the counts every time it is shown, so a
+    // saved report cannot drift from its data.
+    const test = MICRO_SECTION.fields.find((f) => f.id === 'test')!;
+    expect(test.type).toBe('micro');
+    // only the in-use test is still a plain grid
+    const grids = MICRO_SECTION.fields.filter((f) => f.type === 'screening');
+    expect(grids.map((f) => f.id)).toEqual(['inUse']);
   });
 });
 
@@ -297,8 +310,10 @@ describe('what carries into the design', () => {
     expect(f.help).toMatch(/deviation/i);
   });
 
-  it('comes last in the chapter', () => {
-    expect(PREFORM_SECTIONS[PREFORM_SECTIONS.length - 1].id).toBe('pre-handover');
+  it('comes second to last, just before the gate that uses it', () => {
+    const ids = PREFORM_SECTIONS.map((s) => s.id);
+    expect(ids[ids.length - 2]).toBe('pre-handover');
+    expect(ids[ids.length - 1]).toBe('pre-gate');
   });
 });
 

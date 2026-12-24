@@ -7,6 +7,7 @@ import type { Vault } from './vault';
 import { isSteps, stepsText, usedSteps, type StepsValue } from '../calc/steps';
 import { isSchedule, scheduleText, usedPulls, type ScheduleValue } from '../calc/schedule';
 import { isCriteria, ruleText, usedCriteria, type CriteriaValue } from '../calc/qbd';
+import { DECISION_LABEL, gateOutcome, type GateValue } from '../calc/gate';
 import { isRisk, rankRisks, usedRisk, type RiskValue } from '../calc/risk';
 import { isValidation, reportFor, reportText, validationIsEmpty } from '../calc/validation';
 import { isMicro, microIsEmpty, microValueText } from '../calc/micro';
@@ -101,6 +102,26 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
       return isMicro(v) ? microValueText(v) : '';
     case 'characterisation':
       return isCharacterisation(v) ? characterisationText(v) : '';
+    case 'gate': {
+      // The decision is recomputed here too, never read from storage.
+      const out = gateOutcome(v as GateValue);
+      if (!out.checks.length) return '';
+      const head = `${DECISION_LABEL[out.decision]} \u2014 ${out.why}`;
+      const rows = out.checks.map((c) => {
+        const limit = ruleText(c.check) || 'no limit set';
+        const got = c.check.value == null || c.check.value === '' ? 'not measured' : String(c.check.value);
+        const said =
+          c.gap === 'none'
+            ? c.verdict === 'pass'
+              ? 'meets it'
+              : 'FAILS'
+            : c.gap === 'skipped'
+              ? 'out of scope'
+              : c.gap;
+        return `${c.check.attribute} (${c.check.level}): target ${limit}, measured ${got} \u2014 ${said}`;
+      });
+      return [head, ...rows].join('; ');
+    }
     case 'criteria':
       return usedCriteria(v as CriteriaValue)
         .map((c) => `${c.attribute}: ${ruleText(c)}${c.source ? ` (${c.source})` : ''}`)

@@ -32,6 +32,7 @@ export const DEFAULT_PREFORM_IDS = [
   'pre-irritation',
   'pre-stress',
   'pre-handover',
+  'pre-gate',
 ];
 
 export const inPreform = membership(PREFORM_GROUP, DEFAULT_PREFORM_IDS);

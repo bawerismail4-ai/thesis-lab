@@ -17,6 +17,23 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.10.0',
+    date: '2026-12-24',
+    headline: 'The decision gate: the app decides which formulations go into the design',
+    items: [
+      'New last subsection of Preformulation: Decision gate. One record per candidate formulation. Press “Load the quality attributes from my QbD work” and every critical quality attribute arrives with how critical it is and how it is measured. You set the limit for each, enter what you measured, and the app decides.',
+      'There is nowhere in the gate to type a verdict, and no verdict is stored. The decision is worked out again every time it is shown, so a report you printed last month and the screen today cannot disagree — and correcting one number re-decides the whole gate instead of leaving a stale conclusion in an appendix.',
+      'One failed CRITICAL attribute rejects the candidate on its own. That is what critical means: the product fails the patient without it, so no number of passes elsewhere compensates. The app says which attribute drove the rejection and why nothing was weighed against it.',
+      'A critical attribute with no limit set, or with no measurement, leaves the gate UNDECIDED rather than letting it pass. An attribute with no limit cannot be met, because there is nothing to meet. This is the honest answer and the one that sends you back to the bench.',
+      'Most limits arrive deliberately empty. There is no pharmacopoeial monograph for an in situ nasal gel, so almost none of these attributes has a number to copy — they are yours to set and defend. The app pre-fills only the drug assay interval, and even there it tells you to confirm it against the monograph you work to. Filling in a plausible-looking number would have turned your decision into the app’s guess.',
+      'An attribute that genuinely cannot be judged yet can be marked out of scope WITH a reason. That keeps it off the decision and on the record, which is different from leaving it blank and different again from pretending it passed.',
+      'The gate asks whether the limits were set before the measurements. Setting a limit after seeing the result is the commonest way a go/no-go gate stops being one, and the app cannot prevent it — only ask, and record your answer.',
+      'The whole gate goes into the PDF with its verdict, its reason, and every criterion beside what was measured.',
+      'Fixed a duplicate in Materials as received: melting point was asked for twice, in two fields that even disagreed about the published value. One field now, and it says the reported melting points disagree between sources rather than picking one.',
+      'The microbiology work now uses the app’s purpose-built microbiology panel instead of the plain grid it had. The panel works out log reductions from your counts and re-judges them whenever it is shown; the grid could only store numbers. The panel had been in the app all along with no section using it.',
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2026-12-24',
     headline: 'Five subsections the regulators ask for, and two duplicates removed',

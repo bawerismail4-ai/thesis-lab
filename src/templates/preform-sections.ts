@@ -21,6 +21,7 @@ import {
   HANDOVER_SECTION,
   PH_SECTION,
 } from './interaction-sections';
+import { GATE_SECTION } from './gate-section';
 import { MICRO_SECTION } from './micro-section';
 import { SUMA_SECTION } from './suma-section';
 
@@ -112,14 +113,13 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
         type: 'replicates',
         help: 'A reported sumatriptan succinate powder gives 4.77. Yours is the number to compare later drift against.',
       },
-      { id: 'mp', label: 'Melting point or DSC onset', type: 'number', unit: '°C', help: 'Drug melting is reported near 174 °C' },
       { id: 'dsc', label: 'DSC trace', type: 'files' },
       {
         id: 'dscOnset',
         label: 'DSC: onset of the melting endotherm',
         type: 'number',
         unit: '°C',
-        help: 'Read off the trace, not off the certificate. Sumatriptan succinate is reported to melt at about 165 °C; a lower or broader endotherm points to a different form or to something wet.',
+        help: 'Read it off the trace, not off the certificate — or off a melting point block if that is what you have, saying which in the reading below. Reported melting points for sumatriptan succinate DISAGREE between sources (figures near 165 °C and near 174 °C both appear in the material this app was built from, and neither was traced to a primary source), so compare yours against the certificate for your own lot rather than a textbook number. A low or broad endotherm points to a different form, or to something wet.',
       },
       { id: 'dscPeak', label: 'DSC: peak temperature', type: 'number', unit: '°C' },
       {
@@ -492,6 +492,9 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
       verdict(['Stable', 'Changed but usable', 'Failed the stress']),
     ],
   },
-  // Last: the ranges the design of experiments starts from, dated.
+  // The ranges the design of experiments starts from, dated.
   HANDOVER_SECTION,
+  // Last of all: which candidates actually go through, decided by the app
+  // from the quality attributes rather than typed in by hand.
+  GATE_SECTION,
 ];

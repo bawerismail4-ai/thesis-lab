@@ -9,6 +9,7 @@ import type { DesignValue } from '../calc/doe';
 import type { StepsValue } from '../calc/steps';
 import type { ScheduleValue } from '../calc/schedule';
 import type { CriteriaValue } from '../calc/qbd';
+import type { GateValue } from '../calc/gate';
 import type { RiskValue } from '../calc/risk';
 import type { ScreeningValue } from '../calc/preform';
 import type { ValidationValue } from '../calc/validation';
@@ -28,6 +29,7 @@ export type FieldType =
   | 'steps'
   | 'schedule'
   | 'criteria'
+  | 'gate'
   | 'risk'
   | 'screening'
   | 'validation'
@@ -103,6 +105,7 @@ export type FieldValue =
   | StepsValue
   | ScheduleValue
   | CriteriaValue
+  | GateValue
   | RiskValue
   | ScreeningValue
   | ValidationValue

@@ -429,7 +429,6 @@ export const MICRO_INOCULUM = cap(
   [
     yesNo('recoveryValidated', 'Recovery method validated first'),
     txt('neutraliser', 'How the preservative was neutralised'),
-    reps('inoculum', 'What actually went in', 'CFU/mL'),
   ],
   'A counted inoculum, and a recovery method shown to work on THIS product',
 );
@@ -438,15 +437,8 @@ export const MICRO_LIMITS = cap(
   'Microbial limits on the product as made',
   'pre-micro',
   [
-    reps('tamc', 'Total aerobic microbial count', 'CFU/mL'),
-    reps('tymc', 'Total yeasts and moulds', 'CFU/mL'),
-    pick('specified', 'Specified organisms absent in 1 mL', [
-      'Both absent',
-      'S. aureus found',
-      'P. aeruginosa found',
-      'Both found',
-      'Not yet tested',
-    ]),
+    txt('neutraliser', 'How the preservative was neutralised'),
+    note('notes', 'The counts, and anything that grew that should not have'),
   ],
   'Within 10^2 CFU/mL total aerobes and 10^1 yeasts and moulds, with both specified organisms absent',
 );

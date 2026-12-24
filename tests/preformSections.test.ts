@@ -29,9 +29,12 @@ describe('the preformulation sections', () => {
       'pre-micro',
       'pre-irritation',
       'pre-stress',
-      // Last, and deliberately: the ranges the design starts from, dated
-      // before the first design batch is made.
+      // The ranges the design starts from, dated before the first design
+      // batch is made.
       'pre-handover',
+      // And last of all, the gate that says which candidates go through -
+      // decided by the app from the quality attributes, never typed in.
+      'pre-gate',
     ]);
     for (const gone of ['pre-hydration', 'pre-gelation', 'pre-spray']) {
       expect(ids, `${gone} was merged into pre-gellan`).not.toContain(gone);
