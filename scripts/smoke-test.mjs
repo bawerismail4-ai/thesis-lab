@@ -1677,7 +1677,9 @@ await page.getByLabel('DOI').fill('10.1016/j.ijpharm.2021.120131');
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: /Thermoresponsive polymers/ }).waitFor();
 await page.goto(URL0 + '#/s/library');
-await page.locator('main').getByRole('link', { name: /Citations/ }).click();
+// Two links say Citations on this screen now: the button in the header and
+// the Library's subsection strip. Either would do; name the button.
+await page.locator('main').getByRole('link', { name: '\u{1F4DA} Citations' }).click();
 await page.getByRole('heading', { name: 'Citations', exact: true }).waitFor();
 const vanc = await page.getByLabel('Reference list').inputValue();
 check(/^1\. Smith J, Patel R, Chen L\. Thermoresponsive polymers for nasal drug delivery\. Int J Pharm\. 2021;602\(1\):120-131\. doi:10\.1016/.test(vanc), `Vancouver reference built: ${vanc.slice(0, 70)}…`);
@@ -1743,7 +1745,7 @@ check(
 );
 await shot(page, '15b-import-preview');
 await page.getByRole('button', { name: /Import 3 references/ }).click();
-await page.getByRole('heading', { name: /Library/ }).waitFor({ timeout: 15000 });
+await page.getByRole('heading', { name: /References/ }).waitFor({ timeout: 15000 });
 const libText = await page.locator('main').innerText();
 check(libText.includes('Mucoadhesive gellan gum gels for sumatriptan'), 'the imported reference is in the Library');
 check(libText.includes('Guideline on the pharmaceutical quality'), 'the imported guideline is in the Library too');
@@ -1779,7 +1781,7 @@ check(
   'a pasted bibliography is read, and the shortened author list is pointed out',
 );
 await page.getByRole('button', { name: /Import 1 reference/ }).click();
-await page.getByRole('heading', { name: /Library/ }).waitFor({ timeout: 15000 });
+await page.getByRole('heading', { name: /References/ }).waitFor({ timeout: 15000 });
 check((await page.locator('main').innerText()).includes('Nasal in situ gel of zolmitriptan'), 'the pasted reference is saved');
 
 step = 'sorting the library';
@@ -4529,6 +4531,115 @@ step = 'the music, and that it never starts on its own';
     'locking the app stops the music \u2014 it does not play on behind the lock screen',
   );
   await ctxM.close();
+}
+
+// -------------------------------------------------------------- library ----
+step = 'the Library, and the seven screens folded into it';
+{
+  const ctxL = await browser.newContext();
+  const pl = await newPage(ctxL);
+  await pl.goto(URL0);
+  await pl.getByLabel('New passcode').fill(PASS);
+  await pl.getByLabel('Type it again').fill(PASS);
+  await pl.getByText('I understand that if I forget').click();
+  await pl.getByRole('button', { name: 'Create passcode' }).click();
+  await pl.getByText('Thesis progress').waitFor({ timeout: 40000 });
+
+  // The crowding this was built to fix: the menu was one flat list of
+  // thirty-odd entries, seven of which were the written side of the thesis
+  // seen from different angles.
+  const nav = (await pl.locator('nav.sidebar a').allInnerTexts()).map((t) =>
+    t.replace(/\s+/g, ' ').trim(),
+  );
+  check(nav.includes('Library'), 'there is one Library entry in the menu');
+  for (const gone of [
+    'Citations',
+    'Import references',
+    'Thesis builder (Word)',
+    'Chapter readiness',
+    'Materials & inventory',
+    'Lab notebook',
+    'Thesis writing',
+  ]) {
+    check(!nav.includes(gone), `${gone} is no longer a line of its own in the menu`);
+  }
+
+  await pl.goto(URL0 + '#/library');
+  await pl.getByRole('heading', { name: 'Library', exact: true }).waitFor();
+  const cards = await pl.locator('.hub-card .item-title').allInnerTexts();
+  check(cards.length === 8, `the Library lists its subsections (${cards.length})`);
+  for (const want of [
+    'References',
+    'Materials & inventory',
+    'Lab notebook',
+    'Thesis writing',
+    'Import references',
+    'Citations',
+    'Thesis builder',
+    'Chapter readiness',
+  ]) {
+    check(
+      cards.some((c) => c.includes(want)),
+      `${want} is one of them`,
+    );
+  }
+
+  // The strip has to follow you onto each one, or it is a menu with extra
+  // steps rather than one section with subsections.
+  await pl.goto(URL0 + '#/citations');
+  await pl.waitForTimeout(500);
+  const tabs = (await pl.locator('.subtabs a').allInnerTexts()).map((t) => t.trim());
+  check(tabs.length === 9, `the subsection strip follows you (${tabs.length} tabs)`);
+  check(
+    (await pl.locator('.subtabs a.active').innerText()).trim() === 'Citations',
+    'and marks the one you are on',
+  );
+  check(!tabs.includes('Library'), 'with no confusing second Library in it');
+
+  await pl.goto(URL0 + '#/s/library');
+  await pl.waitForTimeout(500);
+  check(
+    (await pl.locator('.subtabs a.active').innerText()).trim() === 'References',
+    'the references are a subsection of the Library now',
+  );
+
+  // References come in by importing. Typing an author list and a DOI by
+  // hand is slow and gets them wrong, and a wrong DOI is worse than a
+  // missing entry.
+  check(
+    (await pl.getByRole('link', { name: '+ New' }).count()) === 0,
+    'there is no "add a reference by hand" button any more',
+  );
+  check(
+    (await pl.locator('a.btn.primary', { hasText: 'Import references' }).count()) > 0,
+    'the button in its place brings in a file instead',
+  );
+  check(
+    /Export them from the journal page/.test(await pl.locator('.card').first().innerText()),
+    'and the empty list says where references come from',
+  );
+
+  // Not stranded, though: a book chapter with no file to export still needs
+  // somewhere to go.
+  await pl.goto(URL0 + '#/import-references');
+  await pl.getByRole('heading', { name: 'Import references' }).waitFor();
+  check(
+    (await pl.getByRole('link', { name: 'a form to fill in by hand' }).count()) === 1,
+    'with one way left to add the odd reference that has no file',
+  );
+
+  // Everything else stayed where it was.
+  await pl.goto(URL0 + '#/s/batches');
+  await pl.waitForTimeout(400);
+  check(
+    (await pl.locator('.subtabs').count()) === 0,
+    'a section outside the Library is untouched by any of this',
+  );
+  check(
+    (await pl.getByRole('link', { name: '+ New' }).count()) > 0,
+    'and can still be added to by hand',
+  );
+  await ctxL.close();
 }
 
 await browser.close();

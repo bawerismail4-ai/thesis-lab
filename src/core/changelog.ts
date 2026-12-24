@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-24',
+    headline: 'Seven lines in the menu became one: Library, with subsections.',
+    items: [
+      'The menu had grown to one flat list of more than thirty entries. Seven of them were the written side of the thesis seen from different angles, so they are now subsections of a single Library.',
+      'Library holds: References, Materials & inventory, Lab notebook, Thesis writing, Import references, Citations, Thesis builder and Chapter readiness. A strip along the top of each one lets you move between them in a single tap.',
+      'Nothing was moved or rewritten. Every entry is exactly where it was, under the same section, with the same history \u2014 only the way in has changed.',
+      'References are no longer typed by hand. Export them from the journal page or your reference manager and bring the file in, and the authors, the year, the journal and the DOI arrive already correct. For the odd one with no file to export, such as an old book chapter, there is still a form on the Import references screen.',
+      'The section holding them is now called References rather than Library, so that Library means the whole thing. If yours still says Library you can rename it in Fields.',
+      'A section belongs to the Library because its menu heading says so, so you can move one in or out in Add / edit sections without any code.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-23',
     headline: 'The music is rewritten. It is actual music now, and the pieces differ from each other.',

@@ -61,6 +61,8 @@ function SectionList({ schema }: { schema: SectionSchema }) {
   // Procedures carry their draft badge in the list too, so a draft is visible
   // without opening it.
   const listIsProcedure = procedureSections(v).some((p) => p.schema.id === schema.id);
+  // A reference section is filled by importing, not by typing.
+  const isReferences = referenceSections(v).some((x) => x.id === schema.id);
   const { query } = useRoute();
   const [q, setQ] = useState('');
   // A remembered status filter is only safe because the list says out loud
@@ -120,7 +122,7 @@ function SectionList({ schema }: { schema: SectionSchema }) {
           <Icon glyph={schema.icon} label={schema.name} /> {schema.name}
         </h1>
         <div className="row">
-          {referenceSections(v).some((x) => x.id === schema.id) && (
+          {isReferences && (
             <a className="btn" href="#/citations" title="Build a reference list from these entries">
               📚 Citations
             </a>
@@ -130,19 +132,36 @@ function SectionList({ schema }: { schema: SectionSchema }) {
               🖼️ Figures
             </a>
           )}
-          <a
-            className="btn"
-            href={`#/import-data?section=${encodeURIComponent(schema.id)}`}
-            title="Paste a block of cells, or open a CSV an instrument wrote"
-          >
-            📊 Import
-          </a>
+          {/* Measurements come in as a block of cells from an instrument.
+              That is no use at all for a reference list, and sitting next to
+              "Import references" it is two buttons a hair apart that do
+              entirely different things. */}
+          {!isReferences && (
+            <a
+              className="btn"
+              href={`#/import-data?section=${encodeURIComponent(schema.id)}`}
+              title="Paste a block of cells, or open a CSV an instrument wrote"
+            >
+              📊 Import
+            </a>
+          )}
           <a className="btn" href={href('sections', schema.id)} title="Change the fields of this section">
             Fields
           </a>
-          <a className="btn primary" href={href('s', schema.id, 'new')}>
-            + New
-          </a>
+          {/* References arrive by importing a file from the publisher or the
+              reference manager, where the authors, the year, the journal and
+              the DOI are already correct. Typing all that again by hand is
+              slow and gets details wrong, and a reference list with a wrong
+              DOI in it is worse than one entry short. */}
+          {isReferences ? (
+            <a className="btn primary" href="#/import-references">
+              📥 Import references
+            </a>
+          ) : (
+            <a className="btn primary" href={href('s', schema.id, 'new')}>
+              + New
+            </a>
+          )}
         </div>
       </div>
       {schema.description && <p className="muted">{schema.description}</p>}
@@ -181,11 +200,33 @@ function SectionList({ schema }: { schema: SectionSchema }) {
       <div className="card">
         {all.length === 0 ? (
           <Empty>
-            Nothing here yet.
-            <br />
-            <a className="btn primary" style={{ marginTop: '0.75rem' }} href={href('s', schema.id, 'new')}>
-              + Add the first one
-            </a>
+            {isReferences ? (
+              <>
+                No references yet.
+                <br />
+                <span className="small muted">
+                  Export them from the journal page or your reference manager as RIS, BibTeX,
+                  EndNote or CSV, then bring the file in here. The authors, the year and the DOI
+                  come across already correct.
+                </span>
+                <br />
+                <a className="btn primary" style={{ marginTop: '0.75rem' }} href="#/import-references">
+                  📥 Import references
+                </a>
+              </>
+            ) : (
+              <>
+                Nothing here yet.
+                <br />
+                <a
+                  className="btn primary"
+                  style={{ marginTop: '0.75rem' }}
+                  href={href('s', schema.id, 'new')}
+                >
+                  + Add the first one
+                </a>
+              </>
+            )}
           </Empty>
         ) : items.length === 0 ? (
           <Empty>

@@ -1098,6 +1098,37 @@ hr.rule { border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0 1rem
 .coded { color: var(--muted); font-size: 0.8em; }
 tr.center-run td { background: var(--surface-2); }
 .tabs { margin-bottom: 1rem; }
+
+/* The Library's front screen, and the strip along the top of its subsections. */
+.hub-card { display: block; color: inherit; text-decoration: none; }
+.hub-card:hover { border-color: var(--line-strong); }
+.hub-card .item-title { margin-bottom: 0.2rem; }
+.subtabs {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+}
+.subtabs a {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.subtabs a:hover { background: var(--surface-2); color: var(--text); }
+.subtabs a.active { background: var(--primary-soft); color: var(--primary-strong); font-weight: 600; }
+/* On a phone it scrolls sideways, which is the right gesture there. On a
+   wide screen a strip cut off mid-word reads as a bug, so let it wrap. */
+@media (min-width: 900px) {
+  .subtabs { flex-wrap: wrap; overflow-x: visible; row-gap: 0.3rem; }
+}
+@media print { .subtabs { display: none !important; } }
 .equation { background: var(--surface-2); border-radius: 8px; padding: 0.5rem 0.7rem; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .bar { display: inline-block; height: 0.5rem; background: var(--primary); border-radius: 999px; vertical-align: middle; margin-right: 0.35rem; min-width: 2px; max-width: 60%; }
 .goal-row { padding: 0.45rem 0; border-bottom: 1px solid var(--border); }

@@ -15,6 +15,8 @@ import { PanicButton, PrivacyCover } from './PrivacyCover';
 import { MusicButton } from './MusicButton';
 import { Icon } from './Icon';
 import { Glyph } from './Glyph';
+import { inLibrary, isLibraryRoute } from '../core/library';
+import { LibraryTabs } from '../pages/Library';
 
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -58,7 +60,9 @@ export function Layout({ children }: { children: ReactNode }) {
     </a>
   );
 
-  const schemas = v.schemas();
+  // The Library's own sections are reached through the Library, not from a
+  // line of their own here. That is the whole point of folding them in.
+  const schemas = v.schemas().filter((s) => !inLibrary(s));
   // Sections with the same "menu heading" are shown together.
   const groups: [string, typeof schemas][] = [];
   for (const s of schemas) {
@@ -97,6 +101,7 @@ export function Layout({ children }: { children: ReactNode }) {
         characterisation: 'Characterisation',
         thesis: 'Thesis builder (Word)',
         compare: 'Compare photos',
+        library: 'Library',
         timers: 'Timers',
         today: 'Today',
         verification: 'Checked against the source',
@@ -134,6 +139,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/', '🏠', 'Dashboard')}
         {link('#/today', '', 'Today')}
         {link('#/search', '\u{1F50E}', 'Search')}
+        {link('#/library', '📚', 'Library')}
         {groups.map(([group, list]) => (
           <div key={group}>
             <div className="group">{group}</div>
@@ -156,16 +162,12 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/verification', '✓', 'Checked against the source')}
         {link('#/crosscheck', '🔁', 'Checked in another program')}
         {link('#/signoff', '', 'Supervisor sign-off')}
-        {link('#/citations', '📚', 'Citations')}
-        {link('#/import-references', '📥', 'Import references')}
         {link('#/import-data', '📊', 'Import measurements')}
         {link('#/procedures', '', 'Ready-made procedures')}
         {link('#/figures', '🖼️', 'Figures and tables')}
         {link('#/charts', '📈', 'Draw figures')}
         {link('#/flow', '🚦', 'Batch flow')}
-        {link('#/readiness', '🚧', 'Chapter readiness')}
         {link('#/characterisation', '🔎', 'Characterisation')}
-        {link('#/thesis', '', 'Thesis builder (Word)')}
         {link('#/compare', '🔬', 'Compare photos')}
         {link('#/calculators', '🧮', 'Calculators')}
         {link('#/timers', '⏱', 'Timers')}
@@ -209,6 +211,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </button>
       </header>
       <main>
+        {isLibraryRoute(v, route.path) && <LibraryTabs />}
         <SelfCheckBar />
         <RecoveryBar />
         <UpdatedBar />

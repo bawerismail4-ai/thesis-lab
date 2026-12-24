@@ -8,6 +8,37 @@ app, and works with **no internet connection**.
 
 ---
 
+
+## The Library
+
+The menu had grown to one flat list of more than thirty entries, and seven of
+them were the same job seen from different angles: the references themselves,
+the screen that brings them in, the one that formats them, the materials you
+bought, the notebook you keep, the chapters you write, and the screen that
+says how far along they are. All of that is the written side of the thesis.
+It is now one entry with subsections, and a strip along the top of each so
+that moving between the references and the citations built from them is one
+tap rather than three.
+
+**Nothing was moved.** Every entry is in the same section it was in, with the
+same history. Only the way in changed. That matters because the alternative
+&mdash; actually merging the records &mdash; is a migration, and a migration
+is a thing that can go wrong with somebody's thesis in it.
+
+**A section belongs to the Library because its menu heading says so.** The
+starting list is only what a new notebook begins with, and it is also the
+fallback for notebooks made before the Library existed, which is why nothing
+had to be rewritten for them. Change a section's heading in Add / edit
+sections and it moves in or out. No code, which is the rule this app is built
+on.
+
+**References are no longer typed by hand.** They come in by importing a file
+from the journal page or a reference manager, where the authors, the year,
+the journal and the DOI are already right &mdash; which typing them rarely is,
+and a reference list with a wrong DOI in it is worse than one entry short. The
+form still exists for the odd reference with no file to export, such as an old
+book chapter; it is on the Import references screen rather than in the way.
+
 ## 🔒 Where my data is, and how it is protected
 
 - **Everything stays on the device.** There is no cloud, no account, no analytics and no AI. The app is not allowed

@@ -244,6 +244,12 @@ export function ImportReferencesPage() {
         Export your references from Zotero, Mendeley, EndNote or PubMed and open the file here. Nothing goes online and
         nothing is saved until you press Import.
       </p>
+      <p className="small muted">
+        This is how references get into the Library &mdash; the authors, the year, the journal and
+        the DOI arrive already correct, which typing them rarely does. For the odd one with no
+        file to export, such as an old book chapter, there is still{' '}
+        <a href={sectionId ? `#/s/${sectionId}/new` : '#/library'}>a form to fill in by hand</a>.
+      </p>
 
       <div className="card">
         <h2>1. Where to put them</h2>

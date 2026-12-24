@@ -24,6 +24,7 @@ import { CalculatorsPage } from './pages/Calculators';
 import { AnalysisPage } from './pages/Analysis';
 import { ModellingPage } from './pages/Modelling';
 import { CitationsPage } from './pages/Citations';
+import { LibraryPage } from './pages/Library';
 import { ImportReferencesPage } from './pages/ImportReferences';
 import { ProceduresPage } from './pages/Procedures';
 import { ComparePage } from './pages/Compare';
@@ -172,6 +173,8 @@ function Page() {
       return <AnalysisPage />;
     case 'modelling':
       return <ModellingPage />;
+    case 'library':
+      return <LibraryPage />;
     case 'citations':
       return <CitationsPage />;
     case 'import-references':

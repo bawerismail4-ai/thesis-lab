@@ -69,7 +69,7 @@ const PAGES = [
   ['#/s/batches', 'Formulation batches'],
   ['#/s/batches/new', 'A new batch'],
   ['#/s/notebook', 'Lab notebook'],
-  ['#/s/library', 'Library'],
+  ['#/s/library', 'References'],
   ['#/procedures', 'Methods and protocols'],
   ['#/analysis', 'Analysis'],
   ['#/statistics', 'Statistics'],
