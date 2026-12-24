@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-24',
+    headline: 'The Quality by Design chapter is written out for you, with the source beside every line.',
+    items: [
+      'Quality by Design used to be two empty tools waiting for you to type your targets in. It now opens on the chapter itself, written for this formulation only: the target product profile, sixteen quality attributes, the material attributes of all six components, nine process parameters, thirteen ranked risks, and the control for each one.',
+      'Every single line names the source it came from, and says what kind of source that is: a guideline, an approved product, a published study, or an argument made here with no paper behind it. The last kind is marked deliberately. Those are the ones you have to defend in a viva, and knowing which they are is what makes them defensible.',
+      'Press "Show every source" to open all of them at once, for checking or for printing. On paper they are always open, so a printed chapter carries its citations.',
+      'The chapter warns about the three things that would quietly wreck this formulation: benzalkonium chloride would gel it in the bottle, citrate would chelate the calcium the gel needs, and phosphate would precipitate it. All three are the choices a formulator reaches for first.',
+      'The design space is deliberately left empty. It is the one part that has to be measured on your own polymer and your own pump, so the factors and responses are set out and the answer is left to your experiments.',
+      'Quality by Design is now one menu entry instead of three. Experimental design and your own QbD records fold in underneath it, with a strip of tabs along the top, exactly as the Library works. Nothing was moved or deleted: change a section\u2019s heading in Add / edit sections and it leaves again.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-24',
     headline: 'Seven lines in the menu became one: Library, with subsections.',

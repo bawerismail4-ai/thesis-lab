@@ -2400,3 +2400,64 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
     break-before: page;
   }
 }
+
+/* ---- The Quality by Design chapter ------------------------------------- */
+
+.qbd-row {
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 0 0.1rem;
+}
+.qbd-row:first-child { border-top: 0; }
+.qbd-row h3, .qbd-row h4 { margin: 0 0 0.3rem; }
+.qbd-target {
+  margin: 0.2rem 0 0.5rem;
+  padding: 0.5rem 0.7rem;
+  background: var(--primary-soft);
+  border-radius: var(--radius);
+}
+.qbd-band {
+  margin: 1.4rem 0 0.2rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 2px solid var(--line-strong);
+}
+
+.grade {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.grade-guideline { background: var(--primary-soft); color: var(--primary-strong); }
+.grade-label { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.grade-literature { background: var(--surface-2); }
+.grade-reasoned { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+
+.src-list { margin: 0.35rem 0 0.2rem; }
+.src { margin: 0.2rem 0; }
+.src > summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0.15rem 0;
+}
+.src > p { margin: 0.25rem 0 0.25rem 1rem; }
+
+.chip.lv { font-weight: 600; white-space: nowrap; }
+.lv-critical { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.lv-high { background: color-mix(in srgb, var(--warn) 22%, transparent); }
+.lv-medium { background: var(--surface-2); }
+.lv-low { background: var(--surface-2); color: var(--muted); }
+
+@media print {
+  /* A citation folded away is a citation that does not get printed, which
+     would defeat the whole point of the chapter. On paper every source is
+     shown, whatever the reader had clicked on screen. */
+  .src > summary { list-style: none; }
+  .src > summary::-webkit-details-marker { display: none; }
+  details.src > summary ~ * { display: block !important; }
+  .qbd-row { break-inside: avoid; }
+  .src { break-inside: avoid; }
+}

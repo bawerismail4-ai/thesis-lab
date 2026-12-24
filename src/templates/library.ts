@@ -628,6 +628,7 @@ export const DESIGN_SECTION: SectionSchema = {
   titleField: 'name',
   dateField: 'date',
   order: 50,
+  group: 'Quality by Design',
   fields: [
     { id: 'name', label: 'Design name', type: 'text', help: 'e.g. Box-Behnken for gellan / DDM / mannitol' },
     { id: 'date', label: 'Date', type: 'date' },
@@ -681,12 +682,14 @@ export const PROCEDURE_SECTION: SectionSchema = {
 /** Quality by Design: targets from the literature, checked against your results (section 5). */
 export const QBD_SECTION: SectionSchema = {
   id: 'qbd',
-  name: 'Quality by Design',
+  name: 'My QbD records',
   icon: '🎯',
-  description: 'Target product profile, critical quality attributes and the limits your results are tested against.',
+  description:
+    'Your own entries against the chapter: an attribute you are tracking, the limits you set for it, and the risk scores you gave.',
   titleField: 'name',
   dateField: 'date',
   order: 46,
+  group: 'Quality by Design',
   fields: [
     { id: 'name', label: 'Title', type: 'text', help: 'e.g. Target product profile of the intranasal in situ gel' },
     { id: 'element', label: 'Element', type: 'select', options: ['QTPP', 'Critical quality attributes', 'Material attributes', 'Process parameters', 'Risk assessment', 'Control strategy'] },

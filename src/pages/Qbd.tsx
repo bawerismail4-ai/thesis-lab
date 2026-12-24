@@ -28,9 +28,10 @@ import { numericValue, recordTitle, sortRecords } from '../core/records';
 import type { FieldDef, Rec, SectionSchema } from '../core/types';
 import type { Vault } from '../core/vault';
 import { Empty, Progress } from '../ui/components';
-import { href, useRoute } from '../ui/router';
+import { href } from '../ui/router';
 import { useVault } from '../ui/store';
-import { useRemembered } from '../core/remember';
+import { QbdDossier } from './QbdDossier';
+import { useQbdView } from './QbdTabs';
 
 const MARK: Record<Verdict, string> = { pass: '✓ pass', fail: '✗ fail', unknown: '– no result' };
 
@@ -58,28 +59,19 @@ function samplesFor(v: Vault, sectionId?: string, fieldId?: string): Sample[] {
 }
 
 export function QbdPage() {
-  const { query } = useRoute();
-  const askedTab = query.get('tab');
-  const [tab, setTab] = useRemembered<'targets' | 'risk'>('qbd.tab', 'targets', {
-    valid: (k) => k === 'targets' || k === 'risk',
-    override: askedTab === 'risk' ? 'risk' : askedTab === 'targets' ? 'targets' : null,
-  });
+  // No tab row of its own: the strip that the layout puts above every Quality
+  // by Design screen is the only control, so that the strip and the page can
+  // never disagree about which view is showing. See QbdTabs.
+  const view = useQbdView();
   return (
     <div>
       <h1>Quality by Design</h1>
       <p className="muted">
-        Two halves of the same chapter: the targets your results are judged against, and the risk assessment that says
-        which factors mattered enough to study. Everything is worked out on this device from what you typed in.
+        The chapter, written out for this formulation, with the source beside every line &mdash; then the two tools that
+        work on your own results: the targets they are judged against, and the risk scores. Everything is worked out on
+        this device from what you typed in.
       </p>
-      <div className="row tabs">
-        <button className={tab === 'targets' ? 'primary' : ''} onClick={() => setTab('targets')}>
-          🎯 Quality targets
-        </button>
-        <button className={tab === 'risk' ? 'primary' : ''} onClick={() => setTab('risk')}>
-          ⚠ Risk tools
-        </button>
-      </div>
-      {tab === 'targets' ? <QualityCheck /> : <RiskTools />}
+      {view === 'dossier' ? <QbdDossier /> : view === 'targets' ? <QualityCheck /> : <RiskTools />}
     </div>
   );
 }
@@ -110,7 +102,7 @@ function QualityCheck() {
         No quality targets yet.
         <br />
         <span className="small">
-          Open <a href={href('s', 'qbd')}>Quality by Design</a> (add it from <a href="#/sections">Add / edit sections</a>{' '}
+          Open <a href={href('s', 'qbd')}>My QbD records</a> (add it from <a href="#/sections">Add / edit sections</a>{' '}
           if it is not there yet), make an entry and fill in the <strong>Quality targets</strong> table: each attribute,
           its limits from the literature, and which field holds your result.
         </span>
@@ -158,7 +150,7 @@ function RiskTools() {
         <span className="small">
           Open <a href={href('sections')}>Sections &amp; fields</a> and add the{' '}
           <strong>Risk assessment (fishbone and FMEA)</strong> field to your{' '}
-          <a href={href('s', 'qbd')}>Quality by Design</a> section. If the section is not there yet, add it from the
+          <a href={href('s', 'qbd')}>My QbD records</a> section. If the section is not there yet, add it from the
           ready-made list first.
         </span>
       </Empty>
@@ -170,7 +162,7 @@ function RiskTools() {
         The field is there, but nothing is listed in it yet.
         <br />
         <span className="small">
-          Open <a href={href('s', 'qbd')}>Quality by Design</a>, make an entry and start the fishbone: every cause of
+          Open <a href={href('s', 'qbd')}>My QbD records</a>, make an entry and start the fishbone: every cause of
           variation you can think of, under materials, method, equipment, measurement, environment and people. Score
           them afterwards, not while you are listing them.
         </span>

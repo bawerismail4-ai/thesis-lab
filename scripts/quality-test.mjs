@@ -78,7 +78,7 @@ const PAGES = [
   ['#/calculators', 'Calculators'],
   ['#/nasal', 'Nasal calculators'],
   ['#/rheology', 'Rheology'],
-  ['#/qbd', 'Quality by Design'],
+  ['#/qbd?tab=dossier', 'Quality by Design'],
   ['#/thesis', 'Thesis builder'],
   ['#/compare', 'Compare photos'],
   ['#/supervisor', 'Supervisor'],

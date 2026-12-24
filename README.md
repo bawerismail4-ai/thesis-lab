@@ -9,6 +9,88 @@ app, and works with **no internet connection**.
 ---
 
 
+## The Quality by Design chapter
+
+For a long time Quality by Design in this app was two tools and an empty
+section. The tools were good ones &mdash; check your results against criteria you
+set, score and rank your risks &mdash; but both of them waited for you to supply
+the thing that is hardest to supply: what the targets should be, and why.
+
+That is now written out. Opening Quality by Design gives you the chapter for
+this formulation only: sumatriptan succinate in low-acyl gellan gum, with
+dodecyl maltoside and mannitol. A target product profile of seventeen
+elements. Sixteen quality attributes, each with how it is measured, what it
+has to be, and what will catch you out. The material attributes of all six
+components. Nine process parameters. Thirteen risks, ranked, each with its
+control.
+
+### The part that matters: four kinds of justification, kept apart
+
+A target in a QbD dossier is worth exactly what the thing behind it is worth,
+and in a viva the question is never "what is your limit?" but "why that
+limit?". So every line names its source, and every source carries a grade:
+
+- **Guideline** &mdash; ICH, a pharmacopoeia, a regulator's guidance. Binding, or
+  near enough.
+- **Approved product** &mdash; a marketed product doing the same job. Not a rule,
+  but proof a regulator has accepted it once.
+- **Published study** &mdash; a paper, weighed by how it was designed.
+- **Reasoned here** &mdash; a decision taken from mechanism and context, with no
+  external source at all.
+
+**The fourth grade is the one that earns its place.** Several choices in this
+formulation are sound and simply not published. The clearest is tonicity:
+gellan gels on cations, so adjusting tonicity with sodium chloride would add
+the gelling trigger inside the bottle, and mannitol raises osmolality without
+supplying a counterion. The mechanism is solid. A study comparing the two in
+the same gellan formulation does not appear to exist.
+
+The temptation at that point is to hang a loosely related citation on the row
+so the table looks uniformly sourced. That is how fabricated justification
+gets into a thesis. The row says instead: this is the argument, here is the
+mechanism, and no, there is no paper &mdash; and suggests running the comparison,
+because it is a small experiment and it would be a real contribution.
+
+The same honesty cuts the other way. A mucociliary clearance time of roughly
+fifteen to twenty minutes circulates widely in reviews; a targeted search did
+not trace it to a primary source, so the chapter does not state it. It says
+to quote a number only from a reference you have actually read. There is a
+test that fails if such a figure ever appears.
+
+### What it warns you about
+
+Three choices would quietly wreck this formulation, and all three are what a
+formulator reaches for first:
+
+- **Benzalkonium chloride**, the usual nasal preservative, is a quaternary
+  ammonium cation. It would gel the product in the bottle &mdash; and it is also
+  the most cited cause of ciliary damage in nasal preparations. Wrong twice.
+- **Citrate buffer** chelates calcium. It would sequester the ions the gel
+  depends on. An approved nasal sumatriptan product does contain citric acid,
+  but that product is a solution with no gelation to protect, so its buffer
+  choice does not transfer.
+- **Phosphate buffer** precipitates calcium instead.
+
+### What it deliberately does not contain
+
+The design space. That is the one part of a QbD dossier that cannot be read
+out of the literature, because the answer depends on your polymer lot, your
+batch and your pump. The factors and the responses are set out, together with
+the conflict that makes the problem interesting &mdash; more polymer gels better
+and sprays worse, so there is no best level, only a region where every
+response is acceptable at once. Finding that region is what the experiments
+are for. A test fails if anything ever fills it in.
+
+### One menu entry instead of three
+
+Quality by Design appeared twice in the menu, once as a tool and once as a
+section to type into, and Experimental design sat somewhere else again,
+although a design of experiments is the part of QbD that finds the design
+space. They are now one entry with a strip of tabs, exactly as the Library
+works &mdash; and by the same rule: a section belongs here if its menu heading says
+so, with a fallback list for notebooks made before this existed. Change the
+heading in Add / edit sections and the section leaves. No code.
+
 ## The Library
 
 The menu had grown to one flat list of more than thirty entries, and seven of

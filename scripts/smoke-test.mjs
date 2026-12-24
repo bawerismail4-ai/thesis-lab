@@ -2046,7 +2046,7 @@ step = 'procedures with decision gates';
 await page.goto(URL0 + '#/sections');
 await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
 // Experimental steps is already there: the ready-made procedures added it.
-await page.locator('.field-row', { hasText: 'Quality by Design' }).getByRole('button', { name: 'Add' }).click();
+await page.locator('.field-row', { hasText: 'My QbD records' }).getByRole('button', { name: 'Add' }).click();
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 await page.goto(URL0 + '#/s/procedures/new');
 await page.locator('#f-name').fill('Preparation of the gellan in situ gel (hot hydration)');
@@ -2088,7 +2088,8 @@ await page.getByLabel('Unit for target 1').fill('°C');
 check((await page.locator('.step-row').first().innerText()).includes('28 to 34 °C'), 'target reads back in plain words');
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'Target product profile' }).waitFor();
-await page.goto(URL0 + '#/qbd');
+// The chapter is what #/qbd opens on now, so this asks for the tool directly.
+await page.goto(URL0 + '#/qbd?tab=targets');
 await page.getByRole('heading', { name: 'Quality by Design', exact: true }).waitFor();
 const quality = await page.locator('.card').first().innerText();
 check(/0 of 1 met/.test(quality) && /✗ fail/.test(quality), 'results tested against the target: F1 fails the 28–34 °C range');
@@ -4640,6 +4641,103 @@ step = 'the Library, and the seven screens folded into it';
     'and can still be added to by hand',
   );
   await ctxL.close();
+}
+
+step = 'the Quality by Design chapter, written out with its sources';
+{
+  const ctxQ = await browser.newContext();
+  const pq = await newPage(ctxQ);
+  await pq.goto(URL0);
+  await pq.getByLabel('New passcode').fill(PASS);
+  await pq.getByLabel('Type it again').fill(PASS);
+  await pq.getByText('I understand that if I forget').click();
+  await pq.getByRole('button', { name: 'Create passcode' }).click();
+  await pq.getByText('Thesis progress').waitFor({ timeout: 40000 });
+
+  await pq.goto(URL0 + '#/qbd');
+  await pq.getByRole('heading', { name: 'Quality by Design' }).waitFor({ timeout: 20000 });
+
+  // The strip is the only tab control, so that it and the page can never
+  // disagree about which view is showing.
+  const strip = pq.locator('nav[aria-label="Quality by Design"]');
+  check((await strip.count()) === 1, 'Quality by Design has one strip of tabs above it');
+  const stripText = await strip.innerText();
+  for (const t of ['The chapter', 'Quality targets', 'Risk tools']) {
+    check(stripText.includes(t), `the strip offers ${t}`);
+  }
+
+  // The chapter opens on the target profile, filled in, not empty.
+  let body = await pq.locator('main').innerText();
+  check(body.includes('Quality target product profile'), 'it opens on the target product profile');
+  check(body.includes('in situ gelling nasal spray'), 'which says what the product is');
+  check(body.includes('0.20% w/w') || body.includes('10 mg'), 'and carries real numbers, not blanks');
+  check(!body.includes('No entries'), 'nothing here is waiting for you to type it in');
+
+  // Every one of the six parts of the chapter, plus the reference list.
+  for (const [label, want] of [
+    ['2 · Quality attributes', 'Delivered dose uniformity'],
+    ['3 · Materials', 'Low-acyl (deacetylated) gellan gum'],
+    ['4 · Process', 'Hydration temperature and time'],
+    ['5 · Risk', 'Residual cations in the gellan lot'],
+    ['6 · Design space', 'Factors to put in the design'],
+  ]) {
+    await pq.getByRole('button', { name: label }).click();
+    body = await pq.locator('main').innerText();
+    check(body.includes(want), `${label} is written out (${want})`);
+  }
+
+  // The three traps that would quietly wreck this formulation.
+  await pq.getByRole('button', { name: '5 · Risk' }).click();
+  body = await pq.locator('main').innerText();
+  check(body.includes('Benzalkonium'), 'it warns that the usual nasal preservative would gel this in the bottle');
+  check(body.includes('chelates calcium'), 'and that citrate would stop it gelling in the nose');
+
+  // The design space is deliberately left for the student's own experiments.
+  await pq.getByRole('button', { name: '6 · Design space' }).click();
+  body = await pq.locator('main').innerText();
+  check(
+    body.includes('no single best level'),
+    'the design space is left to be measured, not read out of a paper',
+  );
+
+  // Sources: folded away by default, all openable at once, and real.
+  await pq.getByRole('button', { name: '2 · Quality attributes' }).click();
+  const foldedOpen = await pq.locator('main details.src[open]').count();
+  check(foldedOpen === 0, 'sources are folded away so the chapter stays readable');
+  await pq.getByRole('button', { name: 'Show every source' }).click();
+  await pq.waitForTimeout(250);
+  const nowOpen = await pq.locator('main details.src[open]').count();
+  check(nowOpen > 10, `one press opens every source (${nowOpen})`);
+  body = await pq.locator('main').innerText();
+  check(body.includes('ICH'), 'and the sources name the guidelines');
+  check(body.includes('doi:') || body.includes('accessdata.fda.gov'), 'with something you can actually open');
+
+  // The evidence grade is the point of the whole chapter.
+  await pq.getByRole('button', { name: 'Sources', exact: true }).click();
+  body = await pq.locator('main').innerText();
+  for (const grade of ['Guideline', 'Approved product', 'Published study', 'Reasoned here']) {
+    check(body.includes(grade), `the reference list separates out: ${grade}`);
+  }
+  check(
+    body.includes('no external source behind it'),
+    'and says plainly which choices have no paper behind them',
+  );
+  check(
+    (await pq.locator('main a[href*="accessdata.fda.gov"]').count()) > 0,
+    'the approved-product label can be opened',
+  );
+  check(!body.toLowerCase().includes('poloxamer'), 'the polymer that was dropped is nowhere in it');
+
+  // The three views share one address and differ by the query, so the strip
+  // has to follow a direct link rather than whatever was last clicked.
+  await pq.goto(URL0 + '#/qbd?tab=risk');
+  await pq.waitForTimeout(400);
+  body = await pq.locator('main').innerText();
+  check(!body.includes('Quality target product profile'), 'a link to the risk tools opens the risk tools');
+  const activeNow = await strip.locator('a.active').innerText();
+  check(activeNow.includes('Risk tools'), 'and the strip marks the tab that is showing');
+
+  await ctxQ.close();
 }
 
 await browser.close();
