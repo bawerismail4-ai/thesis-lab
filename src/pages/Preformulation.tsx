@@ -17,6 +17,7 @@ import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { Icon } from '../ui/Icon';
 import { GellanMethod } from './GellanMethod';
+import { SumatriptanMethod } from './SumatriptanMethod';
 import { usePreformView } from './PreformTabs';
 
 
@@ -26,6 +27,7 @@ const STAGES = PREFORM_SECTIONS.map((s) => ({ id: s.id, name: s.name, icon: s.ic
 export function PreformulationPage() {
   const view = usePreformView();
   if (view === 'gellan') return <GellanMethod />;
+  if (view === 'drug') return <SumatriptanMethod />;
   return <PreformPlan />;
 }
 

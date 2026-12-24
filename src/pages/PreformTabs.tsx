@@ -3,10 +3,10 @@ import { useRemembered } from '../core/remember';
 import { useRoute } from '../ui/router';
 import { useVault } from '../ui/store';
 
-export type PreformView = 'plan' | 'gellan';
+export type PreformView = 'plan' | 'gellan' | 'drug';
 
 export function validPreformView(k: unknown): k is PreformView {
-  return k === 'plan' || k === 'gellan';
+  return k === 'plan' || k === 'gellan' || k === 'drug';
 }
 
 /**

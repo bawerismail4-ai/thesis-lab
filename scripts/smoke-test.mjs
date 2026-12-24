@@ -518,6 +518,11 @@ await page.goto(URL0 + '#/preformulation');
   check(/None of the preformulation sections are in your notebook yet/.test(before), 'it starts by saying none of the stages are there yet');
   check(/boundary in the app is the boundary in the thesis/.test(before), 'and why they are kept apart from the formulation batches');
   check(/Combination matrix/.test(before) && /Gellan testing/.test(before), 'and lists what each stage is for before you add it');
+  check(/Sumatriptan concentration/.test(before), 'including the drug concentration stage');
+  check(
+    !/Solubility and the calibration/.test(before),
+    'and not the old combined solubility-and-calibration stage',
+  );
 
   await page.getByRole('button', { name: /Add all \d+ to my notebook/ }).click();
   await page.getByText('sections added').waitFor({ timeout: 15000 });
@@ -4991,6 +4996,7 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
 
   // Sources, and that they can be opened.
   check(g.includes('July 2002'), 'the FDA guidance is cited with its date');
+
   check(g.includes('10.3109/10717544.2013.849778'), 'and Galgatte with its DOI');
   await pg.getByRole('button', { name: 'Show every source', exact: true }).click();
   await pg.waitForTimeout(400);
@@ -4998,6 +5004,60 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     (await pg.locator('main details.src[open]').count()) > 20,
     'one button opens every source beside the line it supports',
   );
+
+  // ---------------------------------------------------------- drug concentration
+  await pg.goto(URL0 + '#/preformulation?tab=drug');
+  await pg.waitForTimeout(600);
+  const d = await pg.locator('main').innerText();
+
+  // The arithmetic leads, because that is where this drug trips a thesis up.
+  check(/finding the working concentration/i.test(d), 'the drug chapter opens on the working concentration');
+  check(d.includes('decide whether your doses are base or salt'), 'and warns about the basis before anything else');
+  check(d.includes('28.0 mg'), 'it says what 20 mg of base weighs out as');
+  check(d.includes('14.3 mg'), 'and what weighing the wrong one actually gives you');
+  check(/8\.4 mg of\s+the succinate is equivalent to 6 mg|8\.4 mg of the succinate is equivalent to 6 mg/.test(d.replace(/\s+/g, ' ')), 'the factor is quoted from the FDA label, not derived');
+
+  // The live calculator, which is the heart of the chapter.
+  const calc = pg.locator('.card', { hasText: 'What concentration does the dose need?' }).first();
+  const calcText = await calc.innerText();
+  check(/280/.test(calcText), 'the calculator shows 280 mg/mL as the succinate for the marketed dose');
+  check(/200/.test(calcText), 'and 200 mg/mL as the base');
+  check(
+    /will not go into this volume/i.test(calcText),
+    'and says outright that the marketed dose will not dissolve as the succinate',
+  );
+  // Change the dose and the verdict must change with it.
+  await calc.locator('input[type=number]').first().fill('2');
+  await pg.waitForTimeout(300);
+  const calc2 = await calc.innerText();
+  check(/room to spare/i.test(calc2), 'drop the dose and it says there is room to spare');
+
+  // The USP scale, and the word that is not on it.
+  check(d.includes('Very slightly soluble'), 'the USP solubility scale is laid out');
+  check(d.includes('is not a USP term'), 'and flags that "readily soluble" is label prose, not pharmacopoeial');
+  // Fewer parts of solvent means more soluble, so the top of the scale is
+  // "over", not "under". Getting this backwards reads as nonsense.
+  check(/over 1000 mg\/mL/.test(d), 'the most soluble band reads "over", not "under"');
+  check(/under 0\.10 mg\/mL/.test(d), 'and the least soluble band reads "under"');
+
+  // The media, the method and the hold.
+  check(d.includes('placebo vehicle'), 'the placebo vehicle gets a flask of its own');
+  check(d.includes('8.77 mg/mL'), 'and the nasal fluid recipe matches the gellan chapter');
+  check(/gold standard for equilibrium solubility/i.test(d), 'the shake-flask method is named for what it is');
+  check(d.includes('lower bound dressed up as a result'), 'it insists solid be left over');
+  check(d.includes('solubility of the syringe'), 'and warns about filtering a warm solution cold');
+  check(d.includes('One grid per record'), 'the hold is one grid per record');
+  check(/0\.5 units/.test(d), 'the pH limit is given in units');
+  check(d.includes('pH is a logarithm'), 'with the reason a percentage would mislead');
+  check(d.includes('742 mOsmol'), 'the nasal product osmolality is quoted');
+  check(d.includes('291'), 'beside the injection, which is isotonic');
+
+  // Every source listed, and openable in one press.
+  const srcBefore = (await pg.locator('main details.src[open]').count());
+  await pg.getByRole('button', { name: 'Show every source' }).click();
+  await pg.waitForTimeout(400);
+  const srcAfter = (await pg.locator('main details.src[open]').count());
+  check(srcAfter > srcBefore && srcAfter > 10, `one press opens every source (${srcBefore} to ${srcAfter})`);
 
   // The section, and that it holds the whole job.
   await pg.goto(URL0 + '#/preformulation?tab=plan');
@@ -5027,6 +5087,34 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     (await pg.locator('main input, main select, main textarea').count()) > 50,
     'the whole battery is on one record, not scattered across three',
   );
+
+  // The drug record, and its hold grid.
+  await pg.goto(URL0 + '#/s/pre-drug/new');
+  await pg.waitForTimeout(700);
+  const dform = await pg.locator('main').innerText();
+  check(dform.includes('Which medium'), 'the drug record is titled by the medium');
+  check(dform.includes('Concentrations here are expressed as'), 'and makes you state the basis');
+  check(dform.includes('Undissolved solid still present at the end'), 'it asks for the proof of saturation');
+  check(!dform.includes('UV \u03bbmax found'), 'and carries no second copy of the UV calibration');
+  {
+    const hold = pg.locator('.field', { hasText: 'The hold: 0, 24 and 72 hours' }).first();
+    await hold.getByRole('button', { name: 'Hold at 0, 24 and 72 hours' }).click();
+    await pg.waitForTimeout(400);
+    const rows = await hold.locator('.screen-table tbody tr th').allInnerTexts();
+    check(rows.length === 3, `one tap lays out the three time points (${rows.length})`);
+    check(
+      /^0 h after making/.test(rows[0].trim()) && /^72 h after making/.test(rows[2].trim()),
+      `labelled by hours since it was made (${rows[0].trim()} \u2026 ${rows[2].trim()})`,
+    );
+    const cols = (await hold.locator('button').allInnerTexts()).map((t) => t.trim());
+    for (const c of ['Clear', 'pH', 'Assay, % of time zero', 'Colour']) {
+      check(cols.includes(c), `with a column for ${c}`);
+    }
+  }
+
+  // Back to the gellan record: the drug block above navigated away.
+  await pg.goto(URL0 + '#/s/pre-gellan/new');
+  await pg.waitForTimeout(700);
 
   {
     const grid = pg.locator('.field', { hasText: 'Gelation in nasal fluid: strength against time' }).first();

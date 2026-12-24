@@ -265,6 +265,18 @@ export const GELLAN_LADDER = { from: 0.1, to: 1.0, step: 0.1, unit: '% w/v' };
  */
 export const SNF_STRENGTHS = [25, 50, 75, 100];
 export const SNF_STRENGTH_UNIT = '% of the standard recipe';
+/**
+ * The three-day hold on a made-up drug solution, as one grid per record.
+ *
+ * Rows are the time points and columns are what you look at, which is the
+ * shape the compatibility literature uses: a sealed solution held at room
+ * temperature and inspected at 0, 24 and 72 hours for clarity, pH, assay and
+ * colour. Three days is long enough for slow crystallisation to show and
+ * short enough to finish inside one working week.
+ */
+export const HOLD_HOURS = [0, 24, 72];
+export const HOLD_HOUR_UNIT = 'h after making';
+
 export const SNF_TIMES = [
   { id: 't30s', label: '30 s' },
   { id: 't1m', label: '1 min' },

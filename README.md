@@ -185,6 +185,134 @@ Three subsections also became one. *Gellan hydration trials*, *Gelation
 screening* and *Spray feasibility* were each running their own version of the
 same ladder. There is now exactly one place the gellan ladder lives.
 
+## Sumatriptan concentration: what dissolves, and what the dose needs
+
+The second Preformulation subsection, and the one that decides whether the
+formulation is possible at all. One record per medium, so the solubilities sit
+side by side.
+
+### The arithmetic comes first, because that is where this drug trips you up
+
+There are two numbers both called "the dose". Sumatriptan base has a relative
+molecular mass of about 295.4; the succinate salt about 413.5. The FDA
+injection label states the equivalence outright, and twice over &mdash;
+*8.4&nbsp;mg of sumatriptan succinate equivalent to 6&nbsp;mg of sumatriptan*,
+and *5.6&nbsp;mg equivalent to 4&nbsp;mg*. Both give a factor of **1.400**.
+
+So a dose written as 20&nbsp;mg of sumatriptan means weighing **28.0&nbsp;mg**
+of the succinate. Weigh 20&nbsp;mg of the salt and you have made a
+14.3&nbsp;mg dose while writing 20&nbsp;mg in the thesis &mdash; a **29&nbsp;%
+error** that survives every statistic, every calibration curve and every
+release profile, because nothing downstream can see it.
+
+The app therefore never stores "the dose" as one number. It stores the basis
+too, and converts. The record form makes you state which basis the whole
+project uses.
+
+### The live calculator, and the finding it returns
+
+Enter the dose, the basis, what one actuation delivers and how many
+actuations, and it gives the concentration the vehicle must carry in both
+bases. Enter your measured solubility and it says whether that is reachable.
+
+Start it where the marketed product sits &mdash; 20&nbsp;mg in
+100&nbsp;&micro;L &mdash; and it returns the result this subsection is really
+about. That is 200&nbsp;mg/mL as base, but **280&nbsp;mg/mL as the
+succinate**, which is at or above everything the succinate is reported to
+dissolve. The marketed spray does not use the succinate: its excipient list
+includes sulfuric acid, which makes a different salt in situ. So the marketed
+dose may simply not be reachable with sumatriptan succinate in one nostril,
+and establishing that is a result, not a failure.
+
+You cannot spray your way out of it either. A nostril holds roughly 100 to
+140&nbsp;&micro;L before the dose runs back out, so the volume is fixed by
+anatomy. The honest options are a smaller dose, a second actuation, both
+nostrils, or a different salt &mdash; and each of those is a sentence in the
+thesis.
+
+### The published figures disagree, and the app says so
+
+One product monograph gives about 101&nbsp;mg/mL in water at 20&nbsp;&deg;C
+and 54&nbsp;mg/mL at 4&nbsp;&deg;C (62 and 109&nbsp;mg/mL in saline). Another
+has been reported at 200&nbsp;mg/mL at 25&nbsp;&deg;C. Both cannot be right to
+better than twofold. Two of the three FDA nasal labels say the free base is
+*very slightly soluble* while the third copies the salt's wording onto it.
+
+None of that is averaged away. It is the reason the subsection exists: you
+measure it, and you treat the published value as an expectation to check
+rather than a specification to meet.
+
+**Solubility nearly halves between a bench and a fridge.** That is the most
+practical number here, and there is a cold challenge for it: hold an aliquot
+at 2 to 8&nbsp;&deg;C, inspect it cold, then warm it and inspect again.
+Crystals that do not redissolve fail outright; crystals that do are a warning
+the concentration sits too near saturation. The calculator flags anything
+above two thirds of saturation as tight.
+
+### The USP scale, and the word that is not on it
+
+Each band is laid out with its conversion into mg/mL, so a pharmacopoeial word
+can be compared with a bench number. Note that **"readily soluble" &mdash; the
+phrase the FDA labels use for the succinate &mdash; is not a USP term at all.**
+Quote it as label wording if you quote it, and give a measured figure instead.
+
+### Five media, nine shake-flask steps
+
+Water (the check on your own method &mdash; miss ~100&nbsp;mg/mL at room
+temperature and something is wrong), simulated nasal fluid on the same recipe
+as the gellan chapter, phosphate buffer at pH&nbsp;6.4 (the sumatriptan gellan
+precedent) and pH&nbsp;5.5 (the marketed spray's own pH), and **the placebo
+vehicle itself** &mdash; the flask everyone skips and the only one that answers
+the real question, because solubility in water does not transfer to solubility
+in a gel.
+
+The method insists on two things people quietly skip. **Solid must be left
+over at the end**; without it you measured the concentration you made, not the
+one the medium holds, and the number is a lower bound dressed up as a result.
+And **equilibrium must be shown, not assumed** &mdash; sample at 1, 6, 24 and
+48&nbsp;h and plot it. If the curve rises then falls you are watching
+degradation, not equilibration.
+
+Phase separation is named as the place the method goes wrong in both
+directions: hard centrifugation overstates solubility by carrying colloids
+into the supernatant, filters understate it by adsorbing drug, and the first
+filtrate is the most depleted &mdash; which is why it is discarded. Filter at
+the test temperature, or you will report the solubility of the syringe.
+
+### The hold: 0, 24 and 72 hours, as one grid
+
+One table per record: a row for each time point, columns for clarity, pH,
+assay as a percentage of time zero, and colour. One tap on *Hold at 0, 24 and
+72 hours* lays it out.
+
+- **Any visible precipitate fails**, with no tolerance to argue about. A nasal
+  spray that throws a crystal can block its own actuator.
+- **A pH move over 0.5 units fails.** The compatibility literature uses a
+  10&nbsp;% change, but pH is a logarithm &mdash; 10&nbsp;% of 5.5 is 0.55
+  units, so "10&nbsp;%" quietly means half a unit. The app says half a unit.
+- **Assay below 95&nbsp;% of time zero fails**, measured against the same
+  solution at time zero, not against the intended concentration (that would
+  fold your weighing error into the stability result).
+- **Any new colour** is recorded as something to investigate, not a pass.
+
+A solution that is clear when you make it has shown nothing. One that is clear
+after three days has.
+
+Osmolality is measured here too, before any mannitol. There is no pass mark:
+the marketed nasal spray is **742&nbsp;mOsmol** and approved, while the
+injection is held at **291**. The nose plainly tolerates what a vein does not,
+so chasing 290 in a nasal gel is a choice you must be able to justify, not a
+requirement.
+
+### Two duplicates removed
+
+*Solubility and the calibration* held both the solubility work and a second
+copy of the UV calibration. The calibration has had its own section since
+v1.6.0, so that section is gone; its real content &mdash; saturation
+solubility, the concentration the dose needs, filter loss, the proof of
+saturation &mdash; moved here. The drug colour-over-three-days field on *Each
+component alone* is gone too, since the hold grid covers it.
+
 ## UV and calibration
 
 The assay sits underneath every number in the thesis, so it has a section of

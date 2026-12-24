@@ -15,6 +15,8 @@ import { useState } from 'react';
 import {
   BUILT_IN_SCALES,
   GELLAN_LADDER,
+  HOLD_HOURS,
+  HOLD_HOUR_UNIT,
   SNF_STRENGTHS,
   SNF_STRENGTH_UNIT,
   SNF_TIMES,
@@ -245,6 +247,26 @@ export function PreformInput({
             }
           >
             Gelation time course, one batch
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onChange(
+                buildLadder(
+                  'Time since the solution was made',
+                  HOLD_HOURS,
+                  [
+                    { id: newId(), label: 'Clear', kind: 'yesno' },
+                    { id: newId(), label: 'pH', kind: 'number' },
+                    { id: newId(), label: 'Assay, % of time zero', kind: 'number', unit: '%' },
+                    { id: newId(), label: 'Colour', kind: 'text' },
+                  ],
+                  HOLD_HOUR_UNIT,
+                ),
+              )
+            }
+          >
+            Hold at 0, 24 and 72 hours
           </button>
           <button
             type="button"

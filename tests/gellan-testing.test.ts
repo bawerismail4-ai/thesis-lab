@@ -292,13 +292,20 @@ describe('what belongs to Preformulation', () => {
   });
 
   it('shows the gellan chapter and the plan as views, and the subsections after them', () => {
-    expect(PREFORM_VIEWS.map((t) => t.label)).toEqual(['The plan', 'Gellan method']);
+    expect(PREFORM_VIEWS.map((t) => t.label)).toEqual(['The plan', 'Gellan method', 'Drug concentration']);
     for (const h of PREFORM_VIEWS.map((t) => t.href)) expect(h).toMatch(/^#\/preformulation\?tab=/);
     // Only one view may claim the path, or two tabs light up at once.
     expect(PREFORM_VIEWS.filter((t) => t.match(['preformulation'])).length).toBe(1);
 
     const tabs = preformTabs(vaultWith(sec('pre-gellan', undefined, 'Gellan testing'), sec('batches')));
-    expect(tabs.map((t) => t.label)).toEqual(['The plan', 'Gellan method', 'Gellan testing']);
+    // The written chapters come first, then whatever sections the notebook
+    // actually holds. 'batches' is not one of ours, so it must not appear.
+    expect(tabs.map((t) => t.label)).toEqual([
+      'The plan',
+      'Gellan method',
+      'Drug concentration',
+      'Gellan testing',
+    ]);
   });
 
   it('shows the strip on the workbench and its subsections, and nowhere else', () => {

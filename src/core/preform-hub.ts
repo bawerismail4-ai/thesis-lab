@@ -21,7 +21,7 @@ export const DEFAULT_PREFORM_IDS = [
   'preformulation',
   'pre-gellan',
   'pre-materials',
-  'pre-solubility',
+  'pre-drug',
   'pre-components',
   'pre-matrix',
   'pre-compatibility',
@@ -52,6 +52,14 @@ export const PREFORM_VIEWS: Tab[] = [
     label: 'Gellan method',
     about: 'The gellan-only ladder written out: why these rungs, how to make each one, and every test it must pass, with the source beside each line.',
     icon: '\ud83e\uddeb',
+    match: () => false,
+  },
+  {
+    href: '#/preformulation?tab=drug',
+    label: 'Drug concentration',
+    about:
+      'What the monographs say sumatriptan dissolves in, how to measure it yourself, the arithmetic that turns a dose into a concentration, and the three-day hold that decides whether it stays dissolved.',
+    icon: '\ud83d\udca7',
     match: () => false,
   },
 ];

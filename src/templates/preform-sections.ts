@@ -15,6 +15,7 @@
 
 import type { FieldDef, SectionSchema } from '../core/types';
 import { GELLAN_SECTION } from './gellan-section';
+import { SUMA_SECTION } from './suma-section';
 
 const date: FieldDef = { id: 'date', label: 'Date', type: 'date' };
 const photos: FieldDef = { id: 'photos', label: 'Photographs', type: 'photos' };
@@ -51,6 +52,7 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
   // feasibility used to be three separate subsections, each running its own
   // version of the same 0.1 to 1.0 % ladder. They are one subsection now.
   GELLAN_SECTION,
+  SUMA_SECTION,
   // ------------------------------------------------------------ stage 0
   {
     id: 'pre-materials',
@@ -107,69 +109,6 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
       verdict(['Fit to use', 'Use with a note', 'Reject this lot']),
     ],
   },
-
-  // ------------------------------------------------------------ stage 0.4
-  {
-    id: 'pre-solubility',
-    name: 'Solubility and the calibration',
-    icon: '🧫',
-    group: GROUP,
-    description:
-      'Saturation solubility by shake flask, and the UV calibration that every later assay rests on. One nostril takes only 100 to 140 microlitres, so a 10 mg dose needs roughly 70 to 100 mg/mL in the finished gel: this section is where you find out whether that is even possible in your vehicle. The placebo blank is the part that gets skipped and the part that matters, because gellan scatters light and DDM absorbs.',
-    titleField: 'medium',
-    dateField: 'date',
-    showInProgress: true,
-    order: 30.2,
-    fields: [
-      {
-        id: 'medium',
-        label: 'Medium',
-        type: 'text',
-        help: 'e.g. water, simulated nasal fluid, phosphate buffer pH 6.5',
-      },
-      date,
-      { id: 'ph', label: 'pH of the medium', type: 'number' },
-      { id: 'temperature', label: 'Temperature', type: 'number', unit: '°C', help: '34 °C is nasal mucosa; 25 °C is the bench' },
-      { id: 'equilibration', label: 'Time shaken', type: 'number', unit: 'h', help: '24 h is usual; show it had stopped rising' },
-      { id: 'filter', label: 'Filter used', type: 'text', help: 'e.g. 0.45 µm PTFE' },
-      {
-        id: 'solubility',
-        label: 'Saturation solubility',
-        type: 'replicates',
-        unit: 'mg/mL',
-        dashboard: true,
-      },
-      {
-        id: 'needed',
-        label: 'Concentration the dose needs',
-        type: 'number',
-        unit: 'mg/mL',
-        help: 'From the spray-dose calculator: dose divided by the volume one or two actuations deliver',
-      },
-      { id: 'lambda', label: 'UV λmax found', type: 'number', unit: 'nm', help: 'Published methods read sumatriptan at 227 to 228 nm' },
-      { id: 'linearity', label: 'Calibration curve', type: 'series', xLabel: 'Concentration', xUnit: 'µg/mL', unit: 'Absorbance' },
-      { id: 'r2', label: 'r² of the calibration', type: 'number' },
-      {
-        id: 'blank',
-        label: 'Placebo blank run',
-        type: 'checkbox',
-        help: 'The full vehicle with no drug: gellan, DDM and mannitol together. Without this, every assay result is arguable.',
-      },
-      { id: 'blankAbs', label: 'What the placebo blank read', type: 'number', unit: 'Absorbance' },
-      {
-        id: 'filterLoss',
-        label: 'Drug lost on the filter',
-        type: 'replicates',
-        unit: '%',
-        help: 'Assay before and after filtering. A silent 5 to 15 % loss here is a classic.',
-      },
-      photos,
-      notes,
-      refs,
-      verdict(['Enough for the dose', 'Tight but workable', 'Not enough — change the vehicle']),
-    ],
-  },
-
 
   // ------------------------------------------------------------ stage 1.5
   {
@@ -228,7 +167,6 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
       },
       { id: 'foam', label: 'Foaming on shaking', type: 'select', options: ['None', 'A little, collapses fast', 'Heavy, slow to collapse'] },
       { id: 'foamMinutes', label: 'Time for the foam to collapse', type: 'number', unit: 'min' },
-      { id: 'colour72', label: 'Colour at 0, 24 and 72 hours', type: 'text', help: 'Clear glass beside amber, in room light' },
       { id: 'ph', label: 'pH', type: 'replicates' },
       photos,
       notes,

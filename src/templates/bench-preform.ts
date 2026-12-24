@@ -513,8 +513,8 @@ export const DRUGSOL_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'Filter adsorption',
-      'pre-solubility',
-      [reps('filterLoss', 'Drug lost on the filter', '%'), txt('filter', 'Filter used'), note('notes', 'Membranes compared')],
+      'pre-drug',
+      [reps('filterLoss', 'Drug lost on the filter', '%'), txt('filter', 'Filter type and pore size'), note('notes', 'Membranes compared')],
       'Under 2 % lost, with the surfactant present',
     ),
   }),

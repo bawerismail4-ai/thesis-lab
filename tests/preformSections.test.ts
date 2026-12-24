@@ -12,8 +12,10 @@ describe('the preformulation sections', () => {
     const ids = PREFORM_SECTIONS.map((s) => s.id);
     expect(ids).toEqual([
       'pre-gellan',
+      // Second, because knowing what the drug will dissolve to decides
+      // whether the formulation is possible at all.
+      'pre-drug',
       'pre-materials',
-      'pre-solubility',
       'pre-components',
       'pre-matrix',
       'pre-compatibility',
@@ -23,6 +25,10 @@ describe('the preformulation sections', () => {
     for (const gone of ['pre-hydration', 'pre-gelation', 'pre-spray']) {
       expect(ids, `${gone} was merged into pre-gellan`).not.toContain(gone);
     }
+    // "Solubility and the calibration" held both the solubility work and a
+    // second copy of the UV calibration. The calibration has its own section
+    // now, and the solubility work is pre-drug, so neither is in two places.
+    expect(ids, 'pre-solubility was split into pre-drug and the UV section').not.toContain('pre-solubility');
   });
 
   it('gives the gellan section the whole job, preparation through sprayability', () => {
@@ -83,6 +89,9 @@ describe('the preformulation sections', () => {
     const screening = PREFORM_SECTIONS.filter((s) => s.fields.some((f) => f.type === 'screening'));
     expect(screening.map((s) => s.id)).toEqual([
       'pre-gellan',
+      // The 0, 24 and 72 hour hold, as one grid rather than a form repeated
+      // at each time point.
+      'pre-drug',
       'pre-components',
       'pre-matrix',
       'pre-compatibility',

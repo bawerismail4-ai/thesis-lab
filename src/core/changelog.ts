@@ -17,6 +17,23 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-24',
+    headline:
+      'Sumatriptan concentration: what dissolves, what the dose needs, and whether it is still a solution three days later.',
+    items: [
+      'A new Preformulation subsection, Sumatriptan concentration: how much the drug dissolves in each medium that matters, what concentration the dose actually needs, and whether the chosen solution is still a solution three days later. One record per medium, so the five solubilities sit side by side.',
+      'It leads with the arithmetic, because that is where a thesis on this drug goes wrong. The FDA injection label states the equivalence outright and twice - 8.4 mg of sumatriptan succinate equivalent to 6 mg of sumatriptan, and 5.6 mg to 4 mg - a factor of 1.400. So a dose written as 20 mg means weighing 28.0 mg of the salt. Weigh 20 mg of the salt and you have made a 14.3 mg dose while writing 20 mg: a 29 % error no later statistic will catch. The app now keeps the basis as well as the number, and converts.',
+      'A live calculator turns dose, basis and spray volume into the concentration the vehicle must carry, then compares it with what you measured. Start it where the marketed product sits and it returns the finding this whole subsection turns on: 20 mg in 100 microlitres is 200 mg/mL as base but 280 mg/mL as the succinate, at or above everything the succinate is reported to dissolve. The marketed spray does not use the succinate - it uses sulfuric acid to make a different salt. That may mean the marketed dose is simply not reachable here, and finding that out is a result.',
+      'The published figures disagree, and the app says so rather than averaging them. One product monograph gives about 101 mg/mL in water at 20 degrees; another has been reported at 200 mg/mL at 25. Both cannot be right to better than twofold, which is why you measure it. Two of the three FDA nasal labels also say the free base is very slightly soluble while the third copies the salt wording onto it.',
+      'Solubility nearly halves between a bench and a fridge - about 101 mg/mL at 20 degrees against 54 at 4 - so the working concentration has to be safe at the cold end. There is a cold challenge for exactly this, and the calculator flags anything above two thirds of saturation as tight.',
+      'The USP descriptive scale is laid out with each band converted into mg/mL, and it notes that "readily soluble", the phrase on the FDA label, is not a USP term at all.',
+      'Nine shake-flask steps and four for choosing the concentration, each with its source. They insist on solid left over at the end - without it the number is a lower bound dressed up as a result - and on showing equilibrium rather than assuming it. Phase separation is named as the place the method goes wrong in both directions: hard centrifugation overstates solubility by carrying colloids over, filters understate it by adsorbing drug.',
+      'The 0, 24 and 72 hour hold is ONE grid per record: a row per time point, columns for clarity, pH, assay against time zero, and colour. Any visible precipitate fails outright, a pH move over half a unit fails, and assay under 95 % of time zero fails. The pH limit is stated in units rather than the 10 % the literature uses, because pH is a logarithm and 10 % of 5.5 is 0.55 units.',
+      'Two duplicates removed. "Solubility and the calibration" held both the solubility work and a second copy of the UV calibration; the calibration already has its own section, so that section is gone and its real content - saturation solubility, the dose it needs, filter loss, proof of saturation - moved here. The drug colour-over-three-days field on "Each component alone" is gone too, since the hold grid covers it.',
+          ],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-24',
     headline: 'Gellan testing: the polymer alone, 0.1 to 1.0 % w/v, from how to make each rung to whether it will go through a pump.',
