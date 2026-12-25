@@ -44,6 +44,7 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'methods',
+    group: 'Methods',
     name: 'Methods & protocols',
     icon: '🧪',
     description: 'Step-by-step procedures with versions, materials and equipment.',
@@ -138,6 +139,7 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'batches',
+    group: 'Evaluation',
     name: 'Formulation batches',
     icon: '🧴',
     description: 'Batch composition, preparation, observations and photos.',
@@ -183,6 +185,7 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'meetings',
+    group: 'Supervision',
     name: 'Meetings & tasks',
     icon: '📅',
     description: 'Supervisor meetings, deadlines and to-dos.',
@@ -203,6 +206,7 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'supervision',
+    group: 'Supervision',
     name: 'Supervision forms',
     icon: '\u{1F4DD}',
     description: 'The college\u2019s weekly supervision record form, filled in and signed.',

@@ -3756,42 +3756,38 @@ step = 'typing a reading in the unit the instrument showed';
 {
   // The point of the whole thing: the instrument reads one unit, the field is
   // kept in another, and nobody should be doing that arithmetic at the bench.
-  // Stability keeps a gelation temperature in celsius; "Gelation temperature"
-  // as a section of its own is gone, because an ion-triggered gel has none.
-  await addLibrarySection(page, 'Stability');
-  await page.goto(URL0 + '#/s/eval-stability/new');
+  // A celsius field, read with a fahrenheit probe. Gelation temperature used
+  // to serve here, in Stability; it is gone, because an ion-triggered gel has
+  // no gelation temperature to store.
+  await addLibrarySection(page, 'Viscosity');
+  await page.goto(URL0 + '#/s/eval-viscosity/new');
   await page.waitForTimeout(900);
-  // Scoped to the one field: Stability keeps three sets of replicates, so
-  // "Value 1" on its own matches all of them.
-  const tempField = page.locator('.field', { hasText: 'Gelation temperature' }).first();
-  const unitPick = tempField.getByLabel('Unit for Gelation temperature');
+  const tempField = page.locator('.field', { hasText: 'Test temperature' }).first();
+  const unitPick = tempField.getByLabel('Unit for Test temperature');
   const names = await unitPick.locator('option').evaluateAll((o) => o.map((e) => e.value));
   check(names.includes('\u00b0C') && names.includes('K') && names.includes('\u00b0F'),
     'a temperature field offers the other temperature scales');
 
-  // A probe reading fahrenheit, into a field kept in celsius.
   await unitPick.selectOption('\u00b0F');
   await page.waitForTimeout(400);
-  await tempField.getByLabel('Value 1', { exact: true }).fill('89.6');
-  await tempField.getByLabel('Value 2', { exact: true }).fill('91.4');
-  await tempField.getByLabel('Value 3', { exact: true }).fill('93.2');
-  await page.waitForTimeout(500);
+  const tempBox = tempField.locator('input').filter({ hasNot: page.locator('option') }).first();
+  await tempBox.fill('89.6');
+  await page.waitForTimeout(600);
 
   const live = await tempField.innerText();
-  check(/Mean ± SD: 91.4 ± 1.8 °F/.test(live),
-    'what is on screen is summarised in the unit being typed in');
-  check(/saved in °C/.test(live) && /33 ± 1 °C/.test(live),
-    'and the app shows, as you type, what will actually be stored (33 ± 1 °C)');
+  check(/Typed as 89\.6 \u00b0F/.test(live), 'what is on screen is echoed in the unit being typed in');
+  check(/saved as 32 \u00b0C/.test(live) && /what this field is kept in/.test(live),
+    'and the app shows, as you type, what will actually be stored (32 \u00b0C)');
 
-  // Saying "these were fahrenheit" must not rewrite what was written down.
-  check((await tempField.getByLabel('Value 1', { exact: true }).inputValue()) === '89.6',
-    'changing the unit does not rewrite the numbers you typed');
+  // Saying "that was fahrenheit" must not rewrite what was written down.
+  check((await tempBox.inputValue()) === '89.6',
+    'changing the unit does not rewrite the number you typed');
 
   await page.getByRole('button', { name: 'Save' }).click();
   await page.waitForTimeout(1400);
   const saved = await page.locator('main').innerText();
   check(/32/.test(saved) && !/89\.6/.test(saved),
-    'and what is stored is 32 °C, so the column stays comparable');
+    'and what is stored is 32 \u00b0C, so the column stays comparable');
 }
 
 step = 'three samples of one batch is not n = 3';
@@ -5475,6 +5471,113 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     /Histology score/.test(safety) && /Histology slides/.test(safety),
     'the histology score and the slides are separate fields, not one colliding id',
   );
+
+  // --------------------------------------------- the evaluation chapter audit
+  await addLibrarySection(pg, 'Drug content');
+  await pg.goto(URL0 + '#/s/eval-content/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(600);
+  const content = await pg.locator('main').innerText();
+  check(
+    /Largest individual degradation product/.test(content) &&
+      /Total degradation products/.test(content),
+    'degradation products are recorded individually and in total, which had no home at all',
+  );
+  check(
+    /Degradants at 0\.1 % or more, named/.test(content),
+    'and anything at or above 0.1 % is named, as the specification requires',
+  );
+  check(
+    /separate degradants from the parent/.test(content),
+    'the record asks whether the assay can even see a degradant',
+  );
+  check(/Mass balance/.test(content), 'with mass balance, which catches drug that went somewhere else');
+  check(
+    /Preservative content/.test(content),
+    'the preservative is assayed chemically, not only challenged microbiologically',
+  );
+  check(/Net content \(minimum fill\)/.test(content), 'and the net content of the container is weighed');
+  check(
+    /Reference this method came from/.test(content),
+    'every evaluation record can now say where its method came from',
+  );
+
+  await addLibrarySection(pg, 'Stability');
+  await pg.goto(URL0 + '#/s/eval-stability/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(600);
+  const stab = await pg.locator('main').innerText();
+  check(/Storage orientation/.test(stab), 'stability is stored in more than one orientation');
+  check(/Weight loss/.test(stab), 'with weight loss, which is how a leaking seal shows itself');
+  check(/Leachables/.test(stab), 'and leachables from the container');
+  check(
+    !/Gelation temperature/.test(stab),
+    'and no gelation temperature, the last trace of a measurement this gel does not have',
+  );
+  check(/Still gels with nasal fluid/.test(stab), 'what is followed instead is whether it still sets');
+
+  // ------------------------------------------- filing the sections with no heading
+  // A notebook made today is born tidy, because the templates now carry the
+  // headings. The button exists for a notebook made BEFORE that, where the
+  // headings are stored and nothing in a template can reach them. So put two
+  // sections back the way they were and watch the app offer to file them.
+  for (const id of ['methods', 'meetings']) {
+    await pg.goto(URL0 + `#/sections/${id}`);
+    await pg.locator('main').waitFor({ timeout: 20000 });
+    await pg.waitForTimeout(400);
+    const heading = pg.getByLabel('Menu heading (optional)');
+    await heading.fill('');
+    await pg.getByRole('button', { name: 'Save changes' }).click();
+    await pg.waitForTimeout(900);
+  }
+
+  await pg.goto(URL0 + '#/sections');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(800);
+  const looseBefore = await pg.locator('main').innerText();
+  check(
+    /2 sections sit outside every heading/.test(looseBefore),
+    'the app notices sections left without a menu heading',
+  );
+  check(
+    /nothing you have written down is touched/.test(looseBefore),
+    'and says plainly that filing them moves nothing but the menu',
+  );
+
+  const tidyBtn = pg.getByRole('button', { name: /File 2 sections under a heading/ });
+  check((await tidyBtn.count()) > 0, 'with one button to file them');
+  await tidyBtn.click();
+  await pg.waitForTimeout(1500);
+  const looseAfter = await pg.locator('main').innerText();
+  check(!/sit outside every heading/.test(looseAfter), 'pressing it files them, and the notice goes');
+
+  // The menu renders a heading in capitals, and innerText gives back what CSS
+  // made of it. Matching the capitalised form is what tells a HEADING from a
+  // section whose name merely starts the same way: "Supervision" on its own
+  // would also be found inside "Supervision forms".
+  const nav = await pg.locator('nav').first().innerText();
+  for (const g of ['SUPERVISION', 'METHODS']) {
+    check(new RegExp(`\\b${g}\\b`).test(nav), `the menu has a "${g}" heading of its own`);
+  }
+
+  // A heading somebody chose themselves must survive the tidy untouched.
+  await pg.goto(URL0 + '#/sections/meetings');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(400);
+  await pg.getByLabel('Menu heading (optional)').fill('My own heading');
+  await pg.getByRole('button', { name: 'Save changes' }).click();
+  await pg.waitForTimeout(900);
+  await pg.goto(URL0 + '#/sections');
+  await pg.waitForTimeout(800);
+  const kept = await pg.locator('main').innerText();
+  check(
+    !/sit outside every heading/.test(kept),
+    'a heading you chose yourself is not treated as a section needing filing',
+  );
+  await pg.goto(URL0 + '#/');
+  await pg.waitForTimeout(900);
+  const nav2 = await pg.locator('nav').first().innerText();
+  check(/\bMY OWN HEADING\b/.test(nav2), 'and it stands in the menu as its own heading');
 
   await ctxA.close();
 }

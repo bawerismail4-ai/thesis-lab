@@ -7,6 +7,7 @@ import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { Icon } from '../ui/Icon';
 import { UnitPicker } from '../ui/UnitPicker';
+import { tidied, tidyable } from '../core/menu-tidy';
 
 export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'text', label: 'Short text', hint: 'A name, code or short answer' },
@@ -60,6 +61,16 @@ function SectionsList() {
       'Sections reordered',
     );
   };
+  // Seven sections never had a menu heading, so they piled up under
+  // "Sections" at the bottom of the menu. A schema lives in the notebook, not
+  // in the template, so an existing notebook needs this done to it rather
+  // than done for it. Only ever fills in a BLANK heading.
+  const loose = tidyable(schemas);
+  const tidy = async () => {
+    for (const s of loose) await v.saveSchema(tidied(s), `“${s.name}” filed under ${tidied(s).group}`);
+    toast(`${loose.length} section${loose.length === 1 ? '' : 's'} filed in the menu`);
+  };
+
   const add = async () => {
     const name = window.prompt('Name of the new section (e.g. “HPLC runs”, “Animal ethics”):');
     if (!name?.trim()) return;
@@ -119,6 +130,25 @@ function SectionsList() {
           ))}
         </ul>
       </div>
+      {loose.length > 0 && (
+        <div className="banner warn no-print" role="status">
+          <strong>
+            {loose.length} section{loose.length === 1 ? '' : 's'} sit outside every heading
+          </strong>
+          <p className="small">
+            {loose.map((s) => s.name).join(', ')} —{' '}
+            {loose.length === 1 ? 'it has' : 'they have'} no menu heading, so{' '}
+            {loose.length === 1 ? 'it collects' : 'they collect'} at the bottom of the menu under
+            “Sections” while everything else is filed. Filing{' '}
+            {loose.length === 1 ? 'it' : 'them'} only moves where{' '}
+            {loose.length === 1 ? 'it appears' : 'they appear'} in the menu: nothing you have
+            written down is touched, and you can change any heading afterwards from Edit.
+          </p>
+          <button className="primary" onClick={tidy}>
+            File {loose.length} section{loose.length === 1 ? '' : 's'} under a heading
+          </button>
+        </div>
+      )}
       <div className="row">
         <button className="primary" onClick={() => setShowLibrary(true)}>
           + Add a ready-made section

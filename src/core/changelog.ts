@@ -17,6 +17,24 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.12.0',
+    date: '2026-12-25',
+    headline: 'The evaluation chapter audited against the FDA nasal spray guidance, and the menu tidied',
+    items: [
+      'The evaluation chapter now has sources. Until now every method in it was unreferenced in the record itself: the procedures carried their citations, but the RESULT could not say what it was measured against. Every one of the fourteen evaluation sections has a “Reference this method came from” field, and there is a dossier of sixteen sources behind the chapter.',
+      'The sources are one real document, read rather than remembered: the FDA guidance on nasal spray and inhalation drug products, chemistry, manufacturing and controls, July 2002, with the section letter beside each point. It is United States guidance and it says of itself that it is nonbinding; the dossier says so too, because if your examiners work to the European Pharmacopoeia you need to say which you followed and why.',
+      'Reading its list of recommended release tests against the app found six with nowhere at all to be recorded. All six now have a home, added to the section that already owns the measurement rather than as new sections.',
+      'DEGRADATION PRODUCTS, the biggest gap. The app could record how much drug was there and never what it had turned into — though degradants are a critical quality attribute in your own QbD chapter, and you have a stability-indicating HPLC method written. Drug content now records the largest individual degradant, the total, every degradant at 0.1 % or more by name, and the mass balance. It also asks, as a plain checkbox, whether the method was ever shown to separate a degradant from the parent: without that, an assay of 99 % is not what it appears to be.',
+      'PRESERVATIVE ASSAY, which is not the preservative challenge. The challenge is microbiology and it is in the microbiology chapter; the assay is chemistry, and the guidance wants criteria at release and through shelf life. A preservative that passed its challenge at release is no use if it has adsorbed onto the gellan by month six.',
+      'NET CONTENT by minimum fill, PARTICULATE MATTER (expected for solutions, not only suspensions), and the CONTAINER AND CLOSURE as part of the appearance test — the pump components and the texture inside the container, not just the colour of the liquid.',
+      'WEIGHT LOSS ON STABILITY, in more than one orientation. The seal has a different job upright and inverted, so the guidance asks for both. Upright alone is the arrangement that hides a leak. Leachables from the plastic and rubber go on the same record.',
+      'A drug content result can now be linked to the calibration record it was read against. A concentration is only as good as the curve behind it.',
+      'Removed the last gelation temperature in the app, a field inside Stability. Its section went in the previous release for the same reason: an ion-triggered gellan gel does not have one. What Stability follows instead is whether the gel still sets with nasal fluid after storage, and how long it takes.',
+      'THE MENU IS TIDIED. Seven sections never had a heading — Methods & protocols, Experimental steps, Formulation batches, Characterisation package, Supervisor, Supervision forms, Meetings & tasks — so they collected at the bottom under “Sections” while everything else was filed. They now sit under Methods, Evaluation and Supervision.',
+      'Because a section lives in your notebook rather than in the app, a new heading cannot reach a notebook that already exists. So the Sections screen offers a button, and it only ever fills in a BLANK heading: one you chose yourself is never overwritten, and nothing you have written down is touched. Press it once and the menu is filed.',
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-25',
     headline: 'Three sections fewer, and nothing lost: the Evaluation overlaps resolved',

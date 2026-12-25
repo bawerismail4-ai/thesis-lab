@@ -703,6 +703,109 @@ on screen would say so — the reading would just go nowhere. A test now walks
 every step of every procedure in the app and fails if any result panel points
 at a section that no longer exists.
 
+## The evaluation chapter, and where its tests come from
+
+The preformulation chapter was built from the literature test by test. The
+evaluation chapter was not — it grew earlier, as somewhere to put results, and
+until now **the records in it were unreferenced**. The procedures carried
+their citations; the result could not say what it had been measured against.
+
+Every evaluation section now has a *Reference this method came from* field,
+and the chapter has a dossier of sixteen sources behind it.
+
+### One document, read rather than remembered
+
+Nearly all of it comes from one text:
+
+> U.S. Food and Drug Administration, Center for Drug Evaluation and Research.
+> *Guidance for Industry: Nasal Spray and Inhalation Solution, Suspension, and
+> Spray Drug Products — Chemistry, Manufacturing, and Controls Documentation.*
+> July 2002.
+
+Each source in the dossier names the section letter that carries the point, so
+anything the app claims can be checked against the document itself.
+
+**It is United States guidance, and it states that it is nonbinding.** The
+dossier says so in its own header. It is a defensible default and a good
+answer to "where did your specification come from", but if your examiners work
+to the European Pharmacopoeia you should say which you followed and why. This
+is the same caution the microbiology chapter gives, for the same reason.
+
+### Six tests that had nowhere to go
+
+Reading the guidance's list of recommended release tests against the app found
+six with no home at all. Each went to the section that already owns the
+measurement, rather than becoming a new section.
+
+**Degradation products.** The largest gap. The app could record how much drug
+was present and never what it had turned into — although degradants are a
+critical quality attribute in your own QbD chapter and you have a
+stability-indicating HPLC method written up. *Drug content* now records the
+largest individual degradant, the total, every degradant at 0.1 % or more by
+name with its relative retention time, and the mass balance.
+
+It also asks one plain question as a checkbox: **was the method ever shown to
+separate a degradant from the parent?** If it was not, an assay of 99 % is not
+what it appears to be — a degradant hiding under the parent peak is being
+counted as drug.
+
+**Preservative assay**, which is not the preservative challenge. The challenge
+is microbiology and lives in the microbiology chapter. The assay is chemistry,
+and criteria are wanted at release *and* through shelf life. A preservative
+that passed its challenge at release is no use if it has adsorbed onto the
+gellan by month six.
+
+**Net content**, by minimum fill — a weighing, and easy to omit in an academic
+project where the container is whatever was to hand.
+
+**Particulate matter**, which is expected for solution nasal sprays and not
+only for suspensions.
+
+**The container and closure**, as part of the appearance test: the size and
+shape of the pump components and the texture inside the container, not only
+the colour of the liquid.
+
+**Weight loss on stability, in more than one orientation.** The seal has a
+different job upright and inverted, so both are expected. Upright alone is the
+arrangement that hides a leak. Leachables from the plastic and rubber sit on
+the same record.
+
+### Two smaller things
+
+A drug content result can be linked to the **calibration record** it was read
+against, so the number is traceable rather than taken on trust.
+
+The last *gelation temperature* in the app, a field inside Stability, is gone.
+Its section went in the previous release for the same reason: an ion-triggered
+gellan gel does not have one. What Stability follows instead is whether the
+gel **still sets** with nasal fluid after storage, and how long it takes.
+
+### What this does not cover
+
+The guidance is about chemistry, manufacturing and controls. It says nothing
+about mucoadhesion, ex vivo permeation, nose-to-brain delivery or rheology —
+those tests come from the literature, and their references sit on the
+procedures. Spray content uniformity is in the guidance, with real acceptance
+numbers, and is handled separately.
+
+## Filing the menu
+
+Seven sections never had a menu heading — Methods & protocols, Experimental
+steps, Formulation batches, Characterisation package, Supervisor, Supervision
+forms and Meetings & tasks. They collected at the bottom of the menu under
+"Sections" while everything else was filed. They now belong to **Methods**,
+**Evaluation** and **Supervision**.
+
+A section lives in your notebook, not in the app, so a heading added to the
+app cannot reach a notebook that already exists. The Sections screen therefore
+offers a button, and it is careful about what it touches:
+
+- it only ever fills in a **blank** heading;
+- a heading you chose yourself is never overwritten;
+- nothing you have written down is touched — only where a section appears in
+  the menu;
+- you can change any heading afterwards from Edit.
+
 ## UV and calibration
 
 The assay sits underneath every number in the thesis, so it has a section of

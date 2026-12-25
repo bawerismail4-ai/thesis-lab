@@ -12,6 +12,16 @@ const method: FieldDef = { id: 'method', label: 'Method used', type: 'link', lin
 const notes: FieldDef = { id: 'notes', label: 'Observations / notes', type: 'longtext' };
 const photos: FieldDef = { id: 'photos', label: 'Photos', type: 'photos' };
 const temp: FieldDef = { id: 'temperature', label: 'Test temperature', type: 'number', unit: '°C' };
+/**
+ * Where the method came from. The procedures carry their references, but the
+ * RECORD did not, so a result could not say what it was measured against.
+ */
+const evalRef: FieldDef = {
+  id: 'reference',
+  label: 'Reference this method came from',
+  type: 'link',
+  linkTo: 'library',
+};
 
 /** Evaluation panels (section 7 of the thesis plan). */
 export const EVALUATION_SECTIONS: SectionSchema[] = [
@@ -50,6 +60,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       photos,
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -71,8 +82,28 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'odour', label: 'Odour', type: 'text' },
       { id: 'particles', label: 'Visible particles', type: 'checkbox' },
       { id: 'verdict', label: 'Result', type: 'select', options: ['Pass', 'Borderline', 'Fail'] },
+      {
+        id: 'container',
+        label: 'Container and closure',
+        type: 'longtext',
+        help: 'The appearance test covers the pump and container as well as the liquid: the size and shape of the pump components and the texture inside the container, as an indication that the product is intact.',
+      },
+      {
+        id: 'particulates',
+        label: 'Particulate matter',
+        type: 'replicates',
+        help: 'Expected for solution nasal sprays, not only suspensions. Particulates come from manufacture, from the formulation and from the container, and levels can rise with time and temperature \u2014 so measure it on stability at least once rather than assume.',
+      },
+      { id: 'particulateMethod', label: 'How particulates were counted', type: 'text' },
+      {
+        id: 'colourTest',
+        label: 'Quantitative colour test, if it has any colour',
+        type: 'text',
+        help: 'If the formulation is coloured at all, at the start or through degradation, a quantitative test with acceptance criteria is expected rather than a word in a notebook.',
+      },
       photos,
       notes,
+      evalRef,
     ],
   },
   {
@@ -93,6 +124,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'instrument', label: 'pH meter / calibration', type: 'text' },
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -117,6 +149,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'profile', label: 'Viscosity vs shear rate', type: 'series', xLabel: 'Shear rate', xUnit: 's⁻¹', unit: 'cP' },
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -144,6 +177,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'contact', label: 'Contact time', type: 'number', unit: 's' },
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -165,8 +199,57 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'assay', label: 'Assay method', type: 'select', options: ['UV spectrophotometry', 'HPLC', 'Other'] },
       { id: 'wavelength', label: 'Wavelength', type: 'number', unit: 'nm' },
       { id: 'dilution', label: 'Dilution factor', type: 'number' },
+      {
+        id: 'stabilityIndicating',
+        label: 'The method was shown to separate degradants from the parent',
+        type: 'checkbox',
+        help: 'Without this a drug content of 99 % means nothing: a degradant hiding under the parent peak is counted as drug. This is the line that separates an assay from a stability-indicating assay.',
+      },
+      {
+        id: 'largestImpurity',
+        label: 'Largest individual degradation product',
+        type: 'number',
+        unit: '% area',
+        help: 'Criteria are expected for individual as well as total degradants, and every related impurity at 0.1 % or more should be named in the specification.',
+      },
+      { id: 'totalImpurities', label: 'Total degradation products', type: 'number', unit: '% area' },
+      {
+        id: 'specifiedImpurities',
+        label: 'Degradants at 0.1 % or more, named',
+        type: 'longtext',
+        help: 'Name each one with its relative retention time. Identified or not, anything at or above 0.1 % belongs in the specification. ICH Q3B gives the identification and qualification thresholds.',
+      },
+      {
+        id: 'massBalance',
+        label: 'Mass balance',
+        type: 'number',
+        unit: '%',
+        help: 'Assay plus degradants. If the drug has fallen 8 % and the degradants account for only 2 %, something is unaccounted for: adsorbed onto the container, lost to the polymer, or invisible to this method.',
+      },
+      {
+        id: 'preservativeAssay',
+        label: 'Preservative content',
+        type: 'replicates',
+        unit: '% of label',
+        help: 'The CHEMICAL amount of preservative present, which is a different test from the challenge in the microbiology chapter. Criteria are expected at release and through shelf life, because a preservative can adsorb onto the polymer and leave the product unprotected while the release result still looks fine.',
+      },
+      {
+        id: 'netContent',
+        label: 'Net content (minimum fill)',
+        type: 'replicates',
+        unit: 'g',
+        help: 'How much formulation is actually in the container. USP <755> Minimum Fill gives the procedure. It is a weighing, and it is easy to leave out of an academic project.',
+      },
+      {
+        id: 'calibration',
+        label: 'Calibration record this was read against',
+        type: 'link',
+        linkTo: 'uv',
+        help: 'A concentration is only as good as the curve behind it. Linking the record makes the number traceable instead of asking a reader to take it on trust.',
+      },
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -203,6 +286,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'status', label: 'Status', type: 'select', options: ['Planned', 'In progress', 'Done'] },
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -239,6 +323,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'status', label: 'Status', type: 'select', options: ['Planned', 'In progress', 'Done'] },
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -285,6 +370,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       method,
       photos,
       notes,
+      evalRef,
     ],
   },
   {
@@ -325,6 +411,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'status', label: 'Status', type: 'select', options: ['Planned', 'In progress', 'Done'] },
       method,
       notes,
+      evalRef,
     ],
   },
   {
@@ -359,6 +446,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       method,
       photos,
       notes,
+      evalRef,
     ],
   },
   {
@@ -393,6 +481,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       method,
       photos,
       notes,
+      evalRef,
     ],
   },
   {
@@ -445,10 +534,11 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'status', label: 'Status', type: 'select', options: ['Planned', 'In progress', 'Done'] },
       method,
       notes,
+      evalRef,
     ],
   },
   {
-  id: 'eval-stability',
+    id: 'eval-stability',
     name: 'Stability',
     icon: '📦',
     group: 'Evaluation',
@@ -470,8 +560,35 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'appearance', label: 'Appearance', type: 'text' },
       { id: 'ph', label: 'pH', type: 'replicates' },
       { id: 'content', label: 'Drug content', type: 'replicates', unit: '% of initial', dashboard: true },
-      { id: 'gelTemp', label: 'Gelation temperature', type: 'replicates', unit: '°C' },
       { id: 'viscosity', label: 'Viscosity', type: 'replicates', unit: 'cP' },
+      {
+        id: 'orientation',
+        label: 'Storage orientation',
+        type: 'select',
+        options: ['Upright', 'Inverted', 'Horizontal'],
+        help: 'Not a detail: the seal has a different job in each orientation, so upright AND inverted, or upright and horizontal, are both expected. Upright alone is the arrangement that hides a leak.',
+      },
+      {
+        id: 'weightLoss',
+        label: 'Weight loss',
+        type: 'replicates',
+        unit: '%',
+        help: 'How you find out whether the container closure actually seals. Weigh the same containers at every pull.',
+      },
+      { id: 'preservativeOverTime', label: 'Preservative content', type: 'replicates', unit: '% of label' },
+      {
+        id: 'leachables',
+        label: 'Leachables',
+        type: 'longtext',
+        help: 'Compounds leaching out of the plastic or rubber into the formulation. Nitrosamines, monomers, plasticisers, accelerators, antioxidants and vulcanising agents are the examples given.',
+      },
+      {
+        id: 'stillGels',
+        label: 'Still gels with nasal fluid',
+        type: 'checkbox',
+        help: 'The stability question that matters for THIS dosage form. A gellan gel has no gelation temperature to track, so what you follow over time is whether it still sets when it meets nasal fluid.',
+      },
+      { id: 'gelTimeAfter', label: 'Time to gel, after storage', type: 'replicates', unit: 's' },
       { id: 'contentOverTime', label: 'Drug content over time', type: 'series', xLabel: 'Time', xUnit: 'months', unit: '% of initial' },
       {
         id: 'plan',
@@ -481,6 +598,7 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       },
       photos,
       notes,
+      evalRef,
     ],
   },
 ];
@@ -513,6 +631,7 @@ export const DESIGN_SECTION: SectionSchema = {
 /** Step-by-step experimental procedures, written from the literature (section 4). */
 export const PROCEDURE_SECTION: SectionSchema = {
   id: 'procedures',
+  group: 'Methods',
   name: 'Experimental steps',
   icon: '🧾',
   description: 'Detailed procedures taken from the literature: steps, settings, decision gates and acceptance criteria.',
@@ -574,6 +693,7 @@ export const QBD_SECTION: SectionSchema = {
 /** Supervisor conversation (notes, files, pictures and voice notes). */
 export const SUPERVISOR_SECTION: SectionSchema = {
   id: 'supervisor',
+  group: 'Supervision',
   name: 'Supervisor',
   icon: '💬',
   description: 'A conversation log with your supervisor: notes, files, pictures and voice notes, kept on your device.',
@@ -614,6 +734,7 @@ export const SUPERVISOR_SECTION: SectionSchema = {
  */
 export const CHARACTERISATION_SECTION: SectionSchema = {
   id: 'characterisation',
+  group: 'Evaluation',
   name: 'Characterisation package',
   icon: '\u{1F50E}',
   description:
