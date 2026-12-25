@@ -8,6 +8,24 @@ app, and works with **no internet connection**.
 
 ---
 
+## The 3D lab: the home screen
+
+The app opens on a large laboratory you walk through. Each of its fifteen
+objects opens one part of the notebook, and lists the real screens and the
+latest entries behind it. **Tour** walks past all of them; **Map** is the floor
+plan with a plain list. The plain dashboard is still in the menu, and
+*Appearance* chooses which of the two the app opens on.
+
+- `src/core/labHome.ts` decides what each object holds, from the same lists as
+  the menu. `tests/labHome.test.ts` fails if a screen or section is missing.
+- `src/lab/hall.ts` draws the hall. It never reads the notebook.
+- `public/lab/` holds the pictures: for each of five standing places, six views
+  (`hall-*`) and six distance pictures (`deep-*`), plus one close-up per object.
+  They are stored on the device with the rest of the app, so it works offline.
+- The browser tests start on the dashboard (`scripts/home.mjs`);
+  `npm run test:lab` tests the lab itself.
+
+
 
 ## Gellan solutions: the polymer alone, before anything is mixed with it
 

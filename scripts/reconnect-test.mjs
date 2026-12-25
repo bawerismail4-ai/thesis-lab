@@ -2,9 +2,10 @@
 // Run `npm run build`, then `npx vite preview --port 4173` and
 // `node scripts/reconnect-test.mjs`.
 import { createRequire } from 'node:module';
+import { startOnDashboard } from './home.mjs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
-const browser = await chromium.launch();
+const browser = startOnDashboard(await chromium.launch());
 const check = (c, m) => { if (!c) { console.log('FAILED:', m); process.exit(1); } console.log('  ✓', m); };
 async function device(name, opts = {}) {
   const ctx = await browser.newContext(opts);

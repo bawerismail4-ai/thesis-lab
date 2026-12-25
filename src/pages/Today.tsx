@@ -132,7 +132,7 @@ export function TodayPage() {
           <a className="btn ghost" href="#/timers">
             ⏱ Timers
           </a>
-          <a className="btn ghost" href="#/">
+          <a className="btn ghost" href="#/dashboard">
             🏠 Dashboard
           </a>
         </div>

@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.20.0',
+    date: '2026-12-26',
+    headline: 'Your home screen is a laboratory you walk through',
+    items: [
+      'The app now opens on a large 3D laboratory. Drag to look around, tap a gold arrow to walk to another place, and tap an object to open its part of the notebook: the hologram table is the experimental design, the wall of books is the Library, the vault door is the backup, and so on for fifteen objects.',
+      'Each object lists the real screens and sections behind it, with the latest entries you wrote there. A section you add yourself appears too, on the object that matches its heading, or on the lab notebook when it has no heading of its own.',
+      'The Tour button walks you past all fifteen objects. The Map button shows the floor plan and a plain list of everything, for when you know what you want.',
+      'The labels tell you what needs you: how many things are due today, and when a backup is late. Warnings that the other screens show across the top are one red button here.',
+      'The menu, Search, Lock and the dashboard are all still there. If you prefer the plain dashboard as your home screen, choose it at the top of Appearance.',
+      'The whole laboratory is stored inside the app and works with no internet. It adds about 11 MB to the download, once. Nothing you have written is touched by this change.',
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-25',
     headline: 'The menu is six short lists instead of one long one',

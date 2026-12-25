@@ -6,6 +6,7 @@
 // reported separately below), so the figures are given as two parts: the key
 // work, and everything else.
 import { createRequire } from 'node:module';
+import { startOnDashboard } from './home.mjs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -13,7 +14,7 @@ const PASS = 'violet kettle maple otter';
 const ENTRIES = Number(process.env.ENTRIES ?? 60);
 const SLOW = Number(process.env.SLOW ?? 6);
 
-const browser = await chromium.launch();
+const browser = startOnDashboard(await chromium.launch());
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 1 };
 delete phone.defaultBrowserType;
 const ctx = await browser.newContext(phone);

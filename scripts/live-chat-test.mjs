@@ -7,6 +7,7 @@
 // nothing readable ever goes out over the wire.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { startOnDashboard } from './home.mjs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -19,7 +20,7 @@ const check = (cond, msg) => {
 };
 const wire = []; // everything the app sends out over the network
 
-const browser = await chromium.launch();
+const browser = startOnDashboard(await chromium.launch());
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2 };
 delete phone.defaultBrowserType;
 

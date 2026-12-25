@@ -7,6 +7,7 @@
 // files may appear on it.
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { startOnDashboard } from './home.mjs';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -21,7 +22,7 @@ const check = (cond, msg) => {
   console.log('  ✓', msg);
 };
 
-const browser = await chromium.launch();
+const browser = startOnDashboard(await chromium.launch());
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 1, acceptDownloads: true };
 delete phone.defaultBrowserType;
 const ctx = await browser.newContext(phone);

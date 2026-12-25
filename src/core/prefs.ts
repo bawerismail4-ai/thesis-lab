@@ -55,6 +55,8 @@ export interface Prefs {
   balanceReadability: number;
   /** Its repeatability as a standard deviation in milligrams, if measured. */
   balanceRepeatability: number | null;
+  /** What the app opens on: the 3D laboratory, or the plain dashboard. */
+  home: 'lab' | 'dashboard';
   /** What is drawn behind the page, if anything. */
   backdrop: BackdropArt;
   /** How strongly it is drawn. */
@@ -70,7 +72,7 @@ export interface Prefs {
 }
 
 const KEY = 'thesis-lab-prefs';
-export const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
+export const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'lab', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
 
 export function loadPrefs(): Prefs {
   try {

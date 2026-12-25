@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { MENU, headingIsOurs } from '../core/menu';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { back, href, useCanGoBack, useRoute } from './router';
-import { useVault, vault } from './store';
+import { usePrefs, useVault, vault } from './store';
+import { homeLinks, isLabRoute } from '../core/home';
 import { useUnsavedWork, useWorkWorthKeeping } from './editing';
 import { useBackupStatus } from '../pages/Backup';
 import { TimerBar } from './timers';
@@ -40,6 +41,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const choose = () => { setLeaving(true); setOpen(false); };
   const dismiss = () => { setLeaving(false); setOpen(false); };
   const reveal = () => { setLeaving(false); setOpen(true); };
+  const { prefs } = usePrefs();
+  const lab = isLabRoute(route.path, prefs.home);
+  const homes = homeLinks(prefs.home);
   const cur = '#/' + route.path.join('/');
   const isActive = (h: string) => (h === '#/' ? cur === '#/' : cur === h || cur.startsWith(h + '/'));
   const backup = useBackupStatus();
@@ -92,7 +96,8 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const pageTitle = (() => {
     const [a, b] = route.path;
-    if (!a) return 'Dashboard';
+    if (lab) return 'Thesis Lab';
+    if (!a || a === 'dashboard') return 'Dashboard';
     if (a === 's') return v.schema(b)?.name ?? 'Section';
     return (
       {
@@ -133,7 +138,7 @@ export function Layout({ children }: { children: ReactNode }) {
   })();
 
   return (
-    <div className="app with-sidebar">
+    <div className={`app with-sidebar${lab ? ' over-lab' : ''}${lab && route.query.has('open') ? ' sheet-open' : ''}`}>
       <nav
         className={`sidebar nav ${open ? 'open' : ''} ${leaving && !open ? 'leaving' : ''}`}
         aria-label="Main"
@@ -157,7 +162,8 @@ export function Layout({ children }: { children: ReactNode }) {
           </span>
           Thesis Lab
         </div>
-        {link('#/', '🏠', 'Dashboard')}
+        {link(homes.lab, '🔬', '3D lab')}
+        {link(homes.dashboard, '🏠', 'Dashboard')}
         {link('#/today', '', 'Today')}
         {link('#/search', '\u{1F50E}', 'Search')}
         {link('#/library', '📚', 'Library')}
@@ -229,11 +235,16 @@ export function Layout({ children }: { children: ReactNode }) {
         {isUvRoute(v, route.path) && <UvTabs />}
         {isPreformRoute(v, route.path) && <PreformTabs />}
         {isDoeRoute(v, route.path) && <DoeTabs />}
-        <SelfCheckBar />
-        <RecoveryBar />
-        <UpdatedBar />
-        <BackupBar />
-        <BenchBanner />
+        {/* The lab shows these itself, folded into one button. */}
+        {!lab && (
+          <>
+            <SelfCheckBar />
+            <RecoveryBar />
+            <UpdatedBar />
+            <BackupBar />
+            <BenchBanner />
+          </>
+        )}
         {children}
       </main>
       <TimerBar />

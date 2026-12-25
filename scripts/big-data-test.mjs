@@ -11,6 +11,7 @@
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { startOnDashboard } from './home.mjs';
 const playwright = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -42,7 +43,7 @@ async function timed(name, fn) {
   return out;
 }
 
-const browser = await playwright.chromium.launch({ args: ['--no-sandbox'] });
+const browser = startOnDashboard(await playwright.chromium.launch({ args: ['--no-sandbox'] }));
 
 function watch(page) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
