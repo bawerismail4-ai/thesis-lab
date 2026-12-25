@@ -724,7 +724,7 @@ await page.getByText('Section saved').waitFor();
 await page.goto(URL0 + '#/s/preformulation/new');
 check(await page.getByLabel('Analyst').isVisible(), 'new field "Analyst" appears in the form');
 await page.goto(URL0 + '#/');
-await page.getByText('Measurements · Preformulation').waitFor();
+await page.getByText('Measurements · Spot measurements').waitFor();
 check(true, 'key result with mini chart on dashboard');
 await shot(page, '04-dashboard-results');
 
@@ -3924,7 +3924,7 @@ step = 'what blocks a chapter, and numbers that drifted';
   check(/Say it outright instead/.test(text),
     'and offers to be told, rather than leaving the guess as the only option');
 
-  const tick = page.locator('.choice').filter({ hasText: 'Preformulation' }).first();
+  const tick = page.locator('.choice').filter({ hasText: 'Spot measurements' }).first();
   await tick.click();
   await page.waitForTimeout(1200);
   text = await page.locator('main').innerText();
@@ -3961,7 +3961,7 @@ step = 'files an instrument actually writes';
 {
   await page.goto(URL0 + '#/import-data');
   await page.waitForTimeout(900);
-  await page.getByLabel('Section').selectOption('preformulation');
+  await page.getByLabel('Section').selectOption('notebook');
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: /Dissolution|HPLC|Other|UV/ }).first().click();
   await page.waitForTimeout(600);
@@ -5283,13 +5283,21 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   const planText = await pg.locator('main').innerText();
   for (const name of [
     'Microbial quality and preservative',
-    'Drug and polymer interaction',
+    'Drug–gellan binding and release',
     'Container and device compatibility',
     'pH profile: solubility and stability',
-    'What carries into the design',
+    'Design factors and ranges',
   ]) {
     check(planText.includes(name), `the plan offers “${name}”`);
   }
+  // The two pairs that used to read as the same section twice.
+  check(!planText.includes('Drug and polymer interaction')
+    && !planText.includes('Drug and excipient compatibility'),
+    'the two names that read as one test are gone');
+  check(!planText.includes('What carries into the design'),
+    'and so is the handover name that sounded like the decision gate');
+  check(!/\bPreformulation\b\s*\n/.test(planText.split('stages')[1] ?? ''),
+    'no stage in the chapter is called just “Preformulation”');
   check(!planText.includes('Gellan solutions'), 'the duplicate “Gellan solutions” is gone from the chapter');
 
   // add every stage to the notebook so the sections below exist
@@ -5369,7 +5377,12 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   check(/DSC: onset of the melting endotherm/.test(mats), 'the DSC onset is a number, not only a file');
   check(/FTIR: the bands you identified/.test(mats), 'the FTIR bands are written down');
   check(/crystalline or amorphous/i.test(mats), 'and the diffractogram answers its one question');
-  check(/Materials and inventory/.test(mats), 'with the certificate of analysis cross-referenced, not duplicated');
+  // The lot is named by picking its inventory record, and the expiry date
+  // and the certificate are read off that record rather than typed again.
+  check(/Materials & inventory/.test(mats),
+    'with the stock record named as where the certificate and the expiry live');
+  check(!/Expiry or retest date/.test(mats) && !/Where the certificate of analysis is filed/.test(mats),
+    'and neither of them asked for a second time here');
 
   // --- the enhancer, beyond the CMC
   await pg.goto(URL0 + '#/s/pre-components/new');

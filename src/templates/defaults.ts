@@ -73,16 +73,19 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'preformulation',
-    // Named "General notes" rather than "Preformulation": this is the
-    // free-form section every notebook starts with, and the word
-    // Preformulation now belongs to the hub it sits under, which has the
-    // written-out chapter and eight subsections of its own. Two menu lines
-    // one apart reading the same word helped nobody.
-    name: 'Preformulation notes',
+    // Out of the Preformulation chapter, and renamed. It was the free-form
+    // section the app started with, back when the chapter was one section;
+    // the chapter has fourteen purpose-built stages now, and a general
+    // section sitting among them with the word "Preformulation" on it read
+    // as a fifteenth stage nobody could name - which is where work goes to
+    // get lost. It still does a job no stage does: a single measurement,
+    // with its replicates, that belongs to no stage. So it keeps the job and
+    // loses the misleading name and the misleading place.
+    name: 'Spot measurements',
     icon: '⚗️',
-    group: 'Preformulation',
+    group: 'Methods',
     description:
-      'The free-form section this notebook starts with, for a characterisation or compatibility note that does not belong to one of the stages. The structured work lives in the subsections beside it.',
+      'One measurement at a time, with its replicates: a melting point, a density, a \u03bbmax check, anything that belongs to no particular stage of the work. Enter the values and the mean and standard deviation are worked out for you. The staged preformulation work \u2014 the gellan ladder, the drug concentration, the compatibility studies \u2014 has a chapter of its own under Preformulation.',
     titleField: 'test',
     dateField: 'date',
     showInProgress: true,

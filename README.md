@@ -703,6 +703,69 @@ on screen would say so — the reading would just go nowhere. A test now walks
 every step of every procedure in the app and fails if any result panel points
 at a section that no longer exists.
 
+## The preformulation chapter: fourteen stages, and which is which
+
+Fourteen subsections is a lot, and several of them sounded like each other.
+This is what each one is for, in the order the chapter runs them — which is
+the order you would actually do them at the bench.
+
+| # | Stage | The one question it answers |
+|---|---|---|
+| 1 | Materials as received | Is this lot what the label says? Appearance, loss on drying, the pH of a 1 % solution, DSC, FTIR, XRD. |
+| 2 | Each component alone | How does DDM, mannitol or the preservative behave on its own in solution? |
+| 3 | Gellan testing | The 0.1 to 1.0 % ladder: how it hydrates, and how it gels in simulated nasal fluid. |
+| 4 | Sumatriptan concentration | How much dissolves in the media you will use, and does the dose fit in a nasal volume? |
+| 5 | pH profile | How solubility and stability change across the pH range, so you can choose a formulation pH. |
+| 6 | Drug–gellan binding and release | Does the positively charged drug stick to the negatively charged polymer, and does that slow its release? |
+| 7 | Combination matrix | What happens when you put them together. |
+| 8 | Chemical compatibility | Eight weeks at 40 °C and 75 % humidity: does any excipient destroy the drug? |
+| 9 | Container and device compatibility | Does the bottle or the pump take the drug out of solution? |
+| 10 | Microbial quality and preservative | Is a preservative needed, and does it work? (Ph. Eur. 0676 asks for both.) |
+| 11 | Mucosal safety and irritation | Does it harm the tissue? |
+| 12 | Stress and the screening design | Freeze–thaw, centrifugation, light, heat. |
+| 13 | Design factors and ranges | The ranges and fixed values the design of experiments will start from. |
+| 14 | Decision gate | Which candidates go through to the design. Worked out by the app, never typed in. |
+
+### The three pairs people ask about
+
+**Materials as received and Materials & inventory.** Not the same list.
+Inventory holds what you *have*: supplier, lot number, how much is left, the
+expiry date, the certificate of analysis. Materials as received holds what
+each lot *is*, measured by you. They used to overlap — the testing section
+asked for the expiry date and the certificate again — and they do not now.
+Its Material field is a link into the inventory, so a lot is written down
+once and the two records find each other.
+
+**Drug–gellan binding and release, and Chemical compatibility.** The first is
+physical and takes an afternoon: a cationic drug and an anionic polymer in
+one bottle, how much is bound, and whether that slows the release. The second
+is chemical and takes eight weeks: 1:1 mixtures held at 40 °C and 75 %
+humidity, and how much drug is left at the end. They were called "Drug and
+polymer interaction" and "Drug and excipient compatibility", which gave you
+no way to tell them apart.
+
+**Design factors and ranges, and the Decision gate.** The gate answers
+**which** formulations go through, one record for each candidate, judged
+against the quality limits. Design factors and ranges answers **with what**:
+the low and high levels of each factor, the values held fixed, the responses
+you will measure. One record for the design as a whole, dated before the
+first design batch is made.
+
+### And one that genuinely was in the wrong place
+
+Your notebook may still show a section called just **Preformulation**, sitting
+in the chapter among the fourteen stages. That was the free-form section the
+app started with, from the days when the whole chapter was one section. It
+still does something none of the stages do — one measurement with its
+replicates, belonging to no stage — so it has not been thrown away: in the
+app it is called **Spot measurements** now and sits under Methods.
+
+An existing notebook keeps the old name, because the app never rewrites
+sections you already have. If you want yours tidied, open **Add / edit
+sections**, open that section, change its name to *Spot measurements* and its
+heading to *Methods*. Or, if it is empty and you do not want it, delete it
+there.
+
 ## Why your notebook has sections the app no longer has
 
 **This is the cause of nearly every duplicate you have seen, so it is worth

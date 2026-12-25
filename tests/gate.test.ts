@@ -183,7 +183,7 @@ describe('the decision', () => {
       ]),
     );
     expect(o.decision).toBe('carry');
-    expect(o.next).toMatch(/carries into the design/i);
+    expect(o.next).toMatch(/Design factors and ranges/i);
   });
 
   it('lets a non-critical attribute be unjudgeable without blocking the gate', () => {

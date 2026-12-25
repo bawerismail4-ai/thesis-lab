@@ -26,15 +26,15 @@ const refs: FieldDef = {
 /** Drug against polymer: a cation against an anion. */
 export const BINDING_SECTION: SectionSchema = {
   id: 'pre-binding',
-  name: 'Drug and polymer interaction',
+  name: 'Drug\u2013gellan binding and release',
   icon: '🧲',
   group: 'Preformulation',
   description:
-    'Sumatriptan\u2019s tertiary amine has a pKa of 9.63, so at nasal pH it is protonated and positively charged. Deacetylated gellan gum is negatively charged through its free carboxylate groups \u2014 which is exactly why calcium gels it. A cation and a polyanion in one bottle will interact. No study of a small cationic drug with deacetylated gellan was found in the literature sweep for this app, so this is your own finding rather than a repetition: gellan\u2019s polyelectrolyte complexation is documented with chitosan, a polycation, not with drug molecules. If a real fraction of the drug is bound, your content assay and your release profile are both measuring something other than what they appear to.',
+    'DOES THE DRUG STICK TO THE POLYMER, AND DOES THAT SLOW ITS RELEASE? A physical question, not a chemical one \u2014 nothing degrades here. For whether an excipient DESTROYS the drug over weeks, see Chemical compatibility: the 8-week stress study. Sumatriptan\u2019s tertiary amine has a pKa of 9.63, so at nasal pH it is protonated and positively charged. Deacetylated gellan gum is negatively charged through its free carboxylate groups \u2014 which is exactly why calcium gels it. A cation and a polyanion in one bottle will interact. No study of a small cationic drug with deacetylated gellan was found in the literature sweep for this app, so this is your own finding rather than a repetition: gellan\u2019s polyelectrolyte complexation is documented with chitosan, a polycation, not with drug molecules. If a real fraction of the drug is bound, your content assay and your release profile are both measuring something other than what they appear to.',
   titleField: 'label',
   dateField: 'date',
   showInProgress: true,
-  order: 30.07,
+  order: 30.06,
   fields: [
     { id: 'label', label: 'What was tested', type: 'text', help: 'e.g. 0.4 % gellan against 28 mg/mL drug, pH 6.0' },
     date,
@@ -143,11 +143,11 @@ export const PH_SECTION: SectionSchema = {
   icon: '📉',
   group: 'Preformulation',
   description:
-    'Solubility and stability across the pH range, as two curves rather than one value each. Sumatriptan brings its own acid-base chemistry \u2014 the succinate pKa values are 4.21 and 5.67, the tertiary amine 9.63 \u2014 so both curves turn inside the range a nasal formulation can use. The pH you choose has to satisfy both at once, and the point of this subsection is that the two optima need not be in the same place.',
+    'THE pH CURVES. How much dissolves, and how much survives, at each pH \u2014 so you can choose the formulation pH. Sumatriptan concentration answers a different question: how much dissolves in the media you will actually use, and whether the dose fits in a nasal volume. Solubility and stability across the pH range, as two curves rather than one value each. Sumatriptan brings its own acid-base chemistry \u2014 the succinate pKa values are 4.21 and 5.67, the tertiary amine 9.63 \u2014 so both curves turn inside the range a nasal formulation can use. The pH you choose has to satisfy both at once, and the point of this subsection is that the two optima need not be in the same place.',
   titleField: 'label',
   dateField: 'date',
   showInProgress: true,
-  order: 30.08,
+  order: 30.05,
   fields: [
     { id: 'label', label: 'What this run covers', type: 'text', help: 'e.g. pH 4 to 8 in steps of 0.5, at 25 °C' },
     date,
@@ -201,11 +201,11 @@ export const PH_SECTION: SectionSchema = {
  */
 export const HANDOVER_SECTION: SectionSchema = {
   id: 'pre-handover',
-  name: 'What carries into the design',
+  name: 'Design factors and ranges',
   icon: '🎯',
   group: 'Preformulation',
   description:
-    'The end of preformulation: the ranges and the fixed values the design of experiments will use, written down and dated before the first design batch is made. Every number here was measured elsewhere in this chapter \u2014 the point of collecting them is that a design built on remembered figures cannot be defended, and that fixing the ranges after seeing the results is the most common way a study stops being an experiment.',
+    'NOT THE DECISION GATE. The gate judges each candidate formulation against the quality limits and decides which ones are made as batches; it answers WHICH. This answers WITH WHAT: the factor ranges and the fixed values the design of experiments will use, one record for the design as a whole rather than one for each candidate. The end of preformulation: the ranges and the fixed values the design of experiments will use, written down and dated before the first design batch is made. Every number here was measured elsewhere in this chapter \u2014 the point of collecting them is that a design built on remembered figures cannot be defended, and that fixing the ranges after seeing the results is the most common way a study stops being an experiment.',
   titleField: 'label',
   dateField: 'date',
   showInProgress: true,

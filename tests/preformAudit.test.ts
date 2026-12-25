@@ -371,9 +371,19 @@ describe('the traces have somewhere to say what they showed', () => {
   });
 
   it('points at where the certificate of analysis is actually filed', () => {
-    // The certificates live in Materials and inventory. This field is the
-    // cross-reference, not a second copy.
-    expect(materials.fields.find((f) => f.id === 'coaNote')!.help).toMatch(/Materials and inventory/);
+    // The certificates live in Materials & inventory. This section used to
+    // carry a text field for typing the lot reference across by hand; the
+    // Material field is a real link to that record now, so the two find each
+    // other without anything being copied, and the one warning the old field
+    // carried - check the certificate against your own DSC - sits on the DSC
+    // onset, which is the number it is about.
+    const material = materials.fields.find((f) => f.id === 'material')!;
+    expect(material.type).toBe('link');
+    expect(material.linkTo).toBe('materials');
+    expect(materials.fields.find((f) => f.id === 'coaNote')).toBeUndefined();
+    expect(materials.fields.find((f) => f.id === 'dscOnset')!.help).toMatch(
+      /certificate.*Materials & inventory/s,
+    );
   });
 });
 

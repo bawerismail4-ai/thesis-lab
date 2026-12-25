@@ -4,23 +4,29 @@ import { templateLibrary } from '../src/templates/library';
 import { DEFAULT_SECTIONS } from '../src/templates/defaults';
 
 describe('the preformulation sections', () => {
-  it('puts the gellan ladder first, and in exactly one place', () => {
+  it('runs in the order the work is done, with one gellan section only', () => {
     // Hydration trials, gelation screening and spray feasibility were three
     // subsections each running its own version of the same 0.1 to 1.0 %
     // ladder. They are one subsection now, and it comes first, because the
     // polymer alone has to be understood before anything is mixed with it.
     const ids = PREFORM_SECTIONS.map((s) => s.id);
     expect(ids).toEqual([
-      'pre-gellan',
-      // Second, because knowing what the drug will dissolve to decides
-      // whether the formulation is possible at all.
-      'pre-drug',
-      // A cationic drug and an anionic polymer, and the two pH curves: both
-      // ask about the drug, so both sit beside it.
-      'pre-binding',
-      'pre-ph',
+      // What came out of the box, before anything is made with it.
       'pre-materials',
+      // Each of the others on its own in solution: the DDM micelle
+      // concentration, the osmolality, the foaming.
       'pre-components',
+      // The polymer ladder. Hydration trials, gelation screening and spray
+      // feasibility were three subsections each running its own version of
+      // the same 0.1 to 1.0 % ladder; they are one subsection now.
+      'pre-gellan',
+      // What the drug dissolves to, which decides whether the dose is
+      // possible at all.
+      'pre-drug',
+      // The two pH curves, which choose the formulation pH.
+      'pre-ph',
+      // A cationic drug against an anionic polymer, measured AT that pH.
+      'pre-binding',
       'pre-matrix',
       'pre-compatibility',
       'pre-container',
@@ -101,12 +107,13 @@ describe('the preformulation sections', () => {
 
   it('puts a screening table in every stage that screens something', () => {
     const screening = PREFORM_SECTIONS.filter((s) => s.fields.some((f) => f.type === 'screening'));
+    // In the order the chapter runs, which is now the order of the list.
     expect(screening.map((s) => s.id)).toEqual([
+      'pre-components',
       'pre-gellan',
       // The 0, 24 and 72 hour hold, as one grid rather than a form repeated
       // at each time point.
       'pre-drug',
-      'pre-components',
       'pre-matrix',
       'pre-compatibility',
       // The container pulls, as a grid of time point against assay.

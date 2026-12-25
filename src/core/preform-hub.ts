@@ -15,10 +15,6 @@ export const PREFORM_GROUP = 'Preformulation';
 
 /** The subsections the group started with, for notebooks older than the heading. */
 export const DEFAULT_PREFORM_IDS = [
-  // The free-form section every notebook starts with. It used to be a
-  // second menu line reading "Preformulation", one apart from the tool
-  // page; it is a tab under the hub now.
-  'preformulation',
   'pre-gellan',
   'pre-materials',
   'pre-drug',

@@ -62,7 +62,7 @@ describe('a backup of a notebook with files in it', () => {
     const v = freshVault();
     await v.setup('violet kettle maple otter', IT);
     const ref = await v.putFile(new Uint8Array([5, 6, 7, 8]), 'photo.jpg', 'image/jpeg');
-    await v.create('preformulation', { test: 'Solubility', photos: [ref] as never });
+    await v.create('notebook', { title: 'Solubility', photos: [ref] as never });
     const { bytes, info } = await createBackup(v);
     expect(info.files).toBe(1);
     expect(info.records).toBe(1);
@@ -182,7 +182,7 @@ describe('the small copies that lists show', () => {
     const thumb = await v.putFile(new Uint8Array([1, 2]), 'thumb-photo.jpg', 'image/jpeg');
     const orig = await v.putFile(new Uint8Array([1, 2, 3, 4, 5, 6]), 'original-photo.jpg', 'image/jpeg');
     const ref: FileRef = { ...main, thumbId: thumb.fileId, thumbSize: thumb.size, originalId: orig.fileId, originalSize: orig.size };
-    await v.create('preformulation', { test: 'Solubility', photos: [ref] as never });
+    await v.create('notebook', { title: 'Solubility', photos: [ref] as never });
     const { bytes, info } = await createBackup(v);
     expect(info.files).toBe(3);
 
@@ -202,7 +202,7 @@ describe('the small copies that lists show', () => {
     const orig = await v.putFile(new Uint8Array([9, 9, 9]), 'original-photo.jpg', 'image/jpeg');
     const loose = await v.putFile(new Uint8Array([7]), 'nobody-points-at-me.jpg', 'image/jpeg');
     const ref: FileRef = { ...main, thumbId: thumb.fileId, thumbSize: thumb.size, originalId: orig.fileId, originalSize: orig.size };
-    await v.create('preformulation', { test: 'Solubility', photos: [ref] as never });
+    await v.create('notebook', { title: 'Solubility', photos: [ref] as never });
     // The tidy-up runs when the app opens; here it is called straight.
     await (
       v as unknown as { removeUnusedFiles: (r: unknown[], h: unknown[]) => Promise<number> }
@@ -263,7 +263,7 @@ describe('the untouched camera picture, when it is kept', () => {
       originalId: orig.fileId,
       originalSize: orig.size,
     };
-    await v.create('preformulation', { test: 'Solubility', photos: [ref] as never });
+    await v.create('notebook', { title: 'Solubility', photos: [ref] as never });
     const res = await openExport(v);
     const names = readZip(res.bytes).map((f) => f.path);
     expect(names.some((n) => /files\/gel.*\.jpg$/.test(n))).toBe(true);

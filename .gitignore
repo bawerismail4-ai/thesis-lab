@@ -18,3 +18,4 @@ thesis-lab-code.zip
 # the written report of the app, kept off the public repository
 Thesis-Lab-report.pdf
 photo-out
+.vitest/

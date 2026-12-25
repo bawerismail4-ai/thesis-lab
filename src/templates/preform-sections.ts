@@ -54,20 +54,24 @@ const GROUP = 'Preformulation';
  * combination before you can make its components, and you cannot design an
  * experiment before you know which concentrations can be sprayed at all.
  */
-export const PREFORM_SECTIONS: SectionSchema[] = [
-  // First, and deliberately so: the polymer alone, before anything is mixed
-  // with it. Gellan hydration trials, gelation screening and spray
-  // feasibility used to be three separate subsections, each running its own
-  // version of the same 0.1 to 1.0 % ladder. They are one subsection now.
+// In the order the work is actually done, which is also the order of the
+// `order` field on each one. The list below starts where the bench starts:
+// with what came out of the box.
+const PREFORM_SECTIONS_UNSORTED: SectionSchema[] = [
+  // The polymer alone, before anything is mixed with it. Gellan hydration
+  // trials, gelation screening and spray feasibility used to be three
+  // separate subsections, each running its own version of the same 0.1 to
+  // 1.0 % ladder. They are one subsection now.
   GELLAN_SECTION,
   SUMA_SECTION,
-  // Charge against charge: a cationic drug and an anionic polymer in one
-  // bottle. Placed right after the drug, because its answer changes how the
-  // drug's own numbers must be read.
-  BINDING_SECTION,
   // Two curves rather than two values. The pH that dissolves best and the pH
-  // that keeps best need not be the same pH.
+  // that keeps best need not be the same pH. It comes before the binding
+  // work because the binding is measured AT a pH, and this is what chooses
+  // it.
   PH_SECTION,
+  // Charge against charge: a cationic drug and an anionic polymer in one
+  // bottle. Its answer changes how the drug's own numbers must be read.
+  BINDING_SECTION,
   // ------------------------------------------------------------ stage 0
   {
     id: 'pre-materials',
@@ -75,29 +79,21 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
     icon: '📦',
     group: GROUP,
     description:
-      'Each material on its own, before anything is made with it: what it looks like, how much water it carries, the pH of a 1 % solution, and the DSC, FTIR and XRD traces that every later compatibility result is read against. The lot number recorded here is what links a result months later to the jar it came from.',
+      'Identity testing on each material when it arrives, which is a different job from the stock list: Materials & inventory holds what you HAVE \u2014 the lot, the supplier, how much is left, the expiry date and the certificate of analysis \u2014 and this holds what each lot IS, measured by you. Appearance, loss on drying, the pH of a 1 % solution, and the DSC, FTIR and XRD traces that every later compatibility result is read against. Name the material by picking its inventory record, so a lot is written down once.',
     titleField: 'material',
     dateField: 'date',
     showInProgress: true,
-    order: 30.1,
+    order: 30.01,
     fields: [
       {
         id: 'material',
         label: 'Material',
-        type: 'select',
-        options: [
-          'Sumatriptan succinate',
-          'Gellan gum (low acyl)',
-          'Dodecyl maltoside (DDM)',
-          'Mannitol',
-          'Sodium citrate',
-          'Simulated nasal fluid salts',
-          'Other',
-        ],
+        type: 'link',
+        linkTo: 'materials',
+        help: 'Pick the lot from Materials & inventory rather than typing a name again. That is what ties this identity testing to the drum it was done on, and it is the link an examiner follows when a compatibility result looks odd.',
       },
       date,
       lot,
-      { id: 'expiry', label: 'Expiry or retest date', type: 'date' },
       { id: 'appearance', label: 'Appearance', type: 'text', help: 'Colour, form, anything unexpected' },
       { id: 'odour', label: 'Odour', type: 'text' },
       {
@@ -119,7 +115,7 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
         label: 'DSC: onset of the melting endotherm',
         type: 'number',
         unit: '°C',
-        help: 'Read it off the trace, not off the certificate — or off a melting point block if that is what you have, saying which in the reading below. Reported melting points for sumatriptan succinate DISAGREE between sources (figures near 165 °C and near 174 °C both appear in the material this app was built from, and neither was traced to a primary source), so compare yours against the certificate for your own lot rather than a textbook number. A low or broad endotherm points to a different form, or to something wet.',
+        help: 'Read it off the trace, not off the certificate — or off a melting point block if that is what you have, saying which in the reading below. Reported melting points for sumatriptan succinate DISAGREE between sources (figures near 165 °C and near 174 °C both appear in the material this app was built from, and neither was traced to a primary source), so compare yours against the certificate for your own lot rather than a textbook number. A low or broad endotherm points to a different form, or to something wet. The certificate itself is filed on the material\u2019s record in Materials & inventory, which the Material field above links to.',
       },
       { id: 'dscPeak', label: 'DSC: peak temperature', type: 'number', unit: '°C' },
       {
@@ -151,12 +147,6 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
         help: 'The one thing the diffractogram is for. An amorphous batch of a drug you expect to be crystalline dissolves differently and stores differently, and nothing else in this chapter would catch it.',
       },
       { id: 'xrdRead', label: 'XRD: what the pattern shows', type: 'longtext', help: 'The main peak positions, and whether they match the expected form.' },
-      {
-        id: 'coaNote',
-        label: 'Where the certificate of analysis is filed',
-        type: 'text',
-        help: 'The certificates live in Materials and inventory, not here. Put the lot reference so the two records find each other — and check that the certificate’s melting point and the DSC onset above actually agree, because when they disagree one of them is about a different batch.',
-      },
       photos,
       notes,
       refs,
@@ -175,7 +165,7 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
     titleField: 'label',
     dateField: 'date',
     showInProgress: true,
-    order: 30.4,
+    order: 30.02,
     fields: [
       { id: 'label', label: 'What was studied', type: 'text', help: 'e.g. DDM surface tension curve' },
       date,
@@ -290,7 +280,7 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
     titleField: 'label',
     dateField: 'date',
     showInProgress: true,
-    order: 30.5,
+    order: 30.07,
     fields: [
       { id: 'label', label: 'Study', type: 'text', help: 'e.g. four-component matrix at 0.5 % gellan' },
       date,
@@ -339,11 +329,11 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
   // ------------------------------------------------------------ stage 6
   {
     id: 'pre-compatibility',
-    name: 'Drug and excipient compatibility',
+    name: 'Chemical compatibility: the 8-week stress study',
     icon: '🧯',
     group: GROUP,
     description:
-      'One-to-one mixtures, open and closed, at 40 °C and 75 % relative humidity, pulled at the start and at two, four and eight weeks, with a 25 °C comparator, a dry thermal arm, and drug-only and excipient-only controls stored alongside. DSC screens and HPLC confirms, because DSC alone over-flags interactions and published work has repeatedly used HPLC to overturn a DSC signal.',
+    'DOES AN EXCIPIENT DESTROY THE DRUG? A chemical question, answered over eight weeks at 40 \u00b0C and 75 % relative humidity. For whether the drug merely BINDS to the gellan, see Drug\u2013gellan binding and release. One-to-one mixtures, open and closed, at 40 °C and 75 % relative humidity, pulled at the start and at two, four and eight weeks, with a 25 °C comparator, a dry thermal arm, and drug-only and excipient-only controls stored alongside. DSC screens and HPLC confirms, because DSC alone over-flags interactions and published work has repeatedly used HPLC to overturn a DSC signal.',
     titleField: 'pair',
     dateField: 'date',
     showInProgress: true,
@@ -554,3 +544,16 @@ export const PREFORM_SECTIONS: SectionSchema[] = [
   // from the quality attributes rather than typed in by hand.
   GATE_SECTION,
 ];
+
+/**
+ * The stages, in the order the work is done at the bench.
+ *
+ * Sorted on `order`, which each section carries, rather than trusting the
+ * order they happen to be written in above: the list is authored in groups
+ * for readability, and the two had drifted apart - "Materials as received"
+ * was being shown fifth, after the gellan ladder and the pH work, when you
+ * characterise what arrived before you make anything out of it.
+ */
+export const PREFORM_SECTIONS: SectionSchema[] = [...PREFORM_SECTIONS_UNSORTED].sort(
+  (a, b) => a.order - b.order,
+);

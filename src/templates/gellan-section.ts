@@ -32,7 +32,7 @@ export const GELLAN_SECTION: SectionSchema = {
   titleField: 'label',
   dateField: 'date',
   showInProgress: true,
-  order: 30.05,
+  order: 30.03,
   fields: [
     { id: 'label', label: 'Which rung', type: 'text', help: 'e.g. "Gellan 0.3 % w/v, batch G-03". Name it by the concentration — you will make ten and they are easy to confuse.' },
     { id: 'date', label: 'Date made', type: 'date' },

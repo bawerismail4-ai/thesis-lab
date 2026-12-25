@@ -37,9 +37,9 @@ describe('which sections a chapter is built from', () => {
   it('takes the student\u2019s word when they say it', async () => {
     const v = await setup();
     const rec = v.list('writing')[0];
-    await v.update(rec, { ...rec.data, sources: ['Preformulation'] }, 'sources');
+    await v.update(rec, { ...rec.data, sources: ['Materials & inventory'] }, 'sources');
     const [r] = chapterReadiness(v);
-    const pre = r.feeds.find((f) => f.sectionId === 'preformulation');
+    const pre = r.feeds.find((f) => f.sectionId === 'materials');
     expect(pre).toBeTruthy();
     expect(pre!.guessed).toBe(false);
     expect(pre!.reason).toMatch(/you listed this section/);
@@ -50,16 +50,16 @@ describe('which sections a chapter is built from', () => {
     // mention would undo the point of having been asked.
     const v = await setup();
     const rec = v.list('writing')[0];
-    await v.update(rec, { ...rec.data, sources: ['Preformulation'] }, 'sources');
+    await v.update(rec, { ...rec.data, sources: ['Materials & inventory'] }, 'sources');
     const [r] = chapterReadiness(v);
     expect(r.feeds.every((f) => !f.guessed)).toBe(true);
-    expect(r.feeds.map((f) => f.sectionId)).toEqual(['preformulation']);
+    expect(r.feeds.map((f) => f.sectionId)).toEqual(['materials']);
   });
 
   it('goes back to guessing when the list is emptied', async () => {
     const v = await setup();
     const rec = v.list('writing')[0];
-    await v.update(rec, { ...rec.data, sources: ['Preformulation'] }, 'sources');
+    await v.update(rec, { ...rec.data, sources: ['Materials & inventory'] }, 'sources');
     const again = v.list('writing')[0];
     await v.update(again, { ...again.data, sources: [] }, 'cleared');
     const [r] = chapterReadiness(v);
@@ -69,9 +69,9 @@ describe('which sections a chapter is built from', () => {
   it('matches a section by its id as well as its name', async () => {
     const v = await setup();
     const rec = v.list('writing')[0];
-    await v.update(rec, { ...rec.data, sources: ['preformulation'] }, 'sources');
+    await v.update(rec, { ...rec.data, sources: ['materials'] }, 'sources');
     const [r] = chapterReadiness(v);
-    expect(r.feeds.map((f) => f.sectionId)).toContain('preformulation');
+    expect(r.feeds.map((f) => f.sectionId)).toContain('materials');
   });
 
   it('ignores a name that matches no section', async () => {
@@ -86,8 +86,8 @@ describe('which sections a chapter is built from', () => {
   it('accepts a comma-separated string as well as a list', async () => {
     const v = await setup();
     const rec = v.list('writing')[0];
-    await v.update(rec, { ...rec.data, sources: 'Preformulation, Lab notebook' }, 'sources');
+    await v.update(rec, { ...rec.data, sources: 'Materials & inventory, Lab notebook' }, 'sources');
     const [r] = chapterReadiness(v);
-    expect(r.feeds.map((f) => f.sectionId).sort()).toEqual(['notebook', 'preformulation']);
+    expect(r.feeds.map((f) => f.sectionId).sort()).toEqual(['materials', 'notebook']);
   });
 });

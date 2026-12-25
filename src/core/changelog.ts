@@ -17,6 +17,20 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.16.0',
+    date: '2026-12-25',
+    headline: 'The preformulation chapter, audited against the whole app',
+    items: [
+      'The stages are in the order the work is done. "Materials as received" was being shown fifth, after the gellan ladder and the pH work: you characterise what arrived before you make anything out of it. The chapter now runs materials, components, gellan, drug, pH, binding, matrix, and on to the decision gate, which really is last.',
+      'The section called just "Preformulation", sitting in the list among the real stages, is gone from the chapter. It was the free-form section the app started with, from before the chapter had any structure, and among fourteen purpose-built stages it read as a fifteenth that nobody could name. It was not deleted: it still does a job no stage does \u2014 one measurement and its replicates, belonging to no stage \u2014 so it is called "Spot measurements" now and sits under Methods.',
+      '"Drug and polymer interaction" and "Drug and excipient compatibility" are not the same study, but the names gave you no way to tell. They are now "Drug\u2013gellan binding and release" (does the drug stick to the polymer, and does that slow its release \u2014 a physical question, answered in an afternoon) and "Chemical compatibility: the 8-week stress study" (does an excipient destroy the drug \u2014 a chemical question, answered over eight weeks at 40 \u00b0C and 75 % relative humidity). Each description now points at the other.',
+      '"What carries into the design" sounded exactly like what a decision gate does. It is now "Design factors and ranges", and it says in its first line that it is not the gate: the gate answers WHICH candidates go through, one record per candidate; this answers WITH WHAT RANGES, one record for the design.',
+      '"Materials as received" has stopped asking for the expiry date and where the certificate of analysis is filed. Both live on the material\u2019s record in Materials & inventory, and the Material field is now a real link to that record rather than a list of names typed again. The one warning the certificate field carried \u2014 check it against your own DSC onset, because when they disagree one of them is about a different batch \u2014 now sits on the DSC onset itself.',
+      'The pH profile and Sumatriptan concentration sections each say what the other one is for, because both measure solubility and it was fair to wonder why there were two. One draws the curves across pH to choose a formulation pH; the other asks how much dissolves in the media you will actually use, and whether the dose fits in a nasal volume.',
+      'Checked and found to be no duplicate: there is one gellan section, not several, and it already covers hydration and nasal-fluid gelation in one record per rung; the component screen does not include gellan, so it does not repeat the ladder; the physical stress battery is a different thing from product stability; and container compatibility, microbial quality and the preservative challenge each answer a question nothing else in the app asks.',
+    ],
+  },
+  {
     version: '1.15.0',
     date: '2026-12-25',
     headline: 'Three tabs, not twenty-four \u2014 and the sections the app replaced can finally go',

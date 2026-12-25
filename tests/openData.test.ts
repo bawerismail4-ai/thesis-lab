@@ -156,7 +156,7 @@ describe('the ZIP of everything', () => {
   it('writes the raw values in JSON, not the rounded text', async () => {
     const v = freshVault();
     await v.setup('a passphrase of several words', IT);
-    const schema = v.schema('preformulation') ?? v.schemas()[0];
+    const schema = v.schema('notebook') ?? v.schemas()[0];
     const numField = schema.fields.find((f) => f.type === 'number');
     const data: Record<string, unknown> = { [schema.titleField]: 'A measurement' };
     if (numField) data[numField.id] = 32.456789;

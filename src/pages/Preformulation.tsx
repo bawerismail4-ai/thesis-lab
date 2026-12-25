@@ -34,12 +34,18 @@ import { usePreformView } from './PreformTabs';
  * section with no way in at all.
  */
 function stagesIn(v: Vault) {
-  const order = new Map(PREFORM_SECTIONS.map((s, i) => [s.id, i]));
   return v
     .schemas()
     .filter(inPreform)
-    .map((s) => ({ id: s.id, name: s.name, icon: s.icon }))
-    .sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
+    .slice()
+    // Each section carries the position it belongs in, from the material on
+    // its own at the start to the decision gate at the end. Sorting by an
+    // index into one template file instead - which is what this did - put
+    // every section defined in another file at the back in whatever order
+    // the notebook happened to hold them, which is why the decision gate
+    // was sitting in the middle with four retired sections after it.
+    .sort((a, b) => a.order - b.order)
+    .map((s) => ({ id: s.id, name: s.name, icon: s.icon }));
 }
 
 export function PreformulationPage() {

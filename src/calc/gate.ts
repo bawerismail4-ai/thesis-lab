@@ -227,7 +227,7 @@ export function gateOutcome(v?: GateValue | null): GateOutcome {
   } else {
     decision = 'carry';
     why = `Every critical attribute was judged and passed${passed.length ? `, and ${passed.length} ${plural(passed.length, 'criterion is', 'criteria are')} met in all` : ''}.`;
-    next = 'This candidate goes into the design of experiments. Carry its levels into “What carries into the design”.';
+    next = 'This candidate goes into the design of experiments. Carry its levels into “Design factors and ranges”.';
   }
 
   return {

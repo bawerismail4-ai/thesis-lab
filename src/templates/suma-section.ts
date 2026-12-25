@@ -27,11 +27,11 @@ export const SUMA_SECTION: SectionSchema = {
   icon: '💧',
   group: 'Preformulation',
   description:
-    'How much sumatriptan succinate dissolves in each medium, what concentration the dose actually needs, and whether the chosen solution is still a solution three days later. One record per medium. The arithmetic matters as much as the measurement: a dose written as 20 mg of sumatriptan means weighing 28.0 mg of the succinate, and mixing the two bases is a 29 % error no later statistic will catch.',
+    'HOW MUCH DISSOLVES, AND IS THE DOSE POSSIBLE? In the media you will actually use. The pH profile section answers the neighbouring question \u2014 how solubility and stability change ACROSS the pH range \u2014 and the calibration the assay rests on is in UV and calibration. How much sumatriptan succinate dissolves in each medium, what concentration the dose actually needs, and whether the chosen solution is still a solution three days later. One record per medium. The arithmetic matters as much as the measurement: a dose written as 20 mg of sumatriptan means weighing 28.0 mg of the succinate, and mixing the two bases is a 29 % error no later statistic will catch.',
   titleField: 'medium',
   dateField: 'date',
   showInProgress: true,
-  order: 30.06,
+  order: 30.04,
   fields: [
     // ---------------------------------------------------------- the flask
     {
