@@ -703,6 +703,75 @@ on screen would say so — the reading would just go nowhere. A test now walks
 every step of every procedure in the app and fails if any result panel points
 at a section that no longer exists.
 
+## Spray content uniformity
+
+**Delivered dose uniformity was a critical quality attribute in your QbD
+chapter with no measurement anywhere in the app.** The decision gate had a row
+for it and nothing to put in that row, so it could never be judged. This closes
+it.
+
+### It is not shot weight
+
+The app already recorded shot weight. That says how much **liquid** the pump
+throws. Spray content uniformity says how much **drug** is in it — which is
+what a patient receives, and a different test. Both now sit on the same record,
+*Spray performance and dose uniformity*.
+
+### What you do
+
+Press one button and ten containers are laid out, each sampled at the
+beginning and at the end of its life: twenty determinations. Type the amount
+found and the percentage of label claim appears beside it, coloured by which
+band it falls in.
+
+### The rule it is judged against
+
+From the FDA nasal spray guidance, section III.F.1(g). Unusually among the
+criteria in this app it is **fully specified, with numbers** — and **tiered**,
+which is exactly why counting it by hand goes wrong:
+
+| Condition | First tier (20) | Second tier (60) |
+| --- | --- | --- |
+| Outside 80–120 % of label claim | at most 2 | at most 6 |
+| Outside 75–125 % | none | none |
+| Beginning mean | 85–115 % | 85–115 % |
+| End mean | 85–115 % | 85–115 % |
+
+**Between 3 and 6 outside the inner band is not a failure.** The guidance lets
+you sample 20 more containers, and the app offers that button at exactly that
+point and nowhere else. The second tier is then judged over **all sixty**
+determinations together, the first twenty included — not over the new twenty
+on their own, which is the mistake the arithmetic invites.
+
+**One determination outside 75–125 % ends it**, at either tier, however good
+the other nineteen are. The app fails it at once — before it has finished
+counting, because no further measuring can undo it — and points you at the
+pump, the actuator or the angle the container was held at, which is where a
+single wild spray comes from rather than the formulation.
+
+**The two means are a condition in their own right.** A batch in which every
+determination sits inside 80–120 % still fails if a mean drifts past 115 % or
+below 85 %. When the beginning mean and the end mean differ, the app says what
+that pattern means: the container emptying unevenly, or the drug settling.
+When both are off together it points at the strength of the formulation or at
+the assay instead.
+
+### No verdict is stored
+
+There is nowhere in the panel to type one. The decision is worked out again
+from the determinations every time it is shown, on screen and in a printed
+report. Correcting one number re-decides the batch, rather than leaving a
+stale conclusion behind — the same rule as the decision gate and the
+microbiology panel.
+
+### What it changes in the gate
+
+The decision gate now arrives with the uniformity limit filled in: the
+85–115 % band, marked as coming from a guideline. That band is the one part of
+the tiered rule a single gate row can hold, and the gate's source line says so,
+rather than pretending one row judges the whole test. The counting and the
+tiers stay where they belong, on the spray record.
+
 ## The evaluation chapter, and where its tests come from
 
 The preformulation chapter was built from the literature test by test. The

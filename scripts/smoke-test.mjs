@@ -5516,6 +5516,100 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   );
   check(/Still gels with nasal fluid/.test(stab), 'what is followed instead is whether it still sets');
 
+  // ------------------------------------------- spray content uniformity
+  await addLibrarySection(pg, 'Spray performance and dose uniformity');
+  await pg.goto(URL0 + '#/s/eval-spray/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(700);
+  const scuMain = () => pg.locator('main').innerText();
+  let scu = await scuMain();
+  check(
+    /Not enough measured yet/.test(scu) && /0 of 20 measured/.test(scu),
+    'spray content uniformity starts by saying it cannot decide anything',
+  );
+  check(
+    /at most 2 allowed/.test(scu),
+    'and states the allowance it is judging against before any number is in',
+  );
+
+  await pg.getByRole('button', { name: /Lay out the first tier/ }).click();
+  await pg.waitForTimeout(800);
+  check(
+    (await pg.locator('.scu-table tbody tr').count()) === 10,
+    'it lays out ten containers, each sampled at the beginning and the end',
+  );
+
+  await pg.getByLabel('Label claim per determination').fill('20');
+  await pg.waitForTimeout(400);
+  // Container 1 is a substring of Container 10, so these must be exact.
+  const cell = (pos, i) => pg.getByLabel(`${pos} of container, Container ${i}`, { exact: true });
+  for (let i = 1; i <= 10; i += 1) {
+    await cell('Beginning', i).fill('20');
+    await cell('End', i).fill('20');
+  }
+  await pg.waitForTimeout(800);
+  scu = await scuMain();
+  check(/Meets the criteria/.test(scu), 'twenty determinations at label claim meet the criteria');
+  check(
+    /at the first tier/.test(scu),
+    'and it says which tier the decision was taken at, which the thesis has to state',
+  );
+
+  // Three outside 80-120 % but nothing outside 75-125 %: the one case the
+  // guidance says is not a failure. 15.8 and 24.2 mg of a 20 mg claim are
+  // 79 % and 121 %.
+  await cell('Beginning', 1).fill('15.8');
+  await cell('Beginning', 2).fill('24.2');
+  await cell('Beginning', 3).fill('15.8');
+  await pg.waitForTimeout(800);
+  scu = await scuMain();
+  check(
+    /Needs a second tier/.test(scu),
+    'three outside the inner band asks for a second tier rather than failing the batch',
+  );
+  check(
+    /within the 6 that permit a second tier/.test(scu),
+    'and explains why three is not simply a failure',
+  );
+  check(
+    (await pg.getByRole('button', { name: /Lay out a second tier/ }).count()) > 0,
+    'with a button that lays the extra twenty containers out',
+  );
+
+  // One determination outside 75-125 %: the condition with no second chance.
+  await cell('End', 4).fill('14');
+  await pg.waitForTimeout(800);
+  scu = await scuMain();
+  check(
+    /Does not meet the criteria/.test(scu),
+    'one determination outside the outer band fails the batch outright',
+  );
+  check(
+    /retesting is not offered for it/.test(scu),
+    'and says plainly that this one cannot be retested away',
+  );
+  check(
+    (await pg.getByRole('button', { name: /Lay out a second tier/ }).count()) === 0,
+    'so the second-tier button is withdrawn',
+  );
+  check(
+    /pump|actuator|angle/.test(scu),
+    'and it points at the pump rather than the formulation, which is where one wild spray comes from',
+  );
+
+  // Correcting the number must re-decide the batch: no verdict is stored.
+  await cell('End', 4).fill('20');
+  await pg.waitForTimeout(800);
+  scu = await scuMain();
+  check(
+    /Needs a second tier/.test(scu),
+    'correcting the bad determination re-decides the batch, because no verdict was stored',
+  );
+  check(
+    /There is nowhere here to type a verdict/.test(scu),
+    'and the panel says there is nowhere to type a verdict at all',
+  );
+
   // ------------------------------------------- filing the sections with no heading
   // A notebook made today is born tidy, because the templates now carry the
   // headings. The button exists for a notebook made BEFORE that, where the

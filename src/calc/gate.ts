@@ -305,6 +305,21 @@ const SEEDS: Record<string, Seed> = {
     basis: 'guideline',
     source: 'Conventional interval for a liquid preparation — confirm against the monograph you work to and state which',
   },
+  // The one number in the spray content uniformity rule that is a plain band
+  // a gate row can hold: the band each of the two means must sit in. The rest
+  // of that rule counts determinations and tiers, which a single row cannot
+  // express - so the source line says where the whole judgement lives, and
+  // the gate judges the mean alone rather than pretending to judge the test.
+  uniformity: {
+    rule: 'between',
+    min: 85,
+    max: 115,
+    unit: '% of label claim (the beginning or end mean, whichever is further from 100)',
+    basis: 'guideline',
+    source:
+      'FDA nasal spray CMC guidance III.F.1(g), the band each mean must sit in — the full tiered test, '
+      + 'including the counts and the second tier, is judged on the Spray performance and dose uniformity record',
+  },
 };
 
 /** The gate, seeded from the dossier's critical quality attributes. */

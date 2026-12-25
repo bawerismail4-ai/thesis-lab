@@ -28,6 +28,7 @@ export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
   { type: 'risk', label: 'Risk assessment (fishbone and FMEA)', hint: 'Causes of variation, scored and ranked, with the control that lowered each one' },
   { type: 'screening', label: 'Screening table (ladder or combination matrix)', hint: 'A row per concentration or per combination, the same observations for each, and a go/no-go rule fixed before the data' },
   { type: 'characterisation', label: 'Characterisation (UV, HPLC, FTIR, DSC, XRD, laser)', hint: 'Your measurement against the published values, each with its source, its conditions and an honest note of where the sources disagree' },
+  { type: 'scu', label: 'Spray content uniformity (the app decides)', hint: 'Ten containers sampled at both ends, judged against the tiered FDA rule, with the second tier offered when it applies' },
   { type: 'micro', label: 'Microbiology (preservative efficacy and limits)', hint: 'Log reductions through the challenge test, judged against criteria you copy from your own pharmacopoeia, plus microbial limits' },
   { type: 'validation', label: 'Method validation (ICH Q2)', hint: 'Accuracy, precision, specificity, system suitability and the quantitation limit, judged against limits you set and kept with the entry' },
   { type: 'calibration', label: 'Calibration curve (UV)', hint: 'Concentration and absorbance with replicates: the line, its equation and r squared, the graph, the residual plot, a lack-of-fit test and the placebo check, all worked out as you type' },

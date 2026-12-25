@@ -1,3 +1,4 @@
+import { DECISION_LABEL as SCU_LABEL, isScu, judgeScu, readings } from '../calc/scu';
 import { fmt, meanSdText } from '../calc/stats';
 import { seriesLast, seriesStats, type SeriesValue } from '../calc/series';
 import { compositionText, isComposition, usedRows, type CompositionValue } from '../calc/composition';
@@ -98,6 +99,21 @@ export function valueText(field: FieldDef, v: FieldValue, vault?: Vault): string
       return isValidation(v) ? reportText(reportFor(v, calibration), v.procedure || 'Validation of the analytical procedure') : '';
     case 'calibration':
       return isCalibration(v) ? calibrationText(v) : '';
+    case 'scu': {
+      // Recomputed here too, like the gate: a report cannot carry a verdict
+      // that the numbers beside it no longer support.
+      if (!isScu(v)) return '';
+      const o = judgeScu(v);
+      const rs = readings(v).filter((r) => r.percent !== undefined);
+      return [
+        `${SCU_LABEL[o.decision]} (tier ${o.tier})`,
+        `${o.counted} of ${o.expected} determinations`,
+        `${o.outsideInner} outside 80-120 %, ${o.outsideOuter} outside 75-125 %`,
+        o.beginningMean === undefined ? '' : `beginning mean ${o.beginningMean.toFixed(1)} %`,
+        o.endMean === undefined ? '' : `end mean ${o.endMean.toFixed(1)} %`,
+        rs.map((r) => `${r.container ?? ''} ${r.position}: ${r.percent!.toFixed(1)} %`).join('; '),
+      ].filter(Boolean).join(' - ');
+    }
     case 'micro':
       return isMicro(v) ? microValueText(v) : '';
     case 'characterisation':

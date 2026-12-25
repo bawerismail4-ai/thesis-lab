@@ -416,10 +416,11 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'eval-spray',
-    name: 'Spray performance',
+    name: 'Spray performance and dose uniformity',
     icon: '💨',
     group: 'Evaluation',
-    description: 'Shot weight, droplet size, spray pattern and plume geometry through the real device.',
+    description:
+      'Shot weight, droplet size, spray pattern and plume geometry through the real device, and how much DRUG each spray actually delivers.',
     titleField: 'batchLabel',
     dateField: 'date',
     showInProgress: true,
@@ -433,6 +434,17 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'distance', label: 'Measurement distance', type: 'number', unit: 'cm' },
       { id: 'shotWeight', label: 'Shot weight', type: 'replicates', unit: 'mg', dashboard: true },
       { id: 'dose', label: 'Dose per actuation', type: 'number', unit: 'mg' },
+      {
+        id: 'uniformity',
+        label: 'Spray content uniformity',
+        type: 'scu',
+        help:
+          'How much DRUG comes out, spray by spray, from the beginning and the end of ten containers. '
+          + 'Shot weight above says how much LIQUID the pump throws; this says how much of the dose '
+          + 'is in it, and it is the measurement behind the delivered-dose attribute in your QbD work. '
+          + 'The panel lays the containers out, judges the tiered rule and offers the second tier when '
+          + 'it applies. It stores no verdict.',
+      },
       { id: 'dv10', label: 'Dv10', type: 'number', unit: 'µm' },
       { id: 'dv50', label: 'Dv50', type: 'number', unit: 'µm', dashboard: true },
       { id: 'dv90', label: 'Dv90', type: 'number', unit: 'µm' },

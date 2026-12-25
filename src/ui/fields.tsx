@@ -1,3 +1,5 @@
+import { ScuDisplay, ScuInput } from './ScuField';
+import type { ScuValue } from '../calc/scu';
 import { useEffect, useState } from 'react';
 import { meanSdText, summarize, fmt } from '../calc/stats';
 import { recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
@@ -262,6 +264,13 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
         <div className="field">
           {label}
           <CalibrationField value={value} onChange={(v) => onChange(v as Update<FieldValue>)} />
+        </div>
+      );
+    case 'scu':
+      return (
+        <div className="field">
+          {label}
+          <ScuInput value={value as ScuValue | undefined} onChange={(v) => onChange(v as Update<FieldValue>)} />
         </div>
       );
     case 'micro':
@@ -642,6 +651,8 @@ export function FieldDisplay({
       return <ValidationDisplay value={value} />;
     case 'calibration':
       return <CalibrationDisplay value={value} />;
+    case 'scu':
+      return <ScuDisplay value={value as ScuValue | undefined} />;
     case 'micro':
       return <MicroDisplay value={value} />;
     case 'characterisation':

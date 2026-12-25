@@ -17,6 +17,23 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.13.0',
+    date: '2026-12-25',
+    headline: 'Spray content uniformity: the app counts the tiers, so you do not have to',
+    items: [
+      'Delivered dose uniformity was a CRITICAL quality attribute in your QbD chapter with no measurement anywhere in the app. The decision gate could never judge it, because nothing fed it. That is now closed.',
+      'Shot weight, which the app already recorded, says how much LIQUID the pump throws. It says nothing about how much drug is in it. Spray content uniformity is the measurement a patient actually receives, and it is a different test.',
+      'Add it on Spray performance and dose uniformity. Press one button and ten containers are laid out, each sampled at the beginning and at the end of its life. Type the amount found and the percentage of label claim appears beside it.',
+      'The acceptance rule comes from the FDA nasal spray guidance, section III.F.1(g), and it is unusual in being fully specified with numbers — and TIERED, which is why doing it by hand goes wrong. No more than 2 of 20 outside 80 to 120 % of label claim; none outside 75 to 125 %; both the beginning mean and the end mean within 85 to 115 %.',
+      'Between 3 and 6 outside the inner band is NOT a failure. The guidance lets you test 20 more containers, and the app offers the button at exactly that point and nowhere else. The second tier is then judged over all 60 determinations together, the first 20 included, against no more than 6 outside.',
+      'One determination outside 75 to 125 % ends it, at either tier, however good the other nineteen are. The app fails it immediately — before it has even finished counting, because no amount of further measuring can undo it — and tells you to look at the pump, the actuator or the angle the container was held at, which is where a single wild spray comes from.',
+      'The two means are a condition in their own right. A batch where every determination sits inside 80 to 120 % still fails if a mean drifts past 115 or below 85. When the beginning and end means differ, the app says so, and says what that pattern means: the container emptying unevenly, or the drug settling.',
+      'Nothing stores a verdict. There is nowhere in the panel to type one. The decision is worked out again from the determinations every time it is shown, on screen and in a printed report, so correcting one number re-decides the batch instead of leaving a stale conclusion behind.',
+      'The decision gate now arrives with the uniformity limit filled in: the 85 to 115 % band, marked as coming from a guideline. It is the one part of the tiered rule a single gate row can hold, and the gate says so rather than pretending to judge the whole test.',
+      'Also tells you what the panel can and cannot answer: it records how many sprays make up one determination, because that changes what a determination means and a reader cannot tell from the numbers.',
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2026-12-25',
     headline: 'The evaluation chapter audited against the FDA nasal spray guidance, and the menu tidied',

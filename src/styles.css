@@ -2505,3 +2505,37 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   .gate-table tr { display: block; border-bottom: 1px solid var(--border); padding: 0.5rem 0; }
   .gate-table td { display: block; padding: 0.2rem 0; }
 }
+
+/* ------------------------------------------- spray content uniformity ----- */
+/* The colour says how far out a determination is, because the two bands mean
+   very different things: outside the inner band is counted and tiered,
+   outside the outer band ends the batch on its own. */
+.scu-verdict { border-left: 4px solid var(--border); }
+.scu-verdict.scu-pass { border-left-color: var(--ok); }
+.scu-verdict.scu-fail { border-left-color: var(--danger); }
+.scu-verdict.scu-second-tier { border-left-color: var(--warn); }
+.scu-verdict.scu-incomplete { border-left-color: var(--muted); }
+.scu-verdict p { margin: 0.35rem 0; }
+.scu-checks td:first-child {
+  font-weight: 600;
+  white-space: nowrap;
+  width: 5.5rem;
+}
+.scu-check-met td:first-child { color: var(--ok); }
+.scu-check-missed td:first-child { color: var(--danger); }
+.scu-check-unknown td:first-child { color: var(--muted); font-weight: 400; }
+.scu-table input { width: 6rem; }
+.scu-table td { vertical-align: top; }
+.scu-pct {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+.scu-table td.scu-inner { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.scu-table td.scu-outer { background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.scu-table td.scu-outer .scu-pct { color: var(--danger); font-weight: 600; }
+.scu h4 { margin: 1rem 0 0.35rem; }
+@media (max-width: 700px) {
+  .scu-table input { width: 4.5rem; }
+  .scu-checks td:first-child { width: 4.5rem; }
+}

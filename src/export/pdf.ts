@@ -39,6 +39,7 @@ import { designSpace } from '../core/designSpace';
 import { confirmBatch } from '../calc/confirm';
 import { reportFor, type ValidationValue } from '../calc/validation';
 import { microReport, type MicroValue } from '../calc/micro';
+import { DECISION_LABEL as SCU_LABEL, judgeScu, readings, type ScuValue } from '../calc/scu';
 import { TECHNIQUES, characterisationReport, type CharacterisationValue } from '../calc/characterisation';
 import { calibration } from '../calc/tests';
 import { screensIn } from '../core/observers';
@@ -934,6 +935,54 @@ class Report {
     for (const c of r.caveats) this.text(c, 8, { color: MUTED });
   }
 
+  /**
+   * Spray content uniformity. Like the decision gate, the verdict here is
+   * worked out from the determinations at the moment of printing: the record
+   * stores none, so this page cannot disagree with the screen.
+   */
+  scuTable(field: FieldDef, value: ScuValue) {
+    const o = judgeScu(value);
+    const rs = readings(value);
+    this.text(field.label, 10, { bold: true, gap: 1 });
+    this.text(SCU_LABEL[o.decision], 10, {
+      bold: true,
+      color: o.decision === 'pass' ? GREEN : o.decision === 'fail' ? RED : MUTED,
+    });
+    this.text(o.why, 9);
+    this.text(o.next, 8, { color: MUTED });
+    if (value.labelClaim != null) {
+      this.text(
+        `Label claim per determination: ${value.labelClaim}${value.unit ? ` ${value.unit}` : ''}` +
+          (value.spraysPerDetermination
+            ? ` \u00b7 ${value.spraysPerDetermination} spray(s) per determination`
+            : ''),
+        8,
+        { color: MUTED },
+      );
+    }
+    this.table(
+      ['Condition', 'Met', 'Measured'],
+      o.checks.map((c) => [c.label, c.met === null ? 'not yet' : c.met ? 'yes' : 'NO', c.detail]),
+    );
+    this.table(
+      ['Container', 'Tier', 'Position', value.unit ? `Found (${value.unit})` : 'Found', '% of claim'],
+      rs.map((r) => [
+        r.container ?? '',
+        String(r.tier),
+        r.position,
+        r.amount == null ? '\u2013' : String(r.amount),
+        r.percent === undefined ? '\u2013' : `${r.percent.toFixed(1)}%`,
+      ]),
+    );
+    this.text(
+      'The decision above is worked out from this table. No verdict is stored, so this report ' +
+        'cannot disagree with the app. The rule is the tiered one in the FDA nasal spray guidance, ' +
+        'section III.F.1(g).',
+      8,
+      { color: MUTED },
+    );
+  }
+
   microTable(field: FieldDef, value: MicroValue) {
     const r = microReport(value);
     this.text(value.title || field.label, 10, { bold: true, gap: 1 });
@@ -1139,6 +1188,7 @@ class Report {
     const validations: { f: FieldDef; v: ValidationValue }[] = [];
     const calibrations: { f: FieldDef; v: CalibrationValue }[] = [];
     const micros: { f: FieldDef; v: MicroValue }[] = [];
+    const scus: { f: FieldDef; v: ScuValue }[] = [];
     const chars: { f: FieldDef; v: CharacterisationValue }[] = [];
     for (const f of schema.fields) {
       if (f.id === schema.titleField) continue;
@@ -1182,6 +1232,10 @@ class Report {
       }
       if (f.type === 'micro') {
         micros.push({ f, v: v as MicroValue });
+        continue;
+      }
+      if (f.type === 'scu') {
+        scus.push({ f, v: v as ScuValue });
         continue;
       }
       if (f.type === 'characterisation') {
@@ -1232,6 +1286,7 @@ class Report {
     for (const { f, v } of screens) this.screeningTable(f, v);
     for (const { f, v } of validations) this.validationTable(f, v);
     for (const { f, v } of calibrations) this.calibrationTable(f, v);
+    for (const { f, v } of scus) this.scuTable(f, v);
     for (const { f, v } of micros) this.microTable(f, v);
     for (const { f, v } of chars) this.characterisationTable(f, v);
     for (const { f, v } of compositions) this.compositionTable(f, v);

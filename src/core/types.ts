@@ -15,6 +15,7 @@ import type { ScreeningValue } from '../calc/preform';
 import type { ValidationValue } from '../calc/validation';
 import type { CalibrationValue } from '../calc/calibration';
 import type { MicroValue } from '../calc/micro';
+import type { ScuValue } from '../calc/scu';
 import type { CharacterisationValue } from '../calc/characterisation';
 import type { CaptionInput } from '../export/figures';
 
@@ -35,6 +36,7 @@ export type FieldType =
   | 'validation'
   | 'calibration'
   | 'micro'
+  | 'scu'
   | 'characterisation'
   | 'date'
   | 'select'
@@ -111,6 +113,7 @@ export type FieldValue =
   | ValidationValue
   | CalibrationValue
   | MicroValue
+  | ScuValue
   | CharacterisationValue
   | null
   | undefined;
