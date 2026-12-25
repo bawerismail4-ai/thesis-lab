@@ -13,7 +13,7 @@ export interface StepCapture {
   /** A short name for the reading, e.g. "Gelation time". */
   label: string;
   /**
-   * The section the reading also belongs in, e.g. "eval-gel-time". Anything
+   * The section the reading also belongs in, e.g. "pre-gellan". Anything
    * written here is copied into a record of that section, so it shows up in
    * the section, on the dashboard and in the analysis as well as here.
    */

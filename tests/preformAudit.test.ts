@@ -407,3 +407,81 @@ describe('the enhancer, beyond the critical micelle concentration', () => {
     expect(comp.fields.find((f) => f.id === 'haemolysis')!.help).toMatch(/no published|was found/i);
   });
 });
+
+describe('the merges the user asked for', () => {
+  const byId = new Map(PREFORM_SECTIONS.map((s) => [s.id, s]));
+  // templateLibrary() is every section the app offers, preformulation included.
+  const libIds = new Set(templateLibrary().map((s) => s.id));
+
+  it('deletes the two gelation sections that duplicated Gellan testing', () => {
+    // "Gelation temperature" admitted in its own description that an
+    // ion-triggered gellan gel does not have one, and "Gelation time" was
+    // eight fields doing what the nasal fluid time course does per rung.
+    expect(libIds.has('eval-gel-temp')).toBe(false);
+    expect(libIds.has('eval-gel-time')).toBe(false);
+  });
+
+  it('keeps the gelation work that is genuinely different', () => {
+    // The rheometer crossover is a real measurement on a real instrument and
+    // is not what a vial-inversion grade measures.
+    expect(libIds.has('eval-sol-gel')).toBe(true);
+    expect(libIds.has('eval-viscosity')).toBe(true);
+  });
+
+  it('merges nasal mucosal safety into one section, not two', () => {
+    expect(libIds.has('eval-safety')).toBe(false);
+    const irr = byId.get('pre-irritation')!;
+    expect(irr.name).toBe('Mucosal safety and irritation');
+  });
+
+  it('keeps the stage as a field, which was the only real difference', () => {
+    const stage = byId.get('pre-irritation')!.fields.find((f) => f.id === 'stage')!;
+    expect(stage.options).toContain('Screening a component or a rung');
+    expect(stage.options).toContain('The formulation itself');
+    // Screening does not stand in for the real study, and the field says so.
+    expect(stage.help).toMatch(/does not stand in for/);
+  });
+
+  it('brings ciliary beat frequency into the preformulation chapter', () => {
+    // This was the gap: beat frequency is THE nasal-specific safety
+    // measurement, and it only existed in the section just deleted.
+    const ids = byId.get('pre-irritation')!.fields.map((f) => f.id);
+    for (const id of ['baseline', 'duringExposure', 'afterWashing', 'recovered']) {
+      expect(ids).toContain(id);
+    }
+  });
+
+  it('asks whether the cilia recovered, not only whether they slowed', () => {
+    // A formulation that slows cilia and lets them recover is tolerable; one
+    // that does not is not. Only the washing series tells them apart.
+    const after = byId.get('pre-irritation')!.fields.find((f) => f.id === 'afterWashing')!;
+    expect(after.type).toBe('series');
+    expect(after.unit).toBe('% of baseline');
+    expect(after.help).toMatch(/come back/);
+  });
+
+  it('keeps the enhancer-free group, which is the comparison that proves cause', () => {
+    const arm = byId.get('pre-irritation')!.fields.find((f) => f.id === 'arm')!;
+    expect(arm.options).toContain('Formulation without the enhancer');
+    expect(arm.options).toContain('Benzalkonium chloride (positive control)');
+  });
+
+  it('does not collide the histology score with the histology slides', () => {
+    // The two sections both had a field called `histology` and they were
+    // different types: a score here, a file upload there.
+    const f = byId.get('pre-irritation')!.fields;
+    expect(f.find((x) => x.id === 'histology')!.type).toBe('files');
+    expect(f.find((x) => x.id === 'histologyScore')!.type).toBe('replicates');
+  });
+
+  it('leaves no capture panel pointing at a section that no longer exists', () => {
+    // Deleting a section silently breaks every bench panel that fed it, and
+    // nothing on screen would say so: the reading would simply go nowhere.
+    for (const proc of allProcedures()) {
+      for (const st of proc.steps) {
+        if (!st.capture?.into) continue;
+        expect(libIds.has(st.capture.into), `${proc.name}: ${st.capture.into}`).toBe(true);
+      }
+    }
+  });
+});

@@ -620,6 +620,89 @@ combinations that fail are what define the edges of your design space, and
 thesis. The notes field at the bottom says so, and the gate asks you to agree
 a rejection with your supervisor before you stop work on it.
 
+## Where the overlapping sections went
+
+The app grew an Evaluation chapter before it grew a Preformulation chapter,
+and the two ended up asking some of the same questions. Three sections were
+resolved; four that looked like duplicates were deliberately kept.
+
+### Deleted: Gelation temperature
+
+An ion-triggered gellan gel **does not have a gelation temperature**. It gels
+when it meets the calcium and sodium in nasal fluid, not when it reaches a
+temperature. The section said exactly that in its own description — and then
+asked you to fill it in anyway.
+
+A field that cannot be measured is worse than an absent one, because sooner or
+later somebody writes a number in it. If you later run a thermosensitive
+system, that is a different formulation and deserves its own section.
+
+### Deleted: Gelation time
+
+Eight fields doing, less well, what **Gellan testing** already does: the
+nasal-fluid time course, graded at every rung, at four fluid strengths, at
+eight time points from 30 seconds to an hour, with the time it first became a
+gel recorded per tube.
+
+The bench panel that used to write into it now writes into Gellan testing, so
+no reading lost its home.
+
+### Merged: Nasal mucosal safety → Mucosal safety and irritation
+
+Two sections asking one question — *does this harm the lining of the nose?*
+What actually differed was the **stage**, and a stage is a field, not a
+section. It is now the first field: screening a component or a rung, the
+formulation itself, or repeated exposure.
+
+**This merge closed a real gap.** Ciliary beat frequency only ever existed in
+the Evaluation section, so the preformulation chapter had no way to record the
+single measurement that matters most for a nasal product. A formulation that
+stops the cilia stops the nose clearing itself, and a surfactant enhancer is
+exactly the class of excipient that does it. It is in the preformulation
+chapter now:
+
+| Field | Why it is there |
+|---|---|
+| Baseline beat frequency | Everything else is a percentage of it |
+| During exposure | Whether the formulation slows the cilia |
+| **After washing** | **Whether they come back** |
+| Recovered within an hour | The summary number |
+| Cell viability | On RPMI 2650 or equivalent |
+| Repeated exposure | A migraine patient may dose more than once |
+
+The after-washing series is the one that decides tolerability. Cilia that slow
+and recover are a tolerable product; cilia that do not recover are not, and
+nothing else in the record tells the two apart.
+
+The group list keeps **Formulation without the enhancer** — the comparison
+that shows whether damage is the enhancer's doing or the polymer's, and the
+one a reviewer will ask for.
+
+The egg-membrane screen is untouched: haemorrhage, lysis and coagulation times
+are still there, as is the warning that the egg test cannot replace a
+mammalian irritation test.
+
+### Kept on purpose
+
+| Section | Looks like | Why it stays |
+|---|---|---|
+| **Ion-triggered gelation** | `criticalCa` in Gellan testing | Rheometer data — G′/G″ sweep and crossover. A crossover is not a vial grade |
+| **Viscosity** | `solViscosity`, `gelViscosity` | Spindle, speed and shear rate on formulated batches |
+| **Mucoadhesion** | `mucoadhesion` in Gellan testing | Detachment force on tissue, per batch |
+| **Spray performance** | the sprayability block | 21 fields on finished batches: shot weight, plume, coverage |
+
+Each of these records instrument work on formulated batches. The
+preformulation screens answer "is this polymer worth carrying forward"; these
+answer "does this batch meet its specification". Deleting them would have cost
+real data and real distinctions.
+
+### A guard against the next deletion
+
+Deleting a section silently breaks every bench panel that fed it, and nothing
+on screen would say so — the reading would just go nowhere. A test now walks
+every step of every procedure in the app and fails if any result panel points
+at a section that no longer exists.
+
 ## UV and calibration
 
 The assay sits underneath every number in the thesis, so it has a section of
@@ -951,7 +1034,7 @@ notebook** and you get ten sections, in the order you would actually do them:
 | 6 | 💧 Gelation screening | Which concentration sets on nasal fluid, graded and timed |
 | 7 | 💨 Spray feasibility | Does it spray at all, and up to what concentration |
 | 8 | 🧯 Drug and excipient compatibility | 1:1 binaries at 40 °C and 75 % humidity |
-| 9 | 🥚 Irritation screening | The egg membrane test, before any animal work |
+| 9 | 🥚 Mucosal safety and irritation | The egg membrane test, then ciliary beat frequency |
 | 10 | 🧊 Stress and the screening design | Heat, freeze, spin, and the design space that comes out |
 
 ### The screening table
@@ -2101,7 +2184,7 @@ Menu → **Add / edit sections** → **+ Add a ready-made section** → under **
 **Add all** (or add only the tests you need). You get eighteen panels: **Gellan solutions**,
 **Incorporation trials**, Appearance, pH, Gelation temperature, **Ion-triggered gelation**, Gelation
 time, Viscosity, **Rheology**, Mucoadhesion, Drug content, In vitro release, Ex vivo permeation,
-**Spray performance**, **Nasal cast deposition**, **Nasal mucosal safety**, **In vivo
+**Spray performance**, **Nasal cast deposition**, **In vivo
 pharmacokinetics** and Stability.
 
 The first two are for the work that comes before the first real batch: **Gellan solutions** for the

@@ -124,7 +124,12 @@ describe('the new procedures', () => {
     // the panels land in the one gellan subsection now.
     expect(targets('gellan-only')).toContain('pre-gellan');
     expect(targets('gellan-only')).not.toContain('eval-gellan');
-    expect(targets('gel-screening')).toContain('eval-gel-time');
+    // "Gelation time" was eight fields doing what Gellan testing does with
+    // the nasal fluid time course, so the reading goes there now. "Gelation
+    // temperature" is gone outright: an ion-triggered gellan gel has no
+    // gelation temperature, as that section's own description admitted.
+    expect(targets('gel-screening')).toContain('pre-gellan');
+    expect(targets('gel-screening')).not.toContain('eval-gel-time');
     expect(targets('gel-screening')).toContain('eval-sol-gel');
     expect(targets('incorporation')).toContain('eval-feasibility');
     expect(targets('drug-loading')).toContain('eval-feasibility');

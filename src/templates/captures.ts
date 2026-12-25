@@ -168,11 +168,11 @@ export const PH = cap(
 
 export const GEL_TIME = cap(
   'Gelation time',
-  'eval-gel-time',
+  'pre-gellan',
   [
-    reps('values', 'Gelation time', 's'),
-    num('temperature', 'Test temperature', '°C'),
-    txt('technique', 'Technique', 'e.g. tube inversion at 34 °C'),
+    reps('gelTime', 'Time to gel', 's'),
+    num('snfTemp', 'Test temperature', '°C'),
+    txt('gelEndpoint', 'The endpoint you agreed, in writing'),
   ],
   'Fast enough to hold where it lands: for most nasal gels, under a minute',
 );
@@ -273,10 +273,10 @@ export const DEPOSITION = cap(
   'Most of the dose on the turbinates, and as little as possible running through to the throat',
 );
 
-export const CILIA = cap('Effect on the tissue', 'eval-safety', [
+export const CILIA = cap('Effect on the tissue', 'pre-irritation', [
   pick('arm', 'Group', [
     'Formulation',
-    'Formulation without DDM',
+    'Formulation without the enhancer',
     'Placebo',
     'Saline (negative control)',
     'Benzalkonium chloride (positive control)',

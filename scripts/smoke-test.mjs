@@ -210,6 +210,31 @@ const skip = (msg) => {
 // been switched on by hand.
 const sockets = new Map();
 
+/**
+ * Make sure a ready-made library section is in the notebook, as a person
+ * would. The modal lists only what is NOT in the notebook yet, so a section
+ * that is already there simply does not appear, and that is success.
+ */
+async function addLibrarySection(pg, name) {
+  await pg.goto(URL0 + '#/sections');
+  await pg.getByRole('button', { name: '+ Add a ready-made section' }).click();
+  await pg.waitForTimeout(700);
+  // The row title carries an emoji, and hasText is case-insensitive and reads
+  // descriptions too, so "Viscosity" would also match Rheology and Gellan
+  // testing - and a section already in the notebook shows "Added", not "Add".
+  // Pick the row whose own first line ends with the name.
+  const rows = pg.locator('.modal .field-row');
+  const texts = await rows.allInnerTexts();
+  const i = texts.findIndex((t) => t.split('\n')[0].trim().endsWith(name));
+  if (i >= 0) {
+    await rows.nth(i).getByRole('button', { name: 'Add', exact: true }).click();
+    await pg.waitForTimeout(400);
+  }
+  const close = pg.locator('.modal').getByRole('button', { name: 'Close' });
+  if (await close.count()) await close.click();
+  await pg.waitForTimeout(400);
+}
+
 async function newPage(ctx) {
   const page = await ctx.newPage();
   // Going to the address the page is already at means "stay here" when you tap
@@ -1970,7 +1995,10 @@ await timeBoxes.nth(3).fill('25');
 await timePanel.getByLabel('Test temperature (°C)').fill('34');
 await page.waitForTimeout(2500);
 check((await timePanel.innerText()).includes('Saved'), 'what you type is saved on its own, with nothing to press');
-check((await timePanel.innerText()).includes('also in Gelation time'), 'and it says which section it also went to');
+check(
+  (await timePanel.innerText()).includes('also in Gellan testing'),
+  'and it says which section it also went to',
+);
 await shot(page, '15e-step-results');
 // A second sample under the same step.
 await timePanel.getByRole('button', { name: /Another sample/ }).click();
@@ -1984,10 +2012,10 @@ await page.waitForTimeout(2500);
 check((await page.locator('main').innerText()).includes('2 results written down'), 'the procedure counts what has been written down');
 
 step = 'the reading reaches the section it belongs to';
-await page.goto(URL0 + '#/s/eval-gel-time');
-await page.getByRole('heading', { name: 'Gelation time' }).waitFor({ timeout: 10000 });
+await page.goto(URL0 + '#/s/pre-gellan');
+await page.getByRole('heading', { name: 'Gellan testing' }).waitFor({ timeout: 10000 });
 const gelList = await page.locator('ul.list').innerText();
-check(gelList.includes('F3') && gelList.includes('F4'), 'both samples are now records in the Gelation time section');
+check(gelList.includes('F3') && gelList.includes('F4'), 'both samples are now records in the Gellan testing section');
 await page.locator('main').getByRole('link', { name: /F3/ }).first().click();
 await page.getByRole('heading', { name: 'F3', exact: true }).waitFor({ timeout: 10000 });
 const gelRec = await page.locator('.card').first().innerText();
@@ -2053,6 +2081,9 @@ await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
 // Experimental steps is already there: the ready-made procedures added it.
 await page.locator('.field-row', { hasText: 'My QbD records' }).getByRole('button', { name: 'Add' }).click();
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
+// Viscosity, for the pass/fail target below: "Gelation temperature" used to
+// serve here, and an ion-triggered gel has no gelation temperature.
+await addLibrarySection(page, 'Viscosity');
 await page.goto(URL0 + '#/s/procedures/new');
 await page.locator('#f-name').fill('Preparation of the gellan in situ gel (hot hydration)');
 await page.getByLabel('Stage').selectOption('Formulation');
@@ -2074,9 +2105,12 @@ await shot(page, '18-procedure');
 
 step = 'quality by design pass/fail';
 for (const [batch, temp] of [['F1', '26.2'], ['F2', '32.4']]) {
-  await page.goto(URL0 + '#/s/eval-gel-temp/new');
+  await page.goto(URL0 + '#/s/eval-viscosity/new');
+  await page.waitForTimeout(800);
   await page.locator('#f-batchLabel').fill(batch);
-  await page.getByLabel('Value 1').fill(temp);
+  // exact, because the shear-rate grid labels its cells "Row 1 value 1" and
+  // getByLabel matches substrings without it.
+  await page.getByLabel('Value 1', { exact: true }).fill(temp);
   await page.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('heading', { name: batch }).waitFor();
 }
@@ -2084,13 +2118,13 @@ await page.goto(URL0 + '#/s/qbd/new');
 await page.locator('#f-name').fill('Target product profile');
 await page.getByLabel('Element').selectOption('Critical quality attributes');
 await page.getByRole('button', { name: '+ Add target' }).click();
-await page.locator('.step-row').first().locator('input[type=text]').first().fill('Gelation temperature');
-await page.getByLabel('Section for target 1').selectOption('eval-gel-temp');
+await page.locator('.step-row').first().locator('input[type=text]').first().fill('Viscosity before gelling');
+await page.getByLabel('Section for target 1').selectOption('eval-viscosity');
 await page.getByLabel('Field for target 1').selectOption('values');
 await page.getByLabel('Lower limit for target 1').fill('28');
 await page.getByLabel('Upper limit for target 1').fill('34');
-await page.getByLabel('Unit for target 1').fill('°C');
-check((await page.locator('.step-row').first().innerText()).includes('28 to 34 °C'), 'target reads back in plain words');
+await page.getByLabel('Unit for target 1').fill('cP');
+check((await page.locator('.step-row').first().innerText()).includes('28 to 34 cP'), 'target reads back in plain words');
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'Target product profile' }).waitFor();
 // The chapter is what #/qbd opens on now, so this asks for the tool directly.
@@ -3423,7 +3457,8 @@ step = 'decimals, which a laboratory is mostly made of';
   check((await rest.inputValue()) === '-0.5', 'and a negative one is accepted');
 
   // The ordinary number field on an entry, which is where most readings go.
-  await page.goto(URL0 + '#/s/eval-gel-temp/new');
+  await addLibrarySection(page, 'Viscosity');
+  await page.goto(URL0 + '#/s/eval-viscosity/new');
   await page.waitForTimeout(700);
   const temp = page.getByLabel('Value 1', { exact: true }).first();
   await temp.fill('32.5');
@@ -3721,9 +3756,15 @@ step = 'typing a reading in the unit the instrument showed';
 {
   // The point of the whole thing: the instrument reads one unit, the field is
   // kept in another, and nobody should be doing that arithmetic at the bench.
-  await page.goto(URL0 + '#/s/eval-gel-temp/new');
+  // Stability keeps a gelation temperature in celsius; "Gelation temperature"
+  // as a section of its own is gone, because an ion-triggered gel has none.
+  await addLibrarySection(page, 'Stability');
+  await page.goto(URL0 + '#/s/eval-stability/new');
   await page.waitForTimeout(900);
-  const unitPick = page.getByLabel('Unit for Gelation temperature');
+  // Scoped to the one field: Stability keeps three sets of replicates, so
+  // "Value 1" on its own matches all of them.
+  const tempField = page.locator('.field', { hasText: 'Gelation temperature' }).first();
+  const unitPick = tempField.getByLabel('Unit for Gelation temperature');
   const names = await unitPick.locator('option').evaluateAll((o) => o.map((e) => e.value));
   check(names.includes('\u00b0C') && names.includes('K') && names.includes('\u00b0F'),
     'a temperature field offers the other temperature scales');
@@ -3731,19 +3772,19 @@ step = 'typing a reading in the unit the instrument showed';
   // A probe reading fahrenheit, into a field kept in celsius.
   await unitPick.selectOption('\u00b0F');
   await page.waitForTimeout(400);
-  await page.getByLabel('Value 1').fill('89.6');
-  await page.getByLabel('Value 2').fill('91.4');
-  await page.getByLabel('Value 3').fill('93.2');
+  await tempField.getByLabel('Value 1', { exact: true }).fill('89.6');
+  await tempField.getByLabel('Value 2', { exact: true }).fill('91.4');
+  await tempField.getByLabel('Value 3', { exact: true }).fill('93.2');
   await page.waitForTimeout(500);
 
-  const live = await page.locator('main').innerText();
+  const live = await tempField.innerText();
   check(/Mean ± SD: 91.4 ± 1.8 °F/.test(live),
     'what is on screen is summarised in the unit being typed in');
   check(/saved in °C/.test(live) && /33 ± 1 °C/.test(live),
     'and the app shows, as you type, what will actually be stored (33 ± 1 °C)');
 
   // Saying "these were fahrenheit" must not rewrite what was written down.
-  check((await page.getByLabel('Value 1').inputValue()) === '89.6',
+  check((await tempField.getByLabel('Value 1', { exact: true }).inputValue()) === '89.6',
     'changing the unit does not rewrite the numbers you typed');
 
   await page.getByRole('button', { name: 'Save' }).click();
@@ -5387,6 +5428,52 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   check(
     !/Cannot be decided/.test(after),
     'and an attribute put out of scope stops blocking without being counted as a pass',
+  );
+
+  // ------------------------------------------- the merges, in the real menu
+  await pg.goto(URL0 + '#/sections');
+  await pg.getByRole('button', { name: '+ Add a ready-made section' }).click();
+  await pg.waitForTimeout(700);
+  const offered = (await pg.locator('.modal .field-row').allInnerTexts())
+    .map((t) => t.split('\n')[0].trim());
+  const inNotebook = await pg.locator('main').innerText();
+  const anywhere = offered.join(' | ') + ' || ' + inNotebook;
+
+  check(
+    !/Gelation temperature/.test(anywhere),
+    'the gelation TEMPERATURE section is gone: an ion-triggered gel has no gelation temperature',
+  );
+  check(
+    !/Gelation time/.test(anywhere),
+    'and the gelation TIME section is gone, its reading folded into Gellan testing',
+  );
+  check(
+    /Ion-triggered gelation/.test(anywhere),
+    'but the rheometer work stays, because a crossover is not a vial grade',
+  );
+  check(
+    !/Nasal mucosal safety/.test(anywhere),
+    'nasal mucosal safety is no longer a second section asking the same question',
+  );
+  check(
+    /Mucosal safety and irritation/.test(anywhere),
+    'it is one section now, named for the whole question',
+  );
+
+  // The merged section must carry the cilia work, which was the thing only
+  // the deleted section had.
+  await pg.goto(URL0 + '#/s/pre-irritation/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(600);
+  const safety = await pg.locator('main').innerText();
+  check(/Which stage is this\?/.test(safety), 'the stage is a field, which was the only real difference');
+  check(/Baseline beat frequency/.test(safety), 'ciliary beat frequency came across to preformulation');
+  check(/Beat frequency after washing/.test(safety), 'with the recovery series, which is what decides tolerability');
+  check(/Formulation without the enhancer/.test(safety), 'and the enhancer-free group that shows what caused any damage');
+  check(/Time to haemorrhage/.test(safety), 'and the egg-membrane screen is still there, not replaced by it');
+  check(
+    /Histology score/.test(safety) && /Histology slides/.test(safety),
+    'the histology score and the slides are separate fields, not one colliding id',
   );
 
   await ctxA.close();

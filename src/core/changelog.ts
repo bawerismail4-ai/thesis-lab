@@ -17,6 +17,21 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.11.0',
+    date: '2026-12-25',
+    headline: 'Three sections fewer, and nothing lost: the Evaluation overlaps resolved',
+    items: [
+      'DELETED "Gelation temperature". An ion-triggered gellan gel does not have one \u2014 it gels when it meets the ions in nasal fluid, not when it reaches a temperature. The section even said so in its own description while still asking you to fill it in. A field that cannot be measured is worse than no field: somebody eventually writes a number in it.',
+      'DELETED "Gelation time". Eight fields doing, less well, what Gellan testing already does with the nasal fluid time course: graded at every rung, at four fluid strengths, at eight time points. The bench panel that used to feed it now writes into Gellan testing instead, so no reading loses its home.',
+      'MERGED "Nasal mucosal safety" into "Irritation screening", which is now "Mucosal safety and irritation". They were one question asked twice \u2014 does this harm the lining of the nose \u2014 and the only thing that genuinely differed was the stage, which is now the first field: screening a component, the formulation itself, or repeated exposure.',
+      'The merge closes a real gap. Ciliary beat frequency existed only in the Evaluation section, so the preformulation chapter had no way to record the one measurement that matters most for a nasal product. It is in the preformulation chapter now: baseline, during exposure, after washing, and recovery within an hour.',
+      'The recovery series is the one that decides tolerability. Cilia that slow during exposure and come back are a tolerable product; cilia that do not come back are not. Only the after-washing measurement tells the two apart, and the field says so.',
+      'The group list keeps "Formulation without the enhancer" \u2014 the comparison that shows whether any damage is the enhancer\u2019s doing or the polymer\u2019s, and the one a reviewer asks for.',
+      'KEPT, deliberately: Ion-triggered gelation, Viscosity, Mucoadhesion, pH and Spray performance. They record work on formulated batches with instruments, which is not what the preformulation screens measure, and deleting them would have cost real data.',
+      'A new test walks every bench panel in the app and fails if any of them points at a section that no longer exists. Deleting a section silently breaks the panels that fed it, and nothing on screen would have told you: the reading would simply have gone nowhere.',
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-12-24',
     headline: 'The decision gate: the app decides which formulations go into the design',
