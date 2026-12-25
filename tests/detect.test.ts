@@ -11,10 +11,14 @@ describe('finding the right sections', () => {
   it('finds the reference library', () => {
     expect(referenceSections(v).map((s) => s.id)).toEqual(['library']);
   });
-  it('finds materials with an expiry date', () => {
+  it('finds materials with an expiry date, and batches with a use-by', () => {
+    // A batch evaluated after its use-by is the same mistake as a reagent
+    // used after its expiry, so both are watched. The dashboard card is
+    // worded for both rather than for materials alone.
     const found = inventorySections(v);
-    expect(found.map((f) => f.schema.id)).toEqual(['materials']);
+    expect(found.map((f) => f.schema.id)).toEqual(['materials', 'batches']);
     expect(found[0].expiry.id).toBe('expiry');
+    expect(found[1].expiry.id).toBe('useBy');
   });
   it('finds thesis chapters with figure and table lines', () => {
     const found = writingSections(v);

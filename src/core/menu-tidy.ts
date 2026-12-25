@@ -21,8 +21,10 @@ export const MENU_HOMES: Record<string, string> = {
   // How the work is done, as opposed to what came out of it.
   methods: 'Methods',
   procedures: 'Methods',
-  // What you made, and the package of results about it.
-  batches: 'Evaluation',
+  // The design of experiments, in the three parts the thesis keeps apart:
+  // what was made, what was measured on it, and what the measurements mean.
+  batches: 'Formulation batches',
+  design: 'Analysis',
   characterisation: 'Evaluation',
 };
 

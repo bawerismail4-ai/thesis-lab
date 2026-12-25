@@ -20,8 +20,9 @@ const fieldIds = (id: string) => byId.get(id)!.fields.map((f) => f.id);
 
 describe('the evaluation sources', () => {
   it('cites a real document, with somewhere to go and read it', () => {
-    expect(EVAL_SOURCES.length).toBeGreaterThan(10);
-    for (const s of EVAL_SOURCES) {
+    const cited = EVAL_SOURCES.filter((s) => s.kind === 'guideline');
+    expect(cited.length).toBeGreaterThan(10);
+    for (const s of cited) {
       expect(s.full, s.id).toMatch(/Food and Drug Administration/);
       expect(s.url, s.id).toBe('https://www.fda.gov/media/70857/download');
       // Which part of it carries the point: a citation without a locator
@@ -29,6 +30,25 @@ describe('the evaluation sources', () => {
       expect(s.locator, s.id).toBeTruthy();
       expect(s.note!.length, s.id).toBeGreaterThan(120);
     }
+  });
+
+  it('grades as reasoned anything no document was read for, and says so', () => {
+    // The dangerous failure in a thesis tool is a citation that was never
+    // read: it looks like evidence. An entry with no document behind it has
+    // to carry no url, no locator, and a note that admits it.
+    for (const s of EVAL_SOURCES.filter((x) => x.kind !== 'guideline')) {
+      expect(s.kind, s.id).toBe('reasoned');
+      expect(s.url, s.id).toBeUndefined();
+      expect(s.locator, s.id).toBeUndefined();
+      expect(s.full, s.id).toMatch(/not taken from a source/i);
+      expect(s.note, s.id).toMatch(/does not supply one/i);
+    }
+    const r = evalSource('residence-reasoned')!;
+    expect(r).toBeTruthy();
+    // and it ranks the three approaches rather than treating them as equal
+    expect(r.note).toMatch(/scintigraphy/i);
+    expect(r.note).toMatch(/excised mucosa/i);
+    expect(r.note).toMatch(/calls it retention/i);
   });
 
   it('says what the numbers are, where the guidance gives numbers', () => {

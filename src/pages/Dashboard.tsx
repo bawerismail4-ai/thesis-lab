@@ -324,7 +324,14 @@ function Phases() {
 }
 
 
-/** Materials that have expired, or expire soon. */
+/**
+ * Anything that has expired or expires soon.
+ *
+ * It began as materials alone. A formulation batch now carries a use-by date
+ * too, and a batch evaluated after its use-by is the same mistake as a
+ * reagent used after its expiry - so both are watched, and the card no
+ * longer says "materials".
+ */
 function Expiring() {
   const v = useVault();
   const { prefs } = usePrefs();
@@ -347,10 +354,11 @@ function Expiring() {
 
   return (
     <section className="card">
-      <h2><Icon glyph={"\u23f3"} label="Expiring materials" /> Expiring materials</h2>
+      <h2><Icon glyph={"\u23f3"} label="Expiring soon" /> Expiring soon</h2>
       {items.length === 0 ? (
         <p className="muted small">
-          Nothing expires in the next {prefs.expiryWarnDays} days. Materials with an expiry date are watched here.
+          Nothing expires in the next {prefs.expiryWarnDays} days. Anything with an expiry or a
+          use-by date is watched here &mdash; materials, and the batches you made.
         </p>
       ) : (
         <>

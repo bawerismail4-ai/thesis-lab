@@ -1,3 +1,4 @@
+import { allProcedures } from '../templates/procedures';
 import { useEffect, useRef, useState } from 'react';
 import {
   emptyReading,
@@ -39,10 +40,21 @@ async function addMissingSection(id: string): Promise<void> {
 }
 
 /** Writing a procedure: numbered steps, details, critical flags, decision gates. */
-export function StepsInput({ value, onChange }: { value: StepsValue | undefined; onChange: (v: StepsValue) => void }) {
+export function StepsInput({
+  value,
+  onChange,
+  fromProcedure,
+}: {
+  value: StepsValue | undefined;
+  onChange: (v: StepsValue) => void;
+  /** A ready-made procedure these steps can be filled from while empty. */
+  fromProcedure?: string;
+}) {
   const s: StepsValue = value && Array.isArray(value.rows) ? value : emptySteps();
   const [paste, setPaste] = useState(false);
   const [pasted, setPasted] = useState('');
+  const ready = fromProcedure ? allProcedures().find((t) => t.id === fromProcedure) : undefined;
+  const blank = usedSteps(s).length === 0;
 
   const set = (i: number, patch: Partial<Step>) =>
     onChange({ ...s, rows: s.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
@@ -57,7 +69,30 @@ export function StepsInput({ value, onChange }: { value: StepsValue | undefined;
     onChange({ ...s, rows });
   };
 
+  // The master copy stays in Experimental steps. What lands here is this
+  // run's own copy, to tick through and write deviations into. Offered only
+  // while the field is empty, so it can never overwrite work already done.
+  const loadReady = () => {
+    if (!ready) return;
+    onChange({ ...s, rows: structuredClone(ready.steps) });
+  };
+
   return (
+    <>
+      {ready && blank && (
+        <div className="banner warn no-print">
+          <strong>Start from the ready-made procedure</strong>
+          <p className="small">
+            &ldquo;{ready.name}&rdquo; has {ready.steps.length} steps already written, each with
+            its reference. Loading them gives this record its OWN copy to work through and write
+            deviations into; the master stays in Experimental steps, and editing it later does not
+            rewrite a batch that was already made.
+          </p>
+          <button className="primary" onClick={loadReady}>
+            Load the {ready.steps.length} steps of this procedure
+          </button>
+        </div>
+      )}
     <div className="steps-edit">
       {s.rows.map((row, i) => (
         <div className="step-row" key={i}>
@@ -191,7 +226,8 @@ export function StepsInput({ value, onChange }: { value: StepsValue | undefined;
           </button>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
 

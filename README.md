@@ -703,6 +703,154 @@ on screen would say so — the reading would just go nowhere. A test now walks
 every step of every procedure in the app and fails if any result panel points
 at a section that no longer exists.
 
+## The DoE chapter
+
+**Formulation comes after preformulation, and in the app it used to be
+scattered.** The batches were in one place, the fifteen evaluation sections in
+another, the design and the statistics in a third. There is now one menu entry,
+**DoE**, with three parts along the top.
+
+| Part | What it is for |
+| --- | --- |
+| **Formulation batches** | The batches you actually make, how each was made, and how it is kept |
+| **Evaluation** | Every measurement you take on a batch. Each one is a response the design can model |
+| **Analysis** | The design itself, and the screens that turn the measurements into results |
+
+Nothing was rebuilt to do this and nothing was lost. The sections are the same
+sections; they are filed under a chapter now instead of lying loose in the menu.
+
+### You can move things between the three yourself
+
+The three parts are nothing clever — they are the same plain **menu headings**
+the rest of the app uses. Open **Add / edit sections**, press **Edit** on any
+section, and type `Evaluation`, `Formulation batches` or `Analysis` in the menu
+heading box. That section moves. Type something else and it leaves the chapter
+altogether.
+
+This is deliberate. A thesis is not a fixed shape, and you should not have to
+ask for code to change where something sits.
+
+### The gate hands its survivors over
+
+The decision gate at the end of preformulation decides which formulations are
+worth making. On **Formulation batches** the app now lists every formulation
+the gate judged **carry** or **conditional**, with the decision beside it. Tick
+the ones you want and press the button: a batch record is written for each one,
+with the composition copied across and a note of which gate decision it came
+from.
+
+Two things it will not do:
+
+- A formulation the gate **rejected** is not offered.
+- Nor is one the gate has **not judged yet**. "Not yet known" is not the same as
+  "good enough", and making a batch of an unjudged formulation would quietly
+  turn one into the other.
+
+The verdict is always recalculated from the measurements when the list is
+built. It is never read back from something stored earlier, so correcting a
+measurement changes who is offered.
+
+### Every batch carries its own copy of how it was made
+
+Open a new batch and you will see **How this batch was actually made**, empty,
+with one button: *Load the N steps of this procedure*. Press it and the written
+preparation procedure is copied into the batch as real, tickable steps.
+
+Once they are in the batch they are **that batch's own**. Editing them records
+what you actually did on the day — the temperature you really reached, the step
+you had to repeat — and the master procedure in Experimental steps is left
+alone. This is the difference between a protocol and a batch record, and a
+thesis needs both.
+
+The button disappears the moment a batch has any steps in it, so it can never
+overwrite work you have already done.
+
+### What the batch record asks, and why
+
+Each of these is in the preparation procedure's own list of critical
+parameters. That is why they are fields you fill in rather than prose you might
+forget to write.
+
+- **Which water.** Tap water carries the calcium and magnesium that gel low-acyl
+  gellan prematurely. A batch made with tap water is not the same experiment.
+- **Hydration temperature**, and **how long it stood** before use.
+- **Whether the pH was adjusted**, and **whether it is a placebo** — a placebo
+  batch that gets mixed up with a real one ruins a release study.
+
+And how it is kept, which matters as much as how it was made:
+
+- the **container** and whether it was **protected from light**
+- the **storage condition**, from room temperature to 40 °C / 75 % RH
+- a **use-by date**
+- whether a **retained sample** was taken
+
+A retained sample is worth a great deal three months later, when a result looks
+strange and you want to re-test the actual batch rather than a fresh one you
+hope is the same.
+
+Batches with a use-by date now appear on the dashboard's **Expiring soon** card
+beside the materials. Evaluating a batch past its use-by is the same mistake as
+using a reagent past its expiry, and the card used to watch only the reagents.
+
+There is also a field for **deviations from the procedure**, which is not the
+same as a batch with none. A thesis that records what went wrong is more
+believable than one that records nothing.
+
+## Nasal residence time, and an honest note about where it came from
+
+The literature search behind this chapter was looking for an evaluation the app
+had nowhere for. It found one, and it is not a small one: **nasal residence
+time** is the single claim an in situ gel exists to support. The whole argument
+for gelling in the nose is that the formulation stays on the mucosa longer than
+a solution does. The app had no section for it.
+
+It has one now, under Evaluation, and it asks **which of three approaches you
+used** — and does not treat them as equal:
+
+1. **Gamma scintigraphy in a living subject.** The strong evidence. It watches
+   the formulation where it actually is.
+2. **A tilted excised mucosa with a tracked marker.** The common laboratory
+   substitute, and a reasonable one.
+3. **Washing the formulation off at intervals and measuring what comes away.**
+   This measures release and calls it retention. It is the weakest of the three
+   and the section says so.
+
+It also insists on a **control**, because a retention figure on its own says
+nothing at all. Six hours means nothing until you know the plain solution
+cleared in fifteen minutes. The control options include *no control*, and
+choosing it is a way of admitting the limitation rather than hiding it.
+
+The section records the **whole curve** — how much is retained at each time
+point — not just a half-life read off it. You can derive a half-life from a
+curve; you cannot recover a curve from a half-life.
+
+**Where this came from.** The ranking above, and the section built from it, are
+reasoned from the logic of the test itself. They are not taken from a document
+this app has read. The app says so on the section, in those words, and it offers
+you **no citation** for it. Offering one that had not been read would be worse
+than offering none: a citation that was never read looks like evidence. When you
+write this chapter, find the method paper for whichever approach you use and
+cite that.
+
+## The last duplicate
+
+**"Methods & protocols"** came with the app on the first day. **"Experimental
+steps"** was built later, with numbered steps you can tick off at the bench,
+result boxes that write straight into a section, the reference the method is
+based on, acceptance criteria, calculations, safety and troubleshooting.
+
+Every one of the older section's ten fields had a home in the newer one. The two
+sat one line apart under the same heading. A new notebook now gets only the one
+with real steps.
+
+**If your notebook already has both,** the Add / edit sections screen offers to
+move your methods across. Nothing is thrown away. The old steps are a paragraph
+of text rather than numbered steps, and guessing where one step ended and the
+next began would put a wrong instruction in a method — worse than plain text. So
+the paragraph is carried over, labelled as what it is, for you to rewrite as real
+steps when you have a moment. The whole move is one change in the history, so a
+single **Undo** puts it all back.
+
 ## Spray content uniformity
 
 **Delivered dose uniformity was a critical quality attribute in your QbD

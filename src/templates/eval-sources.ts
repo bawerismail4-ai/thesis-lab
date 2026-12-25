@@ -167,6 +167,32 @@ export const EVAL_SOURCES: Source[] = [
     url: FDA_URL,
     note: 'The appearance test covers the container closure system as well as the formulation: the size and shape of the pump components and the texture of the inside of the container, as an indication of product integrity. And if the formulation has any colour at all \u2014 present at the start or arriving through degradation \u2014 a quantitative colour test with acceptance criteria is expected, not a word in a notebook.',
   },
+  {
+    // Graded `reasoned`, not `literature`, and that grade is the point.
+    //
+    // Nasal residence is measured three different ways in the published
+    // work, and this app has not read a specific paper for any of them from
+    // this device. Writing a citation here that I had not read would be
+    // worse than writing none: it would look like evidence. So the app says
+    // what the three approaches are and how much each one is worth, and
+    // leaves the citation to the student, in the record's own reference
+    // field.
+    id: 'residence-reasoned',
+    kind: 'reasoned',
+    short: 'Nasal residence: the approach is set out here, the citation is yours to supply',
+    full:
+      'Reasoned in this app from the logic of the test, not taken from a source read on this device.',
+    note:
+      'Three approaches appear in the literature on nasal in situ gels and they are not equal. '
+      + 'Gamma scintigraphy in a live animal measures residence directly and needs a facility most '
+      + 'pharmacy departments do not have. Retention on excised mucosa washed with simulated nasal '
+      + 'fluid, with the tissue held at an angle so gravity works against the formulation, is the '
+      + 'usual laboratory substitute. Inferring retention from how slowly drug appears in a perfusate '
+      + 'measures release and calls it retention, which an examiner may reasonably question. '
+      + 'Whichever you use, the measurement is the COMPARISON against a plain solution: a retention '
+      + 'figure with no control says nothing at all. Put the paper you took your method from in the '
+      + 'record\u2019s reference field; this app does not supply one, because it has not read one.',
+  },
 ];
 
 export function evalSource(id: string): Source | undefined {

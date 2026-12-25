@@ -49,16 +49,20 @@ describe('what belongs to Quality by Design', () => {
     const full = qbdTabs(vaultWith(sec('batches'), design, { ...sec('qbd'), name: 'My QbD records' }));
     expect(full.map((t) => t.label)).toEqual([
       ...QBD_VIEWS.map((t) => t.label),
-      'Experimental design',
       'My QbD records',
     ]);
-    expect(full.find((t) => t.label === 'Experimental design')?.href).toBe('#/s/design');
+    // Experimental design is present in that notebook and is NOT a tab here:
+    // it belongs to the DoE chapter now.
+    expect(full.find((t) => t.label === 'Experimental design')).toBeUndefined();
   });
 
   it('shows the strip on the chapter and on its sections, and nowhere else', () => {
     const v = vaultWith(sec('design'), sec('qbd'), sec('batches'));
     expect(isQbdRoute(v, ['qbd'])).toBe(true);
-    expect(isQbdRoute(v, ['s', 'design'])).toBe(true);
+    // "Experimental design" moved to the DoE chapter, where the batches it
+    // calls for and the analysis of their results sit beside it. Quality by
+    // Design still links to it; it no longer owns it.
+    expect(isQbdRoute(v, ['s', 'design'])).toBe(false);
     expect(isQbdRoute(v, ['s', 'qbd'])).toBe(true);
     expect(isQbdRoute(v, ['s', 'batches'])).toBe(false);
     expect(isQbdRoute(v, ['dashboard'])).toBe(false);

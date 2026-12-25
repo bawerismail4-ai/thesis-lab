@@ -35,6 +35,7 @@ import { FiguresPage } from './pages/Figures';
 import { FlowPage } from './pages/Flow';
 import { AppearancePage } from './pages/Appearance';
 import { CharacterisationBench } from './pages/Characterisation';
+import { DoePage } from './pages/Doe';
 import { PreformulationPage } from './pages/Preformulation';
 import { QbdPage } from './pages/Qbd';
 import { SupervisorPage } from './pages/Supervisor';
@@ -208,6 +209,8 @@ function Page() {
       return <QbdPage />;
     case 'preformulation':
       return <PreformulationPage />;
+    case 'doe':
+      return <DoePage />;
     case 'supervisor':
       return <SupervisorOrGate />;
     case 'history':

@@ -43,28 +43,6 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
     ],
   },
   {
-    id: 'methods',
-    group: 'Methods',
-    name: 'Methods & protocols',
-    icon: '🧪',
-    description: 'Step-by-step procedures with versions, materials and equipment.',
-    titleField: 'name',
-    dateField: 'date',
-    order: 20,
-    fields: [
-      { id: 'name', label: 'Method name', type: 'text' },
-      { id: 'version', label: 'Version', type: 'text', help: 'e.g. v1.2' },
-      { id: 'date', label: 'Date', type: 'date' },
-      status('status', ['Draft', 'In use', 'Validated', 'Obsolete']),
-      { id: 'purpose', label: 'Purpose', type: 'longtext' },
-      { id: 'materials', label: 'Materials', type: 'longtext' },
-      { id: 'equipment', label: 'Equipment', type: 'longtext' },
-      { id: 'steps', label: 'Steps', type: 'longtext', help: 'One step per line' },
-      { id: 'changes', label: 'What changed in this version', type: 'longtext' },
-      { id: 'files', label: 'Files', type: 'files' },
-    ],
-  },
-  {
     id: 'materials',
     name: 'Materials & inventory',
     icon: '📦',
@@ -139,10 +117,11 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
   },
   {
     id: 'batches',
-    group: 'Evaluation',
+    group: 'Formulation batches',
     name: 'Formulation batches',
     icon: '🧴',
-    description: 'Batch composition, preparation, observations and photos.',
+    description:
+      'Every batch the design calls for: what went into it, how it was actually made, and how it is being kept.',
     titleField: 'code',
     dateField: 'date',
     showInProgress: true,
@@ -152,11 +131,65 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
       { id: 'date', label: 'Preparation date', type: 'date' },
       status('status', ['Planned', 'In progress', 'Done', 'Rejected']),
       { id: 'purpose', label: 'Purpose', type: 'text' },
+      {
+        id: 'fromGate',
+        label: 'Carried from the decision gate as',
+        type: 'text',
+        help:
+          'Filled in when the batch was carried over from a formulation that passed the gate, so the '
+          + 'batch can be traced back to the decision that let it through. Leave it empty for a batch '
+          + 'made for any other reason.',
+      },
+      { id: 'designRun', label: 'Run in the design', type: 'link', linkTo: 'design', help: 'Which design, if this batch is one of its runs' },
       { id: 'formula', label: 'Composition', type: 'composition', help: 'Ingredients with amounts; % w/w is worked out for you' },
       { id: 'batchSize', label: 'Batch size', type: 'number', unit: 'g or mL' },
       { id: 'yield', label: 'Yield obtained', type: 'number', unit: 'g or mL' },
-      { id: 'method', label: 'Preparation method', type: 'longtext' },
+      {
+        id: 'preparation',
+        label: 'How this batch was actually made',
+        type: 'steps',
+        fromProcedure: 'gellan-gel',
+        help:
+          'This batch\u2019s own copy of the preparation, to tick through at the bench and write the real '
+          + 'numbers and any deviation into. Press the button to load the ready-made procedure, which '
+          + 'carries its references with it. The master stays in Experimental steps, so editing it later '
+          + 'never rewrites a batch that was already made.',
+      },
+      { id: 'procedure', label: 'Procedure followed', type: 'link', linkTo: 'procedures' },
+      { id: 'reference', label: 'Reference this preparation came from', type: 'link', linkTo: 'library' },
+      {
+        id: 'water',
+        label: 'Water used',
+        type: 'select',
+        options: ['Freshly distilled', 'Purified / deionised', 'Water for injection', 'Tap water'],
+        help:
+          'Recorded because it decides whether the batch works. Divalent cations gel low-acyl gellan in '
+          + 'the container, and tap water carries them.',
+      },
+      { id: 'hydrationTemp', label: 'Hydration temperature reached', type: 'number', unit: '°C', help: 'Measured in the liquid, not read off the hot plate. Low-acyl gellan needs about 90 °C to hydrate fully.' },
+      { id: 'phAdjusted', label: 'pH after adjustment', type: 'number' },
+      { id: 'standing', label: 'Stood before anything was measured', type: 'number', unit: 'h', help: 'Gellan solutions go on ordering for hours after preparation. A measurement on a fresh batch is a measurement of the wrong thing.' },
+      { id: 'placebo', label: 'A matching placebo was made from the same gellan solution', type: 'checkbox', help: 'Needed for assay specificity, the rheology baseline and the ciliotoxicity control. Making it later from a different gellan batch introduces a difference you cannot explain.' },
+      {
+        id: 'storage',
+        label: 'Stored at',
+        type: 'select',
+        options: [
+          '2–8 °C (refrigerated)',
+          '25 °C / 60 % RH',
+          '30 °C / 65 % RH',
+          '40 °C / 75 % RH',
+          'Room temperature, not controlled',
+        ],
+      },
+      { id: 'container', label: 'Kept in', type: 'text', help: 'Container and closure: e.g. Type I glass vial, inert closure; or the spray device itself' },
+      { id: 'light', label: 'Light', type: 'select', options: ['Protected from light', 'Clear container, on the bench', 'Not controlled'] },
+      { id: 'useBy', label: 'Use by', type: 'date', help: 'How long this batch may be used for. Say in the thesis how you decided it.' },
+      { id: 'retained', label: 'A retained sample is kept', type: 'checkbox', help: 'Keep about 5 mL refrigerated until the study that used this batch is written up. When a result looks odd three months later, having the actual batch to re-test is worth a great deal.' },
+      { id: 'preparedBy', label: 'Prepared by', type: 'text' },
+      { id: 'checkedBy', label: 'Weighings checked by', type: 'text', help: 'A tenfold error in a weighing is invisible until the in vivo study.' },
       { id: 'observations', label: 'Observations', type: 'longtext' },
+      { id: 'deviations', label: 'Deviations from the procedure', type: 'longtext', help: 'Anything that did not go as written, and what you did about it. A batch with no deviations recorded is not the same as a batch with none.' },
       { id: 'photos', label: 'Photos', type: 'photos' },
       { id: 'tags', label: 'Tags', type: 'tags' },
     ],

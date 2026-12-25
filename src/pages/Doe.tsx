@@ -1,0 +1,255 @@
+// The design of experiments chapter, in the three parts the thesis keeps
+// separate: the batches that were made, the measurements made on them, and
+// what those measurements mean.
+//
+// Each part is a plain menu heading, so a section moves between them by
+// typing one of the three names in Add / edit sections. This page only ever
+// shows what the headings say; it decides nothing about where a section
+// lives.
+
+import { useMemo, useState } from 'react';
+import {
+  DOE_GROUPS,
+  STAGE_ABOUT,
+  STAGE_ICON,
+  stageSections,
+  type DoeStage,
+} from '../core/doe-hub';
+import { DECISION_LABEL, type Decision } from '../calc/gate';
+import { candidates, carriesForward, carry, type Candidate } from '../core/carry';
+import { Empty } from '../ui/components';
+import { href } from '../ui/router';
+import { toast, useVault } from '../ui/store';
+import { useDoeStage } from './DoeTabs';
+
+export function DoePage() {
+  const stage = useDoeStage();
+  return (
+    <div className="page">
+      <h2>
+        {STAGE_ICON[stage]} {DOE_GROUPS[stage]}
+      </h2>
+      <p className="muted">{STAGE_ABOUT[stage]}</p>
+      {stage === 'batches' ? <Batches /> : stage === 'evaluation' ? <Evaluation /> : <Analysis />}
+    </div>
+  );
+}
+
+/** The sections of one part, with how much is in each. */
+function SectionCards({ stage }: { stage: DoeStage }) {
+  const v = useVault();
+  const list = useMemo(() => stageSections(v, stage), [v, v.getVersion(), stage]);
+  if (!list.length) {
+    return (
+      <Empty>
+        Nothing is filed under &ldquo;{DOE_GROUPS[stage]}&rdquo; yet. Give a section that menu
+        heading in Add / edit sections and it appears here.
+      </Empty>
+    );
+  }
+  return (
+    <div className="grid two">
+      {list.map((s) => {
+        const n = v.list(s.id).length;
+        return (
+          <a key={s.id} className="card doe-card" href={href('s', s.id)}>
+            <div className="item-title">
+              {s.icon || '📁'} {s.name}
+            </div>
+            <p className="small muted">{s.description}</p>
+            <p className="small">
+              {n === 0 ? 'Nothing recorded yet' : `${n} record${n === 1 ? '' : 's'}`}
+            </p>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------- the batches */
+
+const DECISION_ORDER: Decision[] = ['carry', 'conditional', 'undecided', 'reject'];
+
+function Batches() {
+  const v = useVault();
+  const all = useMemo<Candidate[]>(() => candidates(v), [v, v.getVersion()]);
+  const ready = all.filter((c) => carriesForward(c.decision) && !c.alreadyThere);
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const chosen = ready.filter((c) => picked[c.recordId] !== false);
+
+  const bring = async () => {
+    const n = await carry(v, chosen);
+    toast(`${n} formulation${n === 1 ? '' : 's'} carried into the batches`);
+  };
+
+  return (
+    <>
+      {all.length > 0 && (
+        <div className="card">
+          <h3>From the decision gate</h3>
+          <p className="small muted">
+            Worked out again from the limits and the measurements on each gate record, every time
+            this screen opens. No verdict is stored anywhere, so a formulation that stops passing
+            stops being offered here.
+          </p>
+          <table className="data doe-gate">
+            <thead>
+              <tr>
+                <th>Formulation</th>
+                <th>The gate says</th>
+                <th>Attributes judged</th>
+                <th>In the batches?</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...all]
+                .sort(
+                  (a, b) =>
+                    DECISION_ORDER.indexOf(a.decision) - DECISION_ORDER.indexOf(b.decision),
+                )
+                .map((c) => (
+                  <tr key={c.recordId} className={`doe-cand doe-${c.decision}`}>
+                    <td>{c.name}</td>
+                    <td>{DECISION_LABEL[c.decision]}</td>
+                    <td className="small muted">
+                      {c.judged} judged{c.failed ? `, ${c.failed} failed` : ''}
+                    </td>
+                    <td className="small">
+                      {c.alreadyThere ? 'already carried' : carriesForward(c.decision) ? 'not yet' : '\u2014'}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+
+          {ready.length > 0 ? (
+            <>
+              <p>
+                {ready.length} formulation{ready.length === 1 ? '' : 's'} can be carried into the
+                batches now. The composition comes across as it stands, because retyping a
+                composition between two chapters is exactly where a formulation drifts.
+              </p>
+              <ul className="list">
+                {ready.map((c) => (
+                  <li key={c.recordId}>
+                    <label className="choice">
+                      <input
+                        type="checkbox"
+                        checked={picked[c.recordId] !== false}
+                        onChange={(e) =>
+                          setPicked({ ...picked, [c.recordId]: e.target.checked })
+                        }
+                      />
+                      <span>
+                        {c.name} <span className="muted small">{DECISION_LABEL[c.decision]}</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button className="primary" disabled={!chosen.length} onClick={bring}>
+                Carry {chosen.length} formulation{chosen.length === 1 ? '' : 's'} into the batches
+              </button>
+            </>
+          ) : (
+            <p className="small muted">
+              Nothing is waiting to be carried. Either every formulation that passed is already in
+              the batches, or the gate has not decided one yet.
+            </p>
+          )}
+        </div>
+      )}
+
+      {all.length === 0 && (
+        <div className="banner warn">
+          <strong>The decision gate has not judged anything yet</strong>
+          <p className="small">
+            The gate is the last subsection of preformulation. Fill one in and the formulations
+            that pass can be carried straight into the batches here, composition and all, instead
+            of being typed out a second time.
+          </p>
+          <a className="btn" href={href('s', 'pre-gate')}>
+            Open the decision gate
+          </a>
+        </div>
+      )}
+
+      <SectionCards stage="batches" />
+    </>
+  );
+}
+
+/* ---------------------------------------------------------- the evaluation */
+
+function Evaluation() {
+  return (
+    <>
+      <p className="small muted">
+        Each of these is a response the design can model. A measurement with no batch attached to
+        it cannot be a row in the design, so record the batch on every one.
+      </p>
+      <SectionCards stage="evaluation" />
+    </>
+  );
+}
+
+/* ------------------------------------------------------------ the analysis */
+
+const TOOLS = [
+  {
+    href: '#/analysis',
+    icon: '📊',
+    label: 'Analysis',
+    about:
+      'Release kinetics, the response surface and the model behind it, the statistics, the rheology fits, the method validation and the microbiology.',
+  },
+  {
+    href: '#/modelling',
+    icon: '🫀',
+    label: 'In-silico modelling',
+    about: 'Pharmacokinetics, the in vitro to in vivo correlation, and the PBPK model.',
+  },
+  {
+    href: '#/calculators',
+    icon: '🧮',
+    label: 'Calculators',
+    about: 'The arithmetic behind a formulation, each one showing its working.',
+  },
+  {
+    href: '#/crosscheck',
+    icon: '🔁',
+    label: 'Checked in another program',
+    about:
+      'Put the same numbers through R, Minitab or SPSS and record that they agreed. An examiner is entitled to ask.',
+  },
+  {
+    href: '#/figures',
+    icon: '🖼️',
+    label: 'Figures and tables',
+    about: 'What the analysis produced, ready for the thesis.',
+  },
+];
+
+function Analysis() {
+  return (
+    <>
+      <SectionCards stage="analysis" />
+      <h3>The screens that do the work</h3>
+      <p className="small muted">
+        These are tools rather than sections: they read what you have already recorded, so there is
+        nothing to type into them twice.
+      </p>
+      <div className="grid two">
+        {TOOLS.map((t) => (
+          <a key={t.href} className="card doe-card" href={t.href}>
+            <div className="item-title">
+              {t.icon} {t.label}
+            </div>
+            <p className="small muted">{t.about}</p>
+          </a>
+        ))}
+      </div>
+    </>
+  );
+}

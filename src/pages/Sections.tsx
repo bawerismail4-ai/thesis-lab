@@ -7,6 +7,7 @@ import { go, href, useRoute } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { Icon } from '../ui/Icon';
 import { UnitPicker } from '../ui/UnitPicker';
+import { mergeMethods, planMerge } from '../core/merge-methods';
 import { tidied, tidyable } from '../core/menu-tidy';
 
 export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
@@ -67,6 +68,11 @@ function SectionsList() {
   // in the template, so an existing notebook needs this done to it rather
   // than done for it. Only ever fills in a BLANK heading.
   const loose = tidyable(schemas);
+  const dup = planMerge(v);
+  const merge = async () => {
+    const n = await mergeMethods(v);
+    toast(`${n} method${n === 1 ? '' : 's'} moved into Experimental steps`);
+  };
   const tidy = async () => {
     for (const s of loose) await v.saveSchema(tidied(s), `“${s.name}” filed under ${tidied(s).group}`);
     toast(`${loose.length} section${loose.length === 1 ? '' : 's'} filed in the menu`);
@@ -147,6 +153,29 @@ function SectionsList() {
           </p>
           <button className="primary" onClick={tidy}>
             File {loose.length} section{loose.length === 1 ? '' : 's'} under a heading
+          </button>
+        </div>
+      )}
+      {dup.possible && (
+        <div className="banner warn no-print" role="status">
+          <strong>Two sections do the same job</strong>
+          <p className="small">
+            &ldquo;Methods &amp; protocols&rdquo; came with the app at the start. &ldquo;Experimental
+            steps&rdquo; was built later and does everything it does and more: numbered steps you can
+            tick off at the bench, result boxes that write straight into a section, the reference the
+            method is based on, acceptance criteria, calculations, safety and troubleshooting. Every
+            one of the older section&rsquo;s ten fields has a home in the newer one.
+          </p>
+          <p className="small">
+            Moving {dup.records.length === 1 ? 'it' : 'them'} takes nothing away. The old steps are a
+            paragraph of text rather than real steps, and guessing where one step ends would be worse
+            than leaving it alone, so that paragraph is carried across labelled as what it is, for you
+            to rewrite properly when you want to. It is one change in the history, so a single undo
+            puts it all back.
+          </p>
+          <button className="primary" onClick={merge}>
+            Move {dup.records.length} method{dup.records.length === 1 ? '' : 's'} into Experimental
+            steps
           </button>
         </div>
       )}

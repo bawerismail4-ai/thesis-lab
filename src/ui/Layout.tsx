@@ -18,9 +18,11 @@ import { Glyph } from './Glyph';
 import { inLibrary, isLibraryRoute } from '../core/library';
 import { inQbd, isQbdRoute } from '../core/qbd-hub';
 import { inPreform, isPreformRoute } from '../core/preform-hub';
+import { inDoe, isDoeRoute } from '../core/doe-hub';
 import { inUv, isUvRoute } from '../core/uv-hub';
 import { LibraryTabs } from '../pages/Library';
 import { QbdTabs } from '../pages/QbdTabs';
+import { DoeTabs } from '../pages/DoeTabs';
 import { PreformTabs } from '../pages/PreformTabs';
 import { UvTabs } from '../pages/UvTabs';
 
@@ -70,7 +72,7 @@ export function Layout({ children }: { children: ReactNode }) {
   // line of their own here. That is the whole point of folding them in.
   const schemas = v
     .schemas()
-    .filter((s) => !inLibrary(s) && !inQbd(s) && !inUv(s) && !inPreform(s));
+    .filter((s) => !inLibrary(s) && !inQbd(s) && !inUv(s) && !inPreform(s) && !inDoe(s));
   // Sections with the same "menu heading" are shown together.
   const groups: [string, typeof schemas][] = [];
   for (const s of schemas) {
@@ -98,6 +100,7 @@ export function Layout({ children }: { children: ReactNode }) {
         'import-references': 'Import references',
         procedures: 'Ready-made procedures',
         qbd: 'Quality by Design',
+        doe: 'DoE',
         supervisor: 'Supervisor',
         figures: 'Figures and tables',
         charts: 'Draw figures',
@@ -167,6 +170,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/modelling', '🫀', 'In-silico modelling')}
         {chatOn && link('#/supervisor', '💬', 'Supervisor')}
         {link('#/preformulation', '⚗️', 'Preformulation')}
+        {link('#/doe', '🧪', 'DoE')}
         {link('#/uv', '📈', 'UV and calibration')}
         {link('#/qbd', '🎯', 'Quality by Design')}
         {link('#/verification', '✓', 'Checked against the source')}
@@ -225,6 +229,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {isQbdRoute(v, route.path) && <QbdTabs />}
         {isUvRoute(v, route.path) && <UvTabs />}
         {isPreformRoute(v, route.path) && <PreformTabs />}
+        {isDoeRoute(v, route.path) && <DoeTabs />}
         <SelfCheckBar />
         <RecoveryBar />
         <UpdatedBar />

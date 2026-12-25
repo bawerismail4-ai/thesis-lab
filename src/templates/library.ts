@@ -8,7 +8,12 @@ import { PREFORM_SECTIONS } from './preform-sections';
 
 const batch: FieldDef = { id: 'batch', label: 'Batch', type: 'link', linkTo: 'batches' };
 const date: FieldDef = { id: 'date', label: 'Date', type: 'date' };
-const method: FieldDef = { id: 'method', label: 'Method used', type: 'link', linkTo: 'methods' };
+// Points at Experimental steps, not at the old "Methods & protocols".
+// That section was a strict subset of this one - every one of its ten fields
+// had a counterpart here - and the two sat one line apart under the same
+// heading. An existing notebook keeps its records until the merge on the
+// Sections screen moves them.
+const method: FieldDef = { id: 'method', label: 'Method used', type: 'link', linkTo: 'procedures' };
 const notes: FieldDef = { id: 'notes', label: 'Observations / notes', type: 'longtext' };
 const photos: FieldDef = { id: 'photos', label: 'Photos', type: 'photos' };
 const temp: FieldDef = { id: 'temperature', label: 'Test temperature', type: 'number', unit: '°C' };
@@ -176,6 +181,97 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'membrane', label: 'Mucosa / mucin used', type: 'text', help: 'e.g. sheep nasal mucosa, 1 % mucin' },
       { id: 'contact', label: 'Contact time', type: 'number', unit: 's' },
       method,
+      notes,
+      evalRef,
+    ],
+  },
+  {
+    // The one evaluation an in situ gel is FOR, and the app had nowhere to
+    // record it. Everything else here measures a property; this measures the
+    // claim: that the gel stays in the nose longer than a solution would.
+    //
+    // Three methods are offered because the literature uses three, and they
+    // answer the question at different strengths. Gamma scintigraphy in a
+    // live animal is the strongest and needs a facility most pharmacy
+    // departments do not have. Retention on excised mucosa under a flow of
+    // simulated nasal fluid is the usual laboratory substitute. Inferring
+    // retention from how slowly drug reaches a perfusate is the weakest, and
+    // is recorded as what it is.
+    id: 'eval-residence',
+    name: 'Nasal residence and retention',
+    icon: '\u23f1\ufe0f',
+    group: 'Evaluation',
+    description:
+      'How long the formulation stays where it was sprayed, against a plain solution control \u2014 the claim the whole in situ gel idea rests on.',
+    titleField: 'batchLabel',
+    dateField: 'date',
+    showInProgress: true,
+    order: 75.5,
+    fields: [
+      { id: 'batchLabel', label: 'Sample', type: 'text' },
+      batch,
+      date,
+      {
+        id: 'approach',
+        label: 'How retention was measured',
+        type: 'select',
+        options: [
+          'Retention on excised mucosa under flow',
+          'Gamma scintigraphy in a live animal',
+          'Inferred from release into a perfusate',
+          'Other',
+        ],
+        help:
+          'These are not equal. Scintigraphy in a live animal measures residence directly and needs a '
+          + 'facility most departments do not have. Retention on excised mucosa under flow is the usual '
+          + 'laboratory substitute. Inferring it from a perfusate measures release and calls it '
+          + 'retention, which an examiner may well question \u2014 say which you did and why.',
+      },
+      {
+        id: 'control',
+        label: 'What it is compared against',
+        type: 'select',
+        options: [
+          'The drug solution without polymer',
+          'A non-gelling formulation',
+          'Another formulation in the design',
+          'No control',
+        ],
+        help:
+          'A retention number on its own says nothing. The claim is that the gel stays longer THAN '
+          + 'something, so the control is the measurement.',
+      },
+      { id: 'tissue', label: 'Tissue or membrane', type: 'text', help: 'e.g. excised sheep nasal mucosa, mounted at an angle' },
+      { id: 'angle', label: 'Angle of the mucosa', type: 'number', unit: '\u00b0', help: 'The tilt the tissue was held at. Gravity is part of what the formulation has to resist, and the angle changes the answer.' },
+      { id: 'fluid', label: 'Washing fluid', type: 'text', help: 'e.g. simulated nasal fluid pH 6.4 at 34 \u00b0C' },
+      { id: 'flow', label: 'Flow rate', type: 'number', unit: 'mL/min' },
+      temp,
+      {
+        id: 'retained',
+        label: 'Still retained',
+        type: 'series',
+        unit: '% of what was applied',
+        xLabel: 'Time',
+        xUnit: 'min',
+        replicates: 3,
+        dashboard: true,
+        help:
+          'The curve this section exists for. Record the control on its own record so the two can be '
+          + 'compared as curves rather than as single numbers.',
+      },
+      {
+        id: 'halfLife',
+        label: 'Time until half of it had gone',
+        type: 'number',
+        unit: 'min',
+        help: 'Read off the curve above. One number for the abstract, but the curve is the evidence.',
+      },
+      { id: 'clearance', label: 'Mucociliary transport time', type: 'replicates', unit: 'min', help: 'Where the method follows a marker along the tissue rather than measuring what is left behind.' },
+      { id: 'marker', label: 'What was tracked', type: 'text', help: 'The drug itself, a dye, or a radiolabel. If it was not the drug, say why the marker follows the formulation.' },
+      { id: 'ethics', label: 'Ethics approval reference', type: 'text' },
+      { id: 'status', label: 'Status', type: 'select', options: ['Planned', 'In progress', 'Done'] },
+      method,
+      photos,
       notes,
       evalRef,
     ],
@@ -620,11 +716,15 @@ export const DESIGN_SECTION: SectionSchema = {
   id: 'design',
   name: 'Experimental design',
   icon: '🧮',
+  // The design belongs with the batches it calls for and the analysis of
+  // what they measured, which is the DoE chapter. Quality by Design still
+  // links to it, because a design space is a QbD idea, but one chapter has
+  // to own the records.
+  group: 'Analysis',
   description: 'Factors, levels and runs: screening designs, Box-Behnken and central composite, and mixture designs.',
   titleField: 'name',
   dateField: 'date',
   order: 50,
-  group: 'Quality by Design',
   fields: [
     { id: 'name', label: 'Design name', type: 'text', help: 'e.g. Box-Behnken for gellan / DDM / mannitol' },
     { id: 'date', label: 'Date', type: 'date' },

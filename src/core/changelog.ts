@@ -17,6 +17,27 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.14.0',
+    date: '2026-12-25',
+    headline: 'The DoE chapter: batches, their evaluation, and the analysis, in one place',
+    items: [
+      'Formulation comes after preformulation, and until now it was scattered. There is now one menu entry, DoE, with three parts along the top: Formulation batches, Evaluation, Analysis. Everything already built has moved under it; nothing was rebuilt and nothing was lost.',
+      'The three parts are plain menu headings, which means you can move any section between them yourself, from Add / edit sections, without asking for code. Type "Evaluation" on a section and it appears under Evaluation.',
+      'The decision gate now hands its survivors over. On Formulation batches the app lists every formulation the gate judged as carry or conditional, you tick the ones you want, and it writes a batch record for each, with the composition copied across and a note of which gate decision it came from. A formulation the gate rejected is not offered. Nor is one it has not judged: not yet known is not the same as good enough, and making a batch of it would quietly turn one into the other.',
+      'Every batch now carries its own copy of how it was made. One button loads the written preparation procedure into the batch as real, tickable steps, and once there, they are that batch\u2019s own: editing them records what you actually did on the day, and the master procedure in Experimental steps is left alone. The button is withdrawn the moment a batch has steps, so it can never overwrite work you have already done.',
+      'The batch record asks the things that decide whether a gellan batch worked at all, because each one is in the procedure\u2019s own list of critical parameters: which water (tap water carries the calcium and magnesium that gel gellan prematurely), the hydration temperature, how long it stood before use, whether the pH was adjusted, and whether it is a placebo.',
+      'It also asks how the batch is kept and until when: the container, the storage condition, light protection, a use-by date, and whether a retained sample was taken. A retained sample is worth a great deal three months later when a result looks strange and you want to re-test the actual batch.',
+      'Batches with a use-by date now appear on the dashboard\u2019s "Expiring soon" card beside the materials. Evaluating a batch past its use-by is the same mistake as using a reagent past its expiry.',
+      'There is a field for deviations from the procedure, which is not the same as a batch with none. A thesis that records what went wrong is more believable than one that records nothing.',
+      'A gap the literature search found and the app had nowhere for: nasal residence time. It is the one claim an in situ gel exists to support \u2014 that it stays on the mucosa longer than a solution does \u2014 and there was no section for it. There is now, under Evaluation.',
+      'That section asks which of the three approaches you used, and does not treat them as equal: gamma scintigraphy in a living subject is the strong evidence; a tilted excised mucosa with a tracked marker is the common laboratory substitute; washing the formulation off at intervals measures release and calls it retention, which is weaker. It also insists on a control, because a retention figure on its own says nothing \u2014 the number only means something next to the plain solution.',
+      'The ranking of those approaches, and the section built from it, are reasoned from the logic of the test, not copied from a document this app has read. It says so on the section, and it offers you no citation for it, because inventing one would be worse than offering none.',
+      'The analysis part gathers what was already there and scattered: release kinetics, the response surface and desirability, the confirmation batch with its prediction interval, PK, IVIVC and PBPK, the cross-check against another program, and the figures.',
+      'The last real duplicate in the app is gone. "Methods & protocols" came with the app at the start; "Experimental steps" was built later and does everything it did and more. Every one of the older section\u2019s ten fields had a home in the newer one, and the two sat one line apart under the same heading. New notebooks now get only the one with real steps.',
+      'If your notebook has both, the Add / edit sections screen offers to move your methods across. Nothing is thrown away: the old steps are a paragraph of text rather than numbered steps, and guessing where one step ended would put a wrong instruction in a method, so the paragraph is carried over labelled as what it is, for you to rewrite when you want to. It happens in one write, so a single undo puts it all back.',
+    ],
+  },
+  {
     version: '1.13.0',
     date: '2026-12-25',
     headline: 'Spray content uniformity: the app counts the tiers, so you do not have to',

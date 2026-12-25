@@ -59,6 +59,16 @@ export interface FieldDef {
   linkTo?: string; // for link: section id
   help?: string;
   dashboard?: boolean; // show as a key result on the dashboard
+  /**
+   * For a `steps` field: the id of a ready-made procedure whose steps this
+   * field can be filled from, with one button, when it is still empty.
+   *
+   * The procedure stays the master copy in Experimental steps. What lands
+   * here is this run's own copy, to tick through and write deviations into,
+   * which is what a batch record is for. Changing the procedure afterwards
+   * does not rewrite a batch that was already made, and it should not.
+   */
+  fromProcedure?: string;
 }
 
 export interface SectionSchema {

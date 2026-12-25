@@ -216,7 +216,11 @@ export function FieldInput({ field, value, onChange, check }: InputProps) {
       return (
         <div className="field">
           {label}
-          <StepsInput value={value as StepsValue} onChange={(v) => onChange(v as Update<FieldValue>)} />
+          <StepsInput
+            value={value as StepsValue}
+            onChange={(v) => onChange(v as Update<FieldValue>)}
+            fromProcedure={field.fromProcedure}
+          />
           {help}
         </div>
       );

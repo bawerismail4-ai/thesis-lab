@@ -20,8 +20,15 @@ import type { Vault } from './vault';
 /** The heading that puts a section inside Quality by Design. */
 export const QBD_GROUP = 'Quality by Design';
 
-/** Sections that start off here, and the fallback for older notebooks. */
-export const DEFAULT_QBD_IDS = ['qbd', 'design'];
+/**
+ * Sections that start off here, and the fallback for older notebooks.
+ *
+ * "Experimental design" used to be listed here too. It moved to the DoE
+ * chapter, where the batches it describes and the analysis of their results
+ * sit beside it; Quality by Design still links to it from its own screen,
+ * because the design space is a QbD idea, but the records live there.
+ */
+export const DEFAULT_QBD_IDS = ['qbd'];
 
 export const inQbd = membership(QBD_GROUP, DEFAULT_QBD_IDS);
 

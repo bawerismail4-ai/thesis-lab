@@ -2044,11 +2044,27 @@ await page.getByLabel('Expiry date').fill(iso(12));
 await page.getByRole('button', { name: 'Save' }).click();
 await page.getByRole('heading', { name: 'Benzalkonium chloride' }).waitFor();
 await page.goto(URL0 + '#/');
-const expiryCard = page.locator('.card', { hasText: 'Expiring materials' });
+// The card watches anything with an expiry OR a use-by date now: a batch
+// evaluated past its use-by is the same mistake as a reagent used past its
+// expiry, so it is no longer worded for materials alone.
+const expiryCard = page.locator('.card', { hasText: 'Expiring soon' });
 await expiryCard.waitFor();
 await expiryCard.scrollIntoViewIfNeeded();
 check(await expiryCard.getByText(/Expired/).first().isVisible(), 'expired material flagged on the dashboard');
 check(await expiryCard.getByText(/12 days left/).isVisible(), 'material expiring in 12 days flagged');
+
+await page.goto(URL0 + '#/s/batches/new');
+await page.getByLabel('Batch code').fill('F-useby');
+await page.getByLabel('Use by').fill(iso(3));
+await page.getByRole('button', { name: 'Save' }).click();
+await page.getByRole('heading', { name: 'F-useby' }).waitFor();
+await page.goto(URL0 + '#/');
+await expiryCard.waitFor();
+await expiryCard.scrollIntoViewIfNeeded();
+check(
+  await expiryCard.getByText(/F-useby/).isVisible(),
+  'and a batch past its use-by is watched beside the materials',
+);
 await shot(page, '16-expiry');
 
 step = 'figure and table lists';
@@ -3163,10 +3179,12 @@ const fprint = (keyCard.match(/Fingerprint: ([0-9A-F ]{19})/) || [])[1];
 check(!!fprint, `the supervisor gets a key with a fingerprint to read out (${fprint})`);
 check(!/[0-9a-f]{64}/.test(keyCard), 'the secret half is never put on the screen');
 
-await page.goto(URL0 + '#/s/methods/new');
+// Experimental steps, not the retired "Methods & protocols": the older
+// section was a strict subset of this one and has gone from the templates.
+await page.goto(URL0 + '#/s/procedures/new');
 await page.waitForTimeout(500);
-await page.getByLabel('Method name').fill('Preparation of the gellan gel');
-await page.getByLabel('Purpose').fill('Make 50 mL of F3 for the release study.');
+await page.locator('#f-name').fill('Preparation of the gellan gel');
+await page.locator('#f-objective').fill('Make 50 mL of F3 for the release study.');
 await page.getByRole('button', { name: 'Save', exact: true }).first().click();
 await page.waitForTimeout(800);
 const methodUrl = page.url();
@@ -3227,7 +3245,7 @@ check((await page.locator('.verify-card').nth(1).innerText()).includes('Read and
 await shot(page, '46-signoff');
 await page.getByRole('link', { name: /Edit/ }).first().click();
 await page.waitForTimeout(500);
-await page.getByLabel('Purpose').fill('Make 100 mL instead.');
+await page.locator('#f-objective').fill('Make 100 mL instead.');
 await page.getByRole('button', { name: 'Save', exact: true }).first().click();
 await page.waitForTimeout(1000);
 check(
@@ -4185,9 +4203,21 @@ step = 'going back';
       await page.waitForTimeout(300);
     }
   };
+  // A section is reached from the menu, unless it belongs to a chapter hub -
+  // Library, Quality by Design, UV, Preformulation, DoE - in which case the
+  // menu holds the chapter and the section is a tab under it. Both are real
+  // ways a person gets there, so try the menu and then the strip.
   const goSection = async (name) => {
-    await openMenu();
-    await page.locator('.sidebar').getByRole('link', { name }).first().click();
+    // The chapter's own strip is tried first because it is in the page and
+    // needs no drawer opened; an open drawer sits over it and swallows the
+    // click. Sections outside a chapter are still reached from the menu.
+    const inStrip = page.locator('.subtabs').getByRole('link', { name }).first();
+    if (await inStrip.count()) {
+      await inStrip.click();
+    } else {
+      await openMenu();
+      await page.locator('.sidebar').getByRole('link', { name }).first().click();
+    }
     await page.waitForTimeout(600);
   };
 
@@ -4671,12 +4701,20 @@ step = 'the Library, and the seven screens folded into it';
     'with one way left to add the odd reference that has no file',
   );
 
-  // Everything else stayed where it was.
-  await pl.goto(URL0 + '#/s/batches');
+  // Everything else stayed where it was. Formulation batches is no longer
+  // the example to use here: it belongs to the DoE chapter now and carries
+  // that chapter's strip. Experimental steps belongs to no chapter at all.
+  await pl.goto(URL0 + '#/s/procedures');
   await pl.waitForTimeout(400);
   check(
     (await pl.locator('.subtabs').count()) === 0,
-    'a section outside the Library is untouched by any of this',
+    'a section in no chapter at all has no strip above it',
+  );
+  await pl.goto(URL0 + '#/s/batches');
+  await pl.waitForTimeout(400);
+  check(
+    (await pl.locator('.subtabs').count()) === 1,
+    'and a section outside the Library is untouched by the Library, chapter or not',
   );
   check(
     (await pl.getByRole('link', { name: '+ New' }).count()) > 0,
@@ -5610,12 +5648,113 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     'and the panel says there is nowhere to type a verdict at all',
   );
 
+  // ------------------------------------------------------- the DoE chapter
+  await pg.goto(URL0 + '#/doe');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(700);
+  let doe = await pg.locator('main').innerText();
+  check(
+    /Formulation batches/.test(doe),
+    'the DoE chapter opens on the batches, which is where the chapter starts',
+  );
+  const doeNav = await pg.locator('nav').first().innerText();
+  check(/\bDOE\b/i.test(doeNav), 'and it has one menu entry of its own');
+  const strip = await pg.locator('.subtabs').first().innerText();
+  for (const part of ['Formulation batches', 'Evaluation', 'Analysis']) {
+    check(strip.includes(part), `the strip offers "${part}" as a part of the chapter`);
+  }
+  check(
+    /decision gate has not judged anything yet/.test(doe),
+    'with nothing judged, it says so rather than showing an empty table',
+  );
+
+  await pg.goto(URL0 + '#/doe?tab=evaluation');
+  await pg.waitForTimeout(700);
+  doe = await pg.locator('main').innerText();
+  check(
+    /Each of these is a response the design can model/.test(doe),
+    'the evaluation part says what the measurements are FOR',
+  );
+  check(
+    /Drug content/.test(doe) && /Stability/.test(doe),
+    'and lists the evaluation sections the notebook holds',
+  );
+
+  await pg.goto(URL0 + '#/doe?tab=analysis');
+  await pg.waitForTimeout(700);
+  doe = await pg.locator('main').innerText();
+  check(/Release kinetics/.test(doe), 'the analysis part points at the screens that do the work');
+  check(/Checked in another program/.test(doe), 'including the one an examiner is entitled to ask about');
+
+  // --------------------------------------------- the batch record itself
+  await pg.goto(URL0 + '#/s/batches/new');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(700);
+  const batch = await pg.locator('main').innerText();
+  check(
+    /How this batch was actually made/.test(batch),
+    'a batch carries its own copy of the preparation',
+  );
+  const loadSteps = pg.getByRole('button', { name: /Load the \d+ steps of this procedure/ });
+  check((await loadSteps.count()) > 0, 'with a button that loads the written procedure into it');
+  check(
+    /the master stays in Experimental steps/i.test(batch),
+    'and says the master procedure is not what gets edited',
+  );
+  await loadSteps.click();
+  await pg.waitForTimeout(900);
+  const loaded = await pg.locator('main').innerText();
+  check(
+    (await pg.locator('.step-row').count()) > 5,
+    'pressing it writes the steps into this batch',
+  );
+  check(
+    !/Load the \d+ steps of this procedure/.test(loaded),
+    'and the offer goes, so it can never overwrite work already done',
+  );
+  check(/Water used/.test(loaded), 'the record asks which water, because tap water gels the gellan');
+  check(/Stored at/.test(loaded) && /Use by/.test(loaded), 'and how the batch is kept, and until when');
+  check(
+    /A retained sample is kept/.test(loaded),
+    'and whether a sample was retained, which is worth a great deal three months later',
+  );
+  check(
+    /Deviations from the procedure/.test(loaded),
+    'with somewhere to write down what did not go as written',
+  );
+
+  // ------------------------------------------- the duplicate that finally goes
+  await pg.goto(URL0 + '#/sections');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(700);
+  const secs = await pg.locator('main').innerText();
+  check(
+    !/Methods & protocols/.test(secs),
+    'a new notebook no longer gets two sections for writing down a method',
+  );
+  // Nor is the retired one still offered in the ready-made list, where the
+  // surviving section - the one with real steps - is.
+  await pg.getByRole('button', { name: '+ Add a ready-made section' }).click();
+  await pg.waitForTimeout(700);
+  const readyMade = await pg.locator('.modal').innerText();
+  check(
+    !/Methods & protocols/.test(readyMade),
+    'and it is not offered as a ready-made section either',
+  );
+  check(
+    /Experimental steps/.test(readyMade),
+    'the one that survived, with real steps, is the one on offer',
+  );
+  const closeAdd = pg.locator('.modal').getByRole('button', { name: 'Close' });
+  if (await closeAdd.count()) await closeAdd.click();
+  await pg.waitForTimeout(400);
+
   // ------------------------------------------- filing the sections with no heading
   // A notebook made today is born tidy, because the templates now carry the
   // headings. The button exists for a notebook made BEFORE that, where the
   // headings are stored and nothing in a template can reach them. So put two
   // sections back the way they were and watch the app offer to file them.
-  for (const id of ['methods', 'meetings']) {
+  for (const id of ['supervision', 'meetings']) {
     await pg.goto(URL0 + `#/sections/${id}`);
     await pg.locator('main').waitFor({ timeout: 20000 });
     await pg.waitForTimeout(400);
@@ -5650,9 +5789,7 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   // section whose name merely starts the same way: "Supervision" on its own
   // would also be found inside "Supervision forms".
   const nav = await pg.locator('nav').first().innerText();
-  for (const g of ['SUPERVISION', 'METHODS']) {
-    check(new RegExp(`\\b${g}\\b`).test(nav), `the menu has a "${g}" heading of its own`);
-  }
+  check(/\bSUPERVISION\b/.test(nav), 'the menu has a "SUPERVISION" heading of its own');
 
   // A heading somebody chose themselves must survive the tidy untouched.
   await pg.goto(URL0 + '#/sections/meetings');
