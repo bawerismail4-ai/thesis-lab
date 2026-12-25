@@ -205,8 +205,8 @@ await p0.getByText('I understand that if I forget').click();
 await p0.getByRole('button', { name: 'Create passcode' }).click();
 await p0.getByText('Thesis progress').waitFor({ timeout: 30000 });
 
-await p0.goto(URL0 + '#/s/preformulation/new');
-await p0.getByLabel('Study').selectOption('Solubility');
+await p0.goto(URL0 + '#/s/batches/new');
+await p0.getByLabel('Batch code').fill('F1');
 const fcAdd = p0.waitForEvent('filechooser');
 await p0.getByRole('button', { name: /Add photos/ }).click();
 await (await fcAdd).setFiles([`${OUT}/camera.jpg`, `${OUT}/camera.jpg`, `${OUT}/camera.jpg`]);
@@ -243,7 +243,7 @@ check(
 );
 facts.thumbBytes = Math.round(smalls.reduce((a, b) => a + b, 0) / Math.max(1, smalls.length));
 await p0.getByRole('button', { name: /^Save/ }).first().click();
-await p0.getByRole('heading', { name: 'Solubility' }).waitFor({ timeout: 30000 });
+await p0.getByRole('heading', { name: 'F1' }).waitFor({ timeout: 30000 });
 
 step = 'a backup to grow';
 await p0.goto(URL0 + '#/backup');
@@ -320,7 +320,7 @@ note(`memory in use after opening: ${mb(facts.heapAfterUnlock)}`);
 
 step = 'a section full of photographs';
 await timed('open the photo section', async () => {
-  await page.goto(URL0 + '#/s/preformulation');
+  await page.goto(URL0 + '#/s/batches');
   await page.locator('ul.list li').first().waitFor({ timeout: 120000 });
 });
 const drawn = await page.locator('ul.list li').count();
@@ -334,14 +334,14 @@ await timed('open one entry with photographs', async () => {
 check((await page.locator('.photos .ph img').count()) >= 1, 'its photographs are on the screen');
 
 step = 'walking through entry after entry of photographs';
-await page.goto(URL0 + '#/s/preformulation');
+await page.goto(URL0 + '#/s/batches');
 await page.locator('ul.list li a').first().waitFor({ timeout: 60000 });
 const available = await page.locator('ul.list li a').count();
 const walk = Math.min(40, available);
 const heapBefore = await heap(page, cdp);
 await timed(`open ${walk} entries, each with photographs`, async () => {
   for (let i = 0; i < walk; i++) {
-    await page.goto(URL0 + '#/s/preformulation');
+    await page.goto(URL0 + '#/s/batches');
     await page.locator('ul.list li a').nth(i).click();
     await page.locator('main h1').waitFor({ timeout: 60000 });
     await page.locator('.photos .ph img, main').first().waitFor({ timeout: 60000 });

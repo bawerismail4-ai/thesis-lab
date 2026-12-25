@@ -777,39 +777,60 @@ await page.getByText('Storage on this device').waitFor();
   check(/Check on opening: ✓ Everything opened cleanly/.test(after), 'and reports that everything opened cleanly');
 }
 
+// These three blocks test general machinery - replicates, editing a section,
+// the dashboard - and used to do it through "Spot measurements", the app's
+// original free-form section. That section is gone (its studies all had
+// purpose-built stages by then), so they run against a real stage instead.
 step = 'replicates mean and SD';
-await page.goto(URL0 + '#/s/preformulation/new');
-await page.getByLabel('Study').selectOption('Melting point');
-await page.getByLabel('Value 1').fill('120.5');
-await page.getByLabel('Value 2').fill('121.0');
-await page.getByLabel('Value 3').fill('121.5');
-check(await page.getByText('Mean ± SD: 121 ± 0.5 (n = 3)').isVisible(), 'mean ± SD computed live (121 ± 0.5)');
-await page.getByRole('button', { name: 'Save' }).click();
-await page.getByRole('heading', { name: 'Melting point' }).waitFor();
-await page.goto(URL0 + '#/s/preformulation/new');
-await page.getByLabel('Study').selectOption('Solubility');
-await page.getByLabel('Value 1').fill('101');
-await page.getByLabel('Value 2').fill('103');
-await page.getByRole('button', { name: 'Save' }).click();
-await page.getByRole('heading', { name: 'Solubility' }).waitFor();
+{
+  await page.goto(URL0 + '#/s/pre-drug/new');
+  await page.getByLabel('Which medium').fill('Distilled water, 25 °C');
+  await page.getByLabel('pH of the medium as made').fill('6.2');
+  const sol = page.locator('.field', { hasText: 'Saturation solubility' }).first();
+  await sol.getByLabel('Value 1').fill('120.5');
+  await sol.getByLabel('Value 2').fill('121.0');
+  await sol.getByLabel('Value 3').fill('121.5');
+  const said = await sol.innerText();
+  check(/Mean ± SD: 121 ± 0.5 mg\/mL \(n = 3\)/.test(said), 'mean ± SD computed live, with its unit (121 ± 0.5 mg/mL)');
+  check(/RSD 0.41/.test(said), 'and the relative standard deviation beside it');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('heading', { name: 'Distilled water, 25 °C' }).waitFor();
+
+  await page.goto(URL0 + '#/s/pre-drug/new');
+  await page.getByLabel('Which medium').fill('Simulated nasal fluid, 34 °C');
+  await page.getByLabel('pH of the medium as made').fill('6.4');
+  const sol2 = page.locator('.field', { hasText: 'Saturation solubility' }).first();
+  await sol2.getByLabel('Value 1').fill('101');
+  await sol2.getByLabel('Value 2').fill('103');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('heading', { name: 'Simulated nasal fluid, 34 °C' }).waitFor();
+}
 
 step = 'edit template: add field and show on dashboard';
-await page.goto(URL0 + '#/sections/preformulation');
-await page.locator('.field-row', { hasText: 'Measurements' }).getByRole('button', { name: 'Edit' }).click();
-// The unit is now picked rather than spelled, so it can be converted.
-await page.getByLabel('What unit measures').selectOption('temperature');
-await page.getByLabel('Unit', { exact: true }).selectOption('°C');
+// On the same section the two records above went into, so the dashboard has
+// something real to draw rather than an empty tile.
+await page.goto(URL0 + '#/sections/pre-drug');
+// A field that is NOT already ticked, or the click would turn one off and
+// the dashboard would be testing the opposite of what this says.
+await page.locator('.field-row', { hasText: 'pH of the medium as made' }).first().getByRole('button', { name: 'Edit' }).click();
 await page.getByText('Show on dashboard').click();
-await page.getByRole('button', { name: 'OK' }).click();
+// Several things on this page offer an OK, so the editor's own is used.
+await page.locator('.modal').getByRole('button', { name: 'OK' }).click();
 await page.getByRole('button', { name: '+ Add field' }).click();
 await page.getByLabel('Field name').fill('Analyst');
 await page.getByRole('button', { name: 'Add', exact: true }).click();
 await page.getByRole('button', { name: 'Save changes' }).click();
 await page.getByText('Section saved').waitFor();
-await page.goto(URL0 + '#/s/preformulation/new');
+await page.goto(URL0 + '#/s/pre-drug/new');
 check(await page.getByLabel('Analyst').isVisible(), 'new field "Analyst" appears in the form');
 await page.goto(URL0 + '#/');
-await page.getByText('Measurements · Spot measurements').waitFor();
+await page.waitForTimeout(1200);
+{
+  const dash = await page.locator('main').innerText();
+  check(/pH of the medium as made/.test(dash),
+    'a field ticked "show on dashboard" appears there, with its latest value');
+  check(/6\.4/.test(dash), 'and the number is the one that was typed in');
+}
 check(true, 'key result with mini chart on dashboard');
 await shot(page, '04-dashboard-results');
 
@@ -817,7 +838,7 @@ step = 'undo';
 await page.goto(URL0 + '#/history');
 await page.getByRole('button', { name: /Undo last change/ }).click();
 await page.getByText(/Undone/).waitFor();
-await page.goto(URL0 + '#/s/preformulation/new');
+await page.goto(URL0 + '#/s/pre-drug/new');
 check(!(await page.getByLabel('Analyst').isVisible()), 'undo removed the template change');
 
 step = 'add ready-made evaluation sections';
@@ -1326,7 +1347,7 @@ step = 'figures drawn from the readings, not redrawn by hand';
   check(/figures? available/.test(text), 'the page offers figures from readings already in the notebook');
   check(/dots per inch/.test(text), 'and says what resolution they come out at');
 
-  await page.goto(URL0 + '#/sections/preformulation');
+  await page.goto(URL0 + '#/sections/pre-components');
   await page.getByRole('button', { name: '+ Add field' }).click();
   await page.getByLabel('Field name').fill('Cumulative release');
   await page.getByLabel('Kind of field').last().selectOption('series');
@@ -1335,7 +1356,7 @@ step = 'figures drawn from the readings, not redrawn by hand';
   await page.getByText('Section saved').waitFor();
 
   for (const [name, a, b] of [['F1', '41, 43, 42', '70, 72, 71'], ['F2', '57, 59, 58', '87, 89, 88']]) {
-    await page.goto(URL0 + '#/s/preformulation/new');
+    await page.goto(URL0 + '#/s/pre-components/new');
     // The series field is a grid: one row per time point, three replicate
     // columns beside it.
     // The new field is the last one on the form, so its grid is the last on
@@ -1433,7 +1454,7 @@ step = 'a validation kept on an entry, not in a text box';
   // The point of making validation a field: a validation is a chapter of the
   // thesis, and a chapter that lives in a calculator is one closed tab from
   // being gone. Add the field, fill it in, save, come back.
-  await page.goto(URL0 + '#/sections/preformulation');
+  await page.goto(URL0 + '#/sections/pre-components');
   await page.getByRole('button', { name: '+ Add field' }).click();
   await page.getByLabel('Field name').fill('Assay validation');
   await page.getByLabel('Kind of field').last().selectOption('validation');
@@ -1441,7 +1462,7 @@ step = 'a validation kept on an entry, not in a text box';
   await page.getByRole('button', { name: 'Save changes' }).click();
   await page.getByText('Section saved').waitFor();
 
-  await page.goto(URL0 + '#/s/preformulation/new');
+  await page.goto(URL0 + '#/s/pre-components/new');
   await page.getByLabel('What is being validated').fill('HPLC assay for sumatriptan');
   await page.getByLabel('Added at 100 %').fill('10, 10, 10');
   await page.getByLabel('Found at 100 %').fill('10.05, 9.97, 10.02');
@@ -1462,7 +1483,7 @@ step = 'a validation kept on an entry, not in a text box';
 
 step = 'a microbiology test kept on an entry';
 {
-  await page.goto(URL0 + '#/sections/preformulation');
+  await page.goto(URL0 + '#/sections/pre-components');
   await page.getByRole('button', { name: '+ Add field' }).click();
   await page.getByLabel('Field name').fill('Preservative challenge');
   await page.getByLabel('Kind of field').last().selectOption('micro');
@@ -1470,7 +1491,7 @@ step = 'a microbiology test kept on an entry';
   await page.getByRole('button', { name: 'Save changes' }).click();
   await page.getByText('Section saved').waitFor();
 
-  await page.goto(URL0 + '#/s/preformulation/new');
+  await page.goto(URL0 + '#/s/pre-components/new');
   await page.getByLabel('What is being tested').fill('Preservative efficacy, batch F7');
   await page.getByRole('button', { name: '+ Organism' }).first().click();
   await page.getByLabel('Organism').fill('Staphylococcus aureus ATCC 6538');
@@ -3949,10 +3970,10 @@ step = 'three samples of one batch is not n = 3';
 step = 'what blocks a chapter, and numbers that drifted';
 {
   // A measurement, and a chapter quoting a number that no longer matches it.
-  await page.goto(URL0 + '#/s/preformulation/new');
+  await page.goto(URL0 + '#/s/pre-components/new');
   await page.waitForTimeout(900);
-  await page.getByLabel('Study').selectOption('Melting point');
-  await page.getByLabel('Value 1', { exact: true }).fill('32.8');
+  await page.getByLabel('What was studied').fill('Mannitol, the tonicity trial');
+  await page.locator('.field', { hasText: 'pH' }).first().getByLabel('Value 1', { exact: true }).fill('32.8');
   await page.getByLabel('Value 2', { exact: true }).fill('32.9');
   await page.getByLabel('Value 3', { exact: true }).fill('33.0');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -4011,7 +4032,7 @@ step = 'what blocks a chapter, and numbers that drifted';
   check(/Say it outright instead/.test(text),
     'and offers to be told, rather than leaving the guess as the only option');
 
-  const tick = page.locator('.choice').filter({ hasText: 'Spot measurements' }).first();
+  const tick = page.locator('.choice').filter({ hasText: 'Each component alone' }).first();
   await tick.click();
   await page.waitForTimeout(1200);
   text = await page.locator('main').innerText();

@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.20.0',
+    date: '2026-12-25',
+    headline: 'Spot measurements is gone, and the partition coefficient has a proper home',
+    items: [
+      'You asked what Spot measurements was for, which turned out to be the right question. It was the app\u2019s very first section, from when the whole of preformulation was one free-form box, and it had been kept rather than deleted on the grounds that it still did a job no stage did.',
+      'Checked properly, that was no longer true. Of the eight studies it offered, SEVEN already had a stage built for them: appearance, melting point, FTIR and DSC are asked for on the material\u2019s own record in Materials as received; solubility belongs to Sumatriptan concentration; the wavelength and the calibration curve belong to the UV chapter. Keeping both meant half your DSC traces could end up in one place and half in the other, with no way to tell which set was complete.',
+      'THE PARTITION COEFFICIENT, the one thing with nowhere else to go, is now in \u201cpH profile: solubility and stability\u201d \u2014 which is where an ionisable drug\u2019s partition belongs. It asks for three things: log P of the free base, which is a property of the molecule; log D against pH, which is what is actually in your bottle; and how you obtained the number, because shake-flask, HPLC and a calculated value do not agree and a reader cannot tell them apart from the figure alone.',
+      'That makes three curves in one subsection, and it carries the trade-off that matters for a nasal formulation: for a base, the pH that dissolves the most drug is usually the pH that lets the least of it cross. There is a box for what the number means for YOUR formulation, which is where the sentence justifying the DDM belongs.',
+      'NOTHING IS REMOVED FROM YOUR NOTEBOOK AUTOMATICALLY. If you have Spot measurements with work in it, the app lists it, says what replaced it and why, and will not touch it \u2014 it offers to clear a retired section only while it is completely empty, and re-reads the count itself at the moment of removal rather than trusting the list it was given. Move what you want to keep into the stage it belongs to, then clear it yourself.',
+      'The app no longer asserts a partition value of its own anywhere, and a test checks that: the help says what to expect of a hydrophilic base, and asks you to cite the paper if you take a figure from the literature.',
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-25',
     headline: 'The menu is six short lists instead of one long one',

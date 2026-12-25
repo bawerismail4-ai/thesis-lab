@@ -22,7 +22,12 @@ if (!inPath || !passcode || !countArg || !outPath || !photoDir) {
   throw new Error('usage: photo-backup.ts <in> <passcode> <count> <out> <photoDir> [section]');
 }
 const count = Number(countArg);
-const section = sectionArg ?? 'preformulation';
+// Formulation batches: a section every notebook has from the first day, with
+// a photo field. Deliberately NOT the lab notebook, which is where
+// big-backup.ts puts its ten thousand plain entries - the bench wants the
+// photographed records on their own, so that opening "the first entry" opens
+// one that actually has photographs in it.
+const section = sectionArg ?? 'batches';
 
 const bytes = new Uint8Array(readFileSync(inPath));
 const { header, key, snapshot } = await openBackup(bytes, passcode);

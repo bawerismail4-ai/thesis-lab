@@ -143,7 +143,7 @@ export const PH_SECTION: SectionSchema = {
   icon: '📉',
   group: 'Preformulation',
   description:
-    'THE pH CURVES. How much dissolves, and how much survives, at each pH \u2014 so you can choose the formulation pH. Sumatriptan concentration answers a different question: how much dissolves in the media you will actually use, and whether the dose fits in a nasal volume. Solubility and stability across the pH range, as two curves rather than one value each. Sumatriptan brings its own acid-base chemistry \u2014 the succinate pKa values are 4.21 and 5.67, the tertiary amine 9.63 \u2014 so both curves turn inside the range a nasal formulation can use. The pH you choose has to satisfy both at once, and the point of this subsection is that the two optima need not be in the same place.',
+    'THE pH CURVES. How much dissolves, how much survives, and how much can cross, at each pH \u2014 so you can choose the formulation pH. Sumatriptan concentration answers a different question: how much dissolves in the media you will actually use, and whether the dose fits in a nasal volume. Solubility, stability and partition across the pH range, as curves rather than one value each. Sumatriptan brings its own acid-base chemistry \u2014 the succinate pKa values are 4.21 and 5.67, the tertiary amine 9.63 \u2014 so every one of those curves turns inside the range a nasal formulation can use. The pH you choose has to satisfy all three at once, and the point of this subsection is that their optima need not be in the same place: for a base, the pH that dissolves the most drug is usually the pH that lets the least of it cross. The partition coefficient is here, and nowhere else in the app, because for an ionisable drug it is a pH question.',
   titleField: 'label',
   dateField: 'date',
   showInProgress: true,
@@ -172,6 +172,33 @@ export const PH_SECTION: SectionSchema = {
     },
     { id: 'holdDays', label: 'How long the stability samples were held', type: 'number', unit: 'days' },
     { id: 'holdTemp', label: 'At what temperature', type: 'number', unit: '°C', help: 'The published picture is that sumatriptan survives acid, base, oxidation and ultraviolet at ambient and degrades when those are applied at 90 °C, so expect a flat curve at room temperature. A flat curve is a result worth reporting, not a wasted experiment.' },
+    {
+      id: 'partitionMethod',
+      label: 'How the partition coefficient was obtained',
+      type: 'select',
+      options: ['Shake-flask, octanol/water', 'HPLC retention', 'Calculated', 'Taken from the literature', 'Not determined'],
+      help: 'Say which, because the three methods do not agree and a reader cannot tell them apart from the number alone. If you take it from the literature, put the paper in the references below rather than quoting a figure with no source.',
+    },
+    {
+      id: 'logP',
+      label: 'log P, the drug un-ionised',
+      type: 'number',
+      help: 'The octanol/water partition coefficient of the free base, which is a property of the molecule and does not move with pH. Sumatriptan is a hydrophilic base, so expect a low value: that is the reason a permeation enhancer is in this formulation at all, and the sentence that justifies the DDM belongs here.',
+    },
+    {
+      id: 'logDCurve',
+      label: 'log D against pH',
+      type: 'series',
+      xLabel: 'pH',
+      unit: 'log D',
+      help: 'The THIRD curve, and the one that matters for a nasal formulation. log P describes the free base; log D describes what is actually in your bottle, where most of the drug is ionised. For a base it falls as pH falls, so the pH that dissolves the most drug is usually the pH that lets the least of it cross — which is the compromise this whole subsection exists to make. Optional: one log D at the pH you choose is a defensible minimum.',
+    },
+    {
+      id: 'partitionNote',
+      label: 'What the partition number means for this formulation',
+      type: 'longtext',
+      help: 'One or two sentences, written while the curves are in front of you: how lipophilic the drug is at your chosen pH, what that implies for crossing the nasal mucosa unaided, and therefore what the enhancer has to do. This is the paragraph that links preformulation to the reason the formulation has DDM in it.',
+    },
     { id: 'phMax', label: 'pH of best solubility', type: 'number' },
     { id: 'phStable', label: 'pH of best stability', type: 'number' },
     {

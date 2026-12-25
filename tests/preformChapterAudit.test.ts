@@ -29,23 +29,34 @@ describe('how many sections the chapter has, and which', () => {
     expect(preform).toHaveLength(16);
   });
 
-  it('no longer carries a free-form section of its own', () => {
+  it('no longer carries a free-form section of its own, anywhere', () => {
     // There were fifteen in the list. The extra one was the free-form
     // section the app started with - Study, Sample, Conditions,
     // Measurements, Result - from before the chapter had any structure. It
     // sat among the real stages with the word "Preformulation" on it, which
     // read as a fifteenth stage nobody could name.
     //
-    // It was not deleted: it still does a job no stage does, which is one
-    // measurement and its replicates belonging to no stage. It was renamed
-    // and moved out of the chapter instead.
-    const spot = LIB.find((s) => s.id === 'preformulation')!;
-    expect(spot).toBeTruthy();
-    expect(spot.name).toBe('Spot measurements');
-    expect(inPreform(spot)).toBe(false);
-    expect(spot.fields.some((f) => f.type === 'replicates')).toBe(true);
-    // And nothing in the chapter is claiming to be it.
+    // It was first renamed to "Spot measurements" and moved out of the
+    // chapter, on the grounds that it still did one job no stage did. That
+    // turned out not to be true: of the studies it named, appearance,
+    // melting point, FTIR and DSC are asked for on the material's own
+    // record, solubility belongs to Sumatriptan concentration, and the
+    // wavelength and the calibration curve belong to the UV chapter. The
+    // one thing left, the partition coefficient, is in the pH profile now,
+    // where an ionisable drug's partition belongs. So it is gone.
+    expect(LIB.find((s) => s.id === 'preformulation')).toBeFalsy();
+    // Nothing in the chapter is claiming to be it either.
     expect(preform.some((s) => /^preformulation/i.test(s.name))).toBe(false);
+    // The partition work really did land somewhere, rather than being
+    // dropped along with the section that used to offer it.
+    const ph = LIB.find((s) => s.id === 'pre-ph')!;
+    const ids = ph.fields.map((f) => f.id);
+    for (const f of ['logP', 'logDCurve', 'partitionMethod']) {
+      expect(ids, `the partition coefficient lost ${f} in the move`).toContain(f);
+    }
+    // And it is asked for in exactly one place in the whole app.
+    const asksLogP = LIB.filter((s) => s.fields.some((f) => /^log[PD]/.test(f.id)));
+    expect(asksLogP.map((s) => s.id)).toEqual(['pre-ph']);
   });
 
   it('runs in the order the work is actually done', () => {
