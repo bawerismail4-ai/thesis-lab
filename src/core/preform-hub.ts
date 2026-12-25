@@ -7,7 +7,7 @@
  * One entry now, with the workbench and its subsections as tabs.
  */
 
-import { membership, sectionTabs, type Tab } from './hub';
+import { membership, type Tab } from './hub';
 import type { SectionSchema } from './types';
 import type { Vault } from './vault';
 
@@ -70,11 +70,26 @@ export const PREFORM_VIEWS: Tab[] = [
   },
 ];
 
+/**
+ * The strip: the three views, and nothing else.
+ *
+ * This chapter has nineteen sections. Putting them all in the strip made it
+ * five lines of small text in which the three views were lost, and several
+ * section names sat beside a view with almost the same name - "Gellan
+ * method" above "Gellan testing", "Drug concentration" above "Sumatriptan
+ * concentration" - which reads as a duplicate even though it is not one.
+ *
+ * The sections are on the plan, each with a line of its own and a count of
+ * what is in it, which is a better place to choose one from.
+ */
 export function preformTabs(v: Vault): Tab[] {
-  return [...PREFORM_VIEWS, ...sectionTabs(v, inPreform)];
+  void v;
+  return PREFORM_VIEWS;
 }
 
 export function isPreformRoute(v: Vault, path: string[]): boolean {
   if (path[0] === 'preformulation') return true;
-  return preformTabs(v).some((t) => t.match(path));
+  if (path[0] !== 's' || !path[1]) return false;
+  const s = v.schemas().find((x) => x.id === path[1]);
+  return !!s && inPreform(s);
 }

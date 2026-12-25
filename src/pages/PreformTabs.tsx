@@ -1,4 +1,4 @@
-import { PREFORM_VIEWS, preformTabs } from '../core/preform-hub';
+import { PREFORM_VIEWS } from '../core/preform-hub';
 import { useRemembered } from '../core/remember';
 import { useRoute } from '../ui/router';
 import { useVault } from '../ui/store';
@@ -28,21 +28,20 @@ export function PreformTabs() {
   const v = useVault();
   const { path } = useRoute();
   void v.getVersion();
-  const tabs = preformTabs(v);
   const view = usePreformView();
   const onPage = path[0] === 'preformulation';
 
   return (
     <nav className="subtabs" aria-label="Preformulation">
-      {tabs.map((t) => {
-        const isView = PREFORM_VIEWS.includes(t);
-        const active = isView ? onPage && t.href.endsWith(view) : t.match(path);
-        return (
-          <a key={t.href} className={active ? 'active' : ''} href={t.href}>
-            {t.label}
-          </a>
-        );
-      })}
+      {PREFORM_VIEWS.map((t) => (
+        <a
+          key={t.href}
+          className={onPage && t.href.endsWith(view) ? 'active' : ''}
+          href={t.href}
+        >
+          {t.label}
+        </a>
+      ))}
     </nav>
   );
 }

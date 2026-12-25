@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { newId } from '../core/id';
 import { templateLibrary } from '../templates/library';
 import type { FieldDef, FieldType, SectionSchema } from '../core/types';
@@ -8,6 +8,7 @@ import { toast, useVault } from '../ui/store';
 import { Icon } from '../ui/Icon';
 import { UnitPicker } from '../ui/UnitPicker';
 import { mergeMethods, planMerge } from '../core/merge-methods';
+import { holdingWork, leftovers, removable, removeEmpty } from '../core/retired';
 import { tidied, tidyable } from '../core/menu-tidy';
 
 export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
@@ -69,6 +70,17 @@ function SectionsList() {
   // than done for it. Only ever fills in a BLANK heading.
   const loose = tidyable(schemas);
   const dup = planMerge(v);
+  // Sections this app replaced months ago but that stay in an existing
+  // notebook for ever, because defaults are written once and never again.
+  // They sit in the menu beside the sections that replaced them and read as
+  // duplicates, which is exactly what they are from where you are standing.
+  const old = useMemo(() => leftovers(v), [v, v.getVersion()]);
+  const empties = removable(old);
+  const kept = holdingWork(old);
+  const dropEmpty = async () => {
+    const n = await removeEmpty(v, empties.map((l) => l.schema.id));
+    toast(`${n} replaced section${n === 1 ? '' : 's'} removed`);
+  };
   const merge = async () => {
     const n = await mergeMethods(v);
     toast(`${n} method${n === 1 ? '' : 's'} moved into Experimental steps`);
@@ -154,6 +166,65 @@ function SectionsList() {
           <button className="primary" onClick={tidy}>
             File {loose.length} section{loose.length === 1 ? '' : 's'} under a heading
           </button>
+        </div>
+      )}
+      {old.length > 0 && (
+        <div className="banner warn no-print" role="status">
+          <strong>
+            {old.length} section{old.length === 1 ? '' : 's'} in your notebook{' '}
+            {old.length === 1 ? 'has' : 'have'} been replaced
+          </strong>
+          <p className="small">
+            This app writes its sections once, when a notebook is first set up, and never rewrites
+            them afterwards &mdash; that is what stops an update from reaching into work you have
+            already done. The cost is that when a section is replaced by a better one, the old one
+            never leaves on its own. These are those. They sit in the menu beside the sections that
+            replaced them, which is why they look like duplicates.
+          </p>
+          <ul className="list">
+            {old.map((l) => (
+              <li key={l.schema.id}>
+                <div className="item-title">
+                  {l.schema.name}
+                  {l.count > 0 && (
+                    <span className="small muted">
+                      {' '}
+                      &middot; {l.count} record{l.count === 1 ? '' : 's'} in it
+                    </span>
+                  )}
+                  {l.count === 0 && <span className="small muted"> &middot; empty</span>}
+                </div>
+                <p className="small">
+                  Now done by <strong>{l.nowDoneBy}</strong>
+                  {l.replacedBy && !l.replacementPresent && (
+                    <span className="warn-text">
+                      {' '}
+                      &mdash; which is not in your notebook yet. Add it from &ldquo;+ Add a
+                      ready-made section&rdquo; before you remove this one.
+                    </span>
+                  )}
+                  . {l.why}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {empties.length > 0 && (
+            <button className="primary" onClick={dropEmpty}>
+              Remove {empties.length} empty section{empties.length === 1 ? '' : 's'}
+            </button>
+          )}
+          {kept.length > 0 && (
+            <p className="small">
+              <strong>
+                {kept.length === 1 ? 'One of them has' : `${kept.length} of them have`} work in{' '}
+                {kept.length === 1 ? 'it' : 'them'}, so this app will not touch{' '}
+                {kept.length === 1 ? 'it' : 'them'}.
+              </strong>{' '}
+              Open {kept.length === 1 ? 'it' : 'each one'}, copy what you need into the section named
+              above, and delete it yourself from Edit when you are satisfied nothing is left. Losing
+              a measurement to tidy a menu would be far worse than a menu that needs tidying.
+            </p>
+          )}
         </div>
       )}
       {dup.possible && (

@@ -13,6 +13,7 @@ import {
   inStage,
   isDoeRoute,
   stageOf,
+  activeStage,
   stageSections,
 } from '../src/core/doe-hub';
 import { inQbd } from '../src/core/qbd-hub';
@@ -85,12 +86,31 @@ describe('the three parts of the chapter', () => {
     expect(isDoeRoute(v, ['dashboard'])).toBe(false);
   });
 
-  it('puts the three parts first in the strip, then the sections', () => {
+  it('puts the three parts in the strip and NOTHING else', () => {
+    // Twenty sections in the strip made it five lines of small text with the
+    // three parts lost inside it, and "Formulation batches" appeared twice -
+    // once as a part, once as the section of the same name. The sections are
+    // listed inside the part they belong to instead.
     const v = vaultWith(sec('batches'), sec('eval-ph'), sec('notebook'));
     const labels = doeTabs(v).map((t) => t.label);
-    expect(labels.slice(0, 3)).toEqual(Object.values(DOE_GROUPS));
-    expect(labels).toContain('batches');
-    expect(labels).not.toContain('notebook');
+    expect(labels).toEqual(Object.values(DOE_GROUPS));
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it('still lights up the right part when you are inside one of its sections', () => {
+    const v = vaultWith(sec('batches'), sec('eval-ph'), sec('design'));
+    expect(activeStage(v, ['s', 'eval-ph'], 'batches')).toBe('evaluation');
+    expect(activeStage(v, ['s', 'design'], 'batches')).toBe('analysis');
+    // On the chapter itself it is whichever tab is open.
+    expect(activeStage(v, ['doe'], 'analysis')).toBe('analysis');
+    // And nowhere else.
+    expect(activeStage(v, ['s', 'notebook'], 'batches')).toBeUndefined();
+  });
+
+  it('keeps the strip above a section of the chapter, so there is a way back', () => {
+    const v = vaultWith(sec('batches'), sec('eval-ph'), sec('notebook'));
+    expect(isDoeRoute(v, ['s', 'eval-ph'])).toBe(true);
+    expect(isDoeRoute(v, ['s', 'notebook'])).toBe(false);
   });
 
   it('lists each part on its own', () => {

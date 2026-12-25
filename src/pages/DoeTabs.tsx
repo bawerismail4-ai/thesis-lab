@@ -1,4 +1,4 @@
-import { DOE_VIEWS, doeTabs, type DoeStage } from '../core/doe-hub';
+import { DOE_GROUPS, DOE_STAGES, activeStage, type DoeStage } from '../core/doe-hub';
 import { useRemembered } from '../core/remember';
 import { useRoute } from '../ui/router';
 import { useVault } from '../ui/store';
@@ -26,21 +26,19 @@ export function DoeTabs() {
   const v = useVault();
   const { path } = useRoute();
   void v.getVersion();
-  const tabs = doeTabs(v);
   const stage = useDoeStage();
-  const onPage = path[0] === 'doe';
+  // On a section page the strip still lights up the part that section
+  // belongs to, so you can see where you are without the section itself
+  // having to be a tab.
+  const here = activeStage(v, path, stage);
 
   return (
     <nav className="subtabs" aria-label="Design of experiments">
-      {tabs.map((t) => {
-        const isView = DOE_VIEWS.includes(t);
-        const active = isView ? onPage && t.href.endsWith(stage) : t.match(path);
-        return (
-          <a key={t.href} className={active ? 'active' : ''} href={t.href}>
-            {t.label}
-          </a>
-        );
-      })}
+      {DOE_STAGES.map((k) => (
+        <a key={k} className={here === k ? 'active' : ''} href={`#/doe?tab=${k}`}>
+          {DOE_GROUPS[k]}
+        </a>
+      ))}
     </nav>
   );
 }

@@ -21,7 +21,7 @@
  * has no schema migration.
  */
 
-import { membership, sectionTabs, type Tab } from './hub';
+import { membership, type Tab } from './hub';
 import type { SectionSchema } from './types';
 import type { Vault } from './vault';
 
@@ -102,14 +102,46 @@ export const DOE_VIEWS: Tab[] = DOE_STAGES.map((k) => ({
 }));
 
 /**
- * The tab strip. The three parts first, then the sections themselves, so a
- * section page keeps the chapter's tabs above it the way the other hubs do.
+ * The tab strip: THE THREE PARTS, AND NOTHING ELSE.
+ *
+ * The other hubs put every one of their sections in the strip as well. That
+ * works for a hub with four sections. This chapter has about twenty, and the
+ * strip became six lines of small text in which the three parts were lost -
+ * worse, the part "Formulation batches" and the section of the same name
+ * both appeared, one above the other, looking like a duplicate.
+ *
+ * So the strip holds the three parts. The sections live inside the part they
+ * belong to, where the screen can give each one a line of its own saying
+ * what it is for and how much is in it.
  */
 export function doeTabs(v: Vault): Tab[] {
-  return [...DOE_VIEWS, ...sectionTabs(v, inDoe)];
+  void v;
+  return DOE_VIEWS;
 }
 
+/** The section this path is showing, if it is showing one. */
+function sectionOnPath(v: Vault, path: string[]): SectionSchema | undefined {
+  if (path[0] !== 's' || !path[1]) return undefined;
+  return v.schemas().find((s) => s.id === path[1]);
+}
+
+/**
+ * Is the strip shown here? On the chapter itself, and on any of its
+ * sections - a section page keeps the strip above it so there is always one
+ * tap back to the chapter.
+ */
 export function isDoeRoute(v: Vault, path: string[]): boolean {
   if (path[0] === 'doe') return true;
-  return doeTabs(v).some((t) => t.match(path));
+  const s = sectionOnPath(v, path);
+  return !!s && inDoe(s);
+}
+
+/**
+ * Which part the strip should light up. On a section page that is the part
+ * the section belongs to, so you can see where you are in the chapter.
+ */
+export function activeStage(v: Vault, path: string[], tab: DoeStage): DoeStage | undefined {
+  if (path[0] === 'doe') return tab;
+  const s = sectionOnPath(v, path);
+  return s ? stageOf(s) : undefined;
 }

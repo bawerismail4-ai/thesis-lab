@@ -51,15 +51,27 @@ function SectionCards({ stage }: { stage: DoeStage }) {
     <div className="grid two">
       {list.map((s) => {
         const n = v.list(s.id).length;
+        // A section can be named after the part it sits in - "Formulation
+        // batches" is both - and showing the name twice, once as the tab and
+        // again as the card under it, reads as a duplicate. Where they match,
+        // the card says what it opens instead of repeating the heading.
+        const sameName = s.name.trim() === DOE_GROUPS[stage];
         return (
           <a key={s.id} className="card doe-card" href={href('s', s.id)}>
             <div className="item-title">
-              {s.icon || '📁'} {s.name}
+              {s.icon || '📁'}{' '}
+              {sameName
+                ? n === 0
+                  ? 'Write down your first batch'
+                  : `Open the ${n} record${n === 1 ? '' : 's'}`
+                : s.name}
             </div>
             <p className="small muted">{s.description}</p>
-            <p className="small">
-              {n === 0 ? 'Nothing recorded yet' : `${n} record${n === 1 ? '' : 's'}`}
-            </p>
+            {!sameName && (
+              <p className="small">
+                {n === 0 ? 'Nothing recorded yet' : `${n} record${n === 1 ? '' : 's'}`}
+              </p>
+            )}
           </a>
         );
       })}

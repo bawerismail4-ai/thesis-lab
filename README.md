@@ -703,6 +703,91 @@ on screen would say so — the reading would just go nowhere. A test now walks
 every step of every procedure in the app and fails if any result panel points
 at a section that no longer exists.
 
+## Why your notebook has sections the app no longer has
+
+**This is the cause of nearly every duplicate you have seen, so it is worth
+understanding once.**
+
+This app writes its sections into your notebook **once**, when the notebook is
+first set up, and then never rewrites them. That is deliberate, and it is the
+right choice: it means no update can ever reach into work you have already
+done and change it.
+
+It has a cost, though, and the cost only shows up once a notebook is a few
+months old. When a section is replaced by a better one:
+
+- the **new** section does not arrive in your notebook on its own (you add it
+  from *+ Add a ready-made section*, or from the button on the Preformulation
+  plan), and
+- the **old** section does not leave on its own either.
+
+So an old notebook slowly fills up with sections the app itself no longer
+ships, sitting in the menu beside the sections that replaced them. From where
+you are standing those are duplicates, and they are.
+
+This is why your notebook still has **Gelation time** and **Gelation
+temperature** months after you asked for them to go, and **Gellan solutions**,
+which was replaced by Gellan testing. They went from the app the day you asked.
+They stayed in your notebook because nothing in the app had any way of telling
+you.
+
+### What to do about it
+
+Open **Add / edit sections**. If your notebook has any of them, a panel lists
+them with:
+
+- what each one is now called in the app, so you can find it in your menu
+- **what replaced it**, and whether that replacement is actually in your
+  notebook yet
+- **why** it went, in enough detail to check against your own memory
+- **how many records are in it**
+
+Then:
+
+| If it is… | What the app does |
+| --- | --- |
+| **Empty** | One button removes it. All the empty ones go in a single write, so one **Undo** brings them all back. |
+| **Holding anything at all** | Nothing. The app will not touch it. |
+
+That second row is the important one. A section with a measurement in it is
+never offered for removal, and the code refuses to remove one even if
+something asks it to — there is a test whose only job is to try that and
+confirm it fails. You open it, copy what you need into the section named
+beside it, and delete it yourself from **Edit** when you are satisfied nothing
+is left.
+
+A menu that needs tidying is a small problem. A lost measurement is not.
+
+## The tab strips: three tabs, not twenty-four
+
+The chapter strips used to list every section in the chapter. For the Library,
+with four sections, that is a useful quick switcher. For **DoE**, with
+twenty-four, it was six lines of small text with the three parts lost at the
+front of it — and "Formulation batches" appeared **twice**, once as a part and
+once as the section of the same name directly beneath, which reads as a
+duplicate.
+
+**Preformulation** was worse: nineteen sections, with *Gellan method* sitting
+directly above *Gellan testing*, and *Drug concentration* above *Sumatriptan
+concentration*. Those are not duplicates — one is the written chapter, the
+other is where you record the work — but side by side in a strip there is no
+way to tell.
+
+Both strips now hold only their own parts:
+
+- **DoE** — Formulation batches · Evaluation · Analysis
+- **Preformulation** — The plan · Gellan method · Drug concentration
+
+The sections are listed **inside** the part they belong to, each with a line
+saying what it is for and how many records are in it, which is a better place
+to choose one from than a wall of small tabs. On a section page the strip is
+still there with the right part lit up, so you are never more than one tap from
+the chapter.
+
+To move a section between the three parts of DoE, open **Add / edit sections**,
+press **Edit**, and type `Formulation batches`, `Evaluation` or `Analysis` in
+the menu heading box. That is all it takes, and no code is involved.
+
 ## The DoE chapter
 
 **Formulation comes after preformulation, and in the app it used to be

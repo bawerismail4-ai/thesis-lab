@@ -4207,37 +4207,63 @@ step = 'going back';
   // Library, Quality by Design, UV, Preformulation, DoE - in which case the
   // menu holds the chapter and the section is a tab under it. Both are real
   // ways a person gets there, so try the menu and then the strip.
+  // How a person reaches a section, in the order they would try it:
+  //
+  //  1. the menu, for a section that belongs to no chapter;
+  //  2. a card inside a chapter, which is where the chapter's own sections
+  //     are now that the strip holds only the three parts;
+  //  3. the strip itself, for the parts.
+  //
+  // An open drawer sits over the page and swallows a click meant for a card,
+  // so the menu is only opened when the section is actually in it.
   const goSection = async (name) => {
-    // The chapter's own strip is tried first because it is in the page and
-    // needs no drawer opened; an open drawer sits over it and swallows the
-    // click. Sections outside a chapter are still reached from the menu.
-    const inStrip = page.locator('.subtabs').getByRole('link', { name }).first();
-    if (await inStrip.count()) {
-      await inStrip.click();
+    const card = page.locator('.doe-card, .stage-chip').filter({ hasText: name }).first();
+    if (await card.count()) {
+      await card.scrollIntoViewIfNeeded();
+      await card.click();
     } else {
-      await openMenu();
-      await page.locator('.sidebar').getByRole('link', { name }).first().click();
+      const inStrip = page.locator('.subtabs').getByRole('link', { name }).first();
+      if (await inStrip.count()) {
+        await inStrip.click();
+      } else {
+        await openMenu();
+        await page.locator('.sidebar').getByRole('link', { name }).first().click();
+      }
     }
     await page.waitForTimeout(600);
   };
 
-  await page.goto(URL0 + '#/s/eval-ph');
-  await page.waitForTimeout(500);
-  await goSection(/Viscosity/);
+  // The evaluation sections live under DoE now, so this is the route: open
+  // the chapter's Evaluation part, then the section you want.
+  const goEval = async (name) => {
+    await page.goto(URL0 + '#/doe?tab=evaluation');
+    await page.waitForTimeout(700);
+    await goSection(name);
+  };
+
+  await goEval(/pH/);
+  check(/#\/s\/eval-ph/.test(page.url()), 'a card in the chapter opens the section it names');
+  await goEval(/Viscosity/);
   check(/#\/s\/eval-viscosity/.test(page.url()), 'moved from one section to another');
 
   await page.locator('.back-btn').click();
   await page.waitForTimeout(600);
-  check(/#\/s\/eval-ph$/.test(page.url()), 'and Back returns to the section you came from');
+  check(/#\/doe/.test(page.url()), 'and Back returns to the chapter you came from');
 
   // It steps back through a chain, not just one hop.
-  await goSection(/Viscosity/);
-  await goSection(/Appearance/);
+  await goEval(/Appearance/);
   await page.locator('.back-btn').click();
   await page.waitForTimeout(500);
   await page.locator('.back-btn').click();
   await page.waitForTimeout(600);
-  check(/#\/s\/eval-ph$/.test(page.url()), 'and keeps stepping back through where you have been');
+  // It walks back through the SECTIONS you were in, stepping over the
+  // chapter pages you passed through on the way, which is what you want: you
+  // went pH, viscosity, appearance, and going back takes you along that
+  // trail rather than bouncing you off the chapter page each time.
+  check(
+    /#\/s\/eval-ph$/.test(page.url()),
+    'and keeps stepping back through the sections you have been in',
+  );
 
   // Opening an entry and coming back out again, which is the other half of
   // the complaint: you open a reading, check it, and want out.
@@ -5142,11 +5168,18 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     await addG.first().click();
     await pg.waitForTimeout(1200);
   }
-  const after = await pg.locator('nav[aria-label="Preformulation"]').innerText();
-  check(after.includes('Gellan testing'), 'the gellan section joins the strip once added');
+  // The strip holds the three written chapters only; the sections are on the
+  // plan below it, each with a line of its own and a count of what is in it.
+  const after = await pg.locator('.stage-map').innerText();
+  check(after.includes('Gellan testing'), 'the gellan section joins the plan once added');
   for (const gone of ['Gellan hydration trials', 'Gelation screening', 'Spray feasibility']) {
     check(!after.includes(gone), `and ${gone} is no longer a separate subsection`);
   }
+  const preStrip = await pg.locator('nav[aria-label="Preformulation"]').innerText();
+  check(
+    !preStrip.includes('Gellan testing'),
+    'and the strip stays the three chapters, so "Gellan method" has no near-twin beside it',
+  );
 
   await pg.goto(URL0 + '#/s/pre-gellan/new');
   await pg.waitForTimeout(700);
@@ -5660,9 +5693,15 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   const doeNav = await pg.locator('nav').first().innerText();
   check(/\bDOE\b/i.test(doeNav), 'and it has one menu entry of its own');
   const strip = await pg.locator('.subtabs').first().innerText();
-  for (const part of ['Formulation batches', 'Evaluation', 'Analysis']) {
-    check(strip.includes(part), `the strip offers "${part}" as a part of the chapter`);
-  }
+  const parts = strip.split('\n').map((x) => x.trim()).filter(Boolean);
+  check(
+    parts.join(' | ') === 'Formulation batches | Evaluation | Analysis',
+    `the strip is the three parts and nothing else (${parts.length} tabs)`,
+  );
+  // Twenty sections in the strip buried the three parts, and the part
+  // "Formulation batches" appeared directly above the section of the same
+  // name, reading as a duplicate of it.
+  check(new Set(parts).size === parts.length, 'with no tab appearing twice');
   check(
     /decision gate has not judged anything yet/.test(doe),
     'with nothing judged, it says so rather than showing an empty table',
@@ -5721,6 +5760,54 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   check(
     /Deviations from the procedure/.test(loaded),
     'with somewhere to write down what did not go as written',
+  );
+
+  await pg.goto(URL0 + '#/s/batches');
+  await pg.waitForTimeout(700);
+  const onSection = await pg.locator('.subtabs').first().innerText();
+  check(
+    onSection.split('\n').map((x) => x.trim()).filter(Boolean).length === 3,
+    'a section of the chapter keeps the three parts above it, so there is a way back',
+  );
+  check(
+    (await pg.locator('.subtabs a.active').innerText()).trim() === 'Formulation batches',
+    'and the part that section belongs to is the one lit up',
+  );
+  // On the Batches part, the section of the same name must not be shown as a
+  // card repeating the heading directly above it - that was the duplicate.
+  await pg.goto(URL0 + '#/doe?tab=batches');
+  await pg.waitForTimeout(800);
+  const cards = await pg.locator('.doe-card').allInnerTexts();
+  check(
+    !cards.some((c) => c.includes('Formulation batches')),
+    'the card under the "Formulation batches" part does not repeat that heading',
+  );
+  check(
+    cards.some((c) => /Open the \d+ records|Write down your first batch/.test(c)),
+    'it says what it opens instead',
+  );
+
+  // ------------------------------------- Preformulation, the same crowding
+  await pg.goto(URL0 + '#/preformulation');
+  await pg.locator('main').waitFor({ timeout: 20000 });
+  await pg.waitForTimeout(800);
+  const pre = await pg.locator('.subtabs').first().innerText();
+  const preParts = pre.split('\n').map((x) => x.trim()).filter(Boolean);
+  check(
+    preParts.join(' | ') === 'The plan | Gellan method | Drug concentration',
+    `Preformulation's strip is its three chapters and nothing else (${preParts.length} tabs)`,
+  );
+  check(
+    (await pg.locator('.stage-map a').count()) > 0,
+    'and its sections are on the plan instead, where each gets a line of its own',
+  );
+
+  // ------------------------- nothing is wrongly called a replaced section
+  await pg.goto(URL0 + '#/sections');
+  await pg.waitForTimeout(700);
+  check(
+    (await pg.locator('.banner.warn').filter({ hasText: 'been replaced' }).count()) === 0,
+    'a notebook made today is told nothing about sections the app has replaced',
   );
 
   // ------------------------------------------- the duplicate that finally goes

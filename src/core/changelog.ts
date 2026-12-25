@@ -17,6 +17,22 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.15.0',
+    date: '2026-12-25',
+    headline: 'Three tabs, not twenty-four \u2014 and the sections the app replaced can finally go',
+    items: [
+      'You asked for three parts under DoE. The strip was showing all twenty-four sections, with the three parts lost at the front of it, and "Formulation batches" appearing twice: once as a part, once as the section of the same name directly beneath. The strip is now the three parts and nothing else.',
+      'Preformulation had the same problem and worse: nineteen sections in the strip, with "Gellan method" sitting above "Gellan testing" and "Drug concentration" above "Sumatriptan concentration", which read as duplicates even though they are not. That strip is now its three written chapters only.',
+      'The sections have not gone anywhere. Each part of DoE lists the sections it holds, with a line saying what each is for and how many records are in it. Preformulation lists its sections on the plan, the same way. A section page still shows the three parts above it, with the part it belongs to lit up, so there is always one tap back to the chapter.',
+      'The card under "Formulation batches" no longer repeats that heading. It says what it opens: "Open the 12 records", or "Write down your first batch" when there are none.',
+      'NOW THE REAL CAUSE. This app writes its sections once, when a notebook is first set up, and never rewrites them. That is deliberate \u2014 it is what stops an update from reaching into work you have already done. But it has a cost nobody sees until a notebook is a few months old: when a section is replaced by a better one, the old one never leaves on its own.',
+      'That is why your notebook still has "Gelation time" and "Gelation temperature", months after you asked for them to go, and "Gellan solutions", which was replaced by Gellan testing in Preformulation. They went from the app that day. They stayed in your notebook because nothing in the app had any way of saying so.',
+      'Add / edit sections now says so. It lists every section in your notebook that this app has replaced, what replaced it, why it went, and how many records are in it \u2014 so you can check each one against your own memory of the project instead of taking the app\u2019s word for it.',
+      'A section that is EMPTY can be removed with one button, all of them in a single write, so one Undo puts them back. A section with anything written in it is NEVER offered for removal and this app will not touch it, even if something asks it to. It is shown with a note of where that work belongs now, and you move it and delete the section yourself when you are satisfied nothing is left. Losing a measurement to tidy a menu would be the worst thing this app could do.',
+      'The whole of that was tested on a real notebook: an old one is built, backed up, restored into a fresh notebook, and the replaced sections are found and cleared \u2014 with the one holding a measurement surviving all of it.',
+    ],
+  },
+  {
     version: '1.14.0',
     date: '2026-12-25',
     headline: 'The DoE chapter: batches, their evaluation, and the analysis, in one place',

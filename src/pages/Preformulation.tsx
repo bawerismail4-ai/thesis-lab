@@ -9,6 +9,8 @@
 import { useMemo } from 'react';
 import { findings, judgeAll, type ScreeningValue } from '../calc/preform';
 import { pairingsFor, screensIn, type Screen } from '../core/observers';
+import { inPreform } from '../core/preform-hub';
+import type { Vault } from '../core/vault';
 import { designSpace, spaceText } from '../core/designSpace';
 import { recordTitle } from '../core/records';
 import { PREFORM_SECTIONS } from '../templates/preform-sections';
@@ -21,8 +23,24 @@ import { SumatriptanMethod } from './SumatriptanMethod';
 import { usePreformView } from './PreformTabs';
 
 
-/** The stages, in the order the work is done, for the map at the top. */
-const STAGES = PREFORM_SECTIONS.map((s) => ({ id: s.id, name: s.name, icon: s.icon }));
+/**
+ * The stages, in the order the work is done, for the map at the top.
+ *
+ * Read from the NOTEBOOK, not from the template list. The two are not the
+ * same: a notebook made before a stage existed will not have it, and a
+ * notebook made long ago still holds stages this app has since replaced.
+ * The strip above shows only the three views now, so this map is the way
+ * into every preformulation section - and a section it left out would be a
+ * section with no way in at all.
+ */
+function stagesIn(v: Vault) {
+  const order = new Map(PREFORM_SECTIONS.map((s, i) => [s.id, i]));
+  return v
+    .schemas()
+    .filter(inPreform)
+    .map((s) => ({ id: s.id, name: s.name, icon: s.icon }))
+    .sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
+}
 
 export function PreformulationPage() {
   const view = usePreformView();
@@ -41,6 +59,7 @@ function PreformPlan() {
 
   const have = new Set(v.schemas().map((s) => s.id));
   const missing = PREFORM_SECTIONS.filter((s) => !have.has(s.id));
+  const stages = useMemo(() => stagesIn(v), [v, v.getVersion()]);
 
   const addAll = async () => {
     const now = Date.now();
@@ -112,11 +131,11 @@ function PreformPlan() {
         </div>
       )}
 
-      {missing.length === 0 && (
+      {stages.length > 0 && (
         <div className="card">
-          <h2>The {PREFORM_SECTIONS.length} stages</h2>
+          <h2>The {stages.length} stages</h2>
           <div className="stage-map">
-            {STAGES.map((s, i) => (
+            {stages.map((s, i) => (
               <a key={s.id} className="stage-chip" href={href('s', s.id)}>
                 <span className="stage-no">{i + 1}</span> <Icon glyph={s.icon} label={s.name} /> {s.name}
                 <span className="small muted"> · {v.list(s.id).length}</span>
