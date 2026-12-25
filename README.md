@@ -704,6 +704,37 @@ on screen would say so — the reading would just go nowhere. A test now walks
 every step of every procedure in the app and fails if any result panel points
 at a section that no longer exists.
 
+## Finding things in the menu
+
+The sidebar grew one line at a time. Every new screen went under a single
+heading called **Tools**, and by the time there were twenty-six of them it was
+a column of unrelated words — a chapter of the thesis, then a stopwatch, then
+the backup, then the music — in which nothing could be found by looking, only
+by reading from the top.
+
+It is six headings now, in the order the work happens:
+
+| Heading | What is under it |
+|---|---|
+| **Chapters** | Preformulation, DoE, UV and calibration, Quality by Design, Analysis, In-silico modelling. The parts of the thesis, each with its own plan. |
+| **At the bench** | Ready-made procedures, Timers, Calculators, Import measurements, Batch flow, Characterisation. What you open while your hands are busy. |
+| **Checking** | Checked against the source, Checked in another program, Supervisor sign-off — and the supervisor chat, if you have switched it on. |
+| **Writing up** | Figures and tables, Draw figures, Compare photos, Export PDF. |
+| **Your notebook** | Backup, Changes & undo, Recovery sheet, Device check. |
+| **How it looks** | Appearance, Music, Settings. |
+
+Nothing was removed. A test holds the list of every screen that was in the
+flat Tools list and fails if one goes missing while the lines are being moved
+around, and a second one checks that every line still points at a screen the
+app actually has.
+
+**A heading over a single section now disappears — unless you typed it.**
+*METHODS*, with one line under it, was a label with a label above it; that
+section is shown as a plain line instead. But a heading **you** chose is how
+you think about your own work, so it stays however few sections sit under it,
+and it comes back by itself as soon as a second section joins it. The app can
+only tidy away its own names, never yours.
+
 ## The preformulation chapter: sixteen stages, and which is which
 
 Sixteen subsections is a lot, and several of them sounded like each other.

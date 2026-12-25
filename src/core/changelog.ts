@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.19.0',
+    date: '2026-12-25',
+    headline: 'The menu is six short lists instead of one long one',
+    items: [
+      'You said months ago that the app was getting crowded, and we fixed it by folding sections into Library, Quality by Design, UV, Preformulation and DoE. That worked \u2014 but the TOOLS heading then quietly grew to twenty-six lines, from "Preformulation" at the top to "Lock now" at the bottom, with a stopwatch, the backup and the music in between. Nothing could be found by looking at it, only by reading from the top.',
+      'It is six headings now, in the order the work actually happens: CHAPTERS (the parts of the thesis), AT THE BENCH (what you open with your hands busy), CHECKING, WRITING UP, YOUR NOTEBOOK, and HOW IT LOOKS. The longest list under any one of them is six lines.',
+      'Nothing was taken away. A test holds the full list of screens as it was before and fails if one goes missing, and another checks that every line still points at a screen that exists.',
+      'A heading with only one section under it is now dropped \u2014 "METHODS" above a single line was a label with a label above it \u2014 and that section shows as a plain line instead. BUT ONLY IF THE APP WROTE THE HEADING. One you typed yourself is kept however few sections are under it, because it is how you have chosen to think about your own work, and it returns by itself the moment a second section joins it.',
+      'The supervisor chat stays out of the menu entirely until you switch it on, which is unchanged and is tested.',
+    ],
+  },
+  {
     version: '1.18.0',
     date: '2026-12-25',
     headline: 'Gelation and spray tests belong to any sample, not only to gellan',

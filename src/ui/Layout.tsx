@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { MENU, headingIsOurs } from '../core/menu';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { back, href, useCanGoBack, useRoute } from './router';
 import { useVault, vault } from './store';
@@ -81,6 +82,14 @@ export function Layout({ children }: { children: ReactNode }) {
     if (found) found[1].push(s);
     else groups.push([g, [s]]);
   }
+  // A heading the APP invented, with one section under it, is dropped: the
+  // section shows as a plain line. A heading the PERSON typed is kept however
+  // few sections are under it, because it is how they have chosen to think
+  // about their own work.
+  const alone = ([name, list]: (typeof groups)[number]) => list.length === 1 && headingIsOurs(name);
+  const loneSections = groups.filter(alone).map(([, list]) => list[0]);
+  const grouped = groups.filter((g) => !alone(g));
+
   const pageTitle = (() => {
     const [a, b] = route.path;
     if (!a) return 'Dashboard';
@@ -152,7 +161,15 @@ export function Layout({ children }: { children: ReactNode }) {
         {link('#/today', '', 'Today')}
         {link('#/search', '\u{1F50E}', 'Search')}
         {link('#/library', '📚', 'Library')}
-        {groups.map(([group, list]) => (
+        {/* A section that is the only one under its heading is shown without
+            one. A heading over a single line is not a group, it is a label
+            with a label above it, and the name is still on the section in
+            Add / edit sections. As soon as a second section joins that group
+            the heading comes back by itself. */}
+        {loneSections.map((sec) =>
+          link(sec.id === 'supervision' ? '#/supervision' : href('s', sec.id), sec.icon || '📁', sec.name),
+        )}
+        {grouped.map(([group, list]) => (
           <div key={group}>
             <div className="group">{group}</div>
             {list.map((s) =>
@@ -165,34 +182,16 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         ))}
         {link('#/sections', '', 'Add / edit sections')}
-        <div className="group">Tools</div>
-        {link('#/analysis', '📊', 'Analysis')}
-        {link('#/modelling', '🫀', 'In-silico modelling')}
-        {chatOn && link('#/supervisor', '💬', 'Supervisor')}
-        {link('#/preformulation', '⚗️', 'Preformulation')}
-        {link('#/doe', '🧪', 'DoE')}
-        {link('#/uv', '📈', 'UV and calibration')}
-        {link('#/qbd', '🎯', 'Quality by Design')}
-        {link('#/verification', '✓', 'Checked against the source')}
-        {link('#/crosscheck', '🔁', 'Checked in another program')}
-        {link('#/signoff', '', 'Supervisor sign-off')}
-        {link('#/import-data', '📊', 'Import measurements')}
-        {link('#/procedures', '', 'Ready-made procedures')}
-        {link('#/figures', '🖼️', 'Figures and tables')}
-        {link('#/charts', '📈', 'Draw figures')}
-        {link('#/flow', '🚦', 'Batch flow')}
-        {link('#/characterisation', '🔎', 'Characterisation')}
-        {link('#/compare', '🔬', 'Compare photos')}
-        {link('#/calculators', '🧮', 'Calculators')}
-        {link('#/timers', '⏱', 'Timers')}
-        {link('#/export', '📄', 'Export PDF')}
-        {link('#/backup', backup.overdue ? '⚠' : '', 'Backup')}
-        {link('#/history', '↩️', 'Changes & undo')}
-        {link('#/recovery', '🔑', 'Recovery sheet')}
-        {link('#/device-check', '', 'Device check')}
-        {link('#/appearance', '🎨', 'Appearance')}
-        {link('#/music', '🎵', 'Music')}
-        {link('#/settings', '⚙️', 'Settings')}
+        {MENU.map((g) => (
+          <div key={g.heading}>
+            <div className="group">{g.heading}</div>
+            {g.items
+              .filter((i) => !i.chatOnly || chatOn)
+              .map((i) =>
+                link(i.to, i.to === '#/backup' && backup.overdue ? '⚠' : i.icon, i.label),
+              )}
+          </div>
+        ))}
         <div className="group" />
         <a href="#/" onClick={(e) => { e.preventDefault(); vault.lock(); }}>
           <Glyph name="lock" />

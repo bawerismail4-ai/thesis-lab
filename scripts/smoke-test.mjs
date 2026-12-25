@@ -720,6 +720,35 @@ step = 'the same test, on a sample that is not a gellan rung';
   check(!/^[0-9a-z]{16}$/m.test(both), 'listed by the sample each is about, never by an identifier');
 }
 
+step = 'the menu reads as a list, not as a wall';
+{
+  await page.goto(URL0 + '#/');
+  await page.getByText('Thesis progress').waitFor({ timeout: 20000 });
+  const nav = await page.locator('nav').first().innerText();
+  const lines = nav.split('\n').map((l) => l.trim()).filter(Boolean);
+  // Headings are drawn in capitals by the stylesheet, so they are read off
+  // the markup rather than guessed from the text.
+  const heads = (await page.locator('nav .group').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  for (const h of ['Chapters', 'At the bench', 'Checking', 'Writing up', 'Your notebook', 'How it looks']) {
+    check(heads.some((x) => x.toLowerCase() === h.toLowerCase()), `the menu has a “${h}” heading`);
+  }
+  check(!heads.some((x) => /^tools$/i.test(x)), 'and the single “Tools” heading that held everything is gone');
+  // No heading may stand over a wall again. The longest run of plain links
+  // between two headings is what this measures.
+  const headSet = new Set(heads.map((h) => h.toLowerCase()));
+  let run = 0;
+  let worst = 0;
+  for (const l of lines) {
+    if (headSet.has(l.toLowerCase())) run = 0;
+    else worst = Math.max(worst, ++run);
+  }
+  check(worst <= 8, `no heading has more than a handful of lines under it (longest run ${worst})`);
+  // Every line still goes somewhere: the chapters are reachable from here.
+  for (const label of ['Preformulation', 'DoE', 'Quality by Design', 'Backup', 'Timers']) {
+    check(lines.includes(label), `“${label}” is still in the menu`);
+  }
+}
+
 step = 'the choice about keeping untouched camera pictures';
 await page.goto(URL0 + '#/settings');
 {
