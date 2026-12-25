@@ -238,6 +238,23 @@ const DROPPED_FIELDS: Record<string, string[]> = {
   // Materials & inventory, and the Material field is a link to that record
   // now, so the two find each other without anything being copied.
   'pre-materials': ['expiry', 'coaNote'],
+  // Gelation in nasal fluid and spray performance left the gellan section
+  // and became sections of their own, because neither is a gellan test: both
+  // are run on the combination matrices and on the design batches too. An
+  // older notebook still has these fields on its gellan records. They are
+  // taken away only where nothing has been written in any of them - a field
+  // with a measurement in it is never removed - so a notebook with gelation
+  // results already recorded keeps them exactly where they are, and the new
+  // sections simply appear beside it.
+  'pre-gellan': [
+    'snf', 'snfTemp', 'ratio', 'grades', 'secondObserver', 'gelGrade', 'gelEndpoint',
+    'gelTime', 'gelViscosity', 'fold', 'gelStrength', 'mucoadhesion', 'mucoMethod',
+    'drainage', 'syneresis',
+    'pump', 'primeCurve', 'primeCount', 'repriming', 'shotTarget', 'shotWeight',
+    'shotEnd', 'shotRsd', 'shotVerdict', 'force', 'blocking', 'patternDye',
+    'patternDistance', 'patternMax', 'patternMin', 'ovality', 'patternArea',
+    'plumeAngle', 'droplet', 'tailOff', 'actuations', 'weightLoss',
+  ],
 };
 
 /** Must be called once with the template list, which lives above core. */

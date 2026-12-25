@@ -17,6 +17,20 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.18.0',
+    date: '2026-12-25',
+    headline: 'Gelation and spray tests belong to any sample, not only to gellan',
+    items: [
+      'The gellan work is three subsections now, not one. "Gellan solutions: the ladder" is the polymer by itself \u2014 how each rung was made, and what the solution is like. "Gelation in simulated nasal fluid" is what nasal fluid does to a sample. "Spray performance" is whether it comes out of a pump.',
+      'THE REASON FOR THE SPLIT. Gelation in nasal fluid and spray performance are not gellan tests. You run both on the combination matrices, and again on every design batch. While they were blocks of fields inside the gellan section, they could only ever be recorded for a rung of the ladder \u2014 a matrix tested the same way had nowhere to put its result, and could never be shown beside the rung it came from.',
+      'Both of those sections now start by asking WHICH SAMPLE THIS IS, and offer you a grouped list: the ten rungs of the ladder, the combination matrices, and the formulation batches once they exist. A group with nothing in it is not offered, so formulation batches stay out of the list until there are some.',
+      'The record is then titled by the sample, so a list of nasal-fluid results reads as a list of samples rather than a column of dates. If you delete the sample later, the result stays and says plainly that the sample is no longer in the notebook, rather than showing you an identifier.',
+      'Two measurements that used to fall into the notes now have fields of their own: how long a sprayed film held on a warm wet surface, and how far it ran before stopping.',
+      'Nothing was lost in the split. Every field that was on the combined section is on one of the three, and a test pins that whole list so it stays true.',
+      'If your notebook already has the old combined section, the Preformulation page offers the two new ones to add, and the "bring sections up to date" button clears the moved fields from the gellan record \u2014 but only where every one of them is empty. A field with so much as one measurement in it is kept exactly where it is.',
+    ],
+  },
+  {
     version: '1.17.0',
     date: '2026-12-25',
     headline: 'Your notebook can finally catch up with the app',

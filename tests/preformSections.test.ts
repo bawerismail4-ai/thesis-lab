@@ -4,7 +4,7 @@ import { templateLibrary } from '../src/templates/library';
 import { DEFAULT_SECTIONS } from '../src/templates/defaults';
 
 describe('the preformulation sections', () => {
-  it('runs in the order the work is done, with one gellan section only', () => {
+  it('runs in the order the work is done, with one section per question', () => {
     // Hydration trials, gelation screening and spray feasibility were three
     // subsections each running its own version of the same 0.1 to 1.0 %
     // ladder. They are one subsection now, and it comes first, because the
@@ -16,10 +16,16 @@ describe('the preformulation sections', () => {
       // Each of the others on its own in solution: the DDM micelle
       // concentration, the osmolality, the foaming.
       'pre-components',
-      // The polymer ladder. Hydration trials, gelation screening and spray
-      // feasibility were three subsections each running its own version of
-      // the same 0.1 to 1.0 % ladder; they are one subsection now.
+      // The polymer ladder: made, and looked at. Hydration trials were a
+      // second subsection running its own version of the same 0.1 to 1.0 %
+      // ladder and are gone.
       'pre-gellan',
+      // What happens when nasal fluid reaches it, and whether it comes out
+      // of a pump. Separate subsections because neither test is about
+      // gellan: both run on the combination matrices and on the design
+      // batches, and the sample is chosen on each record.
+      'pre-snf',
+      'pre-spray-perf',
       // What the drug dissolves to, which decides whether the dose is
       // possible at all.
       'pre-drug',
@@ -51,20 +57,44 @@ describe('the preformulation sections', () => {
     expect(ids, 'pre-solubility was split into pre-drug and the UV section').not.toContain('pre-solubility');
   });
 
-  it('gives the gellan section the whole job, preparation through sprayability', () => {
-    const g = PREFORM_SECTIONS.find((s) => s.id === 'pre-gellan')!;
-    const ids = g.fields.map((f) => f.id);
-    // Preparation, in enough detail that the rung can be remade.
+  it('keeps every test that was asked for, across the three sections', () => {
+    // The gellan work is three sections, not one, because two of its three
+    // jobs are not about gellan: gelation in nasal fluid and spray
+    // performance are run on the combination matrices and the design
+    // batches too. Nothing was dropped in the split, and this is the list
+    // that proves it.
+    const ids = (id: string) => PREFORM_SECTIONS.find((s) => s.id === id)!.fields.map((f) => f.id);
+
+    // 1. The gellan solution itself: made, and looked at.
+    const solution = ids('pre-gellan');
     for (const f of ['pc', 'batchVolume', 'weighed', 'gumLot', 'water', 'hydrationTemp', 'hydrationMin', 'madeUpCold', 'restHours']) {
-      expect(ids, `preparation: ${f}`).toContain(f);
+      expect(solution, `preparation: ${f}`).toContain(f);
     }
-    // What it looks like, and what it does in nasal fluid.
-    for (const f of ['clarity', 'ph', 'osmolality', 'solViscosity', 'snf', 'gelGrade', 'gelTime', 'criticalCa', 'gelStrength', 'mucoadhesion']) {
-      expect(ids, `evaluation: ${f}`).toContain(f);
+    for (const f of ['clarity', 'ph', 'osmolality', 'solViscosity', 'criticalCa']) {
+      expect(solution, `the solution: ${f}`).toContain(f);
     }
-    // Sprayability, every test the user asked for by name.
-    for (const f of ['primeCurve', 'primeCount', 'repriming', 'shotWeight', 'shotRsd', 'shotVerdict', 'patternArea', 'ovality', 'plumeAngle', 'droplet', 'tailOff', 'actuations']) {
-      expect(ids, `sprayability: ${f}`).toContain(f);
+
+    // 2. What it does when nasal fluid reaches it.
+    const snf = ids('pre-snf');
+    for (const f of ['snf', 'snfTemp', 'ratio', 'grades', 'gelGrade', 'gelTime', 'gelStrength', 'mucoadhesion', 'drainage', 'syneresis']) {
+      expect(snf, `nasal fluid: ${f}`).toContain(f);
+    }
+
+    // 3. Whether it comes out of a pump, every test asked for by name.
+    const spray = ids('pre-spray-perf');
+    for (const f of ['pump', 'primeCurve', 'primeCount', 'repriming', 'shotWeight', 'shotRsd', 'shotVerdict', 'patternArea', 'ovality', 'plumeAngle', 'droplet', 'tailOff', 'actuations']) {
+      expect(spray, `sprayability: ${f}`).toContain(f);
+    }
+
+    // And nothing is in two places, which would be two answers to one
+    // question and no way to tell which was right.
+    const seen = new Set<string>();
+    for (const id of ['pre-gellan', 'pre-snf', 'pre-spray-perf']) {
+      for (const f of ids(id)) {
+        if (['photos', 'notes', 'reference', 'verdict', 'date', 'sample'].includes(f)) continue;
+        expect(seen.has(f), `${f} is in more than one of the three`).toBe(false);
+        seen.add(f);
+      }
     }
   });
 
@@ -110,7 +140,14 @@ describe('the preformulation sections', () => {
     // In the order the chapter runs, which is now the order of the list.
     expect(screening.map((s) => s.id)).toEqual([
       'pre-components',
-      'pre-gellan',
+      // Not the gellan section: a rung is one record, and the grid that
+      // decides which rungs survive is about what nasal fluid does to them,
+      // so it sits in the nasal-fluid section with the rest of that test.
+      // The time-against-dilution grid: one table per sample rather than a
+      // form repeated at every time point out to an hour.
+      'pre-snf',
+      // What the pump did at each concentration.
+      'pre-spray-perf',
       // The 0, 24 and 72 hour hold, as one grid rather than a form repeated
       // at each time point.
       'pre-drug',
@@ -140,23 +177,29 @@ describe('the preformulation sections', () => {
     expect(components.fields.find((f) => f.id === 'osmolality')).toBeTruthy();
     expect(components.fields.find((f) => f.id === 'osmPredicted')?.help).toMatch(/prediction, not a measurement/i);
 
-    const g = PREFORM_SECTIONS.find((s) => s.id === 'pre-gellan')!;
     // Retention on a tilt is a screening stand-in for residence time and says so.
-    expect(g.fields.find((f) => f.id === 'drainage')?.help).toMatch(/stand-in for residence time, not a measurement/i);
+    const snf = PREFORM_SECTIONS.find((s) => s.id === 'pre-snf')!;
+    expect(snf.fields.find((f) => f.id === 'drainage')?.help).toMatch(/stand-in for residence time, not a measurement/i);
+    // So is the warm wet surface, which is the cheapest retention test there is.
+    expect(snf.fields.find((f) => f.id === 'holdTime')?.help).toMatch(/screening stand-in, not a residence time/i);
+
+    const spray = PREFORM_SECTIONS.find((s) => s.id === 'pre-spray-perf')!;
     // The plume photograph is a screening observation, not an instrumented test.
-    expect(g.fields.find((f) => f.id === 'plumeAngle')?.help).toMatch(/screening observation unless you have a rig/i);
+    expect(spray.fields.find((f) => f.id === 'plumeAngle')?.help).toMatch(/screening observation unless you have a rig/i);
     // Droplet size has no stand-in at all, and the field says so rather than
     // letting the dye imprint quietly fill in for it.
-    expect(g.fields.find((f) => f.id === 'droplet')?.help).toMatch(/do not estimate it/i);
+    expect(spray.fields.find((f) => f.id === 'droplet')?.help).toMatch(/do not estimate it/i);
   });
 
   it('says where the numbers in its help text came from, rather than asserting them', () => {
-    const g = PREFORM_SECTIONS.find((s) => s.id === 'pre-gellan')!;
-    expect(g.fields.find((f) => f.id === 'snf')?.help).toMatch(/8.77 mg\/mL NaCl/);
-    expect(g.fields.find((f) => f.id === 'ovality')?.help).toMatch(/1.00.1.30/);
-    expect(g.fields.find((f) => f.id === 'shotVerdict')?.help).toMatch(/.15 % of target/);
+    const snf = PREFORM_SECTIONS.find((s) => s.id === 'pre-snf')!;
+    expect(snf.fields.find((f) => f.id === 'snf')?.help).toMatch(/8.77 mg\/mL NaCl/);
+
+    const spray = PREFORM_SECTIONS.find((s) => s.id === 'pre-spray-perf')!;
+    expect(spray.fields.find((f) => f.id === 'ovality')?.help).toMatch(/1.00.1.30/);
+    expect(spray.fields.find((f) => f.id === 'shotVerdict')?.help).toMatch(/.15 % of target/);
     // The prime count is the student's own result, never a copied number.
-    expect(g.fields.find((f) => f.id === 'primeCount')?.help).toMatch(/do not copy one/i);
+    expect(spray.fields.find((f) => f.id === 'primeCount')?.help).toMatch(/do not copy one/i);
 
     const compat = PREFORM_SECTIONS.find((s) => s.id === 'pre-compatibility')!;
     expect(compat.description).toMatch(/DSC alone over-flags/i);
@@ -171,9 +214,10 @@ describe('the preformulation sections', () => {
   });
 
   it('asks which pump it was sprayed through, since the pump is half the result', () => {
+    const spray = PREFORM_SECTIONS.find((s) => s.id === 'pre-spray-perf')!;
+    expect(spray.fields.some((f) => f.id === 'pump')).toBe(true);
+    expect(spray.fields.find((f) => f.id === 'shotWeight')?.unit).toBe('mg');
     const g = PREFORM_SECTIONS.find((s) => s.id === 'pre-gellan')!;
-    expect(g.fields.some((f) => f.id === 'pump')).toBe(true);
-    expect(g.fields.find((f) => f.id === 'shotWeight')?.unit).toBe('mg');
     expect(g.fields.find((f) => f.id === 'gumLot')?.help).toMatch(/trace cations/i);
   });
 
@@ -181,9 +225,13 @@ describe('the preformulation sections', () => {
     const onDash = PREFORM_SECTIONS.flatMap((s) =>
       s.fields.filter((f) => f.dashboard).map((f) => `${s.id}.${f.id}`),
     );
-    expect(onDash).toContain('pre-gellan.gelTime');
-    expect(onDash).toContain('pre-gellan.gelGrade');
-    expect(onDash).toContain('pre-gellan.shotVerdict');
+    expect(onDash).toContain('pre-snf.gelTime');
+    expect(onDash).toContain('pre-snf.gelGrade');
+    expect(onDash).toContain('pre-spray-perf.shotVerdict');
+    // And each of the two says which sample it is about, which is the first
+    // thing you need to read a dashboard line.
+    expect(onDash).toContain('pre-snf.sample');
+    expect(onDash).toContain('pre-spray-perf.sample');
     expect(onDash).toContain('pre-components.cmc');
     // Folding three subsections into one must not fold three dashboards into
     // one either. A dashboard with everything on it shows nothing.

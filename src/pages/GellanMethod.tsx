@@ -151,7 +151,8 @@ export function GellanMethod() {
       <p className="banner warn">
         <strong>One grid per batch, not thirty entries.</strong> Two things vary at once &mdash; how much nasal
         fluid the sol meets, and how long it has had &mdash; so the record is a single table for each gellan batch:
-        a row for each fluid strength, a column for each time point. In the Gellan testing section, press{' '}
+        a row for each fluid strength, a column for each time point. In the{' '}
+        <em>Gelation in simulated nasal fluid</em> section, press{' '}
         <em>Gelation time course, one batch</em> and the whole grid is laid out for you. You type grades into it,
         and nothing is entered twice.
       </p>

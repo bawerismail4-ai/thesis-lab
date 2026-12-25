@@ -47,6 +47,20 @@ const screen = (id: string, label: string, help: string): FieldDef => ({
   help,
 });
 const pics = (label = 'Photographs'): FieldDef => ({ id: 'photos', label, type: 'photos' });
+/**
+ * Which sample a result is about.
+ *
+ * Gelation in nasal fluid and spray performance are one section each, run on
+ * a rung of the gellan ladder, on a combination matrix or on a design batch.
+ * A result box filing into either has to say which, because that is the
+ * record's own title.
+ */
+const sample = (): FieldDef => ({
+  id: 'sample',
+  label: 'Which sample is this?',
+  type: 'link',
+  linkTo: ['pre-gellan', 'pre-matrix', 'batches'],
+});
 const cap = (label: string, into: string | undefined, fields: FieldDef[], expect?: string): StepCapture => ({
   label,
   ...(into ? { into } : {}),
@@ -740,9 +754,9 @@ export const SPRAYABILITY_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'The ladder',
-      'pre-gellan',
+      'pre-spray-perf',
       [
-        txt('label', 'Which rung'),
+        sample(),
         txt('pump', 'Pump and bottle'),
         num('primeCount', 'Actuations to prime'),
         screen('ladder', 'What the pump did, at each concentration', 'Sprays, streams, drips or blocks'),
@@ -787,8 +801,9 @@ export const SPRAYABILITY_STEPS: Step[] = [
     gate: 'Every rung graded, and the overnight recovery checked.',
     logs: cap(
       'What it did',
-      'pre-gellan',
+      'pre-spray-perf',
       [
+        sample(),
         { id: 'force', label: 'How hard it was to press', type: 'select', options: ['1 easy', '2', '3', '4', '5 very hard'] },
         { id: 'blocking', label: 'Blocked after ten actuations', type: 'checkbox' },
         { id: 'overnight', label: 'Recovered after standing overnight', type: 'checkbox' },
@@ -833,8 +848,8 @@ export const SPRAYABILITY_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'Weight per actuation',
-      'pre-gellan',
-      [reps('shotWeight', 'Weight per actuation', 'mg'), num('rsd', 'Relative standard deviation', '%')],
+      'pre-spray-perf',
+      [sample(), reps('shotWeight', 'Weight per actuation', 'mg'), num('shotRsd', 'Relative standard deviation', '%')],
       'Individuals within 15 % of target, mean within 10 %',
     ),
   }),
@@ -860,8 +875,9 @@ export const SPRAYABILITY_STEPS: Step[] = [
     gate: 'Imprint traced, plume photographed, and both marked as stand-ins in the app.',
     logs: cap(
       'The screening stand-ins',
-      'pre-gellan',
+      'pre-spray-perf',
       [
+        sample(),
         num('patternMin', 'Shortest axis of the stain', 'mm'),
         num('patternMax', 'Longest axis of the stain', 'mm'),
         num('ovality', 'Ovality ratio'),
@@ -910,8 +926,9 @@ export const SPRAYABILITY_STEPS: Step[] = [
     critical: true,
     logs: cap(
       'Sprayed onto a warm wet surface',
-      'pre-gellan',
+      'pre-snf',
       [
+        sample(),
         num('holdTime', 'Time to stop running', 's'),
         num('runLength', 'How far it ran', 'mm'),
         pics(),

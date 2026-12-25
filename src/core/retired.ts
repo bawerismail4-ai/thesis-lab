@@ -68,9 +68,9 @@ export const RETIRED: RetiredSection[] = [
     id: 'eval-gellan',
     name: 'Gellan solutions',
     replacedBy: 'pre-gellan',
-    nowDoneBy: 'Gellan testing, in Preformulation',
+    nowDoneBy: '“Gellan solutions: the ladder”, in Preformulation',
     why:
-      'The polymer on its own is preformulation work: it decides which concentrations are worth putting a drug into. It was being recorded in the evaluation chapter, where it looked like a result rather than a screen. Gellan testing covers the whole ladder from 0.1 to 1.0 % with the simulated nasal fluid grid.',
+      'The polymer on its own is preformulation work: it decides which concentrations are worth putting a drug into. It was being recorded in the evaluation chapter, where it looked like a result rather than a screen. The preformulation section covers the whole ladder from 0.1 to 1.0 %, and what nasal fluid does to each rung is recorded in “Gelation in simulated nasal fluid” next to it.',
   },
   {
     id: 'eval-safety',
@@ -100,24 +100,24 @@ export const RETIRED: RetiredSection[] = [
     id: 'pre-hydration',
     name: 'Gellan hydration trials',
     replacedBy: 'pre-gellan',
-    nowDoneBy: 'Gellan testing',
-    why: 'Folded into the gellan ladder, where how a rung was hydrated is recorded beside what that rung did.',
+    nowDoneBy: 'Gellan solutions: the ladder',
+    why: 'This really was the same section twice. How a rung was hydrated - the water, the temperature, the hold, the fisheyes - is recorded on the rung itself, where the concentration it produced is also written down. Two sections meant typing one rung twice and getting two slightly different answers.',
   },
   {
     id: 'pre-gelation',
     name: 'Gelation screening',
-    replacedBy: 'pre-gellan',
-    nowDoneBy: 'Gellan testing',
+    replacedBy: 'pre-snf',
+    nowDoneBy: 'Gelation in simulated nasal fluid',
     why:
-      'The gelation grid belongs with the ladder it was run on. Keeping them apart meant typing the same rung twice.',
+      'The same test, in a section that can hold all of it: the grid runs out to an hour in one table, and the sample is chosen on each record, so the same section takes a rung of the gellan ladder, a combination matrix or a design batch. The old section could only ever be about gellan.',
   },
   {
     id: 'pre-spray',
     name: 'Spray feasibility',
-    replacedBy: 'pre-gellan',
-    nowDoneBy: 'Gellan testing',
+    replacedBy: 'pre-spray-perf',
+    nowDoneBy: 'Spray performance',
     why:
-      'Whether a rung sprays at all is part of judging that rung. It is now a column of the ladder rather than a section of its own.',
+      'Replaced by a fuller section that follows the FDA nasal spray guidance all the way through - priming and repriming, shot weight at the start and near the end of the bottle, spray pattern, ovality, coverage, plume, droplet size and tail-off to exhaustion - and that lets you choose the sample, so it runs on a gellan rung, on a combination matrix or on a design batch.',
   },
   {
     id: 'poloxamer-gel',

@@ -128,7 +128,11 @@ describe('the new procedures', () => {
     // the nasal fluid time course, so the reading goes there now. "Gelation
     // temperature" is gone outright: an ion-triggered gellan gel has no
     // gelation temperature, as that section's own description admitted.
-    expect(targets('gel-screening')).toContain('pre-gellan');
+    // Gelation in nasal fluid is its own section now, because the same test
+    // runs on the gellan ladder, on the combination matrices and on the
+    // design batches. A gelation screening step files there, not into the
+    // section about the gellan solution itself.
+    expect(targets('gel-screening')).toContain('pre-snf');
     expect(targets('gel-screening')).not.toContain('eval-gel-time');
     expect(targets('gel-screening')).toContain('eval-sol-gel');
     expect(targets('incorporation')).toContain('eval-feasibility');

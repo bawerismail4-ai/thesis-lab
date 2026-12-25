@@ -16,6 +16,8 @@ export const PREFORM_GROUP = 'Preformulation';
 /** The subsections the group started with, for notebooks older than the heading. */
 export const DEFAULT_PREFORM_IDS = [
   'pre-gellan',
+  'pre-snf',
+  'pre-spray-perf',
   'pre-materials',
   'pre-drug',
   'pre-binding',
@@ -72,7 +74,7 @@ export const PREFORM_VIEWS: Tab[] = [
  * This chapter has nineteen sections. Putting them all in the strip made it
  * five lines of small text in which the three views were lost, and several
  * section names sat beside a view with almost the same name - "Gellan
- * method" above "Gellan testing", "Drug concentration" above "Sumatriptan
+ * method" above the gellan section, "Drug concentration" above "Sumatriptan
  * concentration" - which reads as a duplicate even though it is not one.
  *
  * The sections are on the plan, each with a line of its own and a count of

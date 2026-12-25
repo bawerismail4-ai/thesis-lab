@@ -20,8 +20,13 @@ const preform = LIB.filter(inPreform);
 const labels = (id: string) => (by(id)?.fields ?? []).map((f) => f.label.toLowerCase());
 
 describe('how many sections the chapter has, and which', () => {
-  it('has fourteen stages, each a real test rather than a place for notes', () => {
-    expect(preform).toHaveLength(14);
+  it('has sixteen stages, each a real test rather than a place for notes', () => {
+    // Sixteen, not fourteen: gelation in nasal fluid and spray performance
+    // came out of the gellan section and became stages of their own. Both
+    // run on a rung of the ladder, on a combination matrix AND on a design
+    // batch, so neither belongs inside the gellan section - buried there, a
+    // matrix result had nowhere to go.
+    expect(preform).toHaveLength(16);
   });
 
   it('no longer carries a free-form section of its own', () => {
@@ -52,6 +57,8 @@ describe('how many sections the chapter has, and which', () => {
       'pre-materials',
       'pre-components',
       'pre-gellan',
+      'pre-snf',
+      'pre-spray-perf',
       'pre-drug',
       'pre-ph',
       'pre-binding',
@@ -150,22 +157,49 @@ describe('the pairs that read as duplicates, and whether they are', () => {
     expect(by('pre-drug')!.description).toMatch(/UV and calibration/);
   });
 
-  it('has one gellan section, doing the two jobs in one record per rung', () => {
-    // The chapter used to have four: the ladder, the hydration trials, the
-    // gelation screen and the spray feasibility. Typing one rung into four
-    // sections is how a rung ends up with four different concentrations.
-    // By id, not by name: "Drug-gellan binding and release" names the
-    // polymer too, and it is a different test on a different question.
+  it('has one section for the gellan solutions themselves', () => {
+    // One section for MAKING and LOOKING AT the gellan solutions. The
+    // hydration trials were a second section doing the same job and are
+    // gone. By id, not by name: "Drug-gellan binding and release" names the
+    // polymer too, and is a different test on a different question.
     const gellan = preform.filter((s) => /gellan/i.test(s.id));
     expect(gellan.map((s) => s.id)).toEqual(['pre-gellan']);
     for (const gone of ['pre-hydration', 'pre-gelation', 'pre-spray']) {
       expect(by(gone), gone).toBeUndefined();
       expect(RETIRED.find((r) => r.id === gone), gone).toBeTruthy();
     }
-    // And it really does hold both jobs.
-    const l = labels('pre-gellan');
-    expect(l.some((x) => /hydration temperature/.test(x))).toBe(true);
-    expect(l.some((x) => /gelation in nasal fluid/.test(x))).toBe(true);
+    const own = labels('pre-gellan');
+    expect(own.some((x) => /hydration temperature/.test(x))).toBe(true);
+    expect(own.some((x) => /viscosity of the sol/.test(x))).toBe(true);
+  });
+
+  it('keeps out of it everything that is also done to a matrix or a batch', () => {
+    // This is the whole reason gelation in nasal fluid and spray
+    // performance are sections of their own. Inside the gellan section
+    // they could only ever be recorded for a rung, so a combination matrix
+    // tested the same way had nowhere to put its result and could never be
+    // put beside the rung it came from.
+    const own = by('pre-gellan')!.fields.map((f) => f.id);
+    expect(own).not.toContain('snf');
+    expect(own).not.toContain('gelGrade');
+    expect(own).not.toContain('shotWeight');
+    expect(own).not.toContain('ovality');
+    expect(by('pre-snf')!.fields.map((f) => f.id)).toContain('gelGrade');
+    expect(by('pre-spray-perf')!.fields.map((f) => f.id)).toContain('shotWeight');
+  });
+
+  it('lets each of those two say which sample it is about', () => {
+    for (const id of ['pre-snf', 'pre-spray-perf']) {
+      const section = by(id)!;
+      const sample = section.fields.find((f) => f.id === 'sample');
+      expect(sample, `${id} has no sample picker`).toBeTruthy();
+      expect(sample!.type).toBe('link');
+      // A rung, a combination matrix, or a design batch.
+      expect(sample!.linkTo).toEqual(['pre-gellan', 'pre-matrix', 'batches']);
+      // And the record is titled by it, so a list of them reads as a list
+      // of samples rather than a list of dates.
+      expect(section.titleField).toBe('sample');
+    }
   });
 
   it('does not screen the polymer twice: the component screen is for the others', () => {

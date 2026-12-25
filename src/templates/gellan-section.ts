@@ -1,5 +1,5 @@
 /**
- * The "Gellan testing" section: one record per rung of the ladder.
+ * The gellan work, in three sections.
  *
  * One record per concentration, not one record for the whole ladder. Each
  * rung is made on its own day, tested on its own, and can fail on its own -
@@ -24,21 +24,20 @@ const refs: FieldDef = {
 
 export const GELLAN_SECTION: SectionSchema = {
   id: 'pre-gellan',
-  name: 'Gellan testing',
-  icon: '🧫',
+  name: 'Gellan solutions: the ladder',
+  icon: '\u1F9EB',
   group: 'Preformulation',
   description:
-    'The gellan-only ladder, 0.1 to 1.0 % w/v, one record per rung. Everything the polymer alone has to answer before a single design-of-experiments batch is made: how it was prepared, what it looks like, whether it gels when it meets nasal fluid, and whether it will go through a spray pump. Sprayability follows the FDA nasal spray guidance — priming and repriming, shot weight consistency, dye coverage area, plume, droplet size, and tail-off near container exhaustion, which is also what justifies the fill weight.',
+    'The gellan-only ladder, 0.1 to 1.0 % w/v, one record per rung: how it was made, and what the solution itself is like. Nothing is added to it here. What happens when it meets nasal fluid is in Gelation in simulated nasal fluid; whether it goes through a pump is in Spray performance. Both of those also run on the combination matrices and on the design batches, which is why they are sections of their own rather than more fields on this one.',
   titleField: 'label',
   dateField: 'date',
   showInProgress: true,
   order: 30.03,
   fields: [
+    // --------------------------------------------------- making the rung
     { id: 'label', label: 'Which rung', type: 'text', help: 'e.g. "Gellan 0.3 % w/v, batch G-03". Name it by the concentration — you will make ten and they are easy to confuse.' },
     { id: 'date', label: 'Date made', type: 'date' },
     { id: 'pc', label: 'Gellan concentration', type: 'number', unit: '% w/v', dashboard: true, help: 'The rung. Grams of gellan per 100 mL of FINAL solution.' },
-
-    // ---------------------------------------------------------- preparation
     { id: 'batchVolume', label: 'Batch volume made', type: 'number', unit: 'mL', help: '50 mL covers the evaluation battery; 100 mL if you are filling spray bottles too' },
     { id: 'weighed', label: 'Gellan actually weighed', type: 'number', unit: 'g', help: 'What the balance said, to four decimal places — not what you intended to weigh' },
     { id: 'gumLot', label: 'Gellan grade and lot', type: 'text', help: 'Commercial gellan carries trace cations that affect gelation, so the lot belongs with every result' },
@@ -53,7 +52,7 @@ export const GELLAN_SECTION: SectionSchema = {
     { id: 'restHours', label: 'Rested before testing', type: 'number', unit: 'h', help: 'The same for every rung, or the ladder is measuring time as well as concentration' },
     { id: 'prepNotes', label: 'Anything that happened during preparation', type: 'longtext' },
 
-    // ---------------------------------------------------------- observation
+    // ---------------------------------------- the solution, as it stands
     { id: 'clarity', label: 'Clarity', type: 'select', options: ['Clear', 'Slight haze', 'Cloudy', 'Opaque'], help: 'Cloudiness at the top of the ladder may be real polymer behaviour, not a mistake' },
     { id: 'colour', label: 'Colour and anything visible', type: 'text' },
     { id: 'ph', label: 'pH', type: 'replicates', help: 'Wait for a stable reading — an electrode responds slowly in a viscous sol' },
@@ -62,10 +61,72 @@ export const GELLAN_SECTION: SectionSchema = {
     { id: 'solViscosity', label: 'Viscosity of the sol', type: 'replicates', unit: 'mPa s', help: 'This is what the pump has to move' },
     { id: 'viscConditions', label: 'Viscometer conditions', type: 'text', help: 'Instrument, spindle or geometry, shear rate and temperature. A viscosity without these is not a measurement, and gellan is shear-thinning.' },
 
-    // ------------------------------------------------------------- gelation
+    // The one gelation number that belongs to the GUM rather than to a
+    // nasal-fluid experiment: titrating calcium in until it gels
+    // characterises your lot, and is why two lots can behave differently at
+    // the same concentration. Everything involving simulated nasal fluid is
+    // in the section of that name.
+    { id: 'criticalCa', label: 'Calcium at gelation onset', type: 'replicates', unit: 'mM', help: 'Titrate calcium chloride in until it gels. This characterises your lot of gum better than any other single number, and it is why two lots can behave differently at the same concentration.' },
+
+    { id: 'photos', label: 'Photographs', type: 'photos' },
+    { id: 'notes', label: 'What you saw, in your own words', type: 'longtext' },
+    refs,
+    {
+      id: 'verdict',
+      label: 'Verdict for this rung',
+      type: 'select',
+      options: ['Carry forward', 'Borderline', 'Rejected'],
+      dashboard: true,
+      help: 'Rejecting a rung is a result. A rung that will not dissolve, or that sets solid in the beaker, defines the top edge of the design space before any nasal fluid is involved.',
+    },
+  ],
+};
+
+/**
+ * Gelation in simulated nasal fluid - for ANY sample, not only gellan.
+ *
+ * This used to be a block of fields inside the gellan section. It had to
+ * come out, for a reason about the science rather than about tidiness: the
+ * test is run on the gellan ladder, on the combination matrices, and later
+ * on the design batches. Buried inside the gellan section it could only ever
+ * be recorded for a rung, so a matrix result had nowhere to go and could
+ * never be put beside the rung it came from.
+ *
+ * One record is one sample tested once. Which sample is chosen per record.
+ */
+export const SNF_SECTION: SectionSchema = {
+  id: 'pre-snf',
+  name: 'Gelation in simulated nasal fluid',
+  icon: '\u1F4A7',
+  group: 'Preformulation',
+  description:
+    'Does it gel when it meets nasal fluid, how fast, how strongly, and does the gel hold? Run it on a rung of the gellan ladder, on a combination matrix, or on a design batch \u2014 you choose the sample on each record, so the results sit side by side and can be compared. One record is one sample tested once, and the grid inside covers every time point out to an hour, so nothing is entered twice.',
+  titleField: 'sample',
+  dateField: 'date',
+  showInProgress: true,
+  order: 30.034,
+  fields: [
+    {
+      id: 'sample',
+      label: 'Which sample is this?',
+      type: 'link',
+      // Three sections, because this test is not tied to one kind of sample.
+      // A rung of the gellan ladder, a combination matrix, or later a design
+      // batch - the person says which at the bench. Without this the app
+      // would need three near-identical sections, and a matrix result could
+      // never be put beside the rung it came from.
+      linkTo: ['pre-gellan', 'pre-matrix', 'batches'],
+      dashboard: true,
+      help: 'Pick the rung, the matrix sample or the batch you are testing. The same test runs on all three, and keeping them in one section is what lets you compare a design batch against the gellan rung it came from.',
+    },
+    { id: 'date', label: 'Date tested', type: 'date' },
+
+    // ----------------------------------------- the fluid, and the contact
     { id: 'snf', label: 'Simulated nasal fluid recipe and date made', type: 'text', help: 'The common recipe is 8.77 mg/mL NaCl, 2.98 mg/mL KCl, 0.59 mg/mL CaCl₂. Everything below depends on it.' },
     { id: 'snfTemp', label: 'Temperature', type: 'number', unit: '°C', help: '34 °C is the nasal cavity; Galgatte used 34 °C at pH 6.4' },
     { id: 'ratio', label: 'Sol to nasal fluid ratio', type: 'text', help: 'e.g. 1:1. The nose holds very little fluid, so a formulation that only gels at 1:1 is a laboratory artefact.' },
+
+    // -------------------------------------- what happened, against time
     {
       id: 'grades',
       label: 'Gelation in nasal fluid: strength against time',
@@ -81,20 +142,79 @@ export const GELLAN_SECTION: SectionSchema = {
     { id: 'gelGrade', label: 'Gelation capacity', type: 'select', options: ['No gelation', '+ gels but slips from the vial', '++ between slipping and firm', '+++ firm, does not slip'], dashboard: true, help: 'This rung as a whole, on the three-step vial scale from the risperidone gellan work. The table above grades it across dilutions; this is the single summary grade.' },
     { id: 'gelEndpoint', label: 'The endpoint you agreed, in writing', type: 'text', help: 'Define it once before the first rung. "When it gels" means different things to different people and to the same person on different days.' },
     { id: 'gelTime', label: 'Time to gel', type: 'replicates', unit: 's', dashboard: true },
-    { id: 'criticalCa', label: 'Calcium at gelation onset', type: 'replicates', unit: 'mM', help: 'Titrate calcium chloride in until it gels. This characterises your lot of gum better than any other single number, and it is why two lots can behave differently at the same concentration.' },
+
+    // ----------------------------------------- what the gel is then like
     { id: 'gelViscosity', label: 'Viscosity after gelation', type: 'replicates', unit: 'mPa s', help: 'Same instrument, temperature and shear rate as the sol reading, or the pair cannot be compared' },
     { id: 'fold', label: 'Fold increase, sol to gel', type: 'number', help: 'More informative than either viscosity alone, because it is specific to your system' },
     { id: 'gelStrength', label: 'Gel strength', type: 'replicates', unit: 'g', help: 'State the probe, depth and speed. One review reports ~89 g as suitable for nasal use — orientation, not a specification.' },
     { id: 'mucoadhesion', label: 'Mucoadhesive strength', type: 'replicates', unit: 'g', help: 'Detachment force. No standard protocol was found, so describe yours in full and compare only within the ladder.' },
     { id: 'mucoMethod', label: 'How mucoadhesion was measured', type: 'text', help: 'Substrate, contact time, contact force, withdrawal speed' },
     { id: 'drainage', label: 'Retention on a tilted surface', type: 'series', xLabel: 'Time', xUnit: 'min', unit: 'mm travelled', help: 'A screening stand-in for residence time, not a measurement of it' },
+    // The warm wet surface stand-in. A film sprayed onto a slide held at
+    // nasal temperature either stops or runs, and how far it runs before it
+    // stops is the cheapest retention measurement there is. It is a
+    // screening stand-in for residence time and must be reported as one.
+    { id: 'holdTime', label: 'Time to stop running', type: 'number', unit: 's', help: 'Sprayed onto a surface held at 34 \u00b0C and wetted with nasal fluid, tilted at the angle you agreed. A screening stand-in, not a residence time.' },
+    { id: 'runLength', label: 'How far it ran before it stopped', type: 'number', unit: 'mm', help: 'Measure from where it landed to the leading edge. Use the same tilt angle and the same volume for every sample or this compares technique, not formulation.' },
     { id: 'syneresis', label: 'Water lost from the gel at 1, 3 and 6 h', type: 'series', xLabel: 'Time', xUnit: 'h', unit: '% weight lost' },
 
-    // --------------------------------------------------------- sprayability
+    { id: 'photos', label: 'Photographs', type: 'photos' },
+    { id: 'notes', label: 'What you saw, in your own words', type: 'longtext' },
+    refs,
+    {
+      id: 'verdict',
+      label: 'Verdict for this sample',
+      type: 'select',
+      options: ['Carry forward', 'Borderline', 'Rejected'],
+      dashboard: true,
+      help: 'On gelation alone. A sample that does not gel on contact has nothing to hold it in the nose, whatever else it does well.',
+    },
+  ],
+};
+
+/**
+ * Spray performance - for ANY sample, not only gellan.
+ *
+ * Same reasoning as the section above. A formulation has to come out of a
+ * pump whatever is dissolved in it, and the tests the FDA nasal spray
+ * guidance asks for - priming, shot weight consistency, spray pattern,
+ * plume, droplet size, tail-off to container exhaustion - are run on the
+ * ladder, on the matrices and on the design batches alike.
+ */
+export const SPRAY_SECTION: SectionSchema = {
+  id: 'pre-spray-perf',
+  name: 'Spray performance',
+  icon: '\u1F4A8',
+  group: 'Preformulation',
+  description:
+    'Everything about getting the formulation out of the bottle, following the FDA nasal spray guidance: actuations to prime and when repriming is needed, weight per actuation at the start and near the end of the bottle, spray pattern and ovality, coverage area, plume angle, droplet size, and shot weight to container exhaustion \u2014 which is what justifies the fill weight. Pick the sample on each record: a rung of the ladder, a combination matrix, or a design batch.',
+  titleField: 'sample',
+  dateField: 'date',
+  showInProgress: true,
+  order: 30.038,
+  fields: [
+    {
+      id: 'sample',
+      label: 'Which sample is this?',
+      type: 'link',
+      // Three sections, because this test is not tied to one kind of sample.
+      // A rung of the gellan ladder, a combination matrix, or later a design
+      // batch - the person says which at the bench. Without this the app
+      // would need three near-identical sections, and a matrix result could
+      // never be put beside the rung it came from.
+      linkTo: ['pre-gellan', 'pre-matrix', 'batches'],
+      dashboard: true,
+      help: 'Pick the rung, the matrix sample or the batch you are testing. The same test runs on all three, and keeping them in one section is what lets you compare a design batch against the gellan rung it came from.',
+    },
+    { id: 'date', label: 'Date tested', type: 'date' },
+
+    // --------------------------------------------- the pump, and priming
     { id: 'pump', label: 'Pump and bottle', type: 'text', help: 'Make, nominal volume per actuation, and the lot if it has one' },
     { id: 'primeCurve', label: 'Shot weight while priming', type: 'series', xLabel: 'Actuation number', unit: 'mg', help: 'Weigh every shot from the very first. The curve levels off — that is where priming ends.' },
     { id: 'primeCount', label: 'Actuations to prime', type: 'number', help: 'Your own number, from the curve above. The guidance requires you to establish it and sets no value; do not copy one.' },
     { id: 'repriming', label: 'Interval before repriming is needed', type: 'text', help: 'Leave a primed bottle to rest a day, then a week, and weigh the first shot after each' },
+
+    // ----------------------------------- how much comes out, and how evenly
     { id: 'shotTarget', label: 'Target shot weight', type: 'number', unit: 'mg' },
     { id: 'shotWeight', label: 'Weight per actuation', type: 'replicates', unit: 'mg', help: 'At least ten, weighed one at a time on a four-decimal balance, after priming' },
     { id: 'shotEnd', label: 'Weight per actuation near the end of the bottle', type: 'replicates', unit: 'mg', help: 'The guidance asks for beginning and end of unit life, not just the start' },
@@ -102,6 +222,8 @@ export const GELLAN_SECTION: SectionSchema = {
     { id: 'shotVerdict', label: 'Against the FDA criterion', type: 'select', options: ['Individuals within ±15 % and mean within ±10 %', 'Mean passes, an individual fails', 'Fails'], dashboard: true, help: 'The guidance: individual sprays within ±15 % of target, mean within ±10 %' },
     { id: 'force', label: 'How hard it was to press', type: 'select', options: ['1 easy', '2', '3', '4', '5 very hard'] },
     { id: 'blocking', label: 'Blocked during the run', type: 'checkbox' },
+
+    // ------------------------------------------- where it goes, and as what
     { id: 'patternDye', label: 'Dye used for the spray pattern', type: 'text', help: 'Keep it low and identical across rungs, and say in the methods that it was present — it changes what you are testing' },
     { id: 'patternDistance', label: 'Collection distance', type: 'number', unit: 'cm', help: 'The guidance names no distance; it requires data showing yours gives the best discrimination, so run more than one' },
     { id: 'patternMax', label: 'Longest axis of the stain', type: 'number', unit: 'mm' },
@@ -110,6 +232,8 @@ export const GELLAN_SECTION: SectionSchema = {
     { id: 'patternArea', label: 'Coverage area of the stain', type: 'number', unit: 'mm²' },
     { id: 'plumeAngle', label: 'Plume angle', type: 'number', unit: '°', help: 'Side-on against a dark background with a scale in frame. A screening observation unless you have a rig.' },
     { id: 'droplet', label: 'Droplet size by laser diffraction', type: 'screening', help: 'D10, D50, D90, span and the fraction below 10 µm. That fraction matters because it can reach the lung. No instrument? Leave it empty and say so — do not estimate it.' },
+
+    // --------------------------------------------- to the end of the bottle
     { id: 'tailOff', label: 'Shot weight to container exhaustion', type: 'series', xLabel: 'Actuation number', unit: 'mg', help: 'Keep going past the labelled number of sprays until no more are possible. This is what justifies the fill weight.' },
     { id: 'actuations', label: 'Actuations meeting the criterion', type: 'number', help: 'How many full doses one bottle really gives' },
     { id: 'weightLoss', label: 'Weight loss from the capped bottle', type: 'series', xLabel: 'Time', xUnit: 'd', unit: '% lost', help: 'A sol that loses water becomes a more concentrated sol, which moves every result above' },
@@ -119,11 +243,11 @@ export const GELLAN_SECTION: SectionSchema = {
     refs,
     {
       id: 'verdict',
-      label: 'Verdict for this rung',
+      label: 'Verdict for this sample',
       type: 'select',
       options: ['Carry forward', 'Borderline', 'Rejected'],
       dashboard: true,
-      help: 'Rejecting a rung is a result. The rungs that fail define the edges of the design space.',
+      help: 'On sprayability alone. A formulation that cannot be sprayed reproducibly is not a nasal product, however good its gel is.',
     },
   ],
 };

@@ -32,12 +32,23 @@ export function fitValue(from: FieldDef, to: FieldDef, v: FieldValue): FieldValu
   return v;
 }
 
-/** The field of a section that takes the sample name. */
+/**
+ * The field of a section that says which sample a record is about.
+ *
+ * A `link` counts, and is the better answer where it exists: a section whose
+ * test runs on several kinds of sample - gelation in nasal fluid and spray
+ * performance run on a gellan rung, a combination matrix or a design batch -
+ * names the sample by pointing at its record rather than by someone typing
+ * the name again, which is how two records about the same sample end up
+ * spelled differently and stop being comparable.
+ */
+const NAMES_A_SAMPLE = ['text', 'select', 'link'];
+
 export function sampleField(schema: SectionSchema): FieldDef | undefined {
-  const byId = schema.fields.find((f) => SAMPLE_IDS.includes(f.id) && ['text', 'select'].includes(f.type));
+  const byId = schema.fields.find((f) => SAMPLE_IDS.includes(f.id) && NAMES_A_SAMPLE.includes(f.type));
   if (byId) return byId;
   const title = schema.fields.find((f) => f.id === schema.titleField);
-  return title && ['text', 'select'].includes(title.type) ? title : undefined;
+  return title && NAMES_A_SAMPLE.includes(title.type) ? title : undefined;
 }
 
 /** The field of a section that takes loose notes. */

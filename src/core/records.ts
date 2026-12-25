@@ -17,10 +17,68 @@ import { calibration } from '../calc/tests';
 import { calibrationText, isCalibration } from '../calc/calibrationText';
 import { isScreening, screeningText, type ScreeningValue } from '../calc/preform';
 
-export function recordTitle(rec: Rec, schema?: SectionSchema): string {
-  const v = schema ? rec.data[schema.titleField] : undefined;
-  const t = v == null ? '' : String(v).trim();
-  return t || 'Untitled';
+/**
+ * What a record is called.
+ *
+ * Usually the value of the section's title field. When that field is a LINK,
+ * the value is another record's id, which is no use to anybody: a section
+ * whose records are titled by the sample they are about - gelation in nasal
+ * fluid, spray performance - would list as a column of identifiers. So a
+ * link title is followed to the record it points at, and that record's own
+ * title is used.
+ *
+ * Following it needs a way to look a record up, which the caller passes in.
+ * Without one the id is shown, which is wrong but harmless; every caller
+ * that can look records up does.
+ */
+/**
+ * How to find another record, for the link case above.
+ *
+ * The app sets this once, from its single vault, so that the many places
+ * that call recordTitle with just a record and a schema still show a sample's
+ * name rather than its identifier. Callers that have their own lookup - a
+ * test with two vaults in play, say - pass it explicitly and are unaffected.
+ */
+/** The shape newId() makes: sixteen characters of digits and lowercase letters. */
+function looksLikeId(s: string): boolean {
+  return /^[0-9a-z]{16}$/.test(s);
+}
+
+let resolver: { rec: (id: string) => Rec | undefined; schema: (col: string) => SectionSchema | undefined } | undefined;
+
+export function setRecordResolver(r: typeof resolver): void {
+  resolver = r;
+}
+
+export function recordTitle(
+  rec: Rec,
+  schema?: SectionSchema,
+  lookup?: (id: string) => Rec | undefined,
+  schemaOf?: (id: string) => SectionSchema | undefined,
+): string {
+  lookup = lookup ?? resolver?.rec;
+  schemaOf = schemaOf ?? resolver?.schema;
+  const raw = schema ? rec.data[schema.titleField] : undefined;
+  const t = raw == null ? '' : String(raw).trim();
+  if (!t) return 'Untitled';
+
+  const field = schema?.fields.find((f) => f.id === schema.titleField);
+  if (field?.type === 'link' && lookup) {
+    const target = lookup(t);
+    if (target) {
+      // Guard against a link that points back at this record, which would
+      // otherwise recurse for ever.
+      if (target.id === rec.id) return t;
+      return recordTitle(target, schemaOf?.(target.col), lookup, schemaOf);
+    }
+    // Nothing found. Either the sample was deleted, or the value was never
+    // an id in the first place: a result box at the bench lets you TYPE a
+    // sample name, which is the right thing to allow when the sample has no
+    // record yet. Identifiers have a fixed shape, so the two are told apart
+    // by looking at the value rather than by guessing.
+    return looksLikeId(t) ? 'Sample no longer in the notebook' : t;
+  }
+  return t;
 }
 
 export function recordDate(rec: Rec, schema?: SectionSchema): string | undefined {
@@ -210,4 +268,15 @@ export function todayISO(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * The sections a `link` field can point at, always as a list.
+ *
+ * `linkTo` is one id or several; everything that reads it goes through here
+ * so that neither form has to be handled twice.
+ */
+export function linkTargets(field: { linkTo?: string | string[] }): string[] {
+  if (!field.linkTo) return [];
+  return Array.isArray(field.linkTo) ? field.linkTo : [field.linkTo];
 }

@@ -14,7 +14,7 @@
 // that lets the two look alike is worse than one that admits the difference.
 
 import type { FieldDef, SectionSchema } from '../core/types';
-import { GELLAN_SECTION } from './gellan-section';
+import { GELLAN_SECTION, SNF_SECTION, SPRAY_SECTION } from './gellan-section';
 import {
   BINDING_SECTION,
   CONTAINER_SECTION,
@@ -63,6 +63,12 @@ const PREFORM_SECTIONS_UNSORTED: SectionSchema[] = [
   // separate subsections, each running its own version of the same 0.1 to
   // 1.0 % ladder. They are one subsection now.
   GELLAN_SECTION,
+  // Both of these were blocks of fields inside the gellan section. They are
+  // their own sections because neither test is about gellan alone: each runs
+  // on a rung of the ladder, on a combination matrix and on a design batch,
+  // and the sample is chosen on the record.
+  SNF_SECTION,
+  SPRAY_SECTION,
   SUMA_SECTION,
   // Two curves rather than two values. The pH that dissolves best and the pH
   // that keeps best need not be the same pH. It comes before the binding
@@ -180,7 +186,7 @@ const PREFORM_SECTIONS_UNSORTED: SectionSchema[] = [
         id: 'ladder',
         label: 'The concentration ladder',
         type: 'screening',
-        help: 'For the enhancer or the tonicity agent. The gellan ladder is NOT here — it belongs to Gellan testing, which is the one place in the app that holds it.',
+        help: 'For the enhancer or the tonicity agent. The gellan ladder is NOT here — it belongs to “Gellan solutions: the ladder”, which is the one place in the app that holds it.',
       },
       {
         id: 'tension',

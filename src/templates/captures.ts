@@ -47,6 +47,20 @@ const yesNo = (id: string, label: string, help?: string): FieldDef => ({
   ...(help ? { help } : {}),
 });
 const pics = (label = 'Photos'): FieldDef => ({ id: 'photos', label, type: 'photos' });
+/**
+ * Which sample this result is about.
+ *
+ * Gelation in nasal fluid and spray performance are recorded per sample, and
+ * the sample can be a rung of the gellan ladder, a combination matrix or a
+ * design batch. A result box that files into one of those sections has to
+ * carry the choice, or the record it writes has no title and no meaning.
+ */
+const sample = (): FieldDef => ({
+  id: 'sample',
+  label: 'Which sample is this?',
+  type: 'link',
+  linkTo: ['pre-gellan', 'pre-matrix', 'batches'],
+});
 
 const cap = (label: string, into: string | undefined, fields: FieldDef[], expect?: string): StepCapture => ({
   label,
@@ -85,9 +99,11 @@ export const GELLAN_FLOW = cap(
 
 export const GELLAN_SETS = cap(
   'Does it set when nasal fluid is added?',
-  'pre-gellan',
+  // Gelation in nasal fluid is its own section: the same test runs on a
+  // rung, on a combination matrix and on a design batch.
+  'pre-snf',
   [
-    num('pc', 'Gellan concentration', '% w/v'),
+    sample(),
     txt('ratio', 'Formulation : nasal fluid ratio tested'),
     pick('gelGrade', 'Gelation capacity', [
       'No gelation',
@@ -168,8 +184,9 @@ export const PH = cap(
 
 export const GEL_TIME = cap(
   'Gelation time',
-  'pre-gellan',
+  'pre-snf',
   [
+    sample(),
     reps('gelTime', 'Time to gel', 's'),
     num('snfTemp', 'Test temperature', '°C'),
     txt('gelEndpoint', 'The endpoint you agreed, in writing'),

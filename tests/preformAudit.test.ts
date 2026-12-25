@@ -36,7 +36,7 @@ describe('the duplicates the audit found', () => {
     // but it must no longer offer gellan, or the same ten rungs get entered
     // twice.
     const ladder = components.fields.find((f) => f.id === 'ladder')!;
-    expect(ladder.help).toMatch(/Gellan testing/);
+    expect(ladder.help).toMatch(/Gellan solutions: the ladder/);
     const component = components.fields.find((f) => f.id === 'component')!;
     expect(component.options).not.toContain('Gellan gum');
   });

@@ -229,8 +229,11 @@ describe('the section that records it', () => {
     expect(SUMA_SECTION.name).toBe('Sumatriptan concentration');
     expect(SUMA_SECTION.group).toBe('Preformulation');
     expect(SUMA_SECTION.titleField).toBe('medium');
+    // After the gellan work, which is three sections now: the solutions
+    // themselves, what nasal fluid does to them, and whether they spray.
     const ids = PREFORM_SECTIONS.map((s) => s.id);
-    expect(ids.indexOf('pre-drug')).toBe(ids.indexOf('pre-gellan') + 1);
+    expect(ids.indexOf('pre-drug')).toBeGreaterThan(ids.indexOf('pre-gellan'));
+    expect(ids.indexOf('pre-drug')).toBe(ids.indexOf('pre-spray-perf') + 1);
   });
 
   it('holds the whole three-day hold as one grid, not a form per time point', () => {

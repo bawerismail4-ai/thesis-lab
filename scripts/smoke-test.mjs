@@ -542,7 +542,12 @@ await page.goto(URL0 + '#/preformulation');
   const before = await main.innerText();
   check(/None of the preformulation sections are in your notebook yet/.test(before), 'it starts by saying none of the stages are there yet');
   check(/boundary in the app is the boundary in the thesis/.test(before), 'and why they are kept apart from the formulation batches');
-  check(/Combination matrix/.test(before) && /Gellan testing/.test(before), 'and lists what each stage is for before you add it');
+  check(/Combination matrix/.test(before) && /Gellan solutions: the ladder/.test(before),
+    'and lists what each stage is for before you add it');
+  // The gellan work is three stages, because two of its jobs are not about
+  // gellan: both are run on the matrices and the batches as well.
+  check(/Gelation in simulated nasal fluid/.test(before) && /Spray performance/.test(before),
+    'with gelation in nasal fluid and spray performance as stages of their own');
   check(/Sumatriptan concentration/.test(before), 'including the drug concentration stage');
   check(
     !/Solubility and the calibration/.test(before),
@@ -555,15 +560,31 @@ await page.goto(URL0 + '#/preformulation');
   await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
   const after = await main.innerText();
   check(!/Add all \d+ to my notebook/.test(after), 'once added, it stops asking');
-  check(/Gellan testing/.test(after) && /Materials as received/.test(after), 'and shows the stages as a map you can walk');
+  check(/Gellan solutions: the ladder/.test(after) && /Materials as received/.test(after), 'and shows the stages as a map you can walk');
   check(/No screening table has anything in it yet/.test(after), 'with nothing claimed about screens that do not exist');
 }
 
 step = 'a gellan ladder, graded by eye';
 {
+  // The ladder grid is in the nasal-fluid section, not the gellan one: the
+  // same test is run on a rung, on a combination matrix and on a design
+  // batch, so the sample is chosen on the record rather than the section
+  // deciding it. Make the rung first, then test it.
   await page.goto(URL0 + '#/s/pre-gellan/new');
   await page.getByLabel('Which rung').waitFor({ timeout: 15000 });
   await page.getByLabel('Which rung').fill('Gellan ladder against simulated nasal fluid');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('heading', { name: 'Gellan ladder against simulated nasal fluid' }).waitFor({ timeout: 15000 });
+
+  await page.goto(URL0 + '#/s/pre-snf/new');
+  const picker = page.getByLabel('Which sample is this?');
+  await picker.waitFor({ timeout: 15000 });
+  const groupNames = await picker.locator('optgroup').evaluateAll((g) => g.map((x) => x.label));
+  check(groupNames.includes('Gellan solutions: the ladder'),
+    'the sample picker offers the gellan ladder');
+  check(!groupNames.includes('Formulation batches'),
+    'and does not offer an empty heading for batches that do not exist yet');
+  await picker.selectOption({ label: 'Gellan ladder against simulated nasal fluid' });
 
   // The field offers a ladder and a matrix to start from, rather than a blank grid.
   const field = page.locator('.field', { hasText: 'Gelation in nasal fluid: strength against time' });
@@ -608,6 +629,8 @@ step = 'the rule is written before the numbers, and dated';
 step = 'the screen survives being saved and reopened';
 {
   await page.getByRole('button', { name: 'Save' }).click();
+  // The record is titled by the sample it is about, which is what makes a
+  // list of these read as a list of samples rather than a list of dates.
   await page.getByRole('heading', { name: 'Gellan ladder against simulated nasal fluid' }).waitFor({ timeout: 15000 });
   await page.goto(URL0 + '#/preformulation');
   await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
@@ -641,7 +664,7 @@ step = 'a photograph of the tube, kept against the row it belongs to';
 {
   // A grade given by eye is an assertion until the tube is beside it, so the
   // picture has to stay attached to its own row and survive a save.
-  await page.goto(URL0 + '#/s/pre-gellan');
+  await page.goto(URL0 + '#/s/pre-snf');
   await page.getByRole('link', { name: 'Gellan ladder against simulated nasal fluid' }).first().click();
   await page.getByRole('link', { name: /Edit/ }).first().click();
   await page.getByText('Notes, observers and photographs, row by row').click();
@@ -662,6 +685,39 @@ step = 'a photograph of the tube, kept against the row it belongs to';
   check(/The tubes themselves/.test(after), 'and it is still there, under the row it belongs to, after saving');
   await page.goto(URL0 + '#/preformulation');
   await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+}
+
+step = 'the same test, on a sample that is not a gellan rung';
+{
+  // This is the whole reason gelation in nasal fluid and spray performance
+  // are sections of their own: they are run on the combination matrices and
+  // on the design batches too, and the result has to sit beside the rung's
+  // so the two can be compared.
+  await page.goto(URL0 + '#/s/pre-matrix/new');
+  await page.waitForTimeout(800);
+  const mlabel = page.locator('main input[type="text"]').first();
+  await mlabel.fill('Gellan 0.5 % + DDM 0.125 %');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.waitForTimeout(1200);
+
+  await page.goto(URL0 + '#/s/pre-snf/new');
+  const picker = page.getByLabel('Which sample is this?');
+  await picker.waitFor({ timeout: 15000 });
+  const groups = await picker.locator('optgroup').evaluateAll((g) => g.map((x) => x.label));
+  check(groups.includes('Gellan solutions: the ladder') && groups.includes('Combination matrix'),
+    `the sample picker offers both the ladder and the matrices (${groups.join(', ')})`);
+  await picker.selectOption({ label: 'Gellan 0.5 % + DDM 0.125 %' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  // The record is titled by the sample, not by an identifier.
+  await page.getByRole('heading', { name: 'Gellan 0.5 % + DDM 0.125 %' }).waitFor({ timeout: 15000 });
+  check(true, 'and a matrix can be tested in exactly the same section as a rung');
+
+  await page.goto(URL0 + '#/s/pre-snf');
+  await page.waitForTimeout(900);
+  const both = await page.locator('main ul.list').innerText();
+  check(both.includes('Gellan 0.5 % + DDM 0.125 %') && both.includes('Gellan ladder against simulated nasal fluid'),
+    'so the rung and the matrix stand side by side in one list');
+  check(!/^[0-9a-z]{16}$/m.test(both), 'listed by the sample each is about, never by an identifier');
 }
 
 step = 'the choice about keeping untouched camera pictures';
@@ -1996,7 +2052,7 @@ await timePanel.getByLabel('Test temperature (°C)').fill('34');
 await page.waitForTimeout(2500);
 check((await timePanel.innerText()).includes('Saved'), 'what you type is saved on its own, with nothing to press');
 check(
-  (await timePanel.innerText()).includes('also in Gellan testing'),
+  (await timePanel.innerText()).includes('also in Gelation in simulated nasal fluid'),
   'and it says which section it also went to',
 );
 await shot(page, '15e-step-results');
@@ -2012,10 +2068,12 @@ await page.waitForTimeout(2500);
 check((await page.locator('main').innerText()).includes('2 results written down'), 'the procedure counts what has been written down');
 
 step = 'the reading reaches the section it belongs to';
-await page.goto(URL0 + '#/s/pre-gellan');
-await page.getByRole('heading', { name: 'Gellan testing' }).waitFor({ timeout: 10000 });
+// Gelation screening files its results in the nasal-fluid section, which is
+// where that test lives now.
+await page.goto(URL0 + '#/s/pre-snf');
+await page.getByRole('heading', { name: 'Gelation in simulated nasal fluid' }).waitFor({ timeout: 10000 });
 const gelList = await page.locator('ul.list').innerText();
-check(gelList.includes('F3') && gelList.includes('F4'), 'both samples are now records in the Gellan testing section');
+check(gelList.includes('F3') && gelList.includes('F4'), 'both samples are now records in the nasal fluid section');
 await page.locator('main').getByRole('link', { name: /F3/ }).first().click();
 await page.getByRole('heading', { name: 'F3', exact: true }).waitFor({ timeout: 10000 });
 const gelRec = await page.locator('.card').first().innerText();
@@ -5171,29 +5229,47 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   // The strip holds the three written chapters only; the sections are on the
   // plan below it, each with a line of its own and a count of what is in it.
   const after = await pg.locator('.stage-map').innerText();
-  check(after.includes('Gellan testing'), 'the gellan section joins the plan once added');
+  check(after.includes('Gellan solutions: the ladder'), 'the gellan section joins the plan once added');
   for (const gone of ['Gellan hydration trials', 'Gelation screening', 'Spray feasibility']) {
     check(!after.includes(gone), `and ${gone} is no longer a separate subsection`);
   }
+  check(
+    after.includes('Gelation in simulated nasal fluid') && after.includes('Spray performance'),
+    'with the two tests that are not about gellan standing on their own',
+  );
   const preStrip = await pg.locator('nav[aria-label="Preformulation"]').innerText();
   check(
-    !preStrip.includes('Gellan testing'),
+    !preStrip.includes('Gellan solutions'),
     'and the strip stays the three chapters, so "Gellan method" has no near-twin beside it',
   );
 
+  // The gellan work is three records, by design. Making the solution and
+  // looking at it is about gellan; what nasal fluid does to it and whether
+  // it sprays are run on the matrices and the batches too, so each of those
+  // is its own section with the sample chosen on the record.
   await pg.goto(URL0 + '#/s/pre-gellan/new');
   await pg.waitForTimeout(700);
   const form = await pg.locator('main').innerText();
   check(form.includes('Gellan actually weighed'), 'the record asks what was really weighed');
   check(form.includes('Gellan grade and lot'), 'and which lot of gum, since lots differ');
-  check(form.includes('Gelation in nasal fluid: strength against time'), 'the record holds the time course as one grid');
-  check(form.includes('Gelation capacity'), 'and a summary gelation grade for the rung');
   check(form.includes('Calcium at gelation onset'), 'and the calcium that characterises the lot');
-  check(form.includes('Actuations to prime'), 'it records the prime count you measured');
-  check(form.includes('Shot weight to container exhaustion'), 'and the whole tail-off run');
+
+  await pg.goto(URL0 + '#/s/pre-snf/new');
+  await pg.waitForTimeout(700);
+  const sform = await pg.locator('main').innerText();
+  check(sform.includes('Which sample is this?'), 'the nasal fluid test asks which sample it is about');
+  check(sform.includes('Gelation in nasal fluid: strength against time'), 'and holds the time course as one grid');
+  check(sform.includes('Gelation capacity'), 'with a summary gelation grade');
+
+  await pg.goto(URL0 + '#/s/pre-spray-perf/new');
+  await pg.waitForTimeout(700);
+  const spform = await pg.locator('main').innerText();
+  check(spform.includes('Which sample is this?'), 'so does the spray test, because it is not a gellan test either');
+  check(spform.includes('Actuations to prime'), 'it records the prime count you measured');
+  check(spform.includes('Shot weight to container exhaustion'), 'and the whole tail-off run');
   check(
-    (await pg.locator('main input, main select, main textarea').count()) > 50,
-    'the whole battery is on one record, not scattered across three',
+    (await pg.locator('main input, main select, main textarea').count()) > 25,
+    'the whole spray battery is on one record, not spread over several visits',
   );
 
   // The drug record, and its hold grid.
@@ -5220,8 +5296,9 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     }
   }
 
-  // Back to the gellan record: the drug block above navigated away.
-  await pg.goto(URL0 + '#/s/pre-gellan/new');
+  // Back to the nasal fluid record, which holds the grid: the drug block
+  // above navigated away.
+  await pg.goto(URL0 + '#/s/pre-snf/new');
   await pg.waitForTimeout(700);
 
   {
@@ -5298,7 +5375,11 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     'and so is the handover name that sounded like the decision gate');
   check(!/\bPreformulation\b\s*\n/.test(planText.split('stages')[1] ?? ''),
     'no stage in the chapter is called just “Preformulation”');
-  check(!planText.includes('Gellan solutions'), 'the duplicate “Gellan solutions” is gone from the chapter');
+  // The evaluation chapter's old "Gellan solutions" is gone. The name is
+  // close to the preformulation ladder's, which is why this matches the
+  // whole stage name rather than a fragment of it.
+  check(!/Gellan solutions(?!: the ladder)/.test(planText),
+    'the duplicate “Gellan solutions” is gone from the chapter');
 
   // add every stage to the notebook so the sections below exist
   const addBtn = pg.getByRole('button', { name: /to my notebook/ });
@@ -5525,7 +5606,7 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   );
   check(
     !/Gelation time/.test(anywhere),
-    'and the gelation TIME section is gone, its reading folded into Gellan testing',
+    'and the gelation TIME section is gone, its reading folded into the nasal fluid section',
   );
   check(
     /Ion-triggered gelation/.test(anywhere),

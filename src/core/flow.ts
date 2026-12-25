@@ -32,6 +32,7 @@
 // the flow everywhere.
 
 import { judge, usedCriteria, isCriteria, ruleText, type Criterion, type Verdict } from '../calc/qbd';
+import { linkTargets } from './records';
 import { sortRecords } from './records';
 import type { FieldDef, Rec, SectionSchema } from './types';
 import type { Vault } from './vault';
@@ -119,7 +120,7 @@ export function stagesIn(v: Vault): StageDef[] {
     // has some other link (a note pointing at a project, say) is not a step a
     // formulation passes through, and putting it on the board would bury the
     // tests that matter under columns nobody judges.
-    const link = schema.fields.find((f: FieldDef) => f.type === 'link' && f.linkTo === batchCol);
+    const link = schema.fields.find((f: FieldDef) => f.type === 'link' && linkTargets(f).includes(batchCol));
     if (!link) continue;
     const criteria = byStage.get(schema.id) ?? [];
     // Only sections that are really steps in the run. A notebook holds dozens
@@ -160,9 +161,15 @@ export function detectBatchSection(v: Vault): string | null {
   const score = new Map<string, number>();
   for (const schema of v.schemas()) {
     for (const f of schema.fields) {
-      if (f.type !== 'link' || !f.linkTo || f.linkTo === schema.id) continue;
+      if (f.type !== 'link') continue;
       const weight = f.id === 'batch' ? 4 : 1;
-      score.set(f.linkTo, (score.get(f.linkTo) ?? 0) + weight);
+      // A link that offers a choice of sections votes for each of them, so a
+      // test that can be run on a ladder rung OR a batch still counts
+      // towards finding the batch section.
+      for (const target of linkTargets(f)) {
+        if (target === schema.id) continue;
+        score.set(target, (score.get(target) ?? 0) + weight);
+      }
     }
   }
   let best: string | null = null;
@@ -183,7 +190,10 @@ export function batchSectionId(stages: StageDef[], v: Vault): string | null {
   for (const s of stages) {
     const schema = v.schemas().find((x: SectionSchema) => x.id === s.id);
     const link = schema?.fields.find((f) => f.id === s.batchField);
-    if (link?.linkTo) return link.linkTo;
+    // With a choice of sections, the first is the one the stage is defined
+    // against; the rest are alternatives the person can pick at the bench.
+    const [first] = link ? linkTargets(link) : [];
+    if (first) return first;
   }
   return detectBatchSection(v);
 }

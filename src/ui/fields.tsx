@@ -2,8 +2,8 @@ import { ScuDisplay, ScuInput } from './ScuField';
 import type { ScuValue } from '../calc/scu';
 import { useEffect, useState } from 'react';
 import { meanSdText, summarize, fmt } from '../calc/stats';
-import { recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
-import type { FieldDef, FieldValue, FileRef, Update } from '../core/types';
+import { linkTargets, recordTitle, sortRecords, valueText, isEmpty } from '../core/records';
+import type { FieldDef, FieldValue, FileRef, SectionSchema, Update } from '../core/types';
 import type { SeriesValue } from '../calc/series';
 import { SeriesDisplay, SeriesInput } from './SeriesField';
 import { CompositionDisplay, CompositionInput } from './CompositionField';
@@ -504,19 +504,67 @@ function Replicates({
   );
 }
 
+/**
+ * Pick a record from another section.
+ *
+ * A link can offer more than one section, and when it does the choices are
+ * grouped under each section's name. That is what lets one test cover
+ * several kinds of sample: gelation in nasal fluid is run on a rung of the
+ * gellan ladder, on a combination matrix and later on a design batch, and
+ * the person says which at the bench instead of the app deciding for them
+ * by having three near-identical sections.
+ */
 function LinkSelect({ id, field, value, onChange }: { id: string; field: FieldDef; value: string; onChange: (v: string) => void }) {
   const v = useVault();
-  const schema = field.linkTo ? v.schema(field.linkTo) : undefined;
-  const recs = schema ? sortRecords(v.list(schema.id), schema) : [];
+  const groups = linkTargets(field)
+    .map((sectionId) => v.schema(sectionId))
+    .filter((x): x is SectionSchema => !!x)
+    .map((schema) => ({ schema, recs: sortRecords(v.list(schema.id), schema) }));
+  // A section with nothing in it yet is not offered as an empty heading -
+  // formulation batches do not exist for the first weeks of the work, and a
+  // dropdown listing a group with no entries under it just looks broken.
+  const filled = groups.filter((g) => g.recs.length > 0);
+  // Grouped whenever the link offers a choice of sections, even if only one
+  // of them has anything in it yet: the heading is what tells you a sample
+  // came from the gellan ladder rather than from the matrices, and it would
+  // be odd for it to appear only once a second section fills up.
+  const many = groups.length > 1;
+  const empty = filled.length === 0;
   return (
-    <select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-      <option value="">—</option>
-      {recs.map((r) => (
-        <option key={r.id} value={r.id}>
-          {recordTitle(r, schema)}
-        </option>
-      ))}
-    </select>
+    <>
+      <select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+        <option value="">—</option>
+        {filled.map(({ schema, recs }) =>
+          many ? (
+            <optgroup key={schema.id} label={schema.name}>
+              {recs.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {recordTitle(r, schema)}
+                </option>
+              ))}
+            </optgroup>
+          ) : (
+            recs.map((r) => (
+              <option key={r.id} value={r.id}>
+                {recordTitle(r, schema)}
+              </option>
+            ))
+          ),
+        )}
+      </select>
+      {empty && (
+        <p className="small muted">
+          Nothing to choose from yet. Write down{' '}
+          {groups.map((g, i) => (
+            <span key={g.schema.id}>
+              {i > 0 && (i === groups.length - 1 ? ' or ' : ', ')}
+              <a href={href('s', g.schema.id)}>{g.schema.name.toLowerCase()}</a>
+            </span>
+          ))}{' '}
+          first, then come back and pick one here.
+        </p>
+      )}
+    </>
   );
 }
 

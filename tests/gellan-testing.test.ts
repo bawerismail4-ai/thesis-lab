@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GELLAN_SOURCES, gellanSource } from '../src/templates/gellan-sources';
 import { ALL_TESTS, LADDER, OBSERVE, PREP, RUNGS, SNF_PROCEDURE, SPRAY } from '../src/templates/gellan-testing';
 import { SNF_STRENGTHS, SNF_TIMES } from '../src/calc/preform';
-import { GELLAN_SECTION } from '../src/templates/gellan-section';
+import { GELLAN_SECTION, SNF_SECTION } from '../src/templates/gellan-section';
 import {
   DEFAULT_PREFORM_IDS,
   PREFORM_GROUP,
@@ -314,10 +314,14 @@ describe('what belongs to Preformulation', () => {
   });
 
   it('keeps the ladder as a screening table, which is what gives a design space', () => {
-    // Folding three subsections into one must not quietly drop the grid the
-    // app reads to work out which concentrations survive the rule. Without
-    // it the ladder is a pile of grades rather than a window.
-    const grades = GELLAN_SECTION.fields.find((f) => f.id === 'grades')!;
+    // The grid the app reads to work out which concentrations survive the
+    // rule. Without it the ladder is a pile of grades rather than a window.
+    //
+    // It lives in the nasal-fluid section rather than the gellan one now,
+    // because the grid is about what happens on contact with nasal fluid,
+    // and that test is run on the combination matrices and the design
+    // batches as well as on the rungs.
+    const grades = SNF_SECTION.fields.find((f) => f.id === 'grades')!;
     expect(grades.type).toBe('screening');
     expect(grades.help).toMatch(/which strengths and times survive/i);
     // And it is ONE table for the batch, not a set of fields repeated per
@@ -325,7 +329,7 @@ describe('what belongs to Preformulation', () => {
     expect(grades.help).toMatch(/in ONE table/);
     expect(grades.help).toMatch(/nothing is entered twice/i);
     for (const t of ['30 s', '60 min']) expect(grades.help).toContain(t);
-    expect(GELLAN_SECTION.fields.find((f) => f.id === 'secondObserver')?.type).toBe('screening');
+    expect(SNF_SECTION.fields.find((f) => f.id === 'secondObserver')?.type).toBe('screening');
   });
 
   it('puts the gellan section under the heading, so it is not listed twice', () => {

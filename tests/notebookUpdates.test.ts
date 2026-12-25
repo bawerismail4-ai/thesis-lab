@@ -12,6 +12,7 @@ import { Vault, schemaRecId } from '../src/core/vault';
 import { applyUpdates, compare, outdated } from '../src/core/refresh';
 import { templateLibrary } from '../src/templates/library';
 import type { SectionSchema } from '../src/core/types';
+import { PREFORM_SECTIONS } from '../src/templates/preform-sections';
 
 const IT = 1000;
 const PASS = 'violet kettle maple otter';
@@ -246,5 +247,78 @@ describe('compare, on its own', () => {
     await v.setup(PASS, IT);
     const t = templateLibrary().find((s) => s.id === 'pre-binding')!;
     expect(compare(v, t, t)).toBeNull();
+  });
+});
+
+describe('the gellan section splitting into three', () => {
+  it('adds the two new sections and tidies the gellan one, when nothing was written in the moved fields', async () => {
+    const v = fresh();
+    await v.setup(PASS, IT);
+    // An older notebook: one gellan section carrying the whole battery.
+    const old: SectionSchema = {
+      id: 'pre-gellan',
+      name: 'Gellan testing',
+      icon: 'flask',
+      group: 'Preformulation',
+      order: 30.03,
+      titleField: 'label',
+      fields: [
+        { id: 'label', label: 'Which rung', type: 'text' },
+        { id: 'pc', label: 'Gellan concentration', type: 'number', unit: '% w/v' },
+        { id: 'gelTime', label: 'Time to gel', type: 'number', unit: 's' },
+        { id: 'shotWeight', label: 'Shot weight', type: 'number', unit: 'mg' },
+      ],
+    };
+    await v.saveSchema(old, 'an older notebook');
+    await v.create('pre-gellan', { label: 'Gellan 0.5 % w/v', pc: 0.5 }, 'a rung');
+
+    const list = outdated(v, PREFORM_SECTIONS);
+    const gellan = list.find((o) => o.id === 'pre-gellan');
+    expect(gellan, 'the gellan section is offered as out of date').toBeTruthy();
+    const after = gellan!.next.fields.map((f) => f.id);
+    expect(after, 'the rung and its concentration stay').toEqual(expect.arrayContaining(['label', 'pc']));
+    expect(after, 'the gelation field goes, because nothing was written in it').not.toContain('gelTime');
+    expect(after, 'and so does the shot weight').not.toContain('shotWeight');
+  });
+
+  it('keeps a moved field that has a measurement in it, rather than losing the measurement', async () => {
+    const v = fresh();
+    await v.setup(PASS, IT);
+    const old: SectionSchema = {
+      id: 'pre-gellan',
+      name: 'Gellan testing',
+      icon: 'flask',
+      group: 'Preformulation',
+      order: 30.03,
+      titleField: 'label',
+      fields: [
+        { id: 'label', label: 'Which rung', type: 'text' },
+        { id: 'gelTime', label: 'Time to gel', type: 'number', unit: 's' },
+      ],
+    };
+    await v.saveSchema(old, 'an older notebook');
+    await v.create('pre-gellan', { label: 'Gellan 0.5 % w/v', gelTime: 42 }, 'a rung with a result');
+
+    const gellan = outdated(v, PREFORM_SECTIONS).find((o) => o.id === 'pre-gellan');
+    const after = (gellan?.next.fields ?? old.fields).map((f) => f.id);
+    expect(after, 'a field with 42 seconds in it is not taken away').toContain('gelTime');
+
+    await applyUpdates(v, PREFORM_SECTIONS, ['pre-gellan']);
+    const rec = v.list('pre-gellan')[0];
+    expect((rec.data as Record<string, unknown>).gelTime, 'and the number itself is untouched').toBe(42);
+  });
+
+  it('offers the two new sections to a notebook that has never seen them', async () => {
+    const v = fresh();
+    await v.setup(PASS, IT);
+    expect(v.schema('pre-snf')).toBeFalsy();
+    expect(v.schema('pre-spray-perf')).toBeFalsy();
+    // Brand new sections are added by the Preformulation chapter's own "add
+    // these to my notebook" button, not by the update engine, which only
+    // brings sections you already have up to date. What matters here is that
+    // the update engine does not claim they are out of date.
+    const ids = outdated(v, PREFORM_SECTIONS).map((o) => o.id);
+    expect(ids).not.toContain('pre-snf');
+    expect(ids).not.toContain('pre-spray-perf');
   });
 });

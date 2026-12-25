@@ -9,7 +9,7 @@ app, and works with **no internet connection**.
 ---
 
 
-## Gellan testing: the polymer alone, before anything is mixed with it
+## Gellan solutions: the polymer alone, before anything is mixed with it
 
 The first subsection under Preformulation, and deliberately first. Ten rungs
 of gellan in water, 0.1 to 1.0&nbsp;% w/v, with no drug, no dodecyl maltoside
@@ -476,9 +476,9 @@ Three fields matter more than they look:
 
 **"Gellan solutions" is gone.** It lived under Evaluation and described
 itself as "the polymer on its own, before any drug" — which is exactly what
-Gellan testing does, one menu group away. Two sections asking for the same
-readings is how a notebook ends up with half a ladder in each. Its result
-boxes now land in Gellan testing.
+"Gellan solutions: the ladder" does, one menu group away. Two sections asking
+for the same readings is how a notebook ends up with half a ladder in each.
+Its result boxes now land in the preformulation ladder.
 
 **"Each component alone" no longer offers gellan.** It kept a leftover copy
 of the 0.1 to 1.0 % ladder. The ladder field stays — the enhancer and the
@@ -639,13 +639,14 @@ system, that is a different formulation and deserves its own section.
 
 ### Deleted: Gelation time
 
-Eight fields doing, less well, what **Gellan testing** already does: the
+Eight fields doing, less well, what **Gelation in simulated nasal fluid**
+already does: the
 nasal-fluid time course, graded at every rung, at four fluid strengths, at
 eight time points from 30 seconds to an hour, with the time it first became a
 gel recorded per tube.
 
-The bench panel that used to write into it now writes into Gellan testing, so
-no reading lost its home.
+The bench panel that used to write into it now writes into Gelation in
+simulated nasal fluid, so no reading lost its home.
 
 ### Merged: Nasal mucosal safety → Mucosal safety and irritation
 
@@ -686,10 +687,10 @@ mammalian irritation test.
 
 | Section | Looks like | Why it stays |
 |---|---|---|
-| **Ion-triggered gelation** | `criticalCa` in Gellan testing | Rheometer data — G′/G″ sweep and crossover. A crossover is not a vial grade |
+| **Ion-triggered gelation** | `criticalCa` in the gellan ladder | Rheometer data — G′/G″ sweep and crossover. A crossover is not a vial grade |
 | **Viscosity** | `solViscosity`, `gelViscosity` | Spindle, speed and shear rate on formulated batches |
-| **Mucoadhesion** | `mucoadhesion` in Gellan testing | Detachment force on tissue, per batch |
-| **Spray performance** | the sprayability block | 21 fields on finished batches: shot weight, plume, coverage |
+| **Mucoadhesion** | `mucoadhesion` in the nasal fluid section | Detachment force on tissue, per batch |
+| **Spray performance (Evaluation)** | the preformulation spray section | Instrumented work on finished batches, to the FDA guidance, with laser droplet sizing |
 
 Each of these records instrument work on formulated batches. The
 preformulation screens answer "is this polymer worth carrying forward"; these
@@ -703,9 +704,9 @@ on screen would say so — the reading would just go nowhere. A test now walks
 every step of every procedure in the app and fails if any result panel points
 at a section that no longer exists.
 
-## The preformulation chapter: fourteen stages, and which is which
+## The preformulation chapter: sixteen stages, and which is which
 
-Fourteen subsections is a lot, and several of them sounded like each other.
+Sixteen subsections is a lot, and several of them sounded like each other.
 This is what each one is for, in the order the chapter runs them — which is
 the order you would actually do them at the bench.
 
@@ -713,18 +714,50 @@ the order you would actually do them at the bench.
 |---|---|---|
 | 1 | Materials as received | Is this lot what the label says? Appearance, loss on drying, the pH of a 1 % solution, DSC, FTIR, XRD. |
 | 2 | Each component alone | How does DDM, mannitol or the preservative behave on its own in solution? |
-| 3 | Gellan testing | The 0.1 to 1.0 % ladder: how it hydrates, and how it gels in simulated nasal fluid. |
-| 4 | Sumatriptan concentration | How much dissolves in the media you will use, and does the dose fit in a nasal volume? |
-| 5 | pH profile | How solubility and stability change across the pH range, so you can choose a formulation pH. |
-| 6 | Drug–gellan binding and release | Does the positively charged drug stick to the negatively charged polymer, and does that slow its release? |
-| 7 | Combination matrix | What happens when you put them together. |
-| 8 | Chemical compatibility | Eight weeks at 40 °C and 75 % humidity: does any excipient destroy the drug? |
-| 9 | Container and device compatibility | Does the bottle or the pump take the drug out of solution? |
-| 10 | Microbial quality and preservative | Is a preservative needed, and does it work? (Ph. Eur. 0676 asks for both.) |
-| 11 | Mucosal safety and irritation | Does it harm the tissue? |
-| 12 | Stress and the screening design | Freeze–thaw, centrifugation, light, heat. |
-| 13 | Design factors and ranges | The ranges and fixed values the design of experiments will start from. |
-| 14 | Decision gate | Which candidates go through to the design. Worked out by the app, never typed in. |
+| 3 | Gellan solutions: the ladder | The 0.1 to 1.0 % ladder: how each rung was made, and what the solution itself is like — clear, what pH, what viscosity. |
+| 4 | Gelation in simulated nasal fluid | What nasal fluid does to a sample: how strongly and how fast it gels, out to an hour. |
+| 5 | Spray performance | Whether a sample comes out of a pump properly: priming, shot weight, pattern, plume, droplet size, tail-off. |
+| 6 | Sumatriptan concentration | How much dissolves in the media you will use, and does the dose fit in a nasal volume? |
+| 7 | pH profile | How solubility and stability change across the pH range, so you can choose a formulation pH. |
+| 8 | Drug–gellan binding and release | Does the positively charged drug stick to the negatively charged polymer, and does that slow its release? |
+| 9 | Combination matrix | What happens when you put them together. |
+| 10 | Chemical compatibility | Eight weeks at 40 °C and 75 % humidity: does any excipient destroy the drug? |
+| 11 | Container and device compatibility | Does the bottle or the pump take the drug out of solution? |
+| 12 | Microbial quality and preservative | Is a preservative needed, and does it work? (Ph. Eur. 0676 asks for both.) |
+| 13 | Mucosal safety and irritation | Does it harm the tissue? |
+| 14 | Stress and the screening design | Freeze–thaw, centrifugation, light, heat. |
+| 15 | Design factors and ranges | The ranges and fixed values the design of experiments will start from. |
+| 16 | Decision gate | Which candidates go through to the design. Worked out by the app, never typed in. |
+
+### Stages 3, 4 and 5: why the gellan work is three sections, not one
+
+For a while it was one section called *Gellan testing*, holding the whole
+battery. That was wrong, and here is why.
+
+Making a gellan solution and looking at it is a gellan question. Putting a
+sample in simulated nasal fluid and watching it gel is **not** — you will run
+that same test on the combination matrices, and again on every design batch.
+So is spraying: the pump does not care what is in the bottle. While those two
+were blocks of fields inside the gellan section, they could only ever be
+recorded for a rung of the ladder. A matrix tested in exactly the same way had
+nowhere to put its result, and could never be shown beside the rung it came
+from — which is the entire reason for running both.
+
+They are three sections now, and the two shared ones begin with the same
+question: **which sample is this?** The answer is a list, grouped by where the
+samples come from:
+
+- **Gellan solutions: the ladder** — the ten rungs,
+- **Combination matrix** — the mixtures,
+- **Formulation batches** — the design batches, once they exist.
+
+Pick one and the record is titled by it, so a list of nasal-fluid results
+reads as a list of samples rather than a column of dates. A group with nothing
+in it is not offered: formulation batches will not appear in the list for the
+first weeks of the work, which is correct, because there are none.
+
+Nothing was lost in the split. Every field that was on the old combined
+section is on one of the three, and a test pins that list so it stays true.
 
 ### The three pairs people ask about
 
@@ -754,7 +787,7 @@ first design batch is made.
 ### And one that genuinely was in the wrong place
 
 Your notebook may still show a section called just **Preformulation**, sitting
-in the chapter among the fourteen stages. That was the free-form section the
+in the chapter among the sixteen stages. That was the free-form section the
 app started with, from the days when the whole chapter was one section. It
 still does something none of the stages do — one measurement with its
 replicates, belonging to no stage — so it has not been thrown away: in the
@@ -844,7 +877,8 @@ you are standing those are duplicates, and they are.
 
 This is why your notebook still has **Gelation time** and **Gelation
 temperature** months after you asked for them to go, and **Gellan solutions**,
-which was replaced by Gellan testing. They went from the app the day you asked.
+which was replaced by the preformulation ladder. They went from the app the
+day you asked.
 They stayed in your notebook because nothing in the app had any way of telling
 you.
 
@@ -885,7 +919,7 @@ once as the section of the same name directly beneath, which reads as a
 duplicate.
 
 **Preformulation** was worse: nineteen sections, with *Gellan method* sitting
-directly above *Gellan testing*, and *Drug concentration* above *Sumatriptan
+directly above the gellan section, and *Drug concentration* above *Sumatriptan
 concentration*. Those are not duplicates — one is the written chapter, the
 other is where you record the work — but side by side in a strip there is no
 way to tell.

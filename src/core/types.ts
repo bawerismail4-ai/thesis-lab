@@ -56,7 +56,17 @@ export interface FieldDef {
   xLabel?: string; // for series: what each row is (e.g. "Time")
   xUnit?: string; // for series: unit of the row value (e.g. "h")
   replicates?: number; // for series: how many measurement columns to start with
-  linkTo?: string; // for link: section id
+  /**
+   * For a `link` field: which section's records can be picked.
+   *
+   * Several ids are allowed, and that is the point. A test is often not tied
+   * to one kind of sample: gelation in nasal fluid and spray performance are
+   * run on the gellan ladder, on the combination matrices AND on the design
+   * batches, and which one a given record is about is the person's choice at
+   * the bench, not something the app should decide for them. A single id
+   * still works and still means what it always did.
+   */
+  linkTo?: string | string[];
   help?: string;
   dashboard?: boolean; // show as a key result on the dashboard
   /**

@@ -1,8 +1,17 @@
 import { createContext, useContext, useSyncExternalStore, useState, useCallback } from 'react';
+import { setRecordResolver } from '../core/records';
 import { Vault } from '../core/vault';
 import { loadPrefs, savePrefs, type Prefs } from '../core/prefs';
 
 export const vault = new Vault();
+
+// So that a record titled by a LINK - "which sample is this?" on gelation in
+// nasal fluid and on spray performance - shows the sample's name rather than
+// its identifier, everywhere a title is drawn.
+setRecordResolver({
+  rec: (id) => vault.get(id),
+  schema: (col) => vault.schema(col),
+});
 
 /** Re-render whenever the vault changes. */
 export function useVault(): Vault {
