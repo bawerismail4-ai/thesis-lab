@@ -18,6 +18,7 @@ import { Empty } from '../ui/components';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
 import { Icon } from '../ui/Icon';
+import { NotebookUpdates } from '../ui/NotebookUpdates';
 import { GellanMethod } from './GellanMethod';
 import { SumatriptanMethod } from './SumatriptanMethod';
 import { usePreformView } from './PreformTabs';
@@ -33,6 +34,19 @@ import { usePreformView } from './PreformTabs';
  * into every preformulation section - and a section it left out would be a
  * section with no way in at all.
  */
+/**
+ * Is this section id one of the preformulation chapter's?
+ *
+ * Built from the templates as well as the notebook, so a section that is in
+ * the chapter TODAY still counts when the copy in the notebook carries an
+ * older heading - which is exactly the case the update banner is for.
+ */
+function chapterIds(v: Vault): (id: string) => boolean {
+  const ids = new Set<string>(PREFORM_SECTIONS.map((s) => s.id));
+  for (const s of v.schemas()) if (inPreform(s)) ids.add(s.id);
+  return (id) => ids.has(id);
+}
+
 function stagesIn(v: Vault) {
   return v
     .schemas()
@@ -57,6 +71,7 @@ export function PreformulationPage() {
 
 function PreformPlan() {
   const v = useVault();
+  const inPreformId = useMemo(() => chapterIds(v), [v, v.getVersion()]);
 
   // useVault() hands back the same object every time, so [v] alone never
   // changes and this would never recompute after the first render. The
@@ -109,6 +124,15 @@ function PreformPlan() {
         the sol gels when it meets nasal fluid and whether it can be sprayed at all. Every ladder and matrix you have
         started appears here, with the window that is still open for each one.
       </p>
+
+      {/* The chapter has been rewritten more than once. A notebook made
+          before a rewrite keeps the old names and the old fields, so this is
+          the first thing to see on the page it is about. */}
+      <NotebookUpdates
+        v={v}
+        only={inPreformId}
+        title="These preformulation sections are older than the app"
+      />
 
       {missing.length > 0 && (
         <div className="card">

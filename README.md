@@ -766,6 +766,60 @@ sections**, open that section, change its name to *Spot measurements* and its
 heading to *Methods*. Or, if it is empty and you do not want it, delete it
 there.
 
+## “I updated the app and nothing changed”
+
+If you have been using this notebook for a while, an update to the app does
+**not** change the sections you already have. That is on purpose, and it is
+the single most important safety rule in here: an update must never be able
+to reach into work you have already done and rewrite it.
+
+The cost is real, though, and it is worth saying plainly. When a section gets
+a clearer name, or loses a field because another section already held that
+information, or has its description rewritten to say which of two similar
+studies it is — none of that reaches a notebook that already exists. The app
+changes. Your screen does not. From where you are sitting, the work was never
+done.
+
+### The one button that fixes it
+
+Open **Preformulation**, **DoE**, or **Add / edit sections**. If your
+notebook is behind, there is a yellow panel at the top saying so, with:
+
+> **Bring 9 sections up to date**  ·  *Show me exactly what changes*
+
+Press **Show me exactly what changes** first. It lists every single thing it
+would do, in words:
+
+- each rename, as *old name* → *new name*
+- each field it would add, and each it would remove, and why
+- each field it is **keeping** because you have a measurement in it
+
+Then press the button. It is one step, so **Undo** puts everything back.
+
+### What it will never do
+
+This matters more than anything else the button does, so it is tested
+directly, and the tests are the kind that fail loudly:
+
+| It will never | Because |
+|---|---|
+| Change or delete a record | Your measurements are the whole point of the app |
+| Remove a field that has anything in it | Even one value in one record keeps the field, and you are told it was kept |
+| Touch a section you made yourself | It is yours, not the app's |
+| Touch a field you added yourself | Same reason |
+| Rename a field you renamed yourself | You chose that word on purpose |
+| Change a section's id | That is what every record is attached to |
+
+A section that the app has **replaced** and that still holds work is never
+removed either. It is listed, with a note of where that work belongs now, and
+you move it yourself and delete the empty section when you are satisfied.
+
+### If you would rather do it by hand
+
+You never have to press it. Everything it does, you can do yourself in **Add /
+edit sections**: rename a section, change which heading it sits under, add or
+remove a field. The button is a shortcut, not a gatekeeper.
+
 ## Why your notebook has sections the app no longer has
 
 **This is the cause of nearly every duplicate you have seen, so it is worth

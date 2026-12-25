@@ -9,6 +9,7 @@ import { Icon } from '../ui/Icon';
 import { UnitPicker } from '../ui/UnitPicker';
 import { mergeMethods, planMerge } from '../core/merge-methods';
 import { holdingWork, leftovers, removable, removeEmpty } from '../core/retired';
+import { NotebookUpdates } from '../ui/NotebookUpdates';
 import { tidied, tidyable } from '../core/menu-tidy';
 
 export const FIELD_TYPES: { type: FieldType; label: string; hint: string }[] = [
@@ -168,6 +169,9 @@ function SectionsList() {
           </button>
         </div>
       )}
+      {/* The whole notebook, not one chapter: this is the screen a person
+          comes to when a section looks wrong. */}
+      <NotebookUpdates v={v} />
       {old.length > 0 && (
         <div className="banner warn no-print" role="status">
           <strong>

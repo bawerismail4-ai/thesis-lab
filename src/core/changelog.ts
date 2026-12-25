@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.17.0',
+    date: '2026-12-25',
+    headline: 'Your notebook can finally catch up with the app',
+    items: [
+      'THE BUG BEHIND EVERY "nothing has changed". This app writes your sections once, when the notebook is first set up, and never rewrites them \u2014 that is what stops an update reaching into work you have already done. But it meant that every improvement since your notebook was made landed in the app and never on your screen. Sections renamed to tell two studies apart, fields removed because another section already held them, descriptions rewritten to say which of two similar things this one is: none of it arrived. You were right to say the chapter looked the same. It was.',
+      'There is now one button that closes the gap, on the Preformulation page, the DoE page and Add / edit sections: "Bring N sections up to date". It lists every change in words BEFORE it does anything \u2014 each rename as old name to new name, each field it would add or remove, and why.',
+      'What it will not do, and is tested not to do: it never changes or deletes a record; it only removes a field that is empty in every record of that section, and a field holding so much as one measurement is kept and reported as kept, with the reason; a section you made yourself is never touched; a field you added yourself is never touched; a field you renamed yourself keeps your name for it. The section id never changes, so every record stays attached to its section.',
+      'It is one step, so a single Undo puts the whole notebook back the way it was.',
+      'The empty sections the app has replaced are cleared by the same button, and a replaced section that still holds work is listed and left alone for you to empty yourself.',
+      'Tested the only way that proves anything: the browser suite restores a backup built to look like a notebook from before the rewrite, presses the button, and checks that the new names arrived, the old ones went, and a measurement sitting in a field that was nearly removed is still there.',
+    ],
+  },
+  {
     version: '1.16.0',
     date: '2026-12-25',
     headline: 'The preformulation chapter, audited against the whole app',

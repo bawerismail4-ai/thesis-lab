@@ -8,6 +8,7 @@
 // lives.
 
 import { useMemo, useState } from 'react';
+import { NotebookUpdates } from '../ui/NotebookUpdates';
 import {
   DOE_GROUPS,
   STAGE_ABOUT,
@@ -24,12 +25,16 @@ import { useDoeStage } from './DoeTabs';
 
 export function DoePage() {
   const stage = useDoeStage();
+  const v = useVault();
   return (
     <div className="page">
       <h2>
         {STAGE_ICON[stage]} {DOE_GROUPS[stage]}
       </h2>
       <p className="muted">{STAGE_ABOUT[stage]}</p>
+      {/* Sections written into a notebook before a rewrite keep the old
+          names and fields. This is where a person looking at them stands. */}
+      <NotebookUpdates v={v} title="Some of your sections are older than the app" />
       {stage === 'batches' ? <Batches /> : stage === 'evaluation' ? <Evaluation /> : <Analysis />}
     </div>
   );

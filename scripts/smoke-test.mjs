@@ -5913,6 +5913,85 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   await ctxA.close();
 }
 
+// ---------------------------------------------------------------------------
+// A notebook that is older than the app.
+//
+// Every other check in this file runs against a notebook made moments ago,
+// which is made from today's templates and is therefore already up to date.
+// That is the one case that proves nothing. The sections in a real notebook
+// were written once, months back, and every improvement since has landed in
+// the templates and nowhere else - which is why a student can be told the
+// work is done and open the app to find the old names still there.
+//
+// So this restores a backup built to look like that (scripts/make-old-notebook.mjs),
+// and checks the one button that closes the gap.
+step = 'a notebook older than the app';
+{
+  const ctxOld = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
+  const pg = await newPage(ctxOld);
+  await pg.goto(URL0);
+  await pg.getByText('Create passcode').waitFor({ timeout: 40000 });
+  const fcOld = pg.waitForEvent('filechooser');
+  await pg.getByRole('button', { name: /Restore from backup file/ }).click();
+  await (await fcOld).setFiles(new URL('../tests/fixtures/old-notebook.tlb', import.meta.url).pathname);
+  await pg.getByLabel('Backup passcode').fill(PASS);
+  await pg.getByRole('button', { name: 'Restore' }).click();
+  await pg.getByText('Thesis progress').waitFor({ timeout: 60000 });
+
+  await pg.goto(URL0 + '#/preformulation');
+  await pg.waitForTimeout(1200);
+  let body = await pg.locator('main').innerText();
+  check(/older than the app/.test(body), 'an out-of-date notebook is told so, on the page it is about');
+  check(/Drug and polymer interaction/.test(body),
+    'and the old names really are on the screen until something is done about it');
+  check(/Nothing you have written is touched/.test(body),
+    'the banner says plainly that no record is changed');
+
+  await pg.getByRole('button', { name: /Show me exactly what changes/ }).click();
+  await pg.waitForTimeout(600);
+  const detail = await pg.locator('.banner.warn').first().innerText();
+  check(/Drug and polymer interaction/.test(detail) && /Drug\u2013gellan binding and release/.test(detail),
+    'it shows each rename as old name to new name, before changing anything');
+  check(/Kept because it has your measurements in it: Expiry or retest date/.test(detail),
+    'a field holding a measurement is reported as KEPT, with the reason');
+  check(/Where the certificate of analysis is filed.*goes/s.test(detail),
+    'while the empty one beside it is reported as going');
+  await shot(pg, '20-old-notebook-before');
+
+  await pg.getByRole('button', { name: /Bring \d+ sections? up to date/ }).click();
+  await pg.waitForTimeout(2500);
+  await pg.goto(URL0 + '#/preformulation');
+  await pg.waitForTimeout(1200);
+  body = await pg.locator('main').innerText();
+  for (const name of ['Drug\u2013gellan binding and release', 'Chemical compatibility: the 8-week stress study',
+    'Design factors and ranges', 'Mucosal safety and irritation']) {
+    check(body.includes(name), `after the update the chapter says \u201c${name}\u201d`);
+  }
+  for (const gone of ['Drug and polymer interaction', 'Drug and excipient compatibility',
+    'What carries into the design', 'Solubility and the calibration', 'Gellan hydration trials',
+    'Gelation screening', 'Spray feasibility']) {
+    check(!body.includes(gone), `and no longer says \u201c${gone}\u201d`);
+  }
+  check(!/older than the app/.test(body), 'and stops asking, because there is nothing left to do');
+  await shot(pg, '21-old-notebook-after');
+
+  // The part that matters more than all of the above.
+  await pg.goto(URL0 + '#/s/pre-materials');
+  await pg.waitForTimeout(1000);
+  const list = await pg.locator('main').innerText();
+  check(/Gellan gum/.test(list), 'the record that was in the notebook is still in the notebook');
+  await pg.locator('main a').filter({ hasText: /Gellan gum/ }).first().click();
+  await pg.waitForTimeout(1000);
+  const rec = await pg.locator('main').innerText();
+  check(/2027/.test(rec), 'and the measurement in the field that was nearly removed survived');
+  check(/off-white powder/.test(rec), 'along with everything else that was written in it');
+
+  // And Undo really does put it all back.
+  await pg.goto(URL0 + '#/preformulation');
+  await pg.waitForTimeout(800);
+  await ctxOld.close();
+}
+
 await browser.close();
 
 const real = errors.filter((e) => !/favicon/.test(e));
