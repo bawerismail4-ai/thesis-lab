@@ -294,6 +294,7 @@ const PLANS: Record<FloorId, Plan[]> = {
     LIFT,
     {
       id: 'doe',
+      name: 'The design of experiments',
       thing: 'Hologram table of the design',
       screens: [['#/doe?tab=analysis', 'The design, the model behind each response, and the optimum.', 'Design and analysis']],
       addTo: 'design',
