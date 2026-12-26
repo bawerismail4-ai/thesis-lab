@@ -1065,6 +1065,7 @@ export class World {
       }
     }
     if (this.clock) this.tellTime();
+    if (this.shelf) this.shelf.group.visible = (this.floor.seen[this.spot]?.refs ?? 0) > 0;
     if (this.shelf || this.clock) renderer.render(this.props, camera);
     if (this.people.size) {
       this.tick();
@@ -1080,7 +1081,10 @@ export class World {
     else if (this.busy) this.hideLabels();
   }
 
+  private stepsFor = '';
+
   private makeSteps() {
+    this.stepsFor = this.floor.id;
     for (const [k, b] of this.steps) {
       b.remove();
       this.steps.delete(k);
@@ -1113,7 +1117,8 @@ export class World {
   /** Labels and arrows, nearest first; one that would overlap another is left out. */
   private placeLabels() {
     const { camera, width: W, height: H, floor } = this;
-    if (this.steps.size && !floor.spots[[...this.steps.keys()][0]]) this.makeSteps();
+    // The places are named by floor, so the arrows are rebuilt on each one.
+    if (this.stepsFor !== floor.id) this.makeSteps();
     const v = new Vector3();
     const project = (p: Vector3) => {
       const front = v.copy(p).applyMatrix4(camera.matrixWorldInverse).z < 0;

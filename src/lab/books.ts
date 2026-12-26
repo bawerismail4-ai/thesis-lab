@@ -42,9 +42,14 @@ const SHELF = {
   ],
   /** The floor of each row, lowest first. */
   rows: [0.27, 0.745, 1.22, 1.695, 2.17, 2.645],
-  /** Where the front of a book stands, and how deep it is. */
-  front: 11.62,
-  deep: 0.2,
+  /**
+   * Where the front of a book stands, and how deep it is. The shelf is part
+   * of the picture, whose depth is measured coarsely, so the books stand at
+   * the very front of the shelf, clear of it, where they can be seen and
+   * touched.
+   */
+  front: 11.44,
+  deep: 0.18,
   high: 0.3,
 };
 const SPINE_PX = 42;
@@ -87,9 +92,13 @@ export function makeShelf(all: BookRef[]): Shelf | null {
   const placed: { book: BookRef; x0: number; x1: number; z0: number; z1: number; cell: number }[] = [];
   const perRow = Math.floor(SHEET / SPINE_PX);
   let cell = 0;
-  let row = SHELF.rows.length - 1;
-  let bay = 0;
-  let x = SHELF.bays[0][0];
+  // A full library fills the wall from the top left, the way a shelf is read.
+  // A few references would be lost up in that corner, so while they still fit
+  // in one bay they stand in the middle of the wall, at eye height.
+  const few = books.length * 0.05 < SHELF.bays[0][1] - SHELF.bays[0][0];
+  let row = few ? 3 : SHELF.rows.length - 1;
+  let bay = few ? 2 : 0;
+  let x = SHELF.bays[bay][0];
   for (const book of books) {
     if (cell >= perRow * perRow) break;
     const wide = 0.022 + ((hash(book.id) % 100) / 100) * 0.023;
@@ -210,7 +219,11 @@ export function makeShelf(all: BookRef[]): Shelf | null {
   texture.generateMipmaps = false;
   texture.minFilter = LinearFilter;
   texture.needsUpdate = true;
-  const material = new MeshBasicMaterial({ map: texture, side: DoubleSide });
+  // The room is a picture whose depth is measured coarsely, and at the edge
+  // of a shelf board that measurement stretches across the empty shelf, which
+  // would hide the books standing in it. They are drawn over the picture
+  // instead, and only from the places the shelves can be seen from.
+  const material = new MeshBasicMaterial({ map: texture, side: DoubleSide, depthTest: false, depthWrite: false });
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   const group = new Group();
