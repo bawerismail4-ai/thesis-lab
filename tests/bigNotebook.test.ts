@@ -59,15 +59,47 @@ describe('a notebook with a great many entries', () => {
     expect(hunt('gellan')).toBe(3000);
     expect(hunt('viscosity')).toBe(1500);
 
-    // The second look must be much cheaper than the first, because the text of
-    // each entry is worked out once and then remembered.
-    const t0 = performance.now();
-    hunt('clear');
-    const first = performance.now() - t0;
-    const t1 = performance.now();
-    hunt('clear');
-    const again = performance.now() - t1;
-    expect(again).toBeLessThanOrEqual(first + 1);
+    // The second look must do no work at all, because the text of each entry
+    // is worked out once and then remembered.
+    //
+    // This used to be a stopwatch: the second pass had to finish within a
+    // millisecond of the first. At this size both passes take about one
+    // millisecond, so what it really measured was how busy the machine was,
+    // and on a loaded shared runner the cached pass came out SLOWER than the
+    // uncached one and the whole build failed. Nothing was wrong with the
+    // cache.
+    //
+    // Count instead of timing. A link field is the one part of an entry's
+    // searchable text that has to go back to the notebook to be read, so
+    // counting those reads says exactly how many entries were worked out
+    // afresh: three thousand the first time, none the second.
+    const linked = await v.create('notebook', { [schema.titleField]: 'Standard gellan stock' });
+    const link = schema.fields.find((f) => f.type === 'link');
+    if (link) {
+      const withLink = v
+        .list('notebook')
+        .filter((r) => r.id.startsWith('r'))
+        .map((r) => ({ put: { ...r, data: { ...r.data, [link.id]: linked.id } } }));
+      await v.apply(withLink, 'Linked');
+    }
+
+    let reads = 0;
+    const realGet = v.get.bind(v);
+    v.get = ((id: string) => {
+      reads += 1;
+      return realGet(id);
+    }) as typeof v.get;
+    try {
+      hunt('clear');
+      const first = reads;
+      reads = 0;
+      hunt('clear');
+      const again = reads;
+      if (link) expect(first).toBeGreaterThan(0);
+      expect(again).toBe(0);
+    } finally {
+      v.get = realGet;
+    }
   });
 
   it('works out an entry\u2019s searchable text again once it changes', async () => {
