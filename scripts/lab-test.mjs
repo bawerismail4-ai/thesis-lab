@@ -62,7 +62,7 @@ async function phone() {
   for (const n of names) {
     if (n === 'The lifts') continue;
     await page.getByRole('button', { name: 'Map', exact: true }).tap();
-    await page.locator('.lab-list button').filter({ has: page.locator('b', { hasText: new RegExp(`^${n}$`) }) }).tap();
+    await page.locator('.lab-list button').filter({ has: page.locator('b', { hasText: new RegExp(`^(\\d+\\. )?${n}$`) }) }).tap();
     const sheet = page.getByRole('dialog', { name: n, exact: true });
     await sheet.waitFor({ timeout: 30000 });
     if (!(await sheet.locator('li a').count())) wrong.push(`${n} opens nothing`);
