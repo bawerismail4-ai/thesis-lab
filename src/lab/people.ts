@@ -134,8 +134,13 @@ class Cloth {
     for (let i = 0; i < all; i++) this.normals[i] = norm[i] / 127;
   }
 
-  /** Blend between two walk keys and the standing one, and put it on the mesh. */
-  put(a: number, b: number, mix: number, stand: number, standKey: number) {
+  /**
+   * Blend between two walk keys and the standing one, and put it on the mesh.
+   * `push` lifts the whole garment a few millimetres off the body: the body
+   * underneath is a separate mesh, and where the cloth lies exactly on it the
+   * shoulders of the coat showed skin through.
+   */
+  put(a: number, b: number, mix: number, stand: number, standKey: number, push = 0) {
     const g = this.mesh.geometry;
     const pos = g.attributes.position.array as Float32Array;
     const nor = g.attributes.normal.array as Float32Array;
@@ -146,7 +151,7 @@ class Cloth {
       const o = this.from[i] * 3;
       for (let k = 0; k < 3; k++) {
         const walk = lerp(this.keys[A + o + k], this.keys[B + o + k], mix);
-        pos[i * 3 + k] = this.rest[i * 3 + k] + lerp(this.keys[S + o + k], walk, stand);
+        pos[i * 3 + k] = this.rest[i * 3 + k] + lerp(this.keys[S + o + k], walk, stand) + this.restNormal[i * 3 + k] * push;
         const wn = lerp(this.normals[A + o + k], this.normals[B + o + k], mix);
         nor[i * 3 + k] = lerp(lerp(this.normals[S + o + k], wn, stand), this.restNormal[i * 3 + k], 0.15);
       }
@@ -299,6 +304,29 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
     for (let i = 0; i < a.length; i++) a[i] = 1 - (1 - a[i]) * by;
     (c as BufferAttribute).needsUpdate = true;
   };
+  /**
+   * The body and the coat are two meshes. The coat was draped on the body in
+   * the simulation, so at the shoulders the two lie in exactly the same place
+   * and the bare shoulder showed through the cloth. The part of the body that
+   * the coat covers is drawn in a few millimetres towards the middle, which
+   * nobody can see and which keeps the cloth clear of it. The neck, the head
+   * and the hands are left alone.
+   */
+  const slim = (mesh: Mesh) => {
+    const p = mesh.geometry.attributes.position;
+    const a = p.array as Float32Array;
+    for (let i = 0; i < a.length; i += 3) {
+      const y = a[i + 1];
+      if (y > 0.73 || Math.abs(a[i]) > 0.3) continue;
+      const deep = Math.min(1, (0.73 - y) / 0.06);
+      const by = 1 - 0.08 * deep;
+      a[i] *= by;
+      a[i + 2] *= by;
+      a[i + 1] = y - 0.004 * deep;
+    }
+    (p as BufferAttribute).needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  };
   const garments: Record<string, SkinnedMesh> = {};
   body.traverse((o) => {
     if (!(o instanceof Mesh)) return;
@@ -306,6 +334,7 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
     // The light around them is the room itself, read back from its pictures.
     (o.material as MeshStandardMaterial).envMapIntensity = 1.75;
     o.frustumCulled = false;
+    if (o.name === 'skin') slim(o);
     if (o.name === 'coat' || o.name === 'cloth') lighten(o, 0.7);
     else if (o.name === 'trousers' || o.name === 'shoes') lighten(o, 0.8);
     if (o instanceof SkinnedMesh && (o.name === 'coat' || o.name === 'trousers')) garments[o.name] = o;
@@ -313,8 +342,15 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
   body.updateMatrixWorld(true);
 
   const cloths: Cloth[] = [];
-  if (info.cloth && coatBytes && garments.coat) cloths.push(new Cloth(garments.coat, info.cloth.coat, coatBytes));
-  if (info.cloth && pantsBytes && garments.trousers) cloths.push(new Cloth(garments.trousers, info.cloth.pants, pantsBytes));
+  const push: number[] = [];
+  if (info.cloth && coatBytes && garments.coat) {
+    cloths.push(new Cloth(garments.coat, info.cloth.coat, coatBytes));
+    push.push(0.009);
+  }
+  if (info.cloth && pantsBytes && garments.trousers) {
+    cloths.push(new Cloth(garments.trousers, info.cloth.pants, pantsBytes));
+    push.push(0.004);
+  }
 
   // The hair is fixed to the head joint, in the directions the model itself uses.
   const hairs: Mesh[] = [];
@@ -381,7 +417,7 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
         const t = (act.walk.time / info.period) * keys;
         const a = Math.floor(t) % keys;
         const b = (a + 1) % keys;
-        for (const c of cloths) c.put(a, b, t - Math.floor(t), clamp(w * 1.15, 0, 1), keys);
+        cloths.forEach((c, i) => c.put(a, b, t - Math.floor(t), clamp(w * 1.15, 0, 1), keys, push[i]));
       }
     },
     welcome() {

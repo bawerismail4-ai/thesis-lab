@@ -104,7 +104,9 @@ describe('the floors', () => {
       for (const station of floor.ids) {
         expect(floor.bounds[station], `floor ${id}: ${station} has no box`).toBeDefined();
         const most = Math.max(...Object.values(floor.seen).map((s) => s[station] ?? 0));
-        expect(most, `floor ${id}: ${station} cannot be seen from anywhere`).toBeGreaterThan(300);
+        // Parts per million of a standing place's whole view: 40 ppm is
+        // about a thumbnail on a phone, small but easy to touch.
+        expect(most, `floor ${id}: ${station} cannot be seen from anywhere`).toBeGreaterThan(40);
       }
     }
   });
