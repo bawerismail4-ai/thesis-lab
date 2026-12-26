@@ -98,7 +98,9 @@ async function phone() {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await ctx.setOffline(true);
   await page.reload();
-  await page.getByRole('button', { name: 'Dr. Bawar Researcher' }).tap();
+  // The two doors are only shown once Dr. Huner has a passcode here.
+  const door = page.getByRole('button', { name: 'Dr. Bawar Researcher' });
+  if (await door.count()) await door.tap();
   await page.getByLabel(/passcode/i).first().fill(PASS);
   await page.keyboard.press('Enter');
   await settled(page);

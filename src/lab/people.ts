@@ -315,16 +315,35 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
   const slim = (mesh: Mesh) => {
     const p = mesh.geometry.attributes.position;
     const a = p.array as Float32Array;
-    for (let i = 0; i < a.length; i += 3) {
+    const col = mesh.geometry.attributes.color;
+    const c = col?.array as Float32Array | undefined;
+    const wide = col?.itemSize ?? 3;
+    // Under the collar the body itself shows in the opening of the shirt, so
+    // the skin the clothes cover is given the colour of his shirt: cream under
+    // the lab coat, pale blue under the suit.
+    const shirt = new Color(lab ? '#ddd3b6' : '#b4cae2').convertSRGBToLinear();
+    for (let v = 0; v * 3 < a.length; v++) {
+      const i = v * 3;
       const y = a[i + 1];
-      if (y > 0.73 || Math.abs(a[i]) > 0.3) continue;
-      const deep = Math.min(1, (0.73 - y) / 0.06);
-      const by = 1 - 0.08 * deep;
+      if (y > 0.78 || Math.abs(a[i]) > 0.3) continue;
+      const deep = Math.min(1, (0.78 - y) / 0.12);
+      const by = 1 - 0.11 * deep;
       a[i] *= by;
       a[i + 2] *= by;
-      a[i + 1] = y - 0.004 * deep;
+      a[i + 1] = y - 0.016 * deep;
+      if (c) {
+        const k = v * wide;
+        const to = Math.min(1, Math.max(0, (0.755 - y) / 0.035));
+        if (to <= 0) continue;
+        const was = (c[k] + c[k + 1] + c[k + 2]) / 3;
+        const light = Math.min(1.25, 0.55 + was);
+        c[k] += (shirt.r * light - c[k]) * to;
+        c[k + 1] += (shirt.g * light - c[k + 1]) * to;
+        c[k + 2] += (shirt.b * light - c[k + 2]) * to;
+      }
     }
     (p as BufferAttribute).needsUpdate = true;
+    if (col) (col as BufferAttribute).needsUpdate = true;
     mesh.geometry.computeVertexNormals();
   };
   const garments: Record<string, SkinnedMesh> = {};
@@ -345,7 +364,7 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
   const push: number[] = [];
   if (info.cloth && coatBytes && garments.coat) {
     cloths.push(new Cloth(garments.coat, info.cloth.coat, coatBytes));
-    push.push(0.009);
+    push.push(lab ? 0.009 : 0.013);
   }
   if (info.cloth && pantsBytes && garments.trousers) {
     cloths.push(new Cloth(garments.trousers, info.cloth.pants, pantsBytes));

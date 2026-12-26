@@ -71,7 +71,11 @@ export function LockScreen() {
         setWho('supervisor');
         return;
       }
-      setCanSupervise(!!(await vault.supervisorAccess()));
+      // Two doors only once there are two people: until Dr. Huner has been
+      // given a passcode on this device, asking who is at the door would be a
+      // question with one answer.
+      if (await vault.supervisorAccess()) setCanSupervise(true);
+      else setWho('researcher');
     })();
   }, []);
   return (
