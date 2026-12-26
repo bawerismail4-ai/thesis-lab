@@ -178,3 +178,6 @@ body.has-timer-bar .lab-intro { padding-bottom: 7rem; }
 
 /* which floor you are on, beside the notices */
 .lab-where { font-size: 0.9rem; color: #e9dcc6; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); padding: 0 0.3rem; }
+
+/* straight to the end of a walk */
+.lab-skip { position: absolute; right: 12px; bottom: 16px; z-index: 3; pointer-events: auto; padding: 0.45rem 1.1rem; font-weight: 700; border-radius: 999px; background: #0b0e13e0; border: 1px solid #ecca9266; color: #f6e6c8; }

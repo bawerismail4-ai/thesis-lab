@@ -8,22 +8,33 @@ app, and works with **no internet connection**.
 
 ---
 
-## The 3D lab: the home screen
+## Bawar's Lab: the home screen
 
-The app opens on a large laboratory you walk through. Each of its fifteen
-objects opens one part of the notebook, and lists the real screens and the
-latest entries behind it. **Tour** walks past all of them; **Map** is the floor
-plan with a plain list. The plain dashboard is still in the menu, and
-*Appearance* chooses which of the two the app opens on.
+The app opens on a building of five floors that you walk through. The ground
+floor is the reception, the first holds the library, meeting room and writing
+room, the second is the preformulation laboratory, the third the design of
+experiments laboratory, and the fourth analysis. Each object opens one part of
+the notebook and lists the real screens and the latest entries behind it.
+**Floors** is the lift, **Tour** walks past everything on this floor, and
+**Map** is the floor plan with a plain list. The plain dashboard is still in
+the menu, and *Appearance* chooses which of the two the app opens on.
 
-- `src/core/labHome.ts` decides what each object holds, from the same lists as
-  the menu. `tests/labHome.test.ts` fails if a screen or section is missing.
-- `src/lab/hall.ts` draws the hall. It never reads the notebook.
-- `public/lab/` holds the pictures: for each of five standing places, six views
-  (`hall-*`) and six distance pictures (`deep-*`), plus one close-up per object.
-  They are stored on the device with the rest of the app, so it works offline.
+- `src/core/building.ts` decides what each object holds, from the same lists as
+  the menu. `tests/building.test.ts` fails if a screen or section is missing.
+- `src/lab/floors.json` is written from the 3D model by `packall.py`: the
+  standing places, the box around every object, and how much of each can be
+  seen from where. `src/lab/floors.ts` adds only the names.
+- `src/lab/world.ts` draws a floor and takes the lift between floors. It never
+  reads the notebook. `src/lab/books.ts` puts your own references on the
+  library shelves, A to Z; `src/lab/people.ts` is the two people who walk in it.
+- `public/lab/` holds the pictures: for each standing place, six views
+  (`<floor><place>-<face>.webp`) and six distance pictures (`.png`). They are
+  stored on the device with the rest of the app, so it works offline. The
+  people (`public/lab/people/`) are fetched when first shown and then kept.
+- Who opens the lab is asked on the lock screen: Dr. Bawar writes, Dr. Huner
+  reads and writes only in what the two of them share (`core/supervisorAccess.ts`).
 - The browser tests start on the dashboard (`scripts/home.mjs`);
-  `npm run test:lab` tests the lab itself.
+  `npm run test:lab` tests the building itself.
 
 
 

@@ -25,7 +25,9 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   ShaderMaterial,
+  SRGBColorSpace,
   SkinnedMesh,
+  TextureLoader,
   Vector2,
   Vector3,
   type AnimationAction,
@@ -75,6 +77,16 @@ export interface Person {
 
 const file = (name: string) => `${import.meta.env.BASE_URL}lab/people/${name}`;
 const loader = new GLTFLoader();
+const pictures = new TextureLoader();
+
+/** The coat is painted in one picture: the shirt in the opening, the lapels, the buttons and the pocket. */
+async function picture(name: string, colour: boolean) {
+  const t = await pictures.loadAsync(file(name));
+  t.flipY = false;
+  t.anisotropy = 8;
+  if (colour) t.colorSpace = SRGBColorSpace;
+  return t;
+}
 
 /** How many strands a device of this kind can draw without stuttering. */
 const fine = () => (matchMedia('(pointer: coarse)').matches ? 3 : 1);
@@ -147,7 +159,9 @@ class Cloth {
 /** Hair, beard and brows: ribbons that always turn their face to the eye. */
 function ribbons(bytes: ArrayBuffer, groups: { name: string; n: number; seg: number }[], dark: Color, light: Light) {
   const every = fine();
-  const width: Record<string, number> = { hair: 0.00085, beard: 0.0008, brows: 0.0011 };
+  const width: Record<string, number> = { hair: 0.0011, beard: 0.00095, brows: 0.0012 };
+  /** The hair curves stand up more than real hair does, so they are shortened. */
+  const keepLength: Record<string, number> = { hair: 0.72, beard: 0.9, brows: 1 };
   let at = 0;
   const out: Mesh[] = [];
   for (const g of groups) {
@@ -161,15 +175,18 @@ function ribbons(bytes: ArrayBuffer, groups: { name: string; n: number; seg: num
     const down = new Float32Array(verts);
     const index: number[] = [];
     let v = 0;
+    const shorten = keepLength[g.name] ?? 1;
     for (let s = 0; s < g.n; s += every) {
       const base = s * g.seg * 3;
+      const root = [raw[base] / 32767, raw[base + 1] / 32767, raw[base + 2] / 32767];
       for (let p = 0; p < g.seg; p++) {
         const o = base + p * 3;
         const next = base + Math.min(p + 1, g.seg - 1) * 3;
         const back = base + Math.max(p - 1, 0) * 3;
         const dir = [0, 1, 2].map((k) => ((raw[next + k] - raw[back + k]) / 32767) * 0.25);
+        const at3 = [0, 1, 2].map((k) => (root[k] + ((raw[o + k] / 32767 - root[k]) * shorten)) * 0.25);
         for (const s2 of [-1, 1]) {
-          position.set([(raw[o] / 32767) * 0.25, (raw[o + 1] / 32767) * 0.25, (raw[o + 2] / 32767) * 0.25], v * 3);
+          position.set(at3, v * 3);
           along.set(dir, v * 3);
           side[v] = s2 * (width[g.name] ?? 0.001);
           down[v] = p / (g.seg - 1);
@@ -226,11 +243,14 @@ function ribbons(bytes: ArrayBuffer, groups: { name: string; n: number; seg: num
 
 export async function makePerson(who: Who, light: Light): Promise<Person> {
   const info: PersonInfo = await fetch(file(`${who}.json`)).then((r) => r.json());
-  const [gltf, coatBytes, pantsBytes, hairBytes] = await Promise.all([
+  const [gltf, coatBytes, pantsBytes, hairBytes, worn, folds, eye] = await Promise.all([
     loader.loadAsync(file(`${who}.glb`)),
     info.cloth ? fetch(file(`${who}-coat.bin`)).then((r) => r.arrayBuffer()) : Promise.resolve(null),
     info.cloth ? fetch(file(`${who}-pants.bin`)).then((r) => r.arrayBuffer()) : Promise.resolve(null),
     info.strands ? fetch(file(`${who}-hair.bin`)).then((r) => r.arrayBuffer()) : Promise.resolve(null),
+    picture(`${who}-coat.jpg`, true),
+    picture(`${who}-folds.jpg`, false),
+    picture('eye.jpg', true),
   ]);
   const lab = who === 'bawar';
   const root = new Group();
@@ -252,17 +272,32 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
     coat: () =>
       new MeshPhysicalMaterial({
         vertexColors: true,
+        map: worn,
+        normalMap: folds,
+        normalScale: new Vector2(0.9, 0.9),
         roughness: lab ? 0.78 : 0.7,
         sheen: lab ? 0.1 : 0.35,
         sheenRoughness: 0.6,
         sheenColor: new Color(lab ? '#ffffff' : '#3a466a'),
-        side: DoubleSide,
       }),
-    trousers: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: DoubleSide }),
+    trousers: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
     shoes: () => new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
     cloth: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: DoubleSide }),
-    eyes: () => new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }),
+    eyes: () => new MeshPhysicalMaterial({ map: eye, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 }),
     gloss: () => new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.6 }),
+  };
+  /**
+   * The shadow where parts meet is baked into the colours of each point. It
+   * was baked for a photographic render with much softer light than a page
+   * can afford, and left as it is the shoulders of the coat look dirty, so
+   * it is lifted back towards the cloth's own colour.
+   */
+  const lighten = (mesh: Mesh, by: number) => {
+    const c = mesh.geometry.attributes.color;
+    if (!c) return;
+    const a = c.array as Float32Array;
+    for (let i = 0; i < a.length; i++) a[i] = 1 - (1 - a[i]) * by;
+    (c as BufferAttribute).needsUpdate = true;
   };
   const garments: Record<string, SkinnedMesh> = {};
   body.traverse((o) => {
@@ -271,6 +306,8 @@ export async function makePerson(who: Who, light: Light): Promise<Person> {
     // The light around them is the room itself, read back from its pictures.
     (o.material as MeshStandardMaterial).envMapIntensity = 1.75;
     o.frustumCulled = false;
+    if (o.name === 'coat' || o.name === 'cloth') lighten(o, 0.7);
+    else if (o.name === 'trousers' || o.name === 'shoes') lighten(o, 0.8);
     if (o instanceof SkinnedMesh && (o.name === 'coat' || o.name === 'trousers')) garments[o.name] = o;
   });
   body.updateMatrixWorld(true);

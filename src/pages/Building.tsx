@@ -327,6 +327,11 @@ export default function BuildingPage() {
           {greeting}
         </p>
       )}
+      {busy && !open && !panel && state === 'ready' && (
+        <button type="button" className="lab-skip" onClick={() => world.current?.skip()}>
+          Skip
+        </button>
+      )}
       {hint && !open && !panel && !greeting && (
         <p className="lab-hint">Drag to look around. Tap an object to open it, or a gold arrow to walk.</p>
       )}

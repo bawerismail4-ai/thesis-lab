@@ -176,6 +176,7 @@ export class World {
   private drift = { yaw: 0, pitch: 0, turn: 0 };
   /** Set only while walking: where you are, and where the next room is seen from. */
   private walking: { eye: Vector3; nextEye: Vector3 | null; mix: number } | null = null;
+  private hurry = 0;
   private frame = 0;
   private loop = 0;
   private paused = false;
@@ -896,6 +897,11 @@ export class World {
     this.loop = requestAnimationFrame(step);
   }
 
+  /** Straight to the end of the walk, for anyone in a hurry. */
+  skip() {
+    if (this.busy) this.hurry++;
+  }
+
   private run(ms: number, step: (t: number) => void): Promise<void> {
     return new Promise((done) => {
       if (this.calm) {
@@ -904,9 +910,10 @@ export class World {
         return;
       }
       const t0 = performance.now();
+      const skipped = this.hurry;
       const tick = (now: number) => {
         if (this.gone) return done();
-        const t = clamp((now - t0) / ms, 0, 1);
+        const t = this.hurry !== skipped ? 1 : clamp((now - t0) / ms, 0, 1);
         step(t);
         if (t < 1) requestAnimationFrame(tick);
         else done();
