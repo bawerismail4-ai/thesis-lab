@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { checkDraft, draftSummary, type NumberCheck } from '../calc/draftCheck';
 import { weightWords } from '../calc/chapterBlocks';
 import { chapterReadiness } from '../core/readiness';
+import { SPINE, spineStanding, spineSummary } from '../core/spine';
 import { recordedValues, type ValueSource } from '../core/recordedValues';
 import { chapterSources, type ChapterSource } from '../core/thesisSource';
 import { Empty } from '../ui/components';
@@ -19,12 +20,12 @@ import { useRemembered } from '../core/remember';
 import { href } from '../ui/router';
 import { useVault } from '../ui/store';
 
-type Tab = 'blocks' | 'drift' | 'where';
+type Tab = 'blocks' | 'spine' | 'drift' | 'where';
 
 export function ReadinessPage() {
   const v = useVault();
   const [tab, setTab] = useRemembered<Tab>('readiness.tab', 'blocks', {
-    valid: (t) => t === 'blocks' || t === 'drift' || t === 'where',
+    valid: (t) => t === 'blocks' || t === 'spine' || t === 'drift' || t === 'where',
   });
 
   // Keyed on the vault's VERSION, not on the vault. The vault object is a
@@ -35,17 +36,14 @@ export function ReadinessPage() {
   const chapters = useMemo(() => chapterSources(v), [v, version]);
   const readiness = useMemo(() => chapterReadiness(v), [v, version]);
   const values = useMemo(() => recordedValues(v), [v, version]);
+  const spine = useMemo(() => spineStanding(v), [v, version]);
+  const spineLine = useMemo(() => spineSummary(v), [v, version]);
 
-  if (chapters.length === 0) {
-    return (
-      <div>
-        <h1>Chapter readiness</h1>
-        <Empty>
-          No chapters yet. Add one in Thesis writing and this screen will say what is holding it up.
-        </Empty>
-      </div>
-    );
-  }
+  // This screen used to stop here when there were no chapter records, which
+  // hid the spine at exactly the moment it is most useful: the spine does not
+  // need a single draft to tell you what the thesis is supposed to contain
+  // and what you could start writing tonight. Only the first tab needs them.
+
 
   return (
     <div>
@@ -59,6 +57,9 @@ export function ReadinessPage() {
         <button className={tab === 'blocks' ? 'primary' : ''} onClick={() => setTab('blocks')}>
           <Icon glyph="\u{1F6A7}" label="blocks" /> What blocks each chapter
         </button>
+        <button className={tab === 'spine' ? 'primary' : ''} onClick={() => setTab('spine')}>
+          <Icon glyph="\u{1F9B4}" label="spine" /> The whole thesis
+        </button>
         <button className={tab === 'drift' ? 'primary' : ''} onClick={() => setTab('drift')}>
           <Icon glyph="\u{1F50D}" label="check" /> Numbers against the data
         </button>
@@ -67,7 +68,96 @@ export function ReadinessPage() {
         </button>
       </div>
 
-      {tab === 'blocks' ? (
+      {tab === 'spine' && (
+        <>
+          <p className="muted">
+            Every chapter and subsection this thesis is expected to have, and where each one stands.
+            Nothing here is written into your notebook and nothing is compulsory &mdash; it is the
+            shape a formulation thesis usually takes, so that something missing can show up as
+            missing rather than as nothing at all.
+          </p>
+          <p><strong>{spineLine}</strong></p>
+          {SPINE.filter((e) => e.chapter).map((ch) => {
+            const rows = spine.filter((r) => r.entry.number.split('.')[0] === ch.number);
+            const done = rows.filter((r) => r.drafted).length;
+            return (
+              <div className="card" key={ch.number}>
+                <div className="spread">
+                  <h2 style={{ margin: 0 }}>
+                    {ch.number}. {ch.title}
+                  </h2>
+                  <span className={`chip ${done === rows.length ? 'ok' : 'blue'}`}>
+                    {done} of {rows.length} drafted
+                  </span>
+                </div>
+                <p className="small muted" style={{ marginTop: 4 }}>{ch.about}</p>
+                <table className="data">
+                  <thead>
+                    <tr>
+                      <th>No.</th>
+                      <th>Subsection</th>
+                      <th>Evidence in the notebook</th>
+                      <th>Draft</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.entry.number}>
+                        <td>{r.entry.number}</td>
+                        <td>
+                          {r.entry.title}
+                          <div className="small muted">{r.entry.about}</div>
+                        </td>
+                        <td className="small">
+                          {r.feeds.length === 0 && r.missingFeeds.length === 0 ? (
+                            <span className="muted">written, not measured</span>
+                          ) : (
+                            <>
+                              {r.feeds.map((f) => (
+                                <div key={f.id}>
+                                  <a href={href('s', f.id)}>{f.name}</a>{' '}
+                                  <span className={f.entries ? 'ok' : 'warn'}>
+                                    {f.entries === 0 ? 'empty' : `${f.entries}`}
+                                  </span>
+                                </div>
+                              ))}
+                              {r.missingFeeds.map((id) => (
+                                <div key={id} className="danger">
+                                  {id} &mdash; not in your notebook
+                                </div>
+                              ))}
+                            </>
+                          )}
+                        </td>
+                        <td>
+                          {r.drafted ? (
+                            <span className="chip ok">drafted</span>
+                          ) : r.readyToWrite ? (
+                            <span className="chip blue">could write now</span>
+                          ) : (
+                            <span className="chip">waiting on data</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {tab === 'blocks' && chapters.length === 0 ? (
+        <Empty>
+          No chapters yet. Add one in Thesis writing and this tab will say what is holding it up.
+          <p style={{ marginTop: 12 }}>
+            In the meantime, <strong>The whole thesis</strong> above needs nothing written at all: it
+            lists every subsection a thesis like this usually has, and marks the ones you could draft
+            tonight from your reading.
+          </p>
+        </Empty>
+      ) : tab === 'blocks' ? (
         <>
           {readiness.map((r) => (
             <div className="card" key={r.chapterId}>
@@ -126,9 +216,9 @@ export function ReadinessPage() {
         </>
       ) : tab === 'drift' ? (
         <DriftTab chapters={chapters} values={values} />
-      ) : (
+      ) : tab === 'where' ? (
         <WhereTab values={values} />
-      )}
+      ) : null}
     </div>
   );
 }

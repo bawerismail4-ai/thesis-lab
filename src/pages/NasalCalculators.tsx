@@ -27,9 +27,130 @@ import { parseNum } from '../ui/fields';
 import { parseNumbers } from '../ui/numbers';
 import { Answer, Num } from './Calculators';
 import { WorkedExampleBox } from '../ui/WorkedExampleBox';
+import { DEFAULT_REPEAT_MW, budget, readBudget, usable, workings } from '../calc/calcium';
 import { Icon } from '../ui/Icon';
 
 const n = (s: string) => parseNum(s);
+
+/* ----------------------------------------------------- the calcium budget */
+
+export function CalciumBudgetCalc() {
+  const [gellan, setGellan] = useState('0.5');
+  const [calcium, setCalcium] = useState('2.2');
+  const [solParts, setSolParts] = useState('1');
+  const [fluidParts, setFluidParts] = useState('4');
+  const [mw, setMw] = useState(String(DEFAULT_REPEAT_MW));
+  const [cic, setCic] = useState('');
+
+  const input = {
+    gellanPc: n(gellan) ?? 0,
+    fluidCalcium: n(calcium) ?? 0,
+    solParts: n(solParts) ?? 0,
+    fluidParts: n(fluidParts) ?? 0,
+    repeatMw: n(mw) ?? DEFAULT_REPEAT_MW,
+    measuredCic: n(cic),
+  };
+  const ok = usable(input);
+  const b = ok ? budget(input) : null;
+  const verdict = b ? readBudget(b) : null;
+
+  return (
+    <div className="card">
+      <h2>
+        <Icon glyph={'\u{1F9EA}'} label="Calcium budget" /> Calcium budget
+      </h2>
+      <p className="small muted">
+        Low-acyl gellan gels because calcium bridges the carboxylates on neighbouring chains. The
+        nose supplies that calcium, and it does not supply much. This is the sum almost nobody does:
+        whether the fluid actually brings enough calcium to bridge the polymer that lands in it.
+      </p>
+      <div className="grid two">
+        <label>
+          Gellan in the sol, % w/v
+          <input inputMode="decimal" value={gellan} onChange={(e) => setGellan(e.target.value)} />
+        </label>
+        <label>
+          Calcium in the nasal fluid, mM
+          <input inputMode="decimal" value={calcium} onChange={(e) => setCalcium(e.target.value)} />
+        </label>
+        <label>
+          Parts of sol
+          <input inputMode="decimal" value={solParts} onChange={(e) => setSolParts(e.target.value)} />
+        </label>
+        <label>
+          Parts of nasal fluid
+          <input inputMode="decimal" value={fluidParts} onChange={(e) => setFluidParts(e.target.value)} />
+        </label>
+        <label>
+          Repeat unit mass, g/mol
+          <input inputMode="decimal" value={mw} onChange={(e) => setMw(e.target.value)} />
+        </label>
+        <label>
+          Critical ionic concentration you measured, mM
+          <input inputMode="decimal" value={cic} onChange={(e) => setCic(e.target.value)} />
+        </label>
+      </div>
+
+      {!ok || !b || !verdict ? (
+        <p className="small muted">
+          Fill in the gellan, the fluid calcium and the two parts of the mixture.
+        </p>
+      ) : (
+        <>
+          <dl className="kv">
+            <dt>Gellan after mixing</dt>
+            <dd>{b.gellanAfter.toFixed(3)} % w/v</dd>
+            <dt>Carboxylate groups</dt>
+            <dd>{b.carboxylate.toFixed(2)} mM</dd>
+            <dt>Calcium the stoichiometry asks for</dt>
+            <dd>{b.demand.toFixed(2)} mM</dd>
+            <dt>Calcium the fluid supplies</dt>
+            <dd>{b.supply.toFixed(2)} mM</dd>
+            <dt>Supply &divide; demand</dt>
+            <dd>
+              <strong>{b.ratio.toFixed(2)}</strong>
+            </dd>
+            {b.measuredRatio !== null && (
+              <>
+                <dt>Supply &divide; what you measured</dt>
+                <dd>
+                  <strong>{b.measuredRatio.toFixed(2)}</strong>
+                </dd>
+              </>
+            )}
+          </dl>
+          <p
+            className={
+              verdict.reading === 'short' || verdict.reading === 'disagrees'
+                ? 'danger'
+                : verdict.reading === 'marginal'
+                  ? 'warn'
+                  : 'ok'
+            }
+          >
+            <strong>{verdict.says}</strong>
+          </p>
+          <p className="small">{verdict.then}</p>
+          <details>
+            <summary className="small">The sum, written out for your methods</summary>
+            <ul className="small">
+              {workings(input, b).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          </details>
+          <p className="small muted">
+            The demand is stoichiometry, not a prediction: it assumes every carboxylate is available
+            and every calcium ion bridges one. Sodium competes for the same sites and the helix has
+            to form first, so a real system needs more. Only the critical ionic concentration you
+            measure on the bench settles it &mdash; this sum tells you whether it is even possible.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 
 export function TonicityCalc() {
   const [rows, setRows] = useState([

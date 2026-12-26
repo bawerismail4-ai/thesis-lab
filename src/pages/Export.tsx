@@ -24,6 +24,7 @@ export function ExportPage() {
   const [checked, setChecked] = useState(true);
   const [xcheck, setXcheck] = useState(true);
   const [signed, setSigned] = useState(true);
+  const [argument, setArgument] = useState(true);
   const [refStyle, setRefStyle] = useState<CitationStyle | 'none'>('vancouver');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ blob: Blob; name: string; url: string } | null>(null);
@@ -39,7 +40,7 @@ export function ExportPage() {
       const { buildPdf } = await import('../export/pdf');
       const s = v.settings();
       const scope = kind === 'record' && rec ? { kind, id: rec.id } : kind === 'section' ? { kind, id: section } : { kind: 'all' as const };
-      const out = await buildPdf(v, scope as never, { photos, charts, kinetics, lists, deviations: devs, verification: checked, crossCheck: xcheck, signOff: signed, changeRecord: chain, references: refStyle, thesisTitle: s.thesisTitle, author: [s.author, s.supervisor && `Supervisor: ${s.supervisor}`, s.institution].filter(Boolean).join(' · ') });
+      const out = await buildPdf(v, scope as never, { photos, charts, kinetics, lists, deviations: devs, verification: checked, crossCheck: xcheck, signOff: signed, argument, changeRecord: chain, references: refStyle, thesisTitle: s.thesisTitle, author: [s.author, s.supervisor && `Supervisor: ${s.supervisor}`, s.institution].filter(Boolean).join(' · ') });
       setResult({ ...out, url: URL.createObjectURL(out.blob) });
     } catch (e) {
       toast(`Could not create the PDF: ${(e as Error).message}`, { kind: 'error' });
@@ -112,6 +113,12 @@ export function ExportPage() {
             <label className="check">
               <input type="checkbox" checked={signed} onChange={(e) => setSigned(e.target.checked)} />
               <span>Include what your supervisor has signed off</span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={argument} onChange={(e) => setArgument(e.target.checked)} />
+              <span>
+                Include the argument of Chapter One, the thesis spine and the submission checklist
+              </span>
             </label>
             <label className="check">
               <input type="checkbox" checked={chain} onChange={(e) => setChain(e.target.checked)} />

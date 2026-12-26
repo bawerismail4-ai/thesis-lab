@@ -30,7 +30,16 @@ export const LIBRARY_GROUP = 'Library';
  * before the Library existed, so those get the new arrangement without
  * anything having to be migrated or rewritten.
  */
-export const DEFAULT_LIBRARY_IDS = ['library', 'materials', 'notebook', 'writing'];
+export const DEFAULT_LIBRARY_IDS = [
+  'library',
+  'lit-prior',
+  'lit-gaps',
+  'lit-objectives',
+  'materials',
+  'notebook',
+  'writing',
+  'submission',
+];
 
 export function inLibrary(s: SectionSchema): boolean {
   const g = s.group?.trim();
@@ -72,6 +81,22 @@ export const LIBRARY_TOOLS: Tab[] = [
     about: 'Format the references you have into a numbered list, in the style you need.',
     icon: '📚',
     match: (p) => p[0] === 'citations',
+  },
+  {
+    href: '#/submission',
+    label: 'Submissions desk',
+    about:
+      'Preliminary pages, the format rules from your handbook, and a length budget per chapter.',
+    icon: '\u{1F4EC}',
+    match: (p) => p[0] === 'submission',
+  },
+  {
+    href: '#/gaps',
+    label: 'The gaps wall',
+    about:
+      'Every gap joined to the objective that closes it, read both ways: a gap nobody answers, and an objective with nothing behind it.',
+    icon: '\u{1F573}\uFE0F',
+    match: (p) => p[0] === 'gaps',
   },
   {
     href: '#/thesis',

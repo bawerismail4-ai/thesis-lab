@@ -1,3 +1,6 @@
+import { CHAPTER_ONE_SECTIONS } from './chapter-one';
+import { EXTRA_GATE_SECTIONS } from './gates-two-three';
+import { SUBMISSION_SECTION } from './submission-section';
 import { COL_SCHEMA, COL_SETTINGS, SETTINGS_ID, type AppSettings, type FieldDef, type Rec, type SectionSchema } from '../core/types';
 
 // Starting templates. Everything here can be changed inside the app
@@ -11,6 +14,9 @@ const status = (id = 'status', options = ['Planned', 'In progress', 'Done']): Fi
 });
 
 export const DEFAULT_SECTIONS: SectionSchema[] = [
+  ...CHAPTER_ONE_SECTIONS,
+  SUBMISSION_SECTION,
+  ...EXTRA_GATE_SECTIONS,
   {
     id: 'library',
     name: 'References',

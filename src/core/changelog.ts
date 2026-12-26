@@ -17,6 +17,21 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.22.0',
+    date: '2026-12-26',
+    headline: 'Chapter One becomes evidence, the thesis gets a spine, and there are now three gates',
+    items: [
+      'An introduction is judged on one question, and it is not whether it reads well: why THESE objectives and not seven others? Written as prose that question cannot be checked by anyone, including you. There are now three sections that make the chain a structure instead \u2014 PRIOR ART (one record per study, with the field that matters: what it did NOT settle), GAPS IN THE LITERATURE (one record per hole, numbered, with the studies that reveal it), and OBJECTIVES (each naming the gap it closes and the sections of your notebook that will close it).',
+      'THE GAPS WALL reads that chain in both directions and asks the three questions nobody asks of their own introduction: is there a gap you identified and then never answered, is there an objective with no gap behind it, and is there an objective whose evidence sections are still empty? None of them is an error \u2014 each has a perfectly good answer \u2014 but it is better to give it now than in a viva.',
+      'THE WHOLE THESIS, subsection by subsection. Chapter readiness has a new tab holding the shape a formulation thesis usually takes: 1.1 to 1.11, 2.1 to 2.8, results, the discussion laid out 4.1 to 4.10, and the conclusions. Each subsection names the sections of your notebook that feed it and says where it stands. Nothing in it is compulsory and nothing is written into your notebook \u2014 it exists so that something missing shows up as missing rather than as nothing at all. It also marks the twenty subsections you could be drafting tonight, from reading alone, without a single result.',
+      'THE SUBMISSIONS DESK. The part between a finished Chapter Five and a thesis the registry accepts: eleven preliminary pages in the order they are bound, each with the thing that goes wrong with it; ten format rules to copy from YOUR handbook, because the app has not read it and will not pretend to; and a length budget per chapter against what is drafted. It separates the pages you could do today \u2014 several of which need somebody else\u2019s signature, which is the reason to start now \u2014 from the four that can only be finished last.',
+      'THERE ARE NOW THREE DECISION GATES, not one. Gate 1 was already there: which candidates are worth making design batches of. GATE 2 asks which design batches are fit to carry into the full evaluation panel, which is months of work per batch \u2014 and treats a batch that fails as a point on the edge of your design space rather than as a deletion. GATE 3 asks whether the optimum the model predicted is real when you actually make it, putting predicted and measured side by side against the prediction interval before the word \u201coptimised\u201d is written anywhere. All three run on the same engine and obey the same rule: nothing stores a verdict and there is nowhere to type one.',
+      'THE CALCIUM BUDGET, in the nasal calculators. Low-acyl gellan gels because calcium bridges the carboxylates on neighbouring chains, the nose supplies that calcium, and it does not supply much. The sum compares what the fluid delivers at your dilution against what bridging the polymer stoichiometrically asks for \u2014 and, if you have measured a critical ionic concentration, against that too. When theory and measurement disagree it reports the disagreement rather than choosing, and it never claims a gel will form: only the bench settles that.',
+      'The seventeen sourced evaluation methods that were written into the app and reachable from nowhere are now on the DoE evaluation tab, in full, with their locators. Evidence you cannot open is worse than evidence you do not have.',
+      'All three new screens go into the whole-thesis PDF, under one switch you can turn off.',
+    ],
+  },
+  {
     version: '1.21.0',
     date: '2026-12-26',
     headline: 'Bawar\u2019s Lab: five floors, two ways in, and people who walk with you',

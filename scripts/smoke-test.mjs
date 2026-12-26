@@ -4775,7 +4775,19 @@ step = 'the Library, and the seven screens folded into it';
   await pl.goto(URL0 + '#/library');
   await pl.getByRole('heading', { name: 'Library', exact: true }).waitFor();
   const cards = await pl.locator('.hub-card .item-title').allInnerTexts();
-  check(cards.length === 8, `the Library lists its subsections (${cards.length})`);
+  check(cards.length === 14, `the Library lists its subsections (${cards.length})`);
+  // Chapter One's argument lives here: the studies, the gaps they leave, the
+  // objectives that close them, and the wall that joins the three.
+  for (const want of [
+    'Prior art: what has been done',
+    'Gaps in the literature',
+    'Objectives',
+    'The gaps wall',
+    'Submission and format',
+    'Submissions desk',
+  ]) {
+    check(cards.some((c) => c.includes(want)), `the Library offers ${want}`);
+  }
   for (const want of [
     'References',
     'Materials & inventory',
@@ -4797,7 +4809,7 @@ step = 'the Library, and the seven screens folded into it';
   await pl.goto(URL0 + '#/citations');
   await pl.waitForTimeout(500);
   const tabs = (await pl.locator('.subtabs a').allInnerTexts()).map((t) => t.trim());
-  check(tabs.length === 9, `the subsection strip follows you (${tabs.length} tabs)`);
+  check(tabs.length === 15, `the subsection strip follows you (${tabs.length} tabs)`);
   check(
     (await pl.locator('.subtabs a.active').innerText()).trim() === 'Citations',
     'and marks the one you are on',
@@ -6123,6 +6135,173 @@ step = 'a notebook older than the app';
   await pg.waitForTimeout(800);
   await ctxOld.close();
 }
+
+/* ------------------------------------------------- Chapter One's argument */
+
+const ctxC = await browser.newContext();
+const pc = await newPage(ctxC);
+await pc.goto(URL0);
+await pc.getByLabel('New passcode').fill(PASS);
+await pc.getByLabel('Type it again').fill(PASS);
+await pc.getByText('I understand that if I forget').click();
+await pc.getByRole('button', { name: 'Create passcode' }).click();
+await pc.getByText('Thesis progress').waitFor({ timeout: 40000 });
+// The first-run recovery-key banner sits above every screen; put it off so
+// the screens below are read without it.
+{
+  const put = pc.getByRole('button', { name: 'Remind me tomorrow' }).first();
+  if (await put.count()) await put.click();
+  await pc.waitForTimeout(400);
+}
+
+step = 'the gaps wall joins the studies, the gaps and the objectives';
+{
+  const pg = pc;
+
+  // Empty to begin with, and it says where to start rather than showing
+  // nothing.
+  await pg.goto(URL0 + '#/gaps');
+  await pg.waitForTimeout(600);
+  let text = await pg.locator('main').innerText();
+  check(/Prior art/.test(text), 'the empty wall points you at the prior-art table');
+
+  // One gap, with nothing answering it.
+  await pg.goto(URL0 + '#/s/lit-gaps/new');
+  await pg.getByLabel('The gap, as a heading').waitFor({ timeout: 15000 });
+  await pg.getByLabel('The gap, as a heading').fill('No ladder against graded calcium');
+  await pg.getByLabel('Gap number').fill('1');
+  await pg
+    .getByLabel('What the literature does not settle, in one sentence')
+    .fill('No published study reports the gelation grade of deacetylated gellan between 0.1 and 1.0 % w/v.');
+  await pg.getByRole('button', { name: 'Save' }).first().click();
+  await pg.waitForTimeout(1200);
+
+  await pg.goto(URL0 + '#/gaps');
+  await pg.getByRole('tab', { name: /Questions/ }).waitFor({ timeout: 15000 });
+  text = await pg.locator('main').innerText();
+  check(/NOT ANSWERED/.test(text), 'a gap with no objective is shown as not answered');
+
+  // The questions tab says so in words, and says what to do.
+  await pg.getByRole('tab', { name: /Questions/ }).click();
+  await pg.waitForTimeout(400);
+  text = await pg.locator('main').innerText();
+  check(/has no objective answering it/.test(text), 'and the wall asks about it directly');
+  check(/Set an objective/.test(text), 'with somewhere to go and settle it');
+
+  // Now an objective that closes it.
+  await pg.goto(URL0 + '#/s/lit-objectives/new');
+  await pg.getByLabel('The objective, as you will write it').waitFor({ timeout: 15000 });
+  await pg.getByLabel('The objective, as you will write it').fill('To establish the gellan ladder');
+  await pg.getByLabel('Objective number').fill('1');
+  await pg.getByRole('button', { name: 'Save' }).first().click();
+  await pg.waitForTimeout(1200);
+
+  await pg.goto(URL0 + '#/gaps');
+  await pg.getByRole('tab', { name: /Questions/ }).waitFor({ timeout: 15000 });
+  await pg.getByRole('tab', { name: /Questions/ }).click();
+  await pg.waitForTimeout(400);
+  text = await pg.locator('main').innerText();
+  check(
+    /does not name a gap/.test(text),
+    'an objective with no gap behind it is questioned the other way round',
+  );
+
+}
+
+step = 'the spine says what is left of the whole thesis';
+{
+  const pg = pc;
+  await pg.goto(URL0 + '#/readiness');
+  await pg.waitForTimeout(700);
+  await pg.getByRole('button', { name: /The whole thesis/ }).click();
+  await pg.waitForTimeout(500);
+  const text = await pg.locator('main').innerText();
+  check(/Introduction and literature review/.test(text), 'the spine lists chapter one');
+  check(/4\.10/.test(text), 'and lays the discussion out to 4.10');
+  check(/could write now/.test(text), 'and marks what can be drafted from reading alone');
+  check(/subsections drafted/.test(text), 'with a count of what is done');
+}
+
+step = 'the submissions desk';
+{
+  const pg = pc;
+  await pg.goto(URL0 + '#/submission');
+  await pg.waitForTimeout(600);
+  let text = await pg.locator('main').innerText();
+  check(/Submission and format/.test(text), 'the empty desk points at the record to make');
+
+  await pg.goto(URL0 + '#/s/submission/new');
+  await pg.getByLabel('Where the rules come from').waitFor({ timeout: 15000 });
+  await pg.getByLabel('Where the rules come from').fill('Postgraduate handbook 2026');
+  await pg.getByLabel('Target length, in pages').fill('100');
+  await pg.getByRole('button', { name: 'Save' }).first().click();
+  await pg.waitForTimeout(1200);
+
+  await pg.goto(URL0 + '#/submission');
+  await pg.waitForTimeout(600);
+  text = await pg.locator('main').innerText();
+  check(/preliminary pages done/.test(text), 'the desk counts the preliminary pages');
+  check(/could do these today/.test(text), 'and separates what can be done now');
+  check(/only be finished last/.test(text), 'from what can only be done last');
+
+  await pg.getByRole('button', { name: 'Page budget' }).click();
+  await pg.waitForTimeout(400);
+  text = await pg.locator('main').innerText();
+  check(/30/.test(text), 'and turns a page target into a budget per chapter');
+}
+
+step = 'the calcium budget';
+{
+  const pg = pc;
+  await pg.goto(URL0 + '#/calculators');
+  await pg.waitForTimeout(600);
+  const nasal = pg.getByRole('button', { name: /Nasal/ }).first();
+  if (await nasal.count()) await nasal.click();
+  await pg.waitForTimeout(500);
+  const card = pg.locator('.card', { hasText: 'Calcium budget' }).first();
+  const text = await card.innerText();
+  check(/Supply/.test(text), 'the budget compares supply with demand');
+  check(/does not prove/.test(text) || /only the critical ionic/.test(text),
+    'and never claims the gel will form');
+}
+
+step = 'the three gates';
+{
+  const pg = pc;
+  for (const [id, want] of [
+    ['doe-gate', 'full evaluation'],
+    ['opt-gate', 'optimum'],
+  ]) {
+    await pg.goto(URL0 + `#/s/${id}`);
+    await pg.waitForTimeout(600);
+    const text = await pg.locator('main').innerText();
+    check(new RegExp(want, 'i').test(text), `gate section ${id} is there`);
+    // The rule all three obey, and it is said on the page itself.
+    check(
+      /change a number and the decision changes/i.test(text),
+      `and ${id} says the decision is read from the numbers, not typed`,
+    );
+  }
+}
+
+step = 'the evaluation sources are reachable';
+{
+  const pg = pc;
+  await pg.goto(URL0 + '#/doe?tab=evaluation');
+  await pg.waitForTimeout(1000);
+  let text = await pg.locator('main').innerText();
+  check(/Where every evaluation test comes from/.test(text), 'the source dossier is on the page');
+  const btn = pg.getByRole('button', { name: /Show all/ }).first();
+  if (await btn.count()) {
+    await btn.click();
+    await pg.waitForTimeout(400);
+    text = await pg.locator('main').innerText();
+    check(/Food and Drug Administration/.test(text), 'and opens to the full citations');
+    check(/nonbinding/.test(text), 'with the caveat that it is nonbinding guidance');
+  }
+}
+
+await ctxC.close();
 
 await browser.close();
 

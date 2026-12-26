@@ -12,6 +12,20 @@ import { fitResponse, MODEL_NAMES, type ModelType, type ResponseFit } from '../c
 import { contourLevels, contourSegments, heatRgb, surfaceGrid } from '../calc/surface';
 import { pText, significance } from '../calc/distributions';
 import { isEmpty, numericValue, recordTitle, sortRecords, valueText } from '../core/records';
+import {
+  gapRows,
+  objectiveRows,
+  questions as gapQuestions,
+  summary as gapSummary,
+  wallRows,
+} from '../core/gaps';
+import { spineStanding, spineSummary } from '../core/spine';
+import {
+  formatStanding,
+  prelimStanding,
+  submissionRecord,
+  submissionSummary,
+} from '../core/submission';
 import { SOURCE_KEY } from '../core/importing';
 import type { FieldDef, FileRef, Rec, SectionSchema } from '../core/types';
 import type { Vault } from '../core/vault';
@@ -62,6 +76,14 @@ export interface PdfOptions {
   crossCheck?: boolean;
   /** The supervisor’s signatures. */
   signOff?: boolean;
+  /**
+   * Chapter One's argument, the thesis spine and the submission checklist.
+   *
+   * Grouped under one switch because they are one thing: the account of why
+   * this work was done, what shape it takes, and what is left before it can
+   * be handed in.
+   */
+  argument?: boolean;
   thesisTitle?: string;
   author?: string;
 }
@@ -1339,6 +1361,97 @@ class Report {
    * reading the thesis can see at a glance which procedures and references
    * still rest on nothing but memory.
    */
+  /**
+   * Chapter One's argument, as a table.
+   *
+   * The join from prior art to gap to objective is the thing a reader checks
+   * first and the thing prose hides best. Printed as a table, a gap with
+   * nothing answering it is visible at a glance, which is the point.
+   */
+  gapsWall() {
+    const gaps = gapRows(this.vault);
+    const objectives = objectiveRows(this.vault);
+    if (!gaps.length && !objectives.length) return;
+    this.newPage();
+    this.heading('The argument of Chapter One', 1);
+    this.text(
+      'Every gap identified in the literature, the studies that reveal it, and the objective that closes it. ' +
+        'Nothing here is stored as a verdict: it is worked out from the records each time the report is made.',
+      9,
+      { color: MUTED },
+    );
+    this.text(gapSummary(this.vault), 10, { bold: true, gap: 1 });
+    if (gaps.length) {
+      this.heading('Gaps, and what answers them', 2);
+      this.table(['No.', 'Gap', 'Studies', 'Answered by'], wallRows(this.vault));
+    }
+    if (objectives.length) {
+      this.heading('Objectives', 2);
+      this.table(
+        ['No.', 'Objective', 'Closes', 'Reported in', 'Status'],
+        objectives.map((o) => [
+          o.number === null ? '\u2014' : String(o.number),
+          o.text,
+          o.gap ? String(o.gap.data.gap ?? 'a gap') : 'NO GAP NAMED',
+          o.chapter || '\u2014',
+          o.status || '\u2014',
+        ]),
+      );
+    }
+    const asks = gapQuestions(this.vault);
+    if (asks.length) {
+      this.heading('Questions still open', 2);
+      this.table(['What', 'Why it matters'], asks.map((q) => [q.what, q.why]));
+    }
+  }
+
+  /** Where every part of the thesis stands against the structure it needs. */
+  theSpine() {
+    const rows = spineStanding(this.vault);
+    if (!rows.length) return;
+    this.newPage();
+    this.heading('The thesis, subsection by subsection', 1);
+    this.text(
+      'The shape a formulation thesis usually takes, and where each part of yours stands. Nothing here is ' +
+        'compulsory; it exists so that something missing shows up as missing rather than as nothing at all.',
+      9,
+      { color: MUTED },
+    );
+    this.text(spineSummary(this.vault), 10, { bold: true, gap: 1 });
+    this.table(
+      ['No.', 'Subsection', 'Evidence', 'Draft'],
+      rows.map((r) => [
+        r.entry.number,
+        r.entry.title,
+        r.feeds.length === 0 && r.missingFeeds.length === 0
+          ? 'written, not measured'
+          : [
+              ...r.feeds.map((f) => `${f.name}: ${f.entries === 0 ? 'empty' : f.entries}`),
+              ...r.missingFeeds.map((id) => `${id}: NOT IN NOTEBOOK`),
+            ].join('; '),
+        r.drafted ? 'drafted' : r.readyToWrite ? 'could write now' : 'waiting on data',
+      ]),
+    );
+  }
+
+  /** The preliminary pages and format rules still outstanding. */
+  submissionChecklist() {
+    if (!submissionRecord(this.vault)) return;
+    this.newPage();
+    this.heading('Submission', 1);
+    this.text(submissionSummary(this.vault), 10, { bold: true, gap: 1 });
+    this.heading('Preliminary pages', 2);
+    this.table(
+      ['Page', 'Done', 'Watch out for'],
+      prelimStanding(this.vault).map((p) => [p.page.name, p.done ? 'yes' : 'NO', p.page.watch]),
+    );
+    this.heading('Format rules', 2);
+    this.table(
+      ['Rule', 'Yours'],
+      formatStanding(this.vault).map((f) => [f.rule.name, f.set || 'NOT WRITTEN DOWN']),
+    );
+  }
+
   verificationChecklist() {
     const list = standing(this.vault);
     const t = totals(list);
@@ -1632,6 +1745,9 @@ export async function buildPdf(vault: Vault, scope: PdfScope, opts: PdfOptions):
       r.newPage();
       await r.section(s, 1);
     }
+    if (opts.argument !== false) r.gapsWall();
+    if (opts.argument !== false) r.theSpine();
+    if (opts.argument !== false) r.submissionChecklist();
     if (opts.deviations !== false) r.deviationSummary();
     if (opts.verification !== false) r.verificationChecklist();
     if (opts.crossCheck !== false) r.crossChecks();

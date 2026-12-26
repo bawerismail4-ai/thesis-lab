@@ -70,6 +70,8 @@ describe('the Library screen', () => {
       'Lab notebook',
       'Import references',
       'Citations',
+      'Submissions desk',
+      'The gaps wall',
       'Thesis builder',
       'Chapter readiness',
     ]);

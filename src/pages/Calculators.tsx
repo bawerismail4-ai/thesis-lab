@@ -24,6 +24,7 @@ import {
   MucoadhesionCalc,
   ReleaseCalc,
   SerialDilutionCalc,
+  CalciumBudgetCalc,
   SprayDoseCalc,
   TonicityCalc,
   UnitConvertCalc,
@@ -96,6 +97,7 @@ export function CalculatorsPage() {
       )}
       {group === 'nasal' && (
         <>
+          <CalciumBudgetCalc />
           <TonicityCalc />
           <SprayDoseCalc />
           <ShotWeightCalc />

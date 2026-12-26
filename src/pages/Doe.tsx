@@ -18,6 +18,8 @@ import {
 } from '../core/doe-hub';
 import { DECISION_LABEL, type Decision } from '../calc/gate';
 import { candidates, carriesForward, carry, type Candidate } from '../core/carry';
+import { EVAL_SOURCES } from '../templates/eval-sources';
+import { EVIDENCE_LABEL } from '../core/evidence';
 import { Empty } from '../ui/components';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
@@ -200,6 +202,7 @@ function Batches() {
 /* ---------------------------------------------------------- the evaluation */
 
 function Evaluation() {
+  const [open, setOpen] = useState(false);
   return (
     <>
       <p className="small muted">
@@ -207,6 +210,47 @@ function Evaluation() {
         it cannot be a row in the design, so record the batch on every one.
       </p>
       <SectionCards stage="evaluation" />
+
+      {/* The dossier behind the evaluation tests. It was written when the
+          evaluation sections were grounded in real guidance and then reached
+          from nowhere, which is worse than not having it: it looks like
+          evidence you cannot open. */}
+      <div className="card">
+        <div className="spread">
+          <h3 style={{ margin: 0 }}>Where every evaluation test comes from</h3>
+          <button onClick={() => setOpen(!open)}>{open ? 'Hide' : `Show all ${EVAL_SOURCES.length}`}</button>
+        </div>
+        <p className="small muted">
+          Each release test in this chapter has a named source, and most of them come from one FDA
+          guidance on nasal sprays. It states of itself that it contains nonbinding recommendations,
+          so it is a defensible default and a good answer to &ldquo;where did your specification come
+          from&rdquo; &mdash; but it is not the law everywhere. If your examiners work to the
+          European Pharmacopoeia, say which you followed and why.
+        </p>
+        {open &&
+          EVAL_SOURCES.map((src) => (
+            <div key={src.id} className="qbd-row">
+              <p className="small">
+                <strong>{src.short}</strong>{' '}
+                <span className="chip">{EVIDENCE_LABEL[src.kind]}</span>
+              </p>
+              <p className="small">{src.full}</p>
+              {src.locator && (
+                <p className="small muted">
+                  <strong>Where:</strong> {src.locator}
+                </p>
+              )}
+              {src.note && <p className="small">{src.note}</p>}
+              {src.url && (
+                <p className="small">
+                  <a href={src.url} target="_blank" rel="noreferrer">
+                    {src.url}
+                  </a>
+                </p>
+              )}
+            </div>
+          ))}
+      </div>
     </>
   );
 }

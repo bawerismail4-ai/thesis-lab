@@ -38,6 +38,108 @@ the menu, and *Appearance* chooses which of the two the app opens on.
 
 
 
+## Chapter One, as evidence rather than as prose
+
+An introduction is judged on one question, and it is not whether it reads
+well: **why these objectives and not seven others?** A reader who cannot
+trace an objective back to something the literature genuinely leaves open has
+no reason to accept it, and an examiner will ask.
+
+Three sections make that chain a structure instead of an assertion:
+
+| Section | One record per | The field that matters |
+|---|---|---|
+| **Prior art** | study you have read | *What this study did NOT settle* |
+| **Gaps in the literature** | hole, numbered | *What the literature does not settle, in one sentence*, and *where you looked before claiming it* |
+| **Objectives** | objective, numbered | *The gap it closes*, and *the sections that will answer it* |
+
+**The gaps wall** then reads the chain in both directions and asks the three
+questions nobody asks of their own introduction:
+
+- is there a gap you identified and then never answered?
+- is there an objective with no gap behind it?
+- is there an objective whose evidence sections are still empty?
+
+None of them is an error. Each has a perfectly good answer &mdash; a gap can
+be out of scope, an objective can be methodological, a section can be work
+not yet done. The point is to put the question in front of you while there is
+still time to answer it.
+
+## The whole thesis, subsection by subsection
+
+Under **Chapter readiness → The whole thesis**: the shape a formulation
+thesis usually takes, from 1.1 to 5.3, with the discussion laid out 4.1 to
+4.10. Each subsection names the sections of the notebook that feed it and says
+where it stands.
+
+Nothing in it is compulsory and nothing is written into the notebook. It
+exists so that something missing shows up as missing rather than as nothing at
+all &mdash; and so that the twenty subsections that can be drafted from
+reading alone, with no results at all, are visible as a list you can start
+tonight.
+
+## The submissions desk
+
+The part between a finished Chapter Five and a thesis the registry will
+accept. Nobody builds a tool for it and it is what costs people their
+submission date.
+
+- **Eleven preliminary pages** in the order they are bound, each with the
+  thing that actually goes wrong with it. Several need somebody else's
+  signature, which is the reason to start them now rather than in the last
+  week. Four can only be finished last, and are listed separately.
+- **Ten format rules** to copy from *your* handbook. The app suggests what is
+  common and says plainly that it has not read your handbook and will not
+  pretend to.
+- **A length budget** per chapter, as proportions, against what is drafted.
+
+## Three decision gates
+
+A formulation study has three moments where work either continues or stops.
+All three run on the same engine, and all three obey the same rule: **nothing
+stores a verdict and there is nowhere to type one.** Change a measurement and
+the decision changes with it, on screen and in every report.
+
+| | Question | Between |
+|---|---|---|
+| **Gate 1** | Which candidates are worth making design batches of? | preformulation → design |
+| **Gate 2** | Which design batches are worth the full evaluation panel? | made → measured |
+| **Gate 3** | Is the optimum the model predicted real when you make it? | modelled → confirmed |
+
+Gate 2 exists because the full panel is months of work per batch, and a batch
+that separated overnight does not need them. A batch rejected there is still a
+result: it is a point on the edge of the design space, and the gate keeps the
+reason.
+
+Gate 3 exists because the optimiser **always** returns an optimum. It returns
+one from a model fitted to a handful of points, and the model does not know
+whether it is extrapolating. Gate 3 is where predicted and measured are put
+side by side against the prediction interval, before the word "optimised" is
+written anywhere.
+
+## The calcium budget
+
+Low-acyl gellan gels because calcium bridges the carboxylates on neighbouring
+chains. In the nose that calcium comes from nasal fluid, and there is not much
+of it. So the question that decides whether an ion-triggered nasal gel works
+at all is arithmetic: **does the fluid supply enough calcium to bridge the
+polymer that lands in it?**
+
+Almost nobody does this sum. A gellan concentration is chosen because it
+gelled in a beaker with a generous volume of fluid, and the beaker ratio is
+nothing like the ratio in a nose.
+
+The calculator (Calculators → Nasal) puts three numbers side by side: what the
+fluid supplies at your dilution, what bridging stoichiometrically asks for,
+and &mdash; if you have measured one &mdash; your critical ionic
+concentration. When the theory and the measurement disagree it **reports the
+disagreement** rather than choosing between them, because that disagreement is
+a real finding about your system. It never says a gel will form: only the
+bench settles that.
+
+---
+
+
 ## Gellan solutions: the polymer alone, before anything is mixed with it
 
 The first subsection under Preformulation, and deliberately first. Ten rungs

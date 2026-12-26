@@ -53,7 +53,7 @@ export const STAGE_ICON: Record<DoeStage, string> = {
 
 /** Sections each part starts with, for notebooks older than these headings. */
 export const DEFAULT_DOE_IDS: Record<DoeStage, readonly string[]> = {
-  batches: ['batches'],
+  batches: ['batches', 'doe-gate'],
   evaluation: [
     'characterisation',
     'eval-feasibility',
@@ -72,7 +72,7 @@ export const DEFAULT_DOE_IDS: Record<DoeStage, readonly string[]> = {
     'eval-invivo',
     'eval-stability',
   ],
-  analysis: ['design'],
+  analysis: ['design', 'opt-gate'],
 };
 
 /** Does this section sit in this part of the chapter? */
