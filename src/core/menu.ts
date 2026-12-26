@@ -93,7 +93,6 @@ export const MENU: MenuGroup[] = [
     heading: 'How it looks',
     about: 'The theme, the font, the music, and everything else you set once.',
     items: [
-      { to: '#/outside', icon: '🏛️', label: 'Outside: the campus' },
       { to: '#/appearance', icon: '🎨', label: 'Appearance' },
       { to: '#/music', icon: '🎵', label: 'Music' },
       { to: '#/settings', icon: '⚙️', label: 'Settings' },

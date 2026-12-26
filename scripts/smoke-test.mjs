@@ -6321,6 +6321,20 @@ step = 'the evaluation sources are reachable';
 step = 'outside: the campus is the molecule';
 {
   const pg = pc;
+
+  // Findable, not just reachable. It sat at the foot of the menu under HOW IT
+  // LOOKS, below five groups, and could not be found at all. It is pinned at
+  // the top now, and this is the check that keeps it there.
+  await pg.goto(URL0 + '#/dashboard');
+  await pg.waitForTimeout(800);
+  const pin = pg.locator('nav a', { hasText: 'Outside: the molecule' }).first();
+  check(await pin.isVisible(), 'the campus is a pinned link, not buried in a group');
+  const nav = (await pg.locator('nav a').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  check(nav.indexOf('Outside: the molecule') <= 1, `and it is at the top of the menu (position ${nav.indexOf('Outside: the molecule') + 1})`);
+  await pin.click();
+  await pg.waitForTimeout(2500);
+  check(/#\/outside/.test(pg.url()), 'and clicking it opens the campus');
+
   await pg.goto(URL0 + '#/outside');
   await pg.waitForTimeout(2500);
   const text = await pg.locator('main').innerText();

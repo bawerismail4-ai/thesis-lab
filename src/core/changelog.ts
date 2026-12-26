@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.24.0',
+    date: '2026-12-26',
+    headline: 'The iPhone could never find a new version. Now it asks.',
+    items: [
+      'THIS IS WHY THE APP STOPPED CHANGING ON YOUR PHONE. The offline copy was registered once, when the page first loaded, and then never asked again whether a newer one existed. On a laptop that is survivable, because you reload all the time. On an iPhone it is fatal: an app on the Home Screen is FROZEN when you leave it and RESUMED when you come back, so the page never loads again, so the question was never asked. A new version could sit on the server for weeks while the phone showed the old one, with nothing looking broken.',
+      'THE APP ASKS FOR ITSELF NOW: when it opens, every half hour, and - the one that matters on a phone - every time you come back to it. It skips the question when there is no network, because being offline is the normal way to use this app and not a fault.',
+      'DEVICE CHECK NOW SAYS WHICH VERSION IS RUNNING, with a button to ask for a new one on the spot, and tells you what to do if an iPhone is still stuck on an old one.',
+      'OUTSIDE: THE MOLECULE IS NOW THE FIRST THING IN THE MENU, above the 3D lab, instead of being the last line under How it looks. It is the building, not a preference about appearance, and under five groups of menu items it could not be found at all.',
+      '12 tests on the version check, including the two that matter: that coming back to the app asks, and that being offline skips instead of failing.',
+    ],
+  },
+  {
     version: '1.23.0',
     date: '2026-12-26',
     headline: 'The building outside is sumatriptan succinate, and you can see it now',

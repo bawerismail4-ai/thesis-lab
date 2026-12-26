@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { MENU, headingIsOurs } from '../core/menu';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { startUpdateChecks, browserDeps } from '../core/swUpdate';
 import { back, href, useCanGoBack, useRoute } from './router';
 import { usePrefs, useVault, vault } from './store';
 import { homeLinks, isLabRoute } from '../core/home';
@@ -122,7 +123,7 @@ export function Layout({ children }: { children: ReactNode }) {
         music: 'Music',
         flow: 'Batch flow',
         readiness: 'Chapter readiness',
-        outside: 'Outside: the campus',
+        outside: 'Outside: the molecule',
   gaps: 'The gaps wall',
         submission: 'Submissions desk',
         supervision: 'Supervision forms',
@@ -165,6 +166,11 @@ export function Layout({ children }: { children: ReactNode }) {
           </span>
           Thesis Lab
         </div>
+        {/* Outside and inside, in that order, pinned above everything else.
+            This lived at the foot of the menu under HOW IT LOOKS, below five
+            groups, and could not be found: the whole building is the molecule,
+            which is not a preference about appearance, it is the front door. */}
+        {link('#/outside', '🏛️', 'Outside: the molecule')}
         {link(homes.lab, '🔬', '3D lab')}
         {link(homes.dashboard, '🏠', 'Dashboard')}
         {link('#/today', '', 'Today')}
@@ -271,7 +277,14 @@ export function UpdateBanner() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    /* Without this the worker is registered once and never asked again, and a
+       phone - which resumes the app instead of loading it - never finds out
+       that a new version exists. See core/swUpdate.ts. */
+    onRegisteredSW(_url, reg) {
+      startUpdateChecks(reg ?? null, browserDeps((at) => localStorage.setItem('thesis-lab-last-update-check', String(at))));
+    },
+  });
   const unsaved = useUnsavedWork();
   if (!needRefresh) return null;
   const restart = () => {

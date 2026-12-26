@@ -29,6 +29,70 @@ const META_KEY = 'deviceCheck';
  * The answers are kept on this device only, in the per-device settings, and
  * never travel in a backup: they describe the phone, not the work.
  */
+/**
+ * "Am I on the newest version, and if not, get it."
+ *
+ * The app asks by itself now - at startup, every half hour, and whenever it
+ * comes back to the front (see core/swUpdate.ts). This button is for the
+ * moment when somebody says a new version exists and you want to know, right
+ * now, whether this device has it. It also SAYS WHICH VERSION IS RUNNING,
+ * which is the one fact you need to answer that question at all.
+ */
+function UpdateCard() {
+  const [state, setState] = useState<'idle' | 'asking' | 'newest' | 'found' | 'nosw' | 'offline'>('idle');
+
+  const ask = async () => {
+    if (!navigator.onLine) return setState('offline');
+    setState('asking');
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (!reg) return setState('nosw');
+    await reg.update();
+    // After update() the new worker, if there is one, is installing or waiting.
+    setState(reg.installing || reg.waiting ? 'found' : 'newest');
+  };
+
+  const said: Record<string, string> = {
+    newest: 'This device is already on the newest version.',
+    found: 'A new version is downloading. When it is ready, a bar appears at the top saying "Update available" — tap Restart now.',
+    nosw: 'This browser is not keeping an offline copy, so you are always on the newest version.',
+    offline: 'No network, so there is nothing to ask. Try again when you are back on Wi-Fi.',
+    asking: 'Asking\u2026',
+  };
+
+  return (
+    <div className="card">
+      <h3>The version on this device</h3>
+      <p className="kv">
+        <span>Running now</span>
+        <strong>{appVersion()}</strong>
+      </p>
+      <p className="small muted">
+        The app checks for a new version by itself: when it opens, every half hour, and each time you
+        come back to it. A phone app is frozen rather than closed, so that last one is the one that
+        matters on an iPhone.
+      </p>
+      <div className="row">
+        <button className="primary" onClick={() => void ask()} disabled={state === 'asking'}>
+          Check for a new version now
+        </button>
+        <a className="btn" href="#/whats-new">
+          What changed?
+        </a>
+      </div>
+      {state !== 'idle' && (
+        <p className={`small ${state === 'found' ? 'ok' : state === 'offline' ? 'warn' : 'muted'}`} role="status">
+          {said[state]}
+        </p>
+      )}
+      <p className="small muted">
+        Still stuck on an old version on an iPhone? Delete the icon from the Home Screen, open the
+        address in Safari, and add it again. Your notebook is on the device and is not touched by
+        this &mdash; but take a backup first if you want to be certain.
+      </p>
+    </div>
+  );
+}
+
 export function DeviceCheckPage() {
   const [rec, setRec] = useState<DeviceCheckRecord | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -85,6 +149,7 @@ export function DeviceCheckPage() {
         <p className="small muted">
           {rec.device ?? describeDevice()} · app version {rec.version ?? appVersion()}
         </p>
+        <UpdateCard />
         <div className="row">
           <button
             onClick={async () => {

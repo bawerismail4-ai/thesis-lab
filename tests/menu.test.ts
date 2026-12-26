@@ -51,7 +51,7 @@ describe('every line goes somewhere', () => {
     // Screens put in the menu SINCE the flat list was broken up. Each is a
     // deliberate act, and adding a line here is how that act is declared: the
     // count below then still catches anything that arrives without one.
-    const SINCE = ['#/outside'];
+    const SINCE: string[] = [];
     const now = new Set(menuItems(true).map((i) => i.to));
     for (const to of BEFORE) expect(now.has(to), `${to} fell out of the menu`).toBe(true);
     for (const to of SINCE) expect(now.has(to), `${to} fell out of the menu`).toBe(true);
