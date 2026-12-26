@@ -133,7 +133,8 @@ body.has-timer-bar .lab-intro { padding-bottom: 7rem; }
 .lab-map .mark { cursor: pointer; }
 .lab-map .mark circle { fill: var(--gold); }
 .lab-map .mark rect { fill: transparent; }
-.lab-map .mark:is(:hover, :focus) text { fill: var(--gold); }
+.lab-map .mark text { fill: var(--ink); }
+.lab-map .mark:is(:hover, :focus) circle { fill: var(--ivory); }
 .lab .lab-map .mark:focus-visible { outline-width: 0.12px; outline-offset: 0; }
 .lab-map .you { fill: #8fe6ff; }
 .lab-map .spot { fill: none; stroke: #8fe6ff; stroke-width: 0.09; }

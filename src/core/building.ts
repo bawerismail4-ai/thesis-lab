@@ -429,10 +429,23 @@ export function buildingStations(v: Vault, chatOn: boolean): Record<FloorId, Sta
         // A bench is a section, so it opens its own procedure as well: the
         // steps to follow, beside the boxes the readings go in.
         const steps: Plan['screens'] = onSection && !p.lift ? [['#/procedures', 'The written steps for this bench.', 'Procedure steps']] : [];
-        const screens = [...(p.screens ?? []), ...steps]
+        const section0 = onSection ? own.find((x) => x.id === p.id) : undefined;
+        // A bench whose section the notebook does not hold yet still opens:
+        // it offers the page where that step is taken up.
+        const start: Plan['screens'] =
+          onSection && !p.lift && !section0
+            ? [
+                [
+                  floor === '2' ? '#/preformulation?tab=plan' : '#/doe',
+                  'This bench is not in your notebook yet. It is taken up here.',
+                  'Add it to your notebook',
+                ],
+              ]
+            : [];
+        const screens = [...(p.screens ?? []), ...steps, ...start]
           .filter(([to]) => chatOn || !named.get(to)?.chatOnly)
           .map(([href, about, label]) => ({ href, about, label: label ?? named.get(href)?.label ?? href }));
-        const section = onSection ? own.find((s) => s.id === p.id) : undefined;
+        const section = section0;
         return {
           id: p.id,
           floor,

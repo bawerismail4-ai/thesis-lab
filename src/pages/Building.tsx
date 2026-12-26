@@ -603,11 +603,8 @@ function MapPanel({
           aria-label={`Map of the ${here.level.toLowerCase()}`}
         >
           <rect className="hall" x={-size.x} y={-size.y} width={2 * size.x} height={2 * size.y} rx={1.2} />
-          {stations.map((s) => {
+          {stations.map((s, i) => {
             const [x, y] = centre(here, s.id);
-            const right = x > size.x * 0.3;
-            const middle = !right && x > -size.x * 0.3;
-            const wide = Math.max(6, size.x * 0.62);
             return (
               <g
                 key={s.id}
@@ -622,14 +619,17 @@ function MapPanel({
                   onPick(s.id);
                 }}
               >
-                <circle cx={x} cy={-y} r={Math.max(0.36, size.x * 0.03)} />
+                {/* A laboratory floor holds sixteen benches, and their names
+                    written on the plan would lie on top of one another, so each
+                    carries its number and the list below names them. */}
+                <circle cx={x} cy={-y} r={Math.max(0.5, size.x * 0.042)} />
                 <text
-                  x={right ? x - wide * 0.1 : middle ? x : x + wide * 0.1}
-                  y={middle ? -y - size.y * 0.055 : -y + size.y * 0.02}
-                  style={{ fontSize: `${Math.max(1, size.x * 0.085)}px` }}
-                  textAnchor={right ? 'end' : middle ? 'middle' : 'start'}
+                  x={x}
+                  y={-y + Math.max(0.18, size.x * 0.016)}
+                  style={{ fontSize: `${Math.max(0.8, size.x * 0.055)}px` }}
+                  textAnchor="middle"
                 >
-                  {s.short ?? s.name}
+                  {i + 1}
                 </text>
               </g>
             );
@@ -649,11 +649,14 @@ function MapPanel({
       <h3>{here ? `On this floor: ${here.name}` : 'All sections'}</h3>
       <ul className="lab-list">
         {stations
-          .filter((s) => !s.lift)
-          .map((s) => (
+          .map((s, i) => [s, i] as const)
+          .filter(([s]) => !s.lift)
+          .map(([s, i]) => (
             <li key={s.id}>
               <button type="button" onClick={() => onPick(s.id)}>
-                <b>{s.name}</b>
+                <b>
+                  {i + 1}. {s.name}
+                </b>
                 <small>{s.thing}</small>
               </button>
             </li>
