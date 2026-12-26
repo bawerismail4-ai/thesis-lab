@@ -98,9 +98,29 @@ async function phone() {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await ctx.setOffline(true);
   await page.reload();
-  // The two doors are only shown once Dr. Huner has a passcode here.
-  const door = page.getByRole('button', { name: 'Dr. Bawar Researcher' });
-  if (await door.count()) await door.tap();
+  // The two doors are only shown once the supervisor has a passcode here.
+  //
+  // Matched on the ROLE, not on the person's first name: the name is one of
+  // the things that should become a setting rather than a fixed string, and a
+  // test that pins it would have to be rewritten on the day it does.
+  //
+  // count() is a snapshot taken at one instant. Straight after a reload the
+  // door can be in the page but not yet ready to be tapped, and then tap()
+  // waits the full thirty seconds and fails the run - which is why this check
+  // failed on some runs and passed on others. Wait for it to be ready, and
+  // carry on without it if it never appears, because it is optional here.
+  //
+  // The tap is bounded and allowed to fail as well as the wait. The door can
+  // be on screen and still not settled enough for Playwright to tap it, and
+  // when that happened the run sat on it for thirty seconds and then failed -
+  // roughly one run in four. Nothing below needs the door: the runs where it
+  // never appeared at all passed, because the passcode field is reachable
+  // either way. So give it a few seconds, take it if it is there, move on.
+  const door = page.getByRole('button', { name: /Researcher/ }).first();
+  await door
+    .waitFor({ state: 'visible', timeout: 4000 })
+    .then(() => door.tap({ timeout: 4000 }))
+    .catch(() => {});
   await page.getByLabel(/passcode/i).first().fill(PASS);
   await page.keyboard.press('Enter');
   await settled(page);

@@ -4362,8 +4362,15 @@ step = 'going back';
   // The evaluation sections live under DoE now, so this is the route: open
   // the chapter's Evaluation part, then the section you want.
   const goEval = async (name) => {
-    await page.goto(URL0 + '#/doe?tab=evaluation');
-    await page.waitForTimeout(700);
+    // Only travel to the chapter if we are not already standing on it. Going
+    // to the page you are already on pushes a SECOND, identical history entry,
+    // and then Back has to be pressed twice to cross what looks like one step
+    // - which is an artefact of driving the browser, not something a person
+    // using the app would ever produce.
+    if (!/#\/doe\?tab=evaluation$/.test(page.url())) {
+      await page.goto(URL0 + '#/doe?tab=evaluation');
+      await page.waitForTimeout(700);
+    }
     await goSection(name);
   };
 
