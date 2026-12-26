@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.25.0',
+    date: '2026-12-26',
+    headline: 'Ten procedures had steps to follow and nowhere to write them down.',
+    items: [
+      'The analytical chapter can now be recorded as you run it. Identity, pH-solubility, compatibility, the UV assay and the HPLC assay had fifty-one steps between them and not one result box, so every number had to be carried to the section afterwards on paper or in your head.',
+      'Making the simulated nasal fluid, in vitro release, ex vivo permeation, the in vivo study and the QbD risk assessment got their boxes too.',
+      'Ex vivo permeation now has a field for the thickness of each piece of tissue and for whether its barrier was intact before dosing. Nasal tissue varies more than anything else in that experiment, and a flux measured on a piece that was never checked is not a measurement of the formulation.',
+      'Every list of choices in a result box is now identical to the list in the field it fills. Seventeen were not, so a box could offer a word the section had no way to store.',
+      'The test that guards this used to check a hand-written list of procedures. Ten were missing from the list, which is why none of this failed. It now checks every procedure, with no list to forget.',
+    ],
+  },
+  {
     version: '1.24.0',
     date: '2026-12-26',
     headline: 'The iPhone could never find a new version. Now it asks.',

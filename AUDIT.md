@@ -62,48 +62,56 @@ instrumented test, in every table, on screen and in the PDF.
 
 ---
 
-## 2. The real gap: twelve procedures have no data entry under their steps
+## 2. The gap, found and closed: ten procedures had nowhere to write
 
-This is what "I want each step's procedure within its building AND its data
-entry panel" is asking for, and it is genuinely missing.
+**Corrected after a second pass.** My first count said twelve procedures and
+123 steps. It was wrong twice over, and both corrections matter:
 
-A step can carry **result boxes** &mdash; you record the number at the moment
-you measure it, and it lands straight in the right field of the right
-section. 69 steps have them. **123 steps do not.**
+- It counted only result boxes written as a **named constant**
+  (`logs: GELLAN_HYDRATION`). Several files write them **inline**
+  (`logs: cap(...)`), and those were invisible to the count.
+- So the combination matrix and spray feasibility were reported as having no
+  data entry. **They had it all along** &mdash; three boxes and five boxes,
+  written inline.
 
-| Procedure | Steps | Boxes |
-|---|---|---|
-| Combination matrix | 8 | **0** |
-| Spray feasibility (incl. dye coverage) | 8 | **0** |
-| UV assay | 11 | **0** |
-| HPLC assay | 12 | **0** |
-| Identity and purity | 10 | **0** |
-| pH&ndash;solubility profile | 8 | **0** |
-| Chemical compatibility | 10 | **0** |
-| SNF preparation | 8 | **0** |
-| In-vitro release | 11 | **0** |
-| Ex-vivo permeation | 12 | **0** |
-| In-vivo pharmacokinetics | 15 | **0** |
-| QbD risk assessment | 10 | **0** |
+The true figure was **ten procedures and 106 steps**. Those are now fixed.
 
-**The whole analytical chapter has none.** `bench-assay.ts` is 51 steps and
-zero result boxes &mdash; that is UV, HPLC, identity, pH&ndash;solubility and
-compatibility, which is all of stage 3 and much of stage 4.
+| Procedure | Steps | Boxes before | Boxes now |
+|---|---|---|---|
+| Identity and purity | 10 | 0 | 4 |
+| pH&ndash;solubility profile | 8 | 0 | 4 |
+| Chemical compatibility | 10 | 0 | 4 |
+| UV assay | 11 | 0 | 3 |
+| HPLC assay | 12 | 0 | 3 |
+| Simulated nasal fluid | 8 | 0 | 1 |
+| In-vitro release | 11 | 0 | 3 |
+| Ex-vivo permeation | 12 | 0 | 3 |
+| In-vivo pharmacokinetics | 14 | 0 | 4 |
+| QbD risk assessment | 10 | 0 | 4 |
 
-### Why it matters
+The whole analytical chapter had none: `bench-assay.ts` was 51 steps and zero
+boxes, which was all of stage 3 and much of stage 4. It now has 18.
 
-Without boxes the procedure is a thing you *read*, and the section is a thing
-you *fill in afterwards*. In between is paper, or memory. That gap is where
-numbers get transcribed wrongly, and it is the single most likely place for
-an error that no test in this app can catch.
+**33 procedures &middot; 323 steps &middot; 102 result boxes. No procedure is
+left with steps to follow and nowhere to write.**
 
-### What fixing it means
+### Two things the fix found
 
-For each of the 123 steps, decide what is written down at that moment and
-which field of which section it belongs in &mdash; then the box appears under
-the step, and typing into it writes the record. Nothing new to learn: it is
-the same mechanism already working on the gellan ladder, the gelation test
-and the preservative study.
+**Ex-vivo permeation had no field for tissue thickness or barrier integrity.**
+Both are now fields of the section. Nasal ex-vivo work varies most because the
+tissue varies, and a flux from a piece whose thickness was never measured, or
+whose barrier was never shown intact, is not a measurement of the formulation.
+
+**Every choice list is now identical to the field it fills.** Seventeen were
+not &mdash; a box offering "Accepted / Rejected" against a field holding
+"Fit to use / Reject this lot" would have written a value the section could
+not display. A test now compares them.
+
+### The guard
+
+`tests/captures.test.ts` previously checked a hand-written list of procedure
+ids. Ten procedures were missing from that list, so nothing failed. The test
+now asserts it for **every** procedure, with no list to forget to update.
 
 ---
 

@@ -3,7 +3,21 @@
 
 import type { Step } from '../calc/steps';
 import { b } from './bench';
-import { CILIA, DEPOSITION, DROPLETS, SHOT_WEIGHT, STABILITY_POINT } from './captures';
+import {
+  CILIA,
+  DEPOSITION,
+  DROPLETS,
+  INVIVO_DESIGN,
+  INVIVO_PK,
+  INVIVO_SAMPLES,
+  INVIVO_WELFARE,
+  QBD_CQA,
+  QBD_PROFILE,
+  QBD_RISK,
+  QBD_SPACE,
+  SHOT_WEIGHT,
+  STABILITY_POINT,
+} from './captures';
 
 // ---------------------------------------------------------------------------
 // Spray performance
@@ -734,6 +748,7 @@ export const QBD_STEPS: Step[] = [
       'Every target needs a reason. "pH 5.5 to 6.5" is a target; "pH 5.5 to 6.5 because nasal surface pH in healthy adults is around 5.5 to 6.5 and because the drug is stable there" is a justified target.',
     gate: 'A one-page profile with a justification and a reference for every target, signed.',
     critical: true,
+    logs: QBD_PROFILE,
   }),
   b({
     do: 'List every quality attribute you could measure',
@@ -761,6 +776,7 @@ export const QBD_STEPS: Step[] = [
     tip: 'A borderline attribute can be marked critical provisionally and demoted once you have data. Say so in the record; a living assessment is the point.',
     gate: 'Every attribute marked, with a written justification for each critical one.',
     critical: true,
+    logs: QBD_CQA,
   }),
   b({
     do: 'Build the cause-and-effect diagram',
@@ -790,6 +806,7 @@ export const QBD_STEPS: Step[] = [
     tip: 'Record the reasoning for the high scores, not only the numbers. In the thesis, the reasoning is what a reader can judge; the numbers alone are unfalsifiable.',
     gate: 'A sorted risk table with written scales and at least two scorers.',
     critical: true,
+    logs: QBD_RISK,
   }),
   b({
     do: 'Choose the design factors, their levels and what stays fixed',
@@ -849,6 +866,7 @@ export const QBD_STEPS: Step[] = [
       'A design space stated without the model it came from, and without the number of confirmation runs, is a claim rather than a result.',
     gate: 'Stated design space boundaries and a control strategy for every factor.',
     critical: true,
+    logs: QBD_SPACE,
   }),
   b({
     do: 'Keep it alive',
@@ -952,6 +970,7 @@ export const INVIVO_STEPS: Step[] = [
       'Dosing from a solution whose concentration was never checked means every pharmacokinetic parameter rests on an assumption. The assay takes an hour and it anchors the whole study.',
     gate: 'Each dosing solution assayed that morning, and per-animal volumes calculated from that day’s weights.',
     critical: true,
+    logs: INVIVO_DESIGN,
   }),
   b({
     do: 'Dose intranasally, the same way in every animal',
@@ -1057,6 +1076,7 @@ export const INVIVO_STEPS: Step[] = [
       'Assaying group by group means that a drift in the instrument becomes a difference between groups. Randomised run order makes drift noise instead of bias.',
     gate: 'Every run with passing quality controls, samples assayed in randomised order, one freeze–thaw only.',
     critical: true,
+    logs: INVIVO_SAMPLES,
   }),
   b({
     do: 'Analyse the pharmacokinetics',
@@ -1073,6 +1093,7 @@ export const INVIVO_STEPS: Step[] = [
       'Reporting an area extrapolated to infinity when 40 % of it is extrapolation is reporting a model, not a measurement. Quote the percentage extrapolated every time.',
     gate: 'Full non-compartmental parameters with the extrapolated fraction stated.',
     critical: true,
+    logs: INVIVO_PK,
   }),
   b({
     do: 'Calculate the nose-to-brain indices',
@@ -1118,5 +1139,6 @@ export const INVIVO_STEPS: Step[] = [
       'Animals excluded without a stated reason look like data selection. State every exclusion and its reason, and the number of animals in every figure legend.',
     tip: 'Report the study against the ARRIVE checklist, item by item, as an appendix. It is half a day of work and it makes the chapter publishable.',
     gate: 'Complete welfare records, every exclusion stated, numbers in every figure legend.',
+    logs: INVIVO_WELFARE,
   }),
 ];

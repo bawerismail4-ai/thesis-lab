@@ -55,6 +55,39 @@ const pics = (label = 'Photos'): FieldDef => ({ id: 'photos', label, type: 'phot
  * design batch. A result box that files into one of those sections has to
  * carry the choice, or the record it writes has no title and no meaning.
  */
+const grid = (id: string, label: string, help?: string): FieldDef => ({
+  id,
+  label,
+  type: 'screening',
+  ...(help ? { help } : {}),
+});
+const series = (id: string, label: string, xLabel: string, xUnit: string, unit: string, help?: string): FieldDef => ({
+  id,
+  label,
+  type: 'series',
+  xLabel,
+  ...(xUnit ? { xUnit } : {}),
+  unit,
+  ...(help ? { help } : {}),
+});
+const curve = (id: string, label: string, help?: string): FieldDef => ({
+  id,
+  label,
+  type: 'calibration',
+  ...(help ? { help } : {}),
+});
+const criteria = (id: string, label: string, help?: string): FieldDef => ({
+  id,
+  label,
+  type: 'criteria',
+  ...(help ? { help } : {}),
+});
+const risk = (id: string, label: string, help?: string): FieldDef => ({
+  id,
+  label,
+  type: 'risk',
+  ...(help ? { help } : {}),
+});
 const sample = (): FieldDef => ({
   id: 'sample',
   label: 'Which sample is this?',
@@ -458,4 +491,353 @@ export const MICRO_LIMITS = cap(
     note('notes', 'The counts, and anything that grew that should not have'),
   ],
   'Within 10^2 CFU/mL total aerobes and 10^1 yeasts and moulds, with both specified organisms absent',
+);
+
+// ---------------------------------------------------------------------------
+// The ten procedures that had steps to follow but nowhere to write.
+//
+// A procedure without result boxes is a thing you READ; its section is a thing
+// you fill in AFTERWARDS. In between sits paper, or memory, and that gap is
+// where a number gets transcribed wrongly - the one kind of error no test in
+// this app can catch. These close it for the 123 steps that had none.
+//
+// Every id below is a real field of the named section, checked against the
+// section templates, so a reading lands in its own field rather than in notes.
+// ---------------------------------------------------------------------------
+
+// ---------- making the simulated nasal fluid ----------
+
+export const SNF_MADE = cap(
+  'The batch of nasal fluid you just made',
+  'pre-snf',
+  [
+    txt('snf', 'Recipe and the date it was made', 'The common recipe is 8.77 mg/mL NaCl, 2.98 mg/mL KCl, 0.59 mg/mL CaCl₂'),
+    num('snfTemp', 'Temperature it will be used at', '°C', '34 °C is the nasal cavity'),
+  ],
+  'Everything downstream depends on this fluid. A gelation result is only as good as the calcium in it.',
+);
+
+// ---------- identity and purity of the material as received ----------
+
+export const IDENTITY_CONTAINER = cap(
+  'The container, before it was opened',
+  'pre-materials',
+  [txt('lot', 'Lot number and expiry'), txt('appearance', 'What the powder looks like'), txt('odour', 'Odour')],
+);
+
+export const IDENTITY_LOD = cap(
+  'Loss on drying',
+  'pre-materials',
+  [reps('moisture', 'Loss on drying', '% w/w')],
+);
+
+export const IDENTITY_SPECTRA = cap(
+  'What the instruments said',
+  'pre-materials',
+  [
+    num('dscOnset', 'DSC onset', '°C'),
+    num('dscPeak', 'DSC peak', '°C'),
+    pick('ftirMatch', 'Infrared against the reference', ['Matches', 'Matches with minor differences', 'Does not match', 'No reference available']),
+    pick('xrdForm', 'Solid form', ['Crystalline, sharp peaks', 'Partly crystalline', 'Amorphous, broad halo', 'Not run']),
+  ],
+);
+
+export const IDENTITY_VERDICT = cap(
+  'Does this material pass?',
+  'pre-materials',
+  [
+    reps('ph1pc', 'pH of a 1 % solution'),
+    pick('verdict', 'Accept this lot?', ['Fit to use', 'Use with a note', 'Reject this lot']),
+  ],
+);
+
+// ---------- the pH profile: solubility, stability, and the window ----------
+
+export const PHSOL_BUFFERS = cap(
+  'The buffer series',
+  'pre-ph',
+  [
+    txt('label', 'Which profile is this?'),
+    note('buffers', 'The buffers, with their pH values'),
+    num('ionicStrength', 'Ionic strength held constant at', 'M', 'Solubility changes with ionic strength as well as pH, so hold it constant or the curve means nothing'),
+    num('temperature', 'Temperature', '°C'),
+  ],
+);
+
+export const PHSOL_CURVE = cap(
+  'Solubility against pH',
+  'pre-ph',
+  [series('solubilityCurve', 'Solubility', 'pH', '', 'mg/mL')],
+);
+
+export const PHSOL_WINDOW = cap(
+  'The window you read off it',
+  'pre-ph',
+  [
+    num('phMax', 'pH of maximum solubility'),
+    num('phStable', 'pH of maximum stability'),
+    num('chosen', 'The pH you chose'),
+    note('reason', 'Why that pH', 'Where solubility and stability disagree, say which you chose and what it cost'),
+    pick('gelAtChosen', 'Does gellan still gel at that pH?', ['Yes', 'Weaker', 'No', 'Not tested']),
+  ],
+);
+
+export const PHSOL_SOLID = cap(
+  'The solid left behind',
+  'pre-ph',
+  [pick('verdict', 'What the two curves decided', ['pH fixed, both curves satisfied', 'pH fixed, a compromise', 'No pH satisfies both', 'Needs more points'])],
+);
+
+// ---------- the eight-week binary stress study ----------
+
+export const COMPAT_SET = cap(
+  'This pair, and how it is stored',
+  'pre-compatibility',
+  [
+    txt('pair', 'The pair', 'e.g. sumatriptan + gellan'),
+    txt('ratio', 'Ratio'),
+    pick('condition', 'Condition', ['40 °C / 75 % RH, closed', '40 °C / 75 % RH, open', '25 °C / 60 % RH, closed', 'Dry heat, closed', 'Control, drug alone', 'Control, excipient alone']),
+    txt('container', 'Container'),
+  ],
+);
+
+export const COMPAT_PULL = cap(
+  'This pull, against time zero',
+  'pre-compatibility',
+  [
+    grid('pulls', 'Every pull, in one table'),
+    txt('appearance', 'Appearance now'),
+    reps('assay', 'Assay', '% of initial'),
+    num('impurities', 'Total impurities', '%'),
+  ],
+);
+
+export const COMPAT_SPECTRA = cap(
+  'The spectra and thermograms, compared properly',
+  'pre-compatibility',
+  [
+    note('ftirChange', 'What changed in the infrared', 'Compare the mixture against the physical sum of the two, not against the drug alone'),
+    note('dscChange', 'What changed in the thermogram', 'A shifted or lost melting endotherm is the signal; a broadened one may only be dilution'),
+  ],
+);
+
+export const COMPAT_VERDICT = cap(
+  'The verdict for this pair',
+  'pre-compatibility',
+  [pick('verdict', 'Compatible?', ['Compatible', 'A change DSC flagged but HPLC did not confirm', 'Incompatible'])],
+);
+
+// ---------- the ultraviolet assay, and its validation ----------
+
+export const UV_SETUP = cap(
+  'The instrument and the stock',
+  'uv',
+  [
+    txt('name', 'Which calibration is this?'),
+    txt('instrument', 'Instrument, cell and slit'),
+    note('stock', 'Stock solution: weight, correction, volume', 'Correct the weight for salt form and for loss on drying, or every concentration below is wrong'),
+  ],
+);
+
+export const UV_CURVE = cap(
+  'The calibration curve',
+  'uv',
+  [curve('curve', 'Concentration against absorbance')],
+  'Report the range, the slope, the intercept and r². An r² alone does not show linearity — look at the residuals.',
+);
+
+export const UV_VALID = cap(
+  'What the validation showed',
+  'uv',
+  [
+    pick('status', 'Where this calibration stands', ['Planned', 'Scanned', 'Curve built', 'Accepted', 'Rejected']),
+    note('notes', 'Accuracy, precision, specificity, LOD and LOQ', 'Recovery from the real placebo, repeatability and intermediate precision, and whether the enhancer interferes'),
+  ],
+);
+
+// ---------- the stability-indicating assay ----------
+
+export const HPLC_SUITABILITY = cap(
+  'System suitability, before anything else',
+  'eval-content',
+  [
+    pick('assay', 'Method', ['UV spectrophotometry', 'HPLC', 'Other']),
+    num('wavelength', 'Detection wavelength', 'nm'),
+  ],
+);
+
+export const HPLC_FORCED = cap(
+  'The forced degradation arms',
+  'eval-content',
+  [
+    yesNo('stabilityIndicating', 'Degradants separate from the parent peak, with resolution and peak purity shown'),
+    num('massBalance', 'Mass balance', '%', 'Assay plus impurities. A long way from 100 % means something is not being seen.'),
+  ],
+  'Acid, base, oxidation, heat and light. Without these the method is not stability-indicating, whatever else it does.',
+);
+
+export const HPLC_LIMITS = cap(
+  'Related substances, and the limits set',
+  'eval-content',
+  [
+    num('largestImpurity', 'Largest single impurity', '% area'),
+    num('totalImpurities', 'Total impurities', '% area'),
+    note('specifiedImpurities', 'Which impurities, and the limit set for each'),
+  ],
+);
+
+// ---------- in vitro release ----------
+
+export const RELEASE_SETUP = cap(
+  'The cell, the medium and the dose',
+  'eval-release',
+  [
+    txt('batchLabel', 'Which batch is this?'),
+    pick('apparatus', 'Apparatus', ['Franz diffusion cell', 'Dialysis bag', 'USP apparatus', 'Other']),
+    txt('medium', 'Receptor medium'),
+    num('volume', 'Receptor volume', 'mL'),
+    txt('membrane', 'Membrane and its cut-off'),
+    num('temperature', 'Temperature', '°C'),
+    num('speed', 'Stirring speed', 'rpm'),
+    num('dose', 'Dose applied', 'mg'),
+  ],
+  'Check sink conditions on paper first. A release curve run outside sink conditions measures the medium, not the formulation.',
+);
+
+export const RELEASE_PROFILE = cap(
+  'The release profile',
+  'eval-release',
+  [series('profile', 'Cumulative release', 'Time', 'h', '% released')],
+  'Correct for what each sample removed before plotting, or the later points are all too low.',
+);
+
+export const RELEASE_STATUS = cap(
+  'Where this run stands',
+  'eval-release',
+  [pick('status', 'Status', ['Planned', 'In progress', 'Done'])],
+);
+
+// ---------- ex vivo permeation ----------
+
+export const PERM_TISSUE = cap(
+  'The tissue, and the approval behind it',
+  'eval-permeation',
+  [
+    txt('batchLabel', 'Which batch is this?'),
+    txt('tissue', 'Tissue, source and how it was transported'),
+    txt('ethics', 'Approval reference'),
+    num('area', 'Diffusion area', 'cm²'),
+    txt('receptor', 'Receptor medium'),
+    num('temperature', 'Temperature', '°C'),
+  ],
+);
+
+export const PERM_INTEGRITY = cap(
+  'Thickness and integrity, before any result is used',
+  'eval-permeation',
+  [
+    reps('thickness', 'Thickness of each piece', 'mm'),
+    pick('integrity', 'Integrity before dosing', ['Confirmed', 'Failed, piece discarded', 'Not checked']),
+  ],
+  'Ex vivo nasal work varies most because the tissue varies. A permeability from a piece whose integrity was never shown is not a measurement.',
+);
+
+export const PERM_RESULT = cap(
+  'The profile, and what comes out of it',
+  'eval-permeation',
+  [
+    series('profile', 'Cumulative amount permeated', 'Time', 'h', 'µg/cm²'),
+    num('flux', 'Steady-state flux', 'µg/cm²/h'),
+    num('kp', 'Permeability coefficient', 'cm/h'),
+    num('lag', 'Lag time', 'h'),
+    pick('status', 'Status', ['Planned', 'In progress', 'Done']),
+  ],
+);
+
+// ---------- the in vivo study ----------
+
+export const INVIVO_DESIGN = cap(
+  'The study, and the approval behind it',
+  'eval-invivo',
+  [
+    txt('batchLabel', 'Which batch is this?'),
+    txt('ethics', 'Ethics approval reference and date'),
+    txt('species', 'Species and strain'),
+    num('animals', 'Number of animals'),
+    pick('route', 'Route', ['Intranasal', 'Intravenous', 'Other']),
+    num('doseAmount', 'Dose', 'mg/kg'),
+    num('volume', 'Volume per nostril', 'µL', 'A rodent nostril holds very little. A volume it cannot hold runs down the throat and is swallowed, not absorbed.'),
+  ],
+);
+
+export const INVIVO_SAMPLES = cap(
+  'The concentrations measured',
+  'eval-invivo',
+  [
+    series('plasma', 'Plasma concentration', 'Time', 'h', 'ng/mL'),
+    series('brain', 'Brain concentration', 'Time', 'h', 'ng/g'),
+    reps('mucosa', 'Nasal mucosa', 'µg/g'),
+  ],
+);
+
+export const INVIVO_PK = cap(
+  'The pharmacokinetics, and the nose-to-brain indices',
+  'eval-invivo',
+  [
+    num('cmax', 'Cmax', 'ng/mL'),
+    num('tmax', 'Tmax', 'h'),
+    num('auc', 'AUC', 'ng·h/mL'),
+    num('halfLife', 'Half-life', 'h'),
+    num('bioavailability', 'Absolute bioavailability', '%'),
+    num('dte', 'Drug targeting efficiency', '%'),
+    num('dtp', 'Nose-to-brain direct transport', '%'),
+  ],
+  'The indices need the intravenous arm. Without it they cannot be calculated at all, only guessed.',
+);
+
+export const INVIVO_WELFARE = cap(
+  'Welfare, recorded in full',
+  'eval-invivo',
+  [
+    note('welfare', 'Observations, and anything that happened'),
+    pick('status', 'Status', ['Planned', 'In progress', 'Done']),
+  ],
+);
+
+// ---------- Quality by Design ----------
+
+export const QBD_PROFILE = cap(
+  'The quality target product profile',
+  'qbd',
+  [
+    txt('name', 'What is this record?'),
+    pick('element', 'Which element', ['QTPP', 'Critical quality attributes', 'Material attributes', 'Process parameters', 'Risk assessment', 'Control strategy']),
+    note('aim', 'The target product profile, attribute by attribute'),
+  ],
+);
+
+export const QBD_CQA = cap(
+  'The critical quality attributes, and why each is critical',
+  'qbd',
+  [criteria('criteria', 'Attribute, target, and the reason it is critical')],
+  'An attribute is critical because it affects safety or performance. Write the reason now; afterwards it reads as a justification.',
+);
+
+export const QBD_RISK = cap(
+  'The risk assessment',
+  'qbd',
+  [
+    risk('fmea', 'Failure mode, effect, severity, occurrence, detection'),
+    note('risk', 'What the cause-and-effect diagram showed'),
+  ],
+);
+
+export const QBD_SPACE = cap(
+  'The design space and the control strategy',
+  'qbd',
+  [
+    note('control', 'The control strategy'),
+    note('justification', 'How the design space was justified'),
+  ],
+  'Re-score the risks after the experiments. A risk assessment that never changed is one nobody used.',
 );

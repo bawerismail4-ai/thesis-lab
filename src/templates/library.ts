@@ -415,6 +415,17 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'flux', label: 'Steady-state flux', type: 'number', unit: 'µg/cm²/h' },
       { id: 'kp', label: 'Permeability coefficient', type: 'number', unit: 'cm/h' },
       { id: 'lag', label: 'Lag time', type: 'number', unit: 'h' },
+      /* Ex vivo nasal work varies most because the tissue varies. A flux from a
+         piece whose thickness was never measured, or whose barrier was never
+         shown to be intact, is not a measurement of the formulation. */
+      { id: 'thickness', label: 'Thickness of each piece', type: 'replicates', unit: 'mm' },
+      {
+        id: 'integrity',
+        label: 'Barrier integrity before dosing',
+        type: 'select',
+        options: ['Confirmed', 'Failed, piece discarded', 'Not checked'],
+        help: 'Shown before any drug goes on, by electrical resistance or a marker that should not cross.',
+      },
       { id: 'ethics', label: 'Ethics approval reference', type: 'text' },
       { id: 'status', label: 'Status', type: 'select', options: ['Planned', 'In progress', 'Done'] },
       method,

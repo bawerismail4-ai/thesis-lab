@@ -4,7 +4,16 @@
 
 import type { Step } from '../calc/steps';
 import { b } from './bench';
-import { MUCOADHESION, RHEOLOGY } from './captures';
+import {
+  MUCOADHESION,
+  PERM_INTEGRITY,
+  PERM_RESULT,
+  PERM_TISSUE,
+  RELEASE_PROFILE,
+  RELEASE_SETUP,
+  RELEASE_STATUS,
+  RHEOLOGY,
+} from './captures';
 
 // ---------------------------------------------------------------------------
 // Rheology
@@ -431,6 +440,7 @@ export const RELEASE_STEPS: Step[] = [
     tip: 'Degas the receptor medium by sonicating it under vacuum for ten minutes first. Bubbles that come out of solution during the run are the ones you cannot remove.',
     gate: 'No bubble visible under any membrane, stirrers running, jacket at 34 °C.',
     critical: true,
+    logs: RELEASE_SETUP,
   }),
   b({
     do: 'Let it equilibrate',
@@ -521,6 +531,7 @@ export const RELEASE_STEPS: Step[] = [
       'Forgetting the sampling correction makes every later point read low, and the curve then flattens in a way that looks like sustained release. The Analysis section applies the correction for you.',
     gate: 'A corrected cumulative profile per unit area and as a percentage, with error bars.',
     critical: true,
+    logs: RELEASE_PROFILE,
   }),
   b({
     do: 'Fit the kinetic models',
@@ -547,6 +558,7 @@ export const RELEASE_STEPS: Step[] = [
     ],
     tip: 'f2 is only valid when the relative standard deviation at early points is under 20 % and under 10 % later. Check that before quoting it, and say that you checked.',
     gate: 'f1 and f2 calculated with the rules stated, and the variability requirement checked.',
+    logs: RELEASE_STATUS,
   }),
 ];
 
@@ -587,6 +599,7 @@ export const PERM_STEPS: Step[] = [
     ],
     tip: 'Take twice as much tissue as you think you need. Dissection failures, holes and thin pieces are common, and a second trip to the abattoir costs a week.',
     gate: 'Tissue in cold buffer within minutes of slaughter, box temperature logged.',
+    logs: PERM_TISSUE,
   }),
   b({
     do: 'Dissect carefully, and keep the right layer',
@@ -644,6 +657,7 @@ export const PERM_STEPS: Step[] = [
     tip: 'Write the rejection limit in the method before the first run. Deciding it after you have seen the numbers is how a study loses its integrity, in both senses.',
     gate: 'Every mounted piece passing a pre-set integrity criterion, with the value recorded.',
     critical: true,
+    logs: PERM_INTEGRITY,
   }),
   b({
     do: 'Equilibrate',
@@ -705,6 +719,7 @@ export const PERM_STEPS: Step[] = [
       'Take the slope from the steady-state portion only, not from the whole curve including the lag. The lag time is itself a result and should be reported separately.',
     gate: 'Flux, apparent permeability, lag time and enhancement ratio for every arm.',
     critical: true,
+    logs: PERM_RESULT,
   }),
   b({
     do: 'Check the integrity again after the run',

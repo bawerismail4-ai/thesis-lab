@@ -41,6 +41,7 @@ import {
   NEXT_DAY,
   OSMOLALITY,
   PH,
+  SNF_MADE,
   STILL_GELS,
   VISCOSITY,
 } from './captures';
@@ -207,6 +208,7 @@ export const SNF_STEPS: Step[] = [
     tip: 'Keep a tube of each batch in the fridge for a week as a reference. If a later result looks odd, you can compare the two fluids side by side rather than guessing.',
     gate: 'Clear against both backgrounds, pH 6.4 ± 0.1, and about 290 mOsm/kg if you can measure it.',
     critical: true,
+    logs: SNF_MADE,
   }),
   b({
     do: 'Warm it to nasal temperature before you use it',

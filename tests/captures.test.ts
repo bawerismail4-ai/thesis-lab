@@ -37,6 +37,18 @@ describe('result boxes under the steps', () => {
     expect(captures.length).toBeGreaterThanOrEqual(30);
   });
 
+  /* The allowlist above only guards the procedures someone remembered to add
+     to it. For a long time ten procedures had steps to follow and nowhere to
+     write - the whole analytical chapter among them - and nothing failed,
+     because none of them was on the list. A procedure you read but cannot
+     record into leaves paper or memory in the middle of the work, which is
+     where a number gets transcribed wrongly. So: every procedure, no list. */
+  it('leaves no procedure with steps to follow and nowhere to write', () => {
+    const withBoxes = new Set(captures.map((c) => c.procedure));
+    const missing = all.filter((p) => p.steps.length > 0 && !withBoxes.has(p.id)).map((p) => p.id);
+    expect(missing, `these procedures have steps but no result boxes: ${missing.join(', ')}`).toEqual([]);
+  });
+
   it('names a section that exists, and says what is being measured', () => {
     for (const { procedure, step, capture } of captures) {
       expect(capture.label.trim().length, `${procedure} step ${step}`).toBeGreaterThan(1);

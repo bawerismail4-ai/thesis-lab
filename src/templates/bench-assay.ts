@@ -5,6 +5,27 @@
 
 import type { Step } from '../calc/steps';
 import { b } from './bench';
+import {
+  COMPAT_PULL,
+  COMPAT_SET,
+  COMPAT_SPECTRA,
+  COMPAT_VERDICT,
+  HPLC_FORCED,
+  HPLC_LIMITS,
+  HPLC_SUITABILITY,
+  IDENTITY_CONTAINER,
+  IDENTITY_LOD,
+  IDENTITY_SPECTRA,
+  IDENTITY_VERDICT,
+  PHSOL_BUFFERS,
+  PHSOL_CURVE,
+  PHSOL_SOLID,
+  PHSOL_WINDOW,
+  UV_CURVE,
+  UV_SETUP,
+  UV_VALID,
+} from './captures';
+
 
 // ---------------------------------------------------------------------------
 // Identity and characterisation of the drug substance
@@ -31,6 +52,7 @@ export const IDENTITY_STEPS: Step[] = [
     tip: 'Write the base-to-salt factor, × 1.400, on the container in permanent marker. Every weighing from this bottle needs it, and it is the arithmetic most often got wrong at eight in the morning.',
     gate: 'Batch number, purity and the salt form recorded, certificate attached, label photographed.',
     critical: true,
+    logs: IDENTITY_CONTAINER,
   }),
   b({
     do: 'Describe what the powder actually looks like',
@@ -75,6 +97,7 @@ export const IDENTITY_STEPS: Step[] = [
     tip: 'Put the loss on drying figure into the material record in the app. The batch calculator will then correct your weights for you instead of you remembering to.',
     gate: 'Constant weight reached, loss on drying calculated and entered in the material record.',
     critical: true,
+    logs: IDENTITY_LOD,
   }),
   b({
     do: 'Measure the melting point',
@@ -139,6 +162,7 @@ export const IDENTITY_STEPS: Step[] = [
       'Too much sample broadens the peak and shifts the onset upward. Three to five milligrams, spread flat on the bottom of the pan, not heaped.',
     tip: 'Run a second scan after cooling. If the endotherm does not come back, the material decomposed rather than melted, which matters for everything you do with heat afterwards.',
     gate: 'Indium check within 0.5 °C, a single sharp endotherm, onset and enthalpy recorded.',
+    logs: IDENTITY_SPECTRA,
   }),
   b({
     do: 'Record the ultraviolet spectrum and fix the wavelength you will use',
@@ -196,6 +220,7 @@ export const IDENTITY_STEPS: Step[] = [
       'Sumatriptan succinate is the salt of a base with an acid, so a concentrated solution is acidic. Knowing how acidic tells you how much alkali the batch will need and how much the ionic strength will rise when you neutralise it.',
     tip: 'Do this before the first formulation batch, not after. It explains the pH drop you will otherwise be surprised by when the drug goes in.',
     gate: 'The pH of a 1 % solution recorded with its temperature.',
+    logs: IDENTITY_VERDICT,
   }),
   b({
     do: 'Store the material properly and finish the record',
@@ -261,6 +286,7 @@ export const UV_STEPS: Step[] = [
     tip: 'Let the app do it: Calculators → Salt factor applies the base-to-salt conversion, the purity and the loss on drying in one step and shows the working for your notebook.',
     gate: 'A stock of known concentration, corrected for purity and loss on drying, labelled as base or salt.',
     critical: true,
+    logs: UV_SETUP,
   }),
   b({
     do: 'Make an intermediate dilution and confirm the maximum',
@@ -297,6 +323,7 @@ export const UV_STEPS: Step[] = [
     tip: 'Look at the residual plot, not just at the coefficient of determination. A curve with r² of 0.9995 can still be visibly bent, and the residual plot shows it immediately.',
     gate: 'r² ≥ 0.999, intercept not significant, residuals random, all absorbances below 1.0.',
     critical: true,
+    logs: UV_CURVE,
   }),
   b({
     do: 'Prove the accuracy by recovering drug from the real placebo',
@@ -406,6 +433,7 @@ export const UV_STEPS: Step[] = [
     tip: 'Validate before you generate data, not after. A method validated afterwards cannot rescue results already collected with it.',
     gate: 'A signed, dated report with every parameter passing, approved before any study data is collected.',
     critical: true,
+    logs: UV_VALID,
   }),
 ];
 
@@ -435,6 +463,7 @@ export const PHSOL_STEPS: Step[] = [
     tip: 'Make the whole series in one session from one bottle of each salt. A series made over three weeks has three different answers hidden in it.',
     gate: 'Seven buffers at their target pH ± 0.05, all at the same stated ionic strength.',
     critical: true,
+    logs: PHSOL_BUFFERS,
   }),
   b({
     do: 'Add enough drug that some will not dissolve',
@@ -514,6 +543,7 @@ export const PHSOL_STEPS: Step[] = [
       'A single large dilution multiplies any pipetting error by the whole dilution factor. Two or three moderate steps with volumetric glassware are far more accurate than one heroic one.',
     tip: 'Write the dilution chain out as a line of multiplications in the record. Nothing in this project is miscalculated more often than a serial dilution worked back in your head.',
     gate: 'Triplicate assays in the linear range, with the dilution chain written out.',
+    logs: PHSOL_CURVE,
   }),
   b({
     do: 'Plot the profile and read the formulation window off it',
@@ -527,6 +557,7 @@ export const PHSOL_STEPS: Step[] = [
     ],
     tip: 'Draw the horizontal line for the dose concentration on the graph itself. Where that line comes close to the curve is where your formulation will crystallise in the refrigerator, and seeing it drawn makes that obvious.',
     gate: 'A plotted profile with the formulation window and the dose concentration both marked.',
+    logs: PHSOL_WINDOW,
   }),
   b({
     do: 'Look at the solid that was left behind',
@@ -543,6 +574,7 @@ export const PHSOL_STEPS: Step[] = [
     tip: 'Even a single infrared spectrum of the residue at the two extremes is enough to show you looked, and it is a strong sentence in the thesis.',
     gate: 'Residual solid at the extremes confirmed unchanged, or the change identified and reported.',
     critical: true,
+    logs: PHSOL_SOLID,
   }),
 ];
 
@@ -587,6 +619,7 @@ export const COMPAT_STEPS: Step[] = [
       'Grinding puts energy into the sample and can itself cause a change, which you would then read as an incompatibility. Fold the powders together; do not grind them.',
     tip: 'Clean the mortar with water, then alcohol, then dry it, between mixtures. A trace of the previous excipient is enough to confuse an infrared spectrum.',
     gate: 'Each mixture prepared in duplicate, mixed not ground, in tightly capped labelled vials.',
+    logs: COMPAT_SET,
   }),
   b({
     do: 'Analyse the time-zero set fully',
@@ -639,6 +672,7 @@ export const COMPAT_STEPS: Step[] = [
       'Changing an instrument setting between time zero and four weeks makes the comparison worthless. Write the settings into the method and use exactly those.',
     tip: 'A photograph of a caked or discoloured vial is often the clearest evidence of all, and it needs no instrument.',
     gate: 'A complete four-week data set at identical settings, with photographs.',
+    logs: COMPAT_PULL,
   }),
   b({
     do: 'Compare the infrared spectra properly, not by glancing at them',
@@ -670,6 +704,7 @@ export const COMPAT_STEPS: Step[] = [
       'The drug endotherm in a 1:1 mixture is necessarily about half the size: there is half as much drug. A smaller peak is dilution, not degradation.',
     tip: 'Eutectic melting — a new lower-temperature peak — is common in physical mixtures and is not the same as a chemical incompatibility. Say which you think it is, and why.',
     gate: 'Onset, peak and enthalpy tabulated for every thermogram, with changes interpreted in writing.',
+    logs: COMPAT_SPECTRA,
   }),
   b({
     do: 'Follow up anything suspicious with the assay',
@@ -713,6 +748,7 @@ export const COMPAT_STEPS: Step[] = [
     ],
     tip: 'One table and two overlay figures is the whole compatibility section of the thesis. Build the table as you go rather than at the end.',
     gate: 'A complete compatibility table with a verdict for every excipient.',
+    logs: COMPAT_VERDICT,
   }),
 ];
 
@@ -760,6 +796,7 @@ export const HPLC_STEPS: Step[] = [
     tip: 'Keep a system suitability log. When the plate count starts falling week by week, the column is dying, and you will want to know that before the middle of a stability study.',
     gate: 'All five system suitability criteria met and written into the method.',
     critical: true,
+    logs: HPLC_SUITABILITY,
   }),
   b({
     do: 'Prepare the standards and the sample solution',
@@ -842,6 +879,7 @@ export const HPLC_STEPS: Step[] = [
       'If you have no diode array detector, say so plainly and show separation by resolution and by the retention of known degradants instead. State the limitation; do not claim purity you did not measure.',
     gate: 'Resolution above 2.0 for every degradation peak and a passing peak purity, or the limitation stated.',
     critical: true,
+    logs: HPLC_FORCED,
   }),
   b({
     do: 'Check the mass balance of every stress arm',
@@ -898,6 +936,7 @@ export const HPLC_STEPS: Step[] = [
     watch:
       'Impurity limits expressed in µg/mL mean nothing to a reader. Express them as a percentage of the nominal drug concentration.',
     gate: 'Detection and quantitation limits for the related substances, confirmed and expressed as a percentage.',
+    logs: HPLC_LIMITS,
   }),
   b({
     do: 'Test the robustness and the solution stability',
