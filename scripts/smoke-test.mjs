@@ -298,13 +298,16 @@ await page.getByText('I understand that if I forget').click();
 await page.getByRole('button', { name: 'Create passcode' }).click();
 await page.getByText('Thesis progress').waitFor({ timeout: 20000 });
 check(true, 'passcode created, dashboard shown');
-// 30 seconds, not 8. The worker caches the whole app - 72 files, about
-// 4.6 MB - so that it still opens with no signal at all. On localhost that
-// is near-instant; from GitHub Pages it measured 10.7 s, which is the cache
-// filling at network speed and not a fault. The app is usable throughout:
-// what is waiting here is offline readiness, not the app starting.
-const sw = await page.evaluate(async () => !!(await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 30000))])));
-check(sw, 'offline service worker is active');
+// 150 seconds, not 30. The worker caches the whole app so that it still
+// opens with no signal at all, and the 3D building took that from 72 files
+// and 4.6 MB to 317 files and 19.6 MB. On localhost it is near-instant;
+// from GitHub Pages it is the cache filling at network speed, not a fault.
+// The app is usable throughout: what is waiting here is offline readiness,
+// not the app starting. The time it actually took is printed, because a
+// jump in it is the thing worth noticing.
+const swT0 = Date.now();
+const sw = await page.evaluate(async () => !!(await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 150000))])));
+check(sw, `offline service worker is active (${((Date.now() - swT0) / 1000).toFixed(1)} s)`);
 await shot(page, '02-dashboard');
 
 step = 'new experiment with photo';
@@ -374,9 +377,23 @@ step = 'the backup bar and the storage promise';
 {
   const bar = page.locator('.backup-bar');
   await bar.waitFor();
-  check(await bar.innerText().then((t) => /No backup yet/.test(t)), 'the bar says no backup has been made yet');
-  check((await bar.getAttribute('class')).includes('danger'), 'and shows it in red');
-  check((await bar.getAttribute('role')) === 'alert', 'and a screen reader is told about it');
+
+  // The bar has two true states and the test must not assume which it finds.
+  // Against a slow site the app's own rolling backup can have run already by
+  // the time this step is reached, and then "Last backup: today" is the
+  // correct thing for the bar to say, not a failure. What matters is that it
+  // is red and loud when there is nothing saved, and quiet when there is.
+  const said = await bar.innerText();
+  const none = /No backup yet/.test(said);
+  check(none || /Last backup/.test(said), `the bar says where the backup stands: ${said.split('\n')[0]}`);
+  check(
+    none === (await bar.getAttribute('class')).includes('danger'),
+    none ? 'and shows it in red' : 'and is not red, because a backup exists',
+  );
+  check(
+    none === ((await bar.getAttribute('role')) === 'alert'),
+    none ? 'and a screen reader is told about it' : 'and does not shout at a screen reader for nothing',
+  );
   check(await bar.getByRole('button', { name: 'Back up now' }).isVisible(), 'with one tap to save a backup');
 
   // One tap. On a phone with a share sheet this opens it; here it downloads.
