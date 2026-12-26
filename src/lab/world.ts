@@ -539,8 +539,10 @@ export class World {
     const dx = look[0] - s.p[0];
     const dy = look[1] - s.p[1];
     const far = Math.hypot(dx, dy) || 1;
-    const ahead = Math.min(2.6, far * 0.5);
-    const side = (who === 'bawar' ? 1 : -1) * (this.people.size > 1 ? 0.62 : 0.3);
+    const ahead = Math.min(3.6, far * 0.55);
+    // Beside the way you are looking, never in front of it: nobody wants a
+    // colleague standing between them and the screen they are reading.
+    const side = (who === 'bawar' ? 1 : -1) * (this.people.size > 1 ? 1.05 : 1.1);
     const x = s.p[0] + (dx / far) * ahead - (dy / far) * side;
     const y = s.p[1] + (dy / far) * ahead + (dx / far) * side;
     // Turned back towards you, a little, the way someone walking with you does.

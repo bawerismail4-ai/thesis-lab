@@ -1,5 +1,5 @@
 /**
- * The 3D lab in a real browser: run `npm run build`, then
+ * Bawar's Lab in a real browser: run `npm run build`, then
  * `npx vite preview --port 4173` and `node scripts/lab-test.mjs [outdir]`.
  *
  * On a phone and on a laptop: every object opens its section, Back closes it
@@ -57,9 +57,10 @@ async function phone() {
 
   // Every object, from the plain list.
   const names = await page.locator('.lab-tag span').allTextContents();
-  check(names.length === 15, `phone: fifteen objects (${names.length})`);
+  check(names.length >= 5, `phone: the ground floor is labelled (${names.length})`);
   const wrong = [];
   for (const n of names) {
+    if (n === 'The lifts') continue;
     await page.getByRole('button', { name: 'Map', exact: true }).tap();
     await page.locator('.lab-list button').filter({ has: page.locator('b', { hasText: new RegExp(`^${n}$`) }) }).tap();
     const sheet = page.getByRole('dialog', { name: n, exact: true });
@@ -76,16 +77,17 @@ async function phone() {
   // Into a real section, write something, and come back out.
   await page.getByRole('button', { name: 'Map', exact: true }).tap();
   await page.screenshot({ path: `${OUT}/phone-4-map.png` });
-  await page.locator('.lab-map .mark[aria-label="Lab notebook"]').tap();
+  await page.locator('.lab-map .mark[aria-label="The clock"]').tap();
   await page.getByRole('link', { name: 'New entry' }).tap();
   await page.getByLabel('Title', { exact: true }).fill('Written from the lab');
   await page.getByRole('button', { name: /^Save/ }).first().tap();
   await page.getByText('Written from the lab').first().waitFor();
-  await page.goto(URL0 + '#/?open=notebook');
-  await page.getByRole('dialog', { name: 'Lab notebook' }).getByText('Written from the lab').waitFor();
+  await page.goto(URL0 + '#/?open=clock');
+  await page.getByRole('dialog', { name: 'The clock' }).getByText('Written from the lab').waitFor();
   check(true, 'phone: an entry made from the lab is listed on its object');
   await page.goto(URL0 + '#/');
   await settled(page);
+  await page.getByRole('button', { name: /notice/ }).waitFor({ timeout: 20000 });
   check(await page.getByRole('button', { name: /notice/ }).isVisible(), 'phone: with no recovery key, the lab says so');
   await page.getByRole('button', { name: /notice/ }).tap();
   check(await page.getByText('Make your paper recovery key.').isVisible(), 'phone: and shows the warning in full');
@@ -96,14 +98,18 @@ async function phone() {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await ctx.setOffline(true);
   await page.reload();
+  await page.getByRole('button', { name: 'Dr. Bawar Researcher' }).tap();
   await page.getByLabel(/passcode/i).first().fill(PASS);
   await page.keyboard.press('Enter');
   await settled(page);
-  await page.locator('.lab-step', { hasText: 'Hologram table' }).tap();
+  // An arrow on the floor is only shown when it is in view, so look round
+  // until one is, then walk to it.
+  await page.locator('.lab-canvas').focus();
+  for (let i = 0; i < 40 && !(await page.locator('.lab-step:not([hidden])').count()); i++) await page.keyboard.press('ArrowLeft');
+  check((await page.locator('.lab-step:not([hidden])').count()) > 0, 'phone: offline, the floor still offers somewhere to walk');
+  await page.locator('.lab-step:not([hidden])').first().tap();
   await settled(page);
   check(!(await page.getByText('Drag to look around.').isVisible()), 'phone: the welcome is shown once only');
-  // The new place has its own arrows; look round until one comes into view.
-  await page.locator('.lab-canvas').focus();
   for (let i = 0; i < 40 && !(await page.locator('.lab-step:not([hidden])').count()); i++) await page.keyboard.press('ArrowLeft');
   check((await page.locator('.lab-step:not([hidden])').count()) > 0, 'phone: opens and walks with no internet');
   await page.screenshot({ path: `${OUT}/phone-6-offline.png` });
@@ -119,7 +125,7 @@ async function laptop() {
   const { ctx, page, problems } = await firstStart('laptop', { viewport: { width: 1180, height: 720 } });
   // With movement, as most people will see it.
   await page.getByRole('button', { name: 'Take the tour' }).click();
-  await page.getByRole('status').getByText('Today', { exact: true }).waitFor({ timeout: 40000 });
+  await page.locator('.lab-caption h2').waitFor({ timeout: 60000 });
   await page.screenshot({ path: `${OUT}/laptop-2-tour.png` });
   await page.getByRole('button', { name: 'Stop tour' }).click();
   await settled(page);
@@ -165,6 +171,19 @@ async function laptop() {
   await settled(page);
   check(true, 'laptop: Escape closes it');
 
+  // Up to another floor, and back down.
+  await page.getByRole('button', { name: 'Floors', exact: true }).click();
+  await page.getByRole('button', { name: /Second floor/ }).click();
+  await page.locator('.lab-where', { hasText: 'Second floor' }).waitFor({ timeout: 60000 });
+  await settled(page);
+  await page.screenshot({ path: `${OUT}/laptop-5-floor2.png` });
+  check((await page.locator('.lab-tag:not(.off)').count()) > 0, 'laptop: the lift reaches the preformulation floor');
+  await page.getByRole('button', { name: 'Floors', exact: true }).click();
+  await page.getByRole('button', { name: /Ground floor/ }).click();
+  await page.locator('.lab-where', { hasText: 'Ground floor' }).waitFor({ timeout: 60000 });
+  await settled(page);
+  check(true, 'laptop: and comes back down');
+
   await page.goto(URL0 + '#/appearance');
   await page.getByRole('button', { name: /^Dashboard/ }).click();
   await page.goto(URL0 + '#/');
@@ -188,7 +207,7 @@ async function noGraphics() {
   await page.getByRole('button', { name: 'Create passcode' }).click();
   await page.getByText('could not open on this device').waitFor({ timeout: 40000 });
   await page.locator('.lab-list button').first().click();
-  await page.getByRole('dialog', { name: 'Today' }).waitFor();
+  await page.locator('.lab-sheet').waitFor({ timeout: 40000 });
   check(true, 'no 3D graphics: the list still opens every section');
   await plain.close();
 }

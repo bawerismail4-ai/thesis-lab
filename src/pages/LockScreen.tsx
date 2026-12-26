@@ -103,7 +103,7 @@ function Choose({ canSupervise, onPick }: { canSupervise: boolean; onPick: (who:
               <img src={p.face} alt="" />
               <b>{p.name}</b>
               <small>{p.role}</small>
-              {off && <small className="muted">No passcode yet. Dr. Bawar can give one in Settings.</small>}
+              {off && <small className="muted">No passcode yet. It is given in Settings.</small>}
             </button>
           );
         })}

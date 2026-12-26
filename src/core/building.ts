@@ -423,7 +423,10 @@ export function buildingStations(v: Vault, chatOn: boolean): Record<FloorId, Sta
         const onSection = SECTION_FLOORS.includes(floor);
         const own = (onSection ? [p.id, ...(p.own ?? [])] : (p.own ?? [])).flatMap((id) => v.schema(id) ?? []);
         for (const s of own) placed.add(s.id);
-        const screens = (p.screens ?? [])
+        // A bench is a section, so it opens its own procedure as well: the
+        // steps to follow, beside the boxes the readings go in.
+        const steps: Plan['screens'] = onSection && !p.lift ? [['#/procedures', 'The written steps for this bench.', 'Procedure steps']] : [];
+        const screens = [...(p.screens ?? []), ...steps]
           .filter(([to]) => chatOn || !named.get(to)?.chatOnly)
           .map(([href, about, label]) => ({ href, about, label: label ?? named.get(href)?.label ?? href }));
         const section = onSection ? own.find((s) => s.id === p.id) : undefined;

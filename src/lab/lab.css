@@ -175,3 +175,6 @@ body.has-timer-bar .lab-intro { padding-bottom: 7rem; }
   .over-lab .scrim { display: block; }
   .over-lab .menu-btn { display: inline-flex; }
 }
+
+/* which floor you are on, beside the notices */
+.lab-where { font-size: 0.9rem; color: #e9dcc6; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); padding: 0 0.3rem; }
