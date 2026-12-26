@@ -11,6 +11,8 @@ import { PasscodeMeter, SuggestPassphrase, passcodeRule } from '../ui/PasscodeMe
 import { toast, usePrefs, useVault, vault } from '../ui/store';
 import { addMyFix, myFixes, myWords, removeMyFix } from '../ui/spell';
 import { BackupStatusText } from './Backup';
+import { createSupervisorCopy, supervisorCopyName } from '../core/backup';
+import { saveFile } from '../ui/files';
 import { RecoveryKeyCard } from './Recovery';
 import { DEFAULT_ITERATIONS } from '../core/crypto';
 import { roundsText } from '../ui/strengthen';
@@ -24,11 +26,14 @@ export function SettingsPage() {
 
       <ThesisDetails />
 
+      <SupervisorCard />
+
       <div className="card">
         <h2>Appearance</h2>
         <p className="small muted">
-          The typeface, the colours by day and at night, the section icons and the text size all live on their own
-          screen, where each choice is shown drawn in the thing it offers rather than named.
+          Appearance is part of Settings. The typeface, the colours by day and at night, the section icons and the
+          text size have a screen of their own, where each choice is shown drawn in the thing it offers rather than
+          named.
         </p>
         <a className="btn" href="#/appearance">
           Choose how the app looks
@@ -215,6 +220,150 @@ export function SettingsPage() {
 }
 
 /** How hard this device makes guessing the passcode. Nothing to set, just to see. */
+/**
+ * Dr. Huner's way in.
+ *
+ * Two different things, and the difference matters: a passcode of his own,
+ * which opens THIS notebook on this device for reading, and a copy of the
+ * notebook that he takes to his own device. The copy is a file: it is a
+ * picture of the notebook as it is now, and it does not follow what is
+ * written afterwards.
+ */
+function SupervisorCard() {
+  const v = useVault();
+  const [has, setHas] = useState<{ createdAt: number } | null>(null);
+  const [reader, setReader] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [mine, setMine] = useState('');
+  const [theirs, setTheirs] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const look = useCallback(() => {
+    void vault.supervisorAccess().then(setHas);
+    void vault.isSupervisorDevice().then(setReader);
+  }, []);
+  useEffect(look, [look, v.version]);
+
+  const give = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr('');
+    const rule = passcodeRule(theirs);
+    if (!rule.ok) return setErr(rule.reason);
+    if (theirs !== again) return setErr('The two supervisor passcodes are different.');
+    setBusy(true);
+    try {
+      const ok = await vault.allowSupervisor(mine, theirs);
+      if (!ok) setErr('That is not your passcode.');
+      else {
+        setOpen(false);
+        setMine('');
+        setTheirs('');
+        setAgain('');
+        toast('Dr. Huner can now open this device with his own passcode.');
+        look();
+      }
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const makeCopy = async () => {
+    setErr('');
+    const pass = window.prompt(
+      'A copy of the notebook for Dr. Huner\u2019s own device.\n\nType the passcode HE will use to open it. Tell it to him yourself; it is not your own passcode.',
+    );
+    if (!pass) return;
+    const rule = passcodeRule(pass);
+    if (!rule.ok) return setErr(rule.reason);
+    setBusy(true);
+    try {
+      const { bytes } = await createSupervisorCopy(vault, pass);
+      await saveFile(bytes, supervisorCopyName(), 'application/octet-stream');
+      toast('The copy is saved. Send him the file, and tell him the passcode another way.');
+    } catch (x) {
+      setErr(`Could not make the copy: ${(x as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (reader) {
+    return (
+      <div className="card">
+        <h2>Dr. Huner&rsquo;s copy</h2>
+        <p className="small muted">
+          This device holds the copy made for Dr. Huner. Everything opens for reading; messages, meetings and tasks,
+          and the supervision forms can be written in. It does not follow Dr. Bawar&rsquo;s notebook: a newer copy has
+          to be sent and restored.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="card">
+      <h2>Dr. Huner&rsquo;s access</h2>
+      <p className="small muted">
+        Your supervisor can open the lab as himself. Everything is there to read; he can write only in messages,
+        meetings and tasks, and the supervision forms.
+      </p>
+      <h3 className="small">On this device</h3>
+      {has ? (
+        <>
+          <p className="small">
+            He has a passcode of his own, given on {new Date(has.createdAt).toLocaleDateString()}. Changing your own
+            passcode takes it away again.
+          </p>
+          <button type="button" className="danger" disabled={busy} onClick={() => void vault.stopSupervisor().then(look)}>
+            Stop his access
+          </button>
+        </>
+      ) : open ? (
+        <form onSubmit={give}>
+          <label className="field">
+            <span className="lbl">Your passcode</span>
+            <input type="password" autoComplete="current-password" value={mine} onChange={(e) => setMine(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="lbl">A passcode for Dr. Huner</span>
+            <input type="password" autoComplete="new-password" value={theirs} onChange={(e) => setTheirs(e.target.value)} />
+            <span className="help">
+              At least {MIN_CHARS} characters, or {MIN_WORDS} ordinary words. Tell it to him yourself, not in a file.
+            </span>
+          </label>
+          <PasscodeMeter value={theirs} />
+          <label className="field">
+            <span className="lbl">Type it again</span>
+            <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+          </label>
+          {err && <p style={{ color: 'var(--danger)' }}>{err}</p>}
+          <button className="primary" type="submit" disabled={busy || !mine || !theirs}>
+            {busy ? 'Working…' : 'Give him a passcode'}
+          </button>{' '}
+          <button type="button" onClick={() => setOpen(false)}>
+            Cancel
+          </button>
+        </form>
+      ) : (
+        <button type="button" className="btn" onClick={() => setOpen(true)}>
+          Give him a passcode…
+        </button>
+      )}
+      <h3 className="small">On his own device</h3>
+      <p className="small muted">
+        A copy of the notebook, locked with a passcode of his. It is this moment&rsquo;s notebook and nothing after
+        it: when he should see newer work, make another copy.
+      </p>
+      <button type="button" className="btn" disabled={busy} onClick={() => void makeCopy()}>
+        Make a copy for him…
+      </button>
+      {err && !open && <p style={{ color: 'var(--danger)' }}>{err}</p>}
+    </div>
+  );
+}
+
 function PasscodeStrength() {
   const v = useVault();
   const [rounds, setRounds] = useState<number | null>(null);

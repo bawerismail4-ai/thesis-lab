@@ -42,24 +42,77 @@ export function pauseAfter(fails: number): number {
   return fails < 5 ? 0 : Math.min(300, 15 * 2 ** (fails - 5));
 }
 
+/** The two people who open this lab, and the face shown on each card. */
+export const PEOPLE = {
+  researcher: {
+    name: 'Dr. Bawar',
+    role: 'Researcher',
+    face: 'lab/face-bawar.jpg',
+    line: 'The notebook is yours. Everything opens, and everything can be written in.',
+  },
+  supervisor: {
+    name: 'Dr. Huner',
+    role: 'Supervisor',
+    face: 'lab/face-huner.jpg',
+    line: 'Everything opens for reading. Messages, meetings and tasks, and the supervision forms can be written in.',
+  },
+} as const;
+export type Who = keyof typeof PEOPLE;
+
 export function LockScreen() {
   const [mode, setMode] = useState<'loading' | 'setup' | 'unlock'>('loading');
+  const [who, setWho] = useState<Who | null>(null);
+  const [canSupervise, setCanSupervise] = useState(false);
   useEffect(() => {
     vault.isSetUp().then((s) => setMode(s ? 'unlock' : 'setup'));
+    void (async () => {
+      if (await vault.isSupervisorDevice()) {
+        setCanSupervise(true);
+        setWho('supervisor');
+        return;
+      }
+      setCanSupervise(!!(await vault.supervisorAccess()));
+    })();
   }, []);
   return (
     <div className="lock">
       <div className="card">
         <img className="logo" src="icons/icon-192.png" alt="" />
-        <h1 style={{ textAlign: 'center' }}>Thesis Lab</h1>
+        <h1 style={{ textAlign: 'center' }}>Bawar&rsquo;s Lab</h1>
         {mode === 'setup' && <Setup />}
-        {mode === 'unlock' && <Unlock onErased={() => setMode('setup')} />}
+        {mode === 'unlock' && !who && <Choose canSupervise={canSupervise} onPick={setWho} />}
+        {mode === 'unlock' && who && (
+          <Unlock who={who} onErased={() => setMode('setup')} onBack={canSupervise ? () => setWho(null) : undefined} />
+        )}
       </div>
     </div>
   );
 }
 
-function Unlock({ onErased }: { onErased: () => void }) {
+/** Who is at the door. */
+function Choose({ canSupervise, onPick }: { canSupervise: boolean; onPick: (who: Who) => void }) {
+  return (
+    <>
+      <p className="muted" style={{ textAlign: 'center' }}>Who is opening the lab?</p>
+      <div className="who">
+        {(['researcher', 'supervisor'] as Who[]).map((k) => {
+          const p = PEOPLE[k];
+          const off = k === 'supervisor' && !canSupervise;
+          return (
+            <button key={k} type="button" className="who-card" disabled={off} onClick={() => onPick(k)}>
+              <img src={p.face} alt="" />
+              <b>{p.name}</b>
+              <small>{p.role}</small>
+              {off && <small className="muted">No passcode yet. Dr. Bawar can give one in Settings.</small>}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function Unlock({ who, onErased, onBack }: { who: Who; onErased: () => void; onBack?: () => void }) {
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -95,7 +148,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
     const tellThem = setTimeout(() => setSlow(true), 400);
     let ok = false;
     try {
-      ok = await vault.unlock(pass);
+      ok = who === 'supervisor' ? await vault.unlockAsSupervisor(pass) : await vault.unlock(pass);
     } catch (x) {
       clearTimeout(tellThem);
       setSlow(false);
@@ -108,7 +161,7 @@ function Unlock({ onErased }: { onErased: () => void }) {
     setBusy(false);
     if (ok) {
       saveTries({ fails: 0, waitUntil: 0 });
-      void keepStrong(vault, pass);
+      if (who === 'researcher') void keepStrong(vault, pass);
       void ensurePersistence(vault);
       return;
     }
@@ -156,8 +209,16 @@ function Unlock({ onErased }: { onErased: () => void }) {
   return (
     <form onSubmit={submit}>
       <TimersFinished />
+      <div className="who-you">
+        <img src={PEOPLE[who].face} alt="" />
+        <div>
+          <b>{PEOPLE[who].name}</b>
+          <small>{PEOPLE[who].role}</small>
+        </div>
+      </div>
+      <p className="muted small" style={{ textAlign: 'center' }}>{PEOPLE[who].line}</p>
       <p className="muted" style={{ textAlign: 'center' }}>
-        Enter your passcode to unlock.
+        Enter {who === 'supervisor' ? 'the supervisor passcode' : 'your passcode'} to unlock.
       </p>
       <label className="field">
         <span className="lbl">Passcode</span>
@@ -175,6 +236,11 @@ function Unlock({ onErased }: { onErased: () => void }) {
       <button className="primary full" type="submit" disabled={busy || waiting || !pass}>
         {busy ? 'Unlocking…' : 'Unlock'}
       </button>
+      {onBack && (
+        <button type="button" className="full" onClick={onBack}>
+          Someone else
+        </button>
+      )}
       {slow && (
         <div className="working" role="status">
           <div className="working-bar" aria-hidden="true">

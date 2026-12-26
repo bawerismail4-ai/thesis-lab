@@ -12,6 +12,7 @@
 // told the names to write over the objects, and says which one was tapped.
 
 import {
+  ACESFilmicToneMapping,
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
@@ -19,7 +20,7 @@ import {
   DoubleSide,
   Group,
   LinearFilter,
-  LinearSRGBColorSpace,
+  Color,
   Mesh,
   MeshBasicMaterial,
   OneFactor,
@@ -28,6 +29,9 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Points,
+  DirectionalLight,
+  PMREMGenerator,
+  SRGBColorSpace,
   Scene,
   ShaderMaterial,
   Texture,
@@ -35,6 +39,8 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
+import { makeShelf, type BookRef, type Shelf } from './books';
+import type { Person, Who } from './people';
 import { FLOORS, lookAt, TOP, type Floor, type FloorId, type Point, type SpotId, type StationId } from './floors';
 import { lastPlace, rememberPlace } from './place';
 import { clamp, ease, faceOf, lerp, nearestTurn, smooth, type Face } from './turn';
@@ -48,6 +54,8 @@ export interface WorldLabel {
 export interface WorldEvents {
   /** An object, or its label, was tapped. `tile` is set for the lobby screen. */
   onPick: (id: StationId, tile?: number | null) => void;
+  /** A book on the library shelves was tapped. */
+  onBook?: (id: string) => void;
   /** You arrived at another place. */
   onSpot: (spot: SpotId) => void;
   /** You arrived on another floor. */
@@ -85,8 +93,10 @@ const DARK = 0x0b0e13;
 /** Where the glass roof of the lobby is, so the sky above it does not slide as you walk. */
 const ROOF: Partial<Record<FloorId, number>> = { '0': 19.05 };
 
+/** 1 while the room is being used as the light around the people. */
+const linear = { value: 0 };
+
 const asset = (name: string) => `${import.meta.env.BASE_URL}lab/${name}`;
-export const closeUp = (id: StationId) => asset(`close-${id}.jpg`);
 
 export function loadPicture(src: string): Promise<HTMLImageElement> {
   return new Promise((ok, no) => {
@@ -142,6 +152,19 @@ export class World {
     depthWrite: false,
   });
   private readonly motes = moteMaterial();
+  /** The people, and the light they stand in. */
+  private readonly live = new Scene();
+  private readonly people = new Map<Who, Person>();
+  private readonly light = {
+    sky: { value: new Color(1.0, 0.9, 0.8) },
+    sun: { value: new Color(1.9, 1.7, 1.45) },
+    sunDir: { value: new Vector3(0.35, 0.75, 0.7).normalize() },
+  };
+  private lastTick = 0;
+  private lit = false;
+  /** The books on the library wall: made by the app, not by the pictures. */
+  private readonly props = new Scene();
+  private shelf: Shelf | null = null;
   /** Rooms by floor and place, e.g. '2c'. */
   private readonly rooms = new Map<string, Promise<Room>>();
   private readonly watcher = new ResizeObserver(() => this.resize());
@@ -176,7 +199,12 @@ export class World {
       'Bawar’s Lab. Drag or use the arrow keys to look around, tap an object to open its section. The Map button lists every section as text.',
     );
     this.renderer = new WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance' });
-    this.renderer.outputColorSpace = LinearSRGBColorSpace;
+    // The pictures of the rooms are drawn exactly as they were rendered, by a
+    // shader of this file's own which does no conversion. The people are lit
+    // here and now, so they need the usual tone mapping and colour handling.
+    this.renderer.outputColorSpace = SRGBColorSpace;
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
     this.renderer.autoClear = false;
     this.tagBox.className = 'lab-tags';
     this.stepBox.className = 'lab-steps';
@@ -213,6 +241,9 @@ export class World {
     this.watcher.disconnect();
     document.removeEventListener('visibilitychange', this.onVisible);
     for (const k of [...this.rooms.keys()]) this.drop(k);
+    for (const p of this.people.values()) p.dispose();
+    this.people.clear();
+    this.shelf?.dispose();
     this.target.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -246,6 +277,20 @@ export class World {
       tag.width = 0;
     }
     if (this.room) this.draw();
+  }
+
+  /** Your references, standing on the library shelves. */
+  setBooks(books: BookRef[]) {
+    if (this.shelf) {
+      this.props.remove(this.shelf.group);
+      this.shelf.dispose();
+      this.shelf = null;
+    }
+    if (this.floor.id === '1' && books.length) {
+      this.shelf = makeShelf(books);
+      if (this.shelf) this.props.add(this.shelf.group);
+    }
+    this.draw();
   }
 
   /** Stop the moving lights while a panel covers the view. */
@@ -329,9 +374,35 @@ export class World {
     this.next.add(room.group);
     solidOnly(this.room, true);
     const walking = (this.walking = { eye: a.clone(), nextEye: null as Vector3 | null, mix: 0 });
-    await this.run(1500 + way.length() * 130, (t) => {
+    const paths = [...this.people].map(([k, p]) => ({
+      p,
+      from: { x: p.pos.x, y: p.pos.y, dir: p.dir },
+      to: this.spotFor(k, to),
+    }));
+    const ms = 1500 + way.length() * 130;
+    let was = 0;
+    let lastAt = performance.now();
+    await this.run(ms, (t) => {
       const m = ease(clamp(t * 1.08 - 0.04, 0, 1));
       walking.eye.lerpVectors(a, b, m);
+      if (paths.length) {
+        const now = performance.now();
+        const dt = clamp((now - lastAt) / 1000, 0.001, 0.05);
+        lastAt = now;
+        // They set off, walk, and slow to a stop; their feet are told how far
+        // they went this frame, so a step never slides.
+        const onFoot = smooth(0, 0.18, t) * (1 - smooth(0.86, 1, t));
+        for (const q of paths) {
+          const dx = q.to.x - q.from.x;
+          const dy = q.to.y - q.from.y;
+          q.p.pos.set(q.from.x + dx * m, q.from.y + dy * m);
+          const heading = Math.atan2(dx, -dy);
+          q.p.dir = lerp(q.from.dir + nearestTurn(heading - q.from.dir), q.to.dir, smooth(0.62, 1, t));
+          this.putPerson(q.p);
+          q.p.step(dt, Math.abs(m - was) * Math.hypot(dx, dy), onFoot);
+        }
+        was = m;
+      }
       const begin = smooth(0, 0.4, t);
       const finish = smooth(0.5, 1, t);
       this.view = {
@@ -349,6 +420,7 @@ export class World {
     this.room = room;
     this.spot = to;
     this.walking = null;
+    this.standPeople();
     this.events.onSpot(to);
     this.setBusy(false);
   }
@@ -386,6 +458,7 @@ export class World {
     for (const k of [...this.rooms.keys()]) if (k.startsWith(old.id) && k !== `${old.id}${old.order[0]}`) this.drop(k);
     const look = facing(next.spots[land].p, lookAt(next, next.spots[land]));
     this.view = { yaw: look.yaw, pitch: look.pitch, fov: this.widest() };
+    this.standPeople(land);
     this.events.onFloor(id);
     this.events.onSpot(land);
     await this.run(this.calm ? 1 : 900, (t) => {
@@ -394,6 +467,108 @@ export class World {
     });
     this.shade = 0;
     this.setBusy(false);
+  }
+
+
+  // ---- the people -------------------------------------------------------
+
+  /**
+   * Bring Bawar, and Dr. Huner beside him, into the building. The files are
+   * fetched only when they are wanted, so a device that cannot manage them,
+   * or a person who has turned the walk off, never pays for them.
+   */
+  async showPeople(who: Who[]): Promise<void> {
+    if (this.calm) return;
+    for (const [k, p] of this.people) {
+      if (who.includes(k)) continue;
+      this.live.remove(p.root);
+      p.dispose();
+      this.people.delete(k);
+    }
+    if (!who.length) return;
+    const { makePerson } = await import('./people');
+    for (const k of who) {
+      if (this.people.has(k) || this.gone) continue;
+      try {
+        const person = await makePerson(k, this.light);
+        if (this.gone) return void person.dispose();
+        this.people.set(k, person);
+        this.live.add(person.root);
+      } catch {
+        // No people on this device; the building itself still works.
+      }
+    }
+    this.litRoom();
+    this.standPeople();
+    this.draw();
+  }
+
+  /** Who is here, so the page can greet with them. */
+  person(who: Who): Person | undefined {
+    return this.people.get(who);
+  }
+
+  /** The light around the people is the room they are standing in. */
+  private litRoom() {
+    if (this.lit || !this.room || !this.people.size) return;
+    this.lit = true;
+    const key = new DirectionalLight('#ffe9d0', 2.1);
+    key.position.copy(this.light.sunDir.value);
+    this.live.add(key);
+    try {
+      const env = new Scene();
+      const eye = at(this.here0());
+      this.room.group.position.copy(eye).negate();
+      env.add(this.room.group);
+      linear.value = 1;
+      const maker = new PMREMGenerator(this.renderer);
+      this.live.environment = maker.fromScene(env, 0.01, 0.1, 400).texture;
+      maker.dispose();
+      linear.value = 0;
+      this.room.group.position.set(0, 0, 0);
+      this.here.add(this.room.group);
+    } catch {
+      linear.value = 0;
+    }
+  }
+
+  /** Where each person stands at a place: a little ahead of you, to one side. */
+  private spotFor(who: Who, spot: SpotId, floor = this.floor): { x: number; y: number; dir: number } {
+    const s = floor.spots[spot];
+    const look = lookAt(floor, s);
+    const dx = look[0] - s.p[0];
+    const dy = look[1] - s.p[1];
+    const far = Math.hypot(dx, dy) || 1;
+    const ahead = Math.min(2.6, far * 0.5);
+    const side = (who === 'bawar' ? 1 : -1) * (this.people.size > 1 ? 0.62 : 0.3);
+    const x = s.p[0] + (dx / far) * ahead - (dy / far) * side;
+    const y = s.p[1] + (dy / far) * ahead + (dx / far) * side;
+    // Turned back towards you, a little, the way someone walking with you does.
+    return { x, y, dir: Math.atan2(s.p[0] - x, -(s.p[1] - y)) + (who === 'bawar' ? -0.25 : 0.25) };
+  }
+
+  private standPeople(spot: SpotId = this.spot) {
+    for (const [k, p] of this.people) {
+      const q = this.spotFor(k, spot);
+      p.pos.set(q.x, q.y);
+      p.dir = q.dir;
+      p.stride = 0;
+      this.putPerson(p);
+    }
+  }
+
+  private putPerson(p: Person) {
+    p.root.position.set(p.pos.x, 0, -p.pos.y);
+    p.root.rotation.y = p.dir;
+  }
+
+  /** The small movements of standing, breathing and greeting. */
+  private tick() {
+    if (!this.people.size) return;
+    const now = performance.now();
+    const dt = clamp((now - (this.lastTick || now)) / 1000, 0, 0.05);
+    this.lastTick = now;
+    if (!this.walking) for (const p of this.people.values()) p.step(dt, 0, 0);
   }
 
   // ---- pictures ----------------------------------------------------------
@@ -509,7 +684,7 @@ export class World {
       const now = where(e);
       const was = fingers.get(e.pointerId);
       if (!was) {
-        if (e.pointerType === 'mouse') canvas.style.cursor = this.objectAt(now) ? 'pointer' : 'grab';
+        if (e.pointerType === 'mouse') canvas.style.cursor = this.bookAt(now) || this.objectAt(now) ? 'pointer' : 'grab';
         return;
       }
       fingers.set(e.pointerId, now);
@@ -540,6 +715,11 @@ export class World {
       if (moved > 6) {
         if (!this.calm) this.coast();
       } else if (e.type === 'pointerup' && e.target === canvas) {
+        const book = this.bookAt(was);
+        if (book) {
+          this.events.onBook?.(book);
+          return;
+        }
         const id = this.objectAt(was);
         if (id) this.events.onPick(id, this.tileAt(was, id));
       }
@@ -600,6 +780,18 @@ export class World {
     return new Vector3((p.x / this.width) * 2 - 1, 1 - (p.y / this.height) * 2, 0.5)
       .unproject(this.camera)
       .sub(this.camera.position);
+  }
+
+  /** A book is nearer than the wall behind it, so it is looked at first. */
+  private bookAt(p: { x: number; y: number }): string | null {
+    if (!this.shelf || !this.room) return null;
+    const way = this.ray(p).normalize();
+    const hit = this.shelf.hit(this.camera.position, way);
+    if (!hit) return null;
+    // Only when the shelf itself is what is being looked at, so a book cannot
+    // be tapped through a wall from the other end of the floor.
+    const { face, u, v } = faceOf(way.x, way.y, way.z);
+    return this.room.find[face](u, v) === 'refs' ? hit.id : null;
   }
 
   private objectAt(p: { x: number; y: number }): StationId | null {
@@ -765,6 +957,11 @@ export class World {
         renderer.render(this.fader, this.flat);
       }
     }
+    if (this.shelf) renderer.render(this.props, camera);
+    if (this.people.size) {
+      this.tick();
+      renderer.render(this.live, camera);
+    }
     if (this.shade > 0) {
       // In the lift, between floors.
       this.fade.color.setScalar(0);
@@ -925,6 +1122,7 @@ function skin(picture: Texture, f: Face) {
     side: DoubleSide,
     uniforms: {
       picture: { value: picture },
+      linear,
       ahead: { value: middle },
       across: { value: v(FACES[f](1, 0)).sub(middle) },
       up: { value: v(FACES[f](0, 1)).sub(middle) },
@@ -938,10 +1136,15 @@ function skin(picture: Texture, f: Face) {
     fragmentShader: `
       uniform sampler2D picture;
       uniform vec3 ahead, across, up;
+      uniform float linear;
       varying vec3 p;
       void main() {
         vec2 q = vec2(dot(p, across), dot(p, up)) / dot(p, ahead);
-        gl_FragColor = vec4(texture2D(picture, clamp(q * .5 + .5, .0004, .9996)).rgb, 1.);
+        vec3 c = texture2D(picture, clamp(q * .5 + .5, .0004, .9996)).rgb;
+        // For the light around the people the picture is read back as light,
+        // with the bright places counting for much more than their colour says.
+        if (linear > .5) c = pow(c, vec3(2.2)) * (1. + 5. * smoothstep(.82, 1., max(c.r, c.g)));
+        gl_FragColor = vec4(c, 1.);
       }`,
   });
 }

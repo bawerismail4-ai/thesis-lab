@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { allStations, buildingStations, type Station } from '../core/building';
 import { dayPlan, dueCount } from '../core/day';
 import { recordTitle } from '../core/records';
-import { closeUp, loadPicture, World } from '../lab/world';
+import { World } from '../lab/world';
 import { BUILT, centre, extent, FLOORS, type FloorId, type SpotId, type StationId } from '../lab/floors';
 import { back, go, href, useCanGoBack, useRoute } from '../ui/router';
 import { usePrefs, useVault } from '../ui/store';
@@ -76,6 +76,7 @@ export default function BuildingPage() {
   const [hint, setHint] = useState(false);
   const [panel, setPanel] = useState<'' | 'map' | 'lift'>('');
   const [tour, setTour] = useState<{ stop: Station | null } | null>(null);
+  const [greeting, setGreeting] = useState('');
   const tourRun = useRef(0);
 
   const open = stations.find((s) => s.id === route.query.get('open')) ?? null;
@@ -127,9 +128,7 @@ export default function BuildingPage() {
       if (w && station) {
         if (w.busy) return;
         if (station.floor !== floor) await w.goToFloor(station.floor);
-        const picture = loadPicture(closeUp(id)).catch(() => undefined);
         await w.goTo(id);
-        await picture;
         // Locked, or gone to another screen, while walking there.
         if (world.current !== w) return;
       }
@@ -150,6 +149,7 @@ export default function BuildingPage() {
     try {
       w = new World(view.current!, {
         onPick: (id, tile) => void pickNow.current(id, tile),
+        onBook: (id) => go(href('s', 'library', 'r', id)),
         onSpot: setSpot,
         onFloor: setFloor,
         onBusy: setBusy,
@@ -166,7 +166,19 @@ export default function BuildingPage() {
     setFloor(w.floor.id);
     setSpot(w.spot);
     w.start(!seenBefore()).then(
-      () => world.current === w && setState('ready'),
+      () => {
+        if (world.current !== w) return;
+        setState('ready');
+        // Bawar is in the lab; when his supervisor is the one who signed in,
+        // Bawar welcomes him and walks with him wherever he goes.
+        const reader = v.role === 'supervisor';
+        void w.showPeople(reader ? ['bawar', 'huner'] : ['bawar']).then(() => {
+          if (world.current !== w || !reader) return;
+          w.person('bawar')?.welcome();
+          setGreeting('Welcome, Dr. Huner. Bawar will walk with you wherever you would like to go.');
+          setTimeout(() => setGreeting(''), 9000);
+        });
+      },
       () => {
         if (world.current !== w) return;
         world.current = null;
@@ -197,6 +209,21 @@ export default function BuildingPage() {
       })),
     );
   }, [mine, due, backup.overdue, state, floor]);
+
+  // Your references, standing on the library shelves, A to Z.
+  useEffect(() => {
+    if (state !== 'ready') return;
+    const schema = v.schema('library');
+    world.current?.setBooks(
+      !schema || floor !== '1'
+        ? []
+        : v.list('library').map((r) => ({
+            id: r.id,
+            title: recordTitle(r, schema),
+            author: typeof r.data.authors === 'string' ? r.data.authors : undefined,
+          })),
+    );
+  }, [v, v.version, floor, state]);
 
   const covered = !!open || panel !== '' || state === 'failed';
   useEffect(() => {
@@ -265,7 +292,6 @@ export default function BuildingPage() {
   return (
     <div className={name}>
       <div className="lab-view" ref={view} />
-      {open && <div className="lab-photo" style={{ backgroundImage: `url("${closeUp(open.id)}")` }} />}
       {!intro && !open && state === 'ready' && (
         <div className="lab-bar">
           <Notices />
@@ -296,7 +322,12 @@ export default function BuildingPage() {
           </button>
         </div>
       )}
-      {hint && !open && !panel && (
+      {greeting && !open && !panel && (
+        <p className="lab-hint" role="status">
+          {greeting}
+        </p>
+      )}
+      {hint && !open && !panel && !greeting && (
         <p className="lab-hint">Drag to look around. Tap an object to open it, or a gold arrow to walk.</p>
       )}
       {tour?.stop && (
