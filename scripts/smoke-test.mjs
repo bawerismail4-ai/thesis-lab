@@ -6318,6 +6318,57 @@ step = 'the evaluation sources are reachable';
   }
 }
 
+step = 'outside: the campus is the molecule';
+{
+  const pg = pc;
+  await pg.goto(URL0 + '#/outside');
+  await pg.waitForTimeout(2500);
+  const text = await pg.locator('main').innerText();
+
+  // The whole point of the plan is that it IS sumatriptan succinate, and the
+  // screen has to say so: the user could not see it when it was only a shape.
+  check(/sumatriptan succinate/i.test(text), 'the page names what the plan is');
+  check(/amine wing/i.test(text), 'and names the amine wing');
+  check(/sulfonamide wing/i.test(text), 'and the sulfonamide wing');
+  check(/no bridge/i.test(text), 'and says why the succinate has no bridge to it');
+
+  // It must open on the view the molecule can be read in, not the pretty one.
+  const air = pg.getByRole('button', { name: 'From the air', exact: true });
+  check((await air.getAttribute('aria-pressed')) === 'true', 'and opens from the air, where the shape reads');
+
+  // Every building leads somewhere, and that list works with no 3D at all.
+  await pg.getByRole('button', { name: 'The plan in words' }).click();
+  await pg.waitForTimeout(500);
+  const plan = await pg.locator('main').innerText();
+  for (const want of [
+    'The main building',
+    'The amine wing, east',
+    'The sulfonamide wing, west',
+    'the succinate pavilion',
+    'The analytical tower',
+    'The gaps wall' /* no: that is a screen, not a room */,
+  ].slice(0, 5)) {
+    check(plan.includes(want), `the plan in words has ${want}`);
+  }
+  check(/buildings open a screen/.test(plan), 'and says how many buildings open a screen');
+
+  // The supervisor is a room, not a name, because the repository is public.
+  check(/supervisor\u2019s office|supervisor's office/i.test(plan), 'the supervision room is named by its job');
+  check(!/huner/i.test(plan), 'and not by the name of a real person, on a page in a public repository');
+
+  // One of them, opened. A building that does not actually go anywhere is a
+  // picture, which is what this whole screen exists not to be.
+  const planCard = pg.locator('.card', { hasText: 'The campus, wing by wing' }).first();
+  await planCard.getByRole('button', { name: 'Open', exact: true }).first().click();
+  await pg.waitForTimeout(1200);
+  check(!/#\/outside/.test(pg.url()), `a building opens the work done in it (${pg.url().split('#')[1]})`);
+
+  // And the way back out is at reception, where the front doors are.
+  await pg.goto(URL0 + '#/outside');
+  await pg.waitForTimeout(1500);
+  check(await pg.getByRole('button', { name: /Go inside/ }).isVisible(), 'and there is a way back in');
+}
+
 await ctxC.close();
 
 await browser.close();

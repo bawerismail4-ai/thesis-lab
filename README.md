@@ -8,6 +8,42 @@ app, and works with **no internet connection**.
 
 ---
 
+## Outside: the campus is the molecule
+
+**Menu → How it looks → Outside: the campus**, or from the reception desk,
+which is where the front doors are.
+
+The plan of the site is the structural formula of **sumatriptan succinate**,
+drawn to scale and then built. Every atom is a building:
+
+| | |
+|---|---|
+| The indole core, in the middle | the bench &mdash; preformulation, the fluid room, sol preparation, the gelation laboratory, the analytical and data towers, and the atrium where the design of experiments happens |
+| The **amine wing**, east | the device laboratory. The arm that takes the proton is where a formulation becomes a dose: shot weight, delivered dose, spray pattern, plume, droplet size, priming |
+| The **sulfonamide wing**, west | the safety arm. Ciliotoxicity with its positive control, imaging, the stability chambers, the retained samples |
+| The **succinate**, across water | writing, reading and supervision. The library, the evidence room, the two writing rooms, the supervisor's office, the discussion room and the submissions desk |
+
+**There is no bridge to the succinate, because there is no bond.** A salt is
+two separate ions. A number crosses that water only once it has been checked
+against its source.
+
+It opens from the air, in daylight, because that is the only view the plan can
+be read in &mdash; from the ground it is just a campus. **Touching a building
+opens the work done in it:** the analytical tower opens UV and calibration, the
+fluid room opens the calcium budget, the atrium opens the design of
+experiments. Twenty-four of the twenty-nine buildings open a screen; the rest
+are link bridges and the sample stores.
+
+Nothing is downloaded: every texture is drawn when the view opens, so it works
+with no signal at all. On a device that cannot run 3D the campus is written out
+in words instead, and every building in that list still opens.
+
+The supervisor's office is named by its job, not by a person &mdash; that name
+belongs in the supervision records inside the notebook, where it is encrypted.
+
+---
+
+
 ## Bawar's Lab: the home screen
 
 The app opens on a building of five floors that you walk through. The ground

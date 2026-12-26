@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.23.0',
+    date: '2026-12-26',
+    headline: 'The building outside is sumatriptan succinate, and you can see it now',
+    items: [
+      'You said you could not see the molecule, and you were right: the campus shaped like sumatriptan succinate had been designed, but it was never in the app. The app opened straight inside the reception of a building whose outside you never saw. THE CAMPUS IS IN THE APP NOW \u2014 Outside: the campus, in the menu under HOW IT LOOKS, and from the reception desk, which is where the front doors are.',
+      'THE PLAN IS THE STRUCTURAL FORMULA, drawn to scale and then built. Every atom of sumatriptan succinate is a building: the indole core in the middle is the bench, the amine arm east is the device laboratory \u2014 the arm that takes the proton is where a formulation becomes a dose \u2014 and the sulfonamide arm west is the safety wing. The succinate sits across water with NO BRIDGE TO IT, because there is no bond: a salt is two separate ions, and a number crosses that water only once it has been checked against its source.',
+      'It opens FROM THE AIR, in daylight. The approach is the better picture, but from the ground this reads as a campus and nothing more; the whole point of the plan is only legible from above, which is exactly what you could not see. There are five places to stand, three times of day, and a button that names the wings with the chemistry each one stands for.',
+      'TOUCHING A BUILDING OPENS THE WORK DONE IN IT. The analytical tower opens UV and calibration, the fluid room opens the calcium budget, the atrium opens the design of experiments, the library and the evidence room and the submissions desk open the pavilion across the water. Twenty-four of the twenty-nine buildings open a screen; the other five are link bridges and the sample stores, which hold things rather than records.',
+      'THE SUPERVISOR\u2019S OFFICE IS NAMED BY ITS JOB, not by a person. The name belongs in the supervision records inside your notebook, where it is encrypted, not in a label in a public repository. A test checks that it stays that way.',
+      'A device that cannot run 3D is not a broken app: the campus is written out in words instead, wing by wing, and every building in that list still opens. Nothing is downloaded either \u2014 every texture is drawn when the view opens \u2014 so it works with no signal at all, like the rest of the app.',
+    ],
+  },
+  {
     version: '1.22.0',
     date: '2026-12-26',
     headline: 'Chapter One becomes evidence, the thesis gets a spine, and there are now three gates',

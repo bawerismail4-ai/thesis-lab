@@ -107,6 +107,7 @@ const PLANS: Record<FloorId, Plan[]> = {
       line: 'Materials and inventory, and anything coming in or going out.',
       own: ['materials'],
       screens: [
+        ['#/outside', 'Step out of the front doors and see the whole campus.', 'Outside: the campus'],
         ['#/import-data', 'Files from your instruments.'],
         ['#/export', 'One batch, one section or the whole thesis.'],
         ['#/compare', 'Two batches side by side.'],

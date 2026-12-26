@@ -48,6 +48,7 @@ import { moveWordsIntoVault } from './ui/spell';
 import { chatSectionId } from './core/detect';
 import { runAutoBackup } from './ui/autoBackup';
 import { SupervisionPage } from './pages/Supervision';
+import { OutsidePage } from './pages/Outside';
 import { GapsPage } from './pages/Gaps';
 import { SubmissionPage } from './pages/Submission';
 import { ReadinessPage } from './pages/Readiness';
@@ -223,6 +224,8 @@ function Page() {
       return <SupervisionPage />;
     case 'readiness':
       return <ReadinessPage />;
+    case 'outside':
+      return <OutsidePage />;
     case 'gaps':
       return <GapsPage />;
     case 'submission':
