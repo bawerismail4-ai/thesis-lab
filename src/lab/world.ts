@@ -16,6 +16,8 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
+  CircleGeometry,
   CustomBlending,
   DoubleSide,
   Group,
@@ -33,6 +35,8 @@ import {
   PMREMGenerator,
   SRGBColorSpace,
   Scene,
+  Shape,
+  ShapeGeometry,
   ShaderMaterial,
   Texture,
   Vector3,
@@ -165,6 +169,7 @@ export class World {
   /** The books on the library wall: made by the app, not by the pictures. */
   private readonly props = new Scene();
   private shelf: Shelf | null = null;
+  private clock: { group: Group; hands: Mesh[]; canvas: HTMLCanvasElement; texture: CanvasTexture; told: string } | null = null;
   /** Rooms by floor and place, e.g. '2c'. */
   private readonly rooms = new Map<string, Promise<Room>>();
   private readonly watcher = new ResizeObserver(() => this.resize());
@@ -224,6 +229,7 @@ export class World {
     const was = lastPlace();
     const look = was?.floor === this.floor.id ? was : facing(this.here0(), lookAt(this.floor, this.floor.spots[this.spot]));
     this.view = { yaw: look.yaw, pitch: look.pitch, fov: this.widest() };
+    this.makeClock();
     this.resize();
     this.view.fov = this.widest() * (fromDoor ? 0.72 : 1);
     this.draw();
@@ -242,6 +248,7 @@ export class World {
     this.watcher.disconnect();
     document.removeEventListener('visibilitychange', this.onVisible);
     for (const k of [...this.rooms.keys()]) this.drop(k);
+    this.dropClock();
     for (const p of this.people.values()) p.dispose();
     this.people.clear();
     this.shelf?.dispose();
@@ -460,6 +467,9 @@ export class World {
     const look = facing(next.spots[land].p, lookAt(next, next.spots[land]));
     this.view = { yaw: look.yaw, pitch: look.pitch, fov: this.widest() };
     this.standPeople(land);
+    this.dropClock();
+    this.makeClock();
+    this.setBooks([]);
     this.events.onFloor(id);
     this.events.onSpot(land);
     await this.run(this.calm ? 1 : 900, (t) => {
@@ -470,6 +480,94 @@ export class World {
     this.setBusy(false);
   }
 
+
+
+  // ---- the clock on the lift wall ---------------------------------------
+
+  /**
+   * The great clock above the lifts. Its ring and its numbers are part of the
+   * picture; the hands and the date under them are drawn here, so the clock
+   * is this moment's, not the moment the picture was made.
+   */
+  private makeClock() {
+    if (this.clock || this.floor.id !== '0') return;
+    const group = new Group();
+    group.position.set(0, 7.75, -18.42);
+    const gold = new MeshBasicMaterial({ color: 0xf3cf92, toneMapped: false });
+    const white = new MeshBasicMaterial({ color: 0xfff4df, toneMapped: false });
+    const red = new MeshBasicMaterial({ color: 0xff9a4d, toneMapped: false });
+    const hand = (w: number, long: number, back: number, material: MeshBasicMaterial, z: number) => {
+      const shape = new Shape();
+      shape.moveTo(-w / 2, -back);
+      shape.lineTo(w / 2, -back);
+      shape.lineTo(w * 0.3, long);
+      shape.lineTo(-w * 0.3, long);
+      shape.closePath();
+      const mesh = new Mesh(new ShapeGeometry(shape), material);
+      mesh.position.z = z;
+      group.add(mesh);
+      return mesh;
+    };
+    const hands = [hand(0.13, 0.92, 0.2, white, 0), hand(0.09, 1.38, 0.25, white, 0.02), hand(0.028, 1.5, 0.35, red, 0.04)];
+    const hub = new Mesh(new CircleGeometry(0.1, 32), gold);
+    hub.position.z = 0.06;
+    group.add(hub);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1392;
+    canvas.height = 298;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    const panel = new Mesh(new PlaneGeometry(2.84, 0.58), new MeshBasicMaterial({ map: texture, toneMapped: false }));
+    panel.position.set(0, -2.29, -0.02);
+    group.add(panel);
+    this.props.add(group);
+    this.clock = { group, hands, canvas, texture, told: '' };
+    this.tellTime();
+  }
+
+  private tellTime() {
+    const c = this.clock;
+    if (!c) return;
+    const now = new Date();
+    const s = now.getSeconds();
+    const m = now.getMinutes() + s / 60;
+    const h = (now.getHours() % 12) + m / 60;
+    c.hands[0].rotation.z = (-h / 12) * 2 * Math.PI;
+    c.hands[1].rotation.z = (-m / 60) * 2 * Math.PI;
+    c.hands[2].rotation.z = (-s / 60) * 2 * Math.PI;
+    const minute = `${now.getHours()}:${now.getMinutes()}`;
+    if (minute === c.told) return;
+    c.told = minute;
+    const x = c.canvas.getContext('2d');
+    if (!x) return;
+    x.fillStyle = '#080a0d';
+    x.fillRect(0, 0, 1392, 298);
+    x.textBaseline = 'middle';
+    x.textAlign = 'left';
+    x.fillStyle = '#ffd9a0';
+    x.font = '700 190px Jost, system-ui, sans-serif';
+    x.fillText(now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }), 60, 158);
+    x.fillStyle = '#fff6e6';
+    x.font = '700 96px Jost, system-ui, sans-serif';
+    x.fillText(now.toLocaleDateString(undefined, { weekday: 'long' }), 640, 102);
+    x.fillStyle = '#d6c4a6';
+    x.font = '500 78px Jost, system-ui, sans-serif';
+    x.fillText(now.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }), 640, 206, 720);
+    c.texture.needsUpdate = true;
+  }
+
+  private dropClock() {
+    if (!this.clock) return;
+    this.props.remove(this.clock.group);
+    this.clock.texture.dispose();
+    this.clock.group.traverse((o) => {
+      if (o instanceof Mesh) {
+        o.geometry.dispose();
+        (o.material as MeshBasicMaterial).dispose();
+      }
+    });
+    this.clock = null;
+  }
 
   // ---- the people -------------------------------------------------------
 
@@ -966,7 +1064,8 @@ export class World {
         renderer.render(this.fader, this.flat);
       }
     }
-    if (this.shelf) renderer.render(this.props, camera);
+    if (this.clock) this.tellTime();
+    if (this.shelf || this.clock) renderer.render(this.props, camera);
     if (this.people.size) {
       this.tick();
       renderer.render(this.live, camera);
