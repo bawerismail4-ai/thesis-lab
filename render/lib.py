@@ -265,3 +265,92 @@ def person(x, y, z, facing=0.0, coat=(0.17, 0.18, 0.21), skin=(0.62, 0.46, 0.36)
     parts.append(cyl(f'p-head{x:.2f}{y:.2f}', 0.095 * s, 0.24 * s,
                      (x, y, z + 1.56 * s), k, 16))
     return parts
+
+
+# ------------------------------------------------- detail, and daylight ----
+
+def stone_varied(name='stone-varied', a=(0.80, 0.735, 0.62), b=(0.70, 0.635, 0.53),
+                 rough=0.22, bump=0.22):
+    """Travertine where no two slabs are quite the same.
+
+    One material, but Object Info's Random output shifts each slab between two
+    tones. A floor of identical slabs is one of the loudest tells that a room
+    was computed: real stone is cut from different blocks and never matches.
+    Roughness is low enough to reflect, because a polished floor returning a
+    soft image of the people standing on it does more for believability than
+    any amount of extra geometry.
+    """
+    m, p, nt = _principled(name)
+    p.inputs['Roughness'].default_value = rough
+    info = nt.nodes.new('ShaderNodeObjectInfo')
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = (*a, 1)
+    ramp.color_ramp.elements[1].color = (*b, 1)
+    vein = nt.nodes.new('ShaderNodeTexNoise')
+    vein.inputs['Scale'].default_value = 7.0
+    vein.inputs['Detail'].default_value = 8.0
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.inputs['Factor'].default_value = 0.30
+    grain = nt.nodes.new('ShaderNodeTexNoise')
+    grain.inputs['Scale'].default_value = 110.0
+    bmp = nt.nodes.new('ShaderNodeBump')
+    bmp.inputs['Strength'].default_value = bump
+    bmp.inputs['Distance'].default_value = 0.003
+    nt.links.new(info.outputs['Random'], ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], mix.inputs[6])
+    nt.links.new(vein.outputs['Color'], mix.inputs[7])
+    nt.links.new(mix.outputs[2], p.inputs['Base Color'])
+    nt.links.new(grain.outputs['Fac'], bmp.inputs['Height'])
+    nt.links.new(bmp.outputs['Normal'], p.inputs['Normal'])
+    return m
+
+
+def haze(density=0.0016, color=(0.84, 0.88, 0.94)):
+    """A breath of air in the room.
+
+    A 33 m shaft full of perfectly clear vacuum looks like a drawing. Real air
+    scatters: distant surfaces lose contrast, and a sunbeam through the glass
+    becomes visible. This is the cheapest realism in the file.
+    """
+    w = bpy.context.scene.world
+    nt = w.node_tree
+    vol = nt.nodes.new('ShaderNodeVolumePrincipled')
+    vol.inputs['Color'].default_value = (*color, 1)
+    vol.inputs['Density'].default_value = density
+    vol.inputs['Anisotropy'].default_value = 0.35
+    out = [n for n in nt.nodes if n.type == 'OUTPUT_WORLD'][0]
+    nt.links.new(vol.outputs['Volume'], out.inputs['Volume'])
+
+
+def pendant(x, y, z_top, drop, mat_rod, mat_body, mat_light, r=0.085, body=0.46):
+    """A hanging luminaire: rod, bronze body, lit underside."""
+    z = z_top - drop
+    cyl('pend-rod', 0.012, drop, (x, y, z + drop / 2), mat_rod, 8)
+    cyl('pend-body', r, body, (x, y, z), mat_body, 20)
+    cyl('pend-lens', r * 0.92, 0.03, (x, y, z - body / 2 - 0.015), mat_light, 20)
+
+
+def figure(x, y, z, facing=0.0, coat=(0.17, 0.18, 0.21), skin=(0.62, 0.46, 0.36),
+           h=1.72, trouser=(0.13, 0.14, 0.17)):
+    """A person with arms, at a believable height.
+
+    Still simple, but proportioned from a real figure: head one seventh of the
+    height, shoulders a quarter wide, arms that hang. The earlier version had
+    no arms, and a torso with no arms is the thing the eye catches first.
+    """
+    s = h / 1.72
+    tag = f'{x:.2f}_{y:.2f}'
+    co = matte(f'co{tag}', coat, 0.80)
+    sk = matte(f'sk{tag}', skin, 0.58)
+    tr = matte(f'tr{tag}', trouser, 0.82)
+    box(f'leg-l{tag}', x - 0.085 * s, y, z + 0.41 * s, 0.145 * s, 0.17 * s, 0.82 * s, tr, facing, 0.03)
+    box(f'leg-r{tag}', x + 0.085 * s, y, z + 0.41 * s, 0.145 * s, 0.17 * s, 0.82 * s, tr, facing, 0.03)
+    box(f'body{tag}', x, y, z + 1.14 * s, 0.38 * s, 0.21 * s, 0.58 * s, co, facing, 0.06)
+    c, sn = math.cos(facing), math.sin(facing)
+    for side in (-1, 1):
+        ax, ay = side * 0.235 * s, 0.0
+        box(f'arm{side}{tag}', x + ax * c - ay * sn, y + ax * sn + ay * c,
+            z + 1.10 * s, 0.10 * s, 0.12 * s, 0.56 * s, co, facing, 0.03)
+    cyl(f'neck{tag}', 0.052 * s, 0.10 * s, (x, y, z + 1.46 * s), sk, 10)
+    cyl(f'head{tag}', 0.093 * s, 0.235 * s, (x, y, z + 1.60 * s), sk, 16)

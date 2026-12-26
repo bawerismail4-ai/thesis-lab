@@ -20,3 +20,6 @@ Thesis-Lab-report.pdf
 photo-out
 .vitest/
 lab-out
+
+# Blender leaves these behind when it imports render/lib.py.
+render/__pycache__/
