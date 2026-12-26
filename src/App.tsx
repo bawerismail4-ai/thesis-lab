@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Layout, UpdateBanner } from './ui/Layout';
 import { Toaster } from './ui/components';
 import { useRoute } from './ui/router';
@@ -52,6 +52,12 @@ import { ReadinessPage } from './pages/Readiness';
 import { Backdrop } from './ui/Backdrop';
 import { MusicPage } from './pages/Music';
 import { player } from './audio/player';
+import { isLabRoute } from './core/home';
+import { forgetPlace } from './lab/place';
+
+// The 3D library is most of a megabyte, so it is only read when the lab is
+// opened. It is still inside the app: no internet is needed for it.
+const LabPage = lazy(() => import('./pages/Building'));
 
 export function App() {
   const prefsState = usePrefsState();
@@ -146,18 +152,34 @@ function Shell() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.unlocked]);
+  useEffect(() => {
+    // Unlocking starts at the door of the lab, not where someone else stood.
+    if (!v.unlocked) forgetPlace();
+  }, [v.unlocked]);
   if (!v.unlocked) return <LockScreen />;
+  // The lab stays on screen while an object in it is opened and closed, so its
+  // key leaves out the part of the address that says which one.
+  const lab = isLabRoute(route.path, prefs.home);
   return (
     <Layout>
-      <Page key={route.path.join('/') + '?' + route.query.toString()} />
+      <Page key={lab ? 'lab' : route.path.join('/') + '?' + route.query.toString()} />
     </Layout>
   );
 }
 
 function Page() {
   const { path } = useRoute();
+  const { prefs } = usePrefs();
+  if (isLabRoute(path, prefs.home)) {
+    return (
+      <Suspense fallback={null}>
+        <LabPage />
+      </Suspense>
+    );
+  }
   switch (path[0]) {
     case undefined:
+    case 'dashboard':
       return <Dashboard />;
     case 's':
       return <SectionPage />;

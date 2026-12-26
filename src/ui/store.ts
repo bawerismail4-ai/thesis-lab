@@ -55,3 +55,8 @@ export function onToast(fn: ToastListener) {
 export function toast(text: string, opts: { undo?: boolean; kind?: 'ok' | 'error' } = {}) {
   toastListener?.({ id: ++toastSeq, text, ...opts });
 }
+
+// When Dr. Huner is the one reading, a change that is not his to make is
+// refused by the vault itself. Without this the screen would simply not change
+// and he would think the app had failed.
+vault.onRefused = (e) => toast(e.message, { kind: 'error' });

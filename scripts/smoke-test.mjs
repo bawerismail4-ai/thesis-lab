@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
+import { startOnDashboard } from './home.mjs';
 const playwright = createRequire(import.meta.url)('playwright');
 const { devices } = playwright;
 /**
@@ -195,7 +196,7 @@ const CHROME_ARGS = [
   // it plays because somebody pressed play.
   '--autoplay-policy=no-user-gesture-required',
 ];
-const browser = await engine.launch(ENGINE === 'chromium' ? { args: CHROME_ARGS } : {});
+const browser = startOnDashboard(await engine.launch(ENGINE === 'chromium' ? { args: CHROME_ARGS } : {}));
 const CAN_RECORD = ENGINE === 'chromium';
 const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2 };
 delete phone.defaultBrowserType;

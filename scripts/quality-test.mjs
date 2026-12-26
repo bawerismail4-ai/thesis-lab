@@ -8,6 +8,7 @@
 //   DEVICE="Pixel 7" node scripts/quality-test.mjs   (an Android phone)
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { startOnDashboard } from './home.mjs';
 const playwright = createRequire(import.meta.url)('playwright');
 const { devices } = playwright;
 
@@ -30,7 +31,7 @@ const check = (cond, msg) => {
 };
 const note = (msg) => console.log('  ·', msg);
 
-const browser = await engine.launch();
+const browser = startOnDashboard(await engine.launch());
 
 /** The phone being stood in for, without the engine hint Playwright adds. */
 function phoneProfile() {

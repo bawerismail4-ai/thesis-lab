@@ -65,9 +65,27 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest,woff2,dic,aff}'],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,ico,webmanifest,woff2,dic,aff}'],
+        // The two walking people are about 34 MB between them. Everything the
+        // notebook needs is kept on the device from the first visit; the
+        // people are fetched when they are first shown and kept from then on,
+        // so installing the app does not begin with a 34 MB download.
+        globIgnores: ['**/lab/people/**'],
+        maximumFileSizeToCacheInBytes: 14 * 1024 * 1024,
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/lab\/people\//],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/lab/people/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bawars-lab-people',
+              expiration: { maxEntries: 16 },
+              cacheableResponse: { statuses: [0, 200] },
+              rangeRequests: true,
+            },
+          },
+        ],
       },
     }),
   ],

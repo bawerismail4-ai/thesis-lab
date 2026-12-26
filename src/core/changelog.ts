@@ -17,6 +17,22 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.21.0',
+    date: '2026-12-26',
+    headline: 'Bawar\u2019s Lab: five floors, two ways in, and people who walk with you',
+    items: [
+      'The laboratory is a building now. The ground floor is the reception: the clock with today\u2019s date, the coffee bar, the seats, and the screen that opens the dashboard, the materials, the project, the floors and your progress. The first floor holds the library, the meeting room and the writing room. The second is the preformulation laboratory, a bench for every step. The third is the design of experiments laboratory, with the batches that passed, every evaluation and the stability chambers. The fourth is analysis.',
+      'The lifts take you between the floors, from the Floors button or by touching the lift doors. Each floor has its own map and its own list, so nothing needs the 3D view to be reached.',
+      'Every bench opens the section it belongs to, with its written procedure beside the boxes its readings go in. The benches are named by your own notebook, so renaming a section renames its bench.',
+      'The lab asks who is opening it. Dr. Bawar opens everything. Dr. Huner has a passcode of his own, which you give him in Settings: everything opens for him to read, and he can write in messages, meetings and tasks, and the supervision forms. Settings also makes an encrypted copy of the notebook for his own device; it is that moment\u2019s notebook and does not follow what you write afterwards.',
+      'Your references stand on the library shelves, in order by title, A to Z. Touch one and it opens. An empty shelf means an empty Library: nothing is invented.',
+      'Bawar walks in the lab with you, and when Dr. Huner is the one who signed in, Bawar welcomes him and walks beside him. They are characters built in a 3D program; no photograph of either of you is in the app. If your device prefers less movement, they stay out of it.',
+      'The Tour button walks you through the floor you are on, place by place. The Map button shows the plan and a plain list of everything, for when you know what you want.',
+      'The labels tell you what needs you: how many things are due today, and when a backup is late. If you prefer the plain dashboard as your home screen, choose it at the top of Appearance.',
+      'The pictures of all five floors are stored inside the app and work with no internet. The two people are fetched the first time they are shown and then kept on the device as well.',
+    ],
+  },
+  {
     version: '1.20.0',
     date: '2026-12-25',
     headline: 'Spot measurements is gone, and the partition coefficient has a proper home',

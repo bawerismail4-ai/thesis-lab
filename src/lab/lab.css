@@ -1,0 +1,189 @@
+/* The 3D lab. It keeps its own dark, gold-edged look whatever palette the rest
+   of the app wears, because the hall is a picture and its labels belong to it. */
+.lab {
+  --ink: #0b0e13; --ink2: #141920; --ink3: #1e252e; --line: #39424d; --gold: #ecca92; --ivory: #f7f0e4; --dim: #b4bcc5;
+  position: fixed; inset: 0; z-index: 5; overflow: hidden;
+  background: var(--ink); color: var(--ivory); color-scheme: dark;
+  font: 1.0625rem/1.45 'Jost', 'Century Gothic', system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none;
+}
+.lab [hidden] { display: none !important; }
+.lab h1, .lab h2, .lab h3 { margin: 0; line-height: 1.1; font-family: inherit; font-weight: 700; color: inherit; text-wrap: balance; }
+.lab p, .lab ul { margin: 0; }
+.lab button, .lab-new {
+  font: inherit; color: inherit; background: none; border: 0; box-shadow: none; padding: 0; min-height: 44px;
+  cursor: pointer; border-radius: 99px; touch-action: manipulation;
+}
+.lab :focus-visible { outline: 3px solid #8fe6ff; outline-offset: 2px; }
+.lab h2:focus { outline: 0; }
+.lab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.lab a { color: var(--gold); }
+.lab .lab-main { background: var(--gold); color: var(--ink); font-weight: 700; }
+
+.lab-view, .lab-tags, .lab-steps { position: absolute; inset: 0; }
+.lab-tags, .lab-steps { overflow: hidden; pointer-events: none; transition: opacity 0.25s; }
+.lab-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.lab .lab-canvas:focus-visible { outline-offset: -3px; }
+.lab-wait { position: absolute; inset: 0; display: grid; place-items: center; background: var(--ink); font-size: 1.25rem; color: var(--gold); }
+
+.lab-bar {
+  position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 3.6rem); z-index: 3;
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 14px; pointer-events: none;
+}
+.lab-gap { flex: 1; }
+/* Written with .lab in front, or the plain-button rule above would win. */
+.lab :is(.lab-bar button, .lab-tag, .lab-hint, .lab-caption) { background: #0b0e13e0; border: 1px solid #ecca9266; }
+.lab-bar > button { pointer-events: auto; padding: 0 20px; font-weight: 700; flex: none; }
+.lab .lab-bar > button:hover { background: var(--gold); color: var(--ink); }
+.lab .lab-bar > .lab-notice { background: #7a2e1f; border-color: #ffb59e; }
+.lab-notices {
+  position: absolute; left: 14px; top: 60px; width: min(560px, calc(100vw - 28px)); max-height: 60vh; overflow: auto;
+  pointer-events: auto; border-radius: 14px; background: var(--surface); color: var(--text); color-scheme: normal;
+  padding: 0.75rem; box-shadow: 0 10px 40px #000a; user-select: text; -webkit-user-select: text;
+}
+.lab-notices a:not(.btn) { color: var(--primary-strong); }
+.lab .lab-bar .lab-notices button { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 0 16px; }
+.lab .lab-bar .lab-notices button.primary { background: var(--primary); color: var(--on-primary); }
+
+.lab .lab-tag {
+  position: absolute; left: 0; top: 0; min-height: 30px; padding: 3px 12px; white-space: nowrap;
+  font-size: 14px; line-height: 22px; font-weight: 700; pointer-events: auto; touch-action: none;
+  transition: opacity 0.2s; will-change: transform;
+}
+.lab-tag::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 9px; background: var(--gold); }
+.lab-tag i { font-style: normal; background: var(--gold); color: var(--ink); border-radius: 99px; padding: 1px 7px; margin: 0 -6px 0 7px; font-size: 13px; }
+.lab-tag.off { opacity: 0; pointer-events: none !important; }
+.lab .lab-tag:hover { background: var(--gold); color: var(--ink); }
+.lab .lab-step {
+  position: absolute; left: 0; top: 0; width: 84px; height: 44px; pointer-events: auto; touch-action: none;
+  border-radius: 50%; border: 2px solid var(--gold); background: #0b0e1370; display: grid; place-items: center; box-shadow: 0 0 22px #ecca9266;
+}
+.lab-step span {
+  position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); white-space: nowrap;
+  font-weight: 700; font-size: 14px; line-height: 20px; background: #0b0e13b8; color: var(--ivory); border-radius: 99px; padding: 1px 10px;
+}
+.lab .lab-step:hover { background: var(--gold); color: var(--ink); }
+.lab:is(.busy, .open, .intro, .touring) :is(.lab-tags, .lab-steps) { opacity: 0; }
+.lab:is(.busy, .open, .intro, .touring) :is(.lab-tag, .lab-step) { pointer-events: none !important; visibility: hidden; }
+
+.lab-hint {
+  position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); text-align: center; font-size: 15px; line-height: 1.35;
+  padding: 10px 20px; border-radius: 22px; pointer-events: none;
+}
+.lab-caption {
+  position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(620px, calc(100% - 28px)); border-radius: 22px; padding: 14px 14px 14px 22px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+}
+.lab-caption div { flex: 1 1 200px; }
+.lab-caption h2 { font-size: 22px; color: var(--gold); }
+.lab-caption p { font-size: 16px; line-height: 1.3; }
+.lab-caption button { padding: 0 24px; }
+/* A running timer has the bottom of the screen, and keeps it. */
+body.has-timer-bar :is(.lab-hint, .lab-caption) { bottom: calc(6rem + env(safe-area-inset-bottom)); }
+body.has-timer-bar .lab-intro { padding-bottom: 7rem; }
+
+.lab-intro {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px;
+  padding: 24px max(22px, 5vw) calc(36px + env(safe-area-inset-bottom));
+  background: linear-gradient(#0b0e1300 35%, #0b0e13f0 88%);
+}
+.lab-intro h1 { font-size: clamp(46px, 9vw, 92px); letter-spacing: -0.015em; }
+.lab-intro p { max-width: 44ch; font-size: clamp(17px, 2vw, 20px); }
+.lab-intro div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.lab-intro button { padding: 0 28px; min-height: 52px; font-weight: 700; font-size: 18px; border: 1px solid var(--gold); background: #0b0e1399; }
+
+.lab-photo { position: absolute; inset: 0; background: var(--ink) center / cover; animation: lab-fade 0.5s both; }
+.lab-sheet, .lab-panel {
+  position: absolute; z-index: 6; background: var(--ink2); overflow: auto; overscroll-behavior: contain;
+  user-select: text; -webkit-user-select: text; animation: lab-up 0.35s both; box-shadow: 0 0 50px #000a;
+}
+@keyframes lab-fade { from { opacity: 0; } }
+@keyframes lab-up { from { transform: translateY(40px); opacity: 0; } }
+.lab-sheet { left: 0; right: 0; bottom: 0; top: 34%; border-radius: 24px 24px 0 0; border-top: 1px solid var(--gold); }
+.lab-top { position: sticky; top: 0; z-index: 2; background: var(--ink2); display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.lab-sheet .lab-top button { padding: 0 20px 0 11px; display: flex; align-items: center; gap: 3px; }
+.lab-in { padding: 14px 20px calc(44px + env(safe-area-inset-bottom)); }
+.lab-in h2 { font-size: 32px; }
+.lab-soft, .lab-sheet small, .lab-panel small { color: var(--dim); }
+.lab-sheet h3, .lab-panel h3 { font-size: 19px; margin: 26px 0 8px; color: var(--gold); }
+.lab-in ul, .lab-list { list-style: none; padding: 0; }
+.lab-in ul { background: var(--ink3); border-radius: 18px; overflow: hidden; }
+.lab-in li + li { border-top: 1px solid var(--line); }
+.lab-in li a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 12px 18px; color: var(--ivory); text-decoration: none; }
+.lab-in li a:hover { background: #2a333e; }
+.lab .lab-in li a:focus-visible { outline-offset: -3px; border-radius: 18px; }
+.lab-in li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lab-in li b, .lab-list b { display: block; }
+.lab-in li small, .lab-list small { font-size: 15px; }
+.lab-in li svg { width: 18px; color: var(--gold); flex: none; }
+.lab-new { display: inline-flex; align-items: center; margin-top: 16px; padding: 0 24px; border: 1px solid var(--gold); font-weight: 700; text-decoration: none; }
+.lab-new:hover { background: var(--gold); color: var(--ink) !important; }
+
+.lab-panel { inset: 0 0 0 auto; width: min(440px, 100%); padding-bottom: 30px; padding-top: env(safe-area-inset-top); }
+.lab-panel > h3, .lab-pad { padding: 0 18px; }
+.lab-pad { font-size: 15px; margin-top: 16px !important; }
+.lab-panel .lab-top h2 { flex: 1; font-size: 24px; }
+.lab .lab-x { width: 44px; display: grid; place-items: center; }
+.lab .lab-map { width: calc(100% - 28px); height: auto; margin: 0 14px; stroke: none; }
+.lab-map text { font-weight: 700; font-size: 0.72px; fill: var(--ivory); }
+.lab-map .hall { fill: var(--ink); stroke: var(--gold); stroke-width: 0.08; }
+.lab-map .floor { fill: var(--ink3); }
+.lab-map .mark { cursor: pointer; }
+.lab-map .mark circle { fill: var(--gold); }
+.lab-map .mark rect { fill: transparent; }
+.lab-map .mark text { fill: var(--ink); }
+.lab-map .mark:is(:hover, :focus) circle { fill: var(--ivory); }
+.lab .lab-map .mark:focus-visible { outline-width: 0.12px; outline-offset: 0; }
+.lab-map .you { fill: #8fe6ff; }
+.lab-map .spot { fill: none; stroke: #8fe6ff; stroke-width: 0.09; }
+.lab-list li + li { border-top: 1px solid #2a333e; }
+.lab .lab-list button { display: block; width: 100%; text-align: left; padding: 10px 18px; border-radius: 0; }
+.lab .lab-list button:hover { background: var(--ink3); }
+
+@media (min-width: 860px) {
+  @keyframes lab-up { from { transform: translateX(40px); opacity: 0; } }
+  .lab-sheet { left: auto; top: 0; width: min(520px, 46%); border-radius: 0; border: 0; border-left: 1px solid var(--gold); }
+  .lab-photo { right: min(520px, 46%); }
+}
+@media (max-width: 859px) { .lab-photo { bottom: 64%; } }
+@media (max-width: 620px) {
+  .lab .lab-tag { font-size: 13px; padding: 1px 9px; min-height: 27px; }
+  /* On a phone the row of buttons would run off the right edge, so it gives
+     up the padding first and the name of the floor goes under it. */
+  .lab-bar { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+  .lab-bar > button { padding: 0 12px; font-size: 0.95rem; }
+  .lab-where { order: 9; width: 100%; padding: 0; }
+  .lab-gap { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .lab, .lab * { animation: none !important; transition: none !important; } }
+@media print { .lab { display: none; } }
+
+/* The app's own bar and menu, laid over the hall. The menu slides in over it
+   on a laptop as well, because the hall wants the whole width. */
+.app.over-lab { padding-left: 0; }
+.over-lab .topbar {
+  position: fixed; left: 0; right: 0; z-index: 20; border-bottom: 0; backdrop-filter: none;
+  background: linear-gradient(#0b0e13d9, #0b0e1300); color: #f7f0e4; color-scheme: dark;
+}
+.over-lab .topbar :is(button, a) { color: #f7f0e4; }
+.over-lab .topbar :is(button, a):hover { background: #ffffff26; }
+.over-lab.sheet-open .topbar, .over-lab:has(.lab-panel:not(.only)) .topbar { visibility: hidden; }
+/* With no hall to draw, the list is the whole page and the bar stays. */
+.lab-panel.only { width: 100%; padding-top: calc(env(safe-area-inset-top) + 3.4rem); }
+.lab-panel.only .lab-top { position: static; }
+.lab-panel.only > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+.over-lab main { padding: 0; }
+.over-lab .timer-bar { left: 0; }
+@media (min-width: 900px) {
+  .over-lab .sidebar:not(.open) { transform: translateX(-102%); }
+  .over-lab .scrim { display: block; }
+  .over-lab .menu-btn { display: inline-flex; }
+}
+
+/* which floor you are on, beside the notices */
+.lab-where { font-size: 0.9rem; color: #e9dcc6; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); padding: 0 0.3rem; }
+
+/* straight to the end of a walk */
+.lab-skip { position: absolute; right: 12px; bottom: 16px; z-index: 3; pointer-events: auto; padding: 0.45rem 1.1rem; font-weight: 700; border-radius: 999px; background: #0b0e13e0; border: 1px solid #ecca9266; color: #f6e6c8; }

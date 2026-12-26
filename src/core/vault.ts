@@ -34,6 +34,7 @@ import {
 } from './types';
 import { defaultRecords } from '../templates/defaults';
 import { makeRecovery, openRecovery, type RecoveryBlob } from './recovery';
+import { ReadOnlyError, lockUnder, openUnder, supervisorMay, type Role } from './supervisorAccess';
 
 const MAX_HISTORY = 3000;
 
@@ -87,6 +88,10 @@ export class Vault {
   /** How long a picture nothing is showing is kept, in milliseconds. */
   private readonly fileUrlGrace = 30_000;
   version = 0;
+  /** Who opened the notebook. The supervisor reads everything and writes only in the shared sections. */
+  role: Role = 'researcher';
+  /** Told when a change was turned away because the supervisor has the notebook open. */
+  onRefused: ((e: ReadOnlyError) => void) | null = null;
 
   constructor(db = new ThesisDB()) {
     this.db = db;
@@ -153,6 +158,7 @@ export class Vault {
     if (!meta) return false;
     const key = await deriveKey(passcode, meta.salt, meta.iterations);
     if (!(await checkVerifier(key, meta.verifier))) return false;
+    this.role = (await this.isSupervisorDevice()) ? 'supervisor' : 'researcher';
     await this.loadWithKey(key);
     return true;
   }
@@ -221,6 +227,7 @@ export class Vault {
 
   lock() {
     this.key = null;
+    this.role = 'researcher';
     this.records.clear();
     this.history = [];
     this.ledger = [];
@@ -296,6 +303,7 @@ export class Vault {
   // ---------- writing ----------
   private async writeOps(ops: Op[], label: string, recordHistory = true): Promise<void> {
     const key = this.requireKey();
+    if (this.role === 'supervisor' && !supervisorMay(ops, (id) => this.records.get(id)?.col)) this.refuse();
     const group = newId();
     const at = Date.now();
     const changes: Change[] = [];
@@ -462,9 +470,17 @@ export class Vault {
     return this.history.filter((h) => h.recordId === recordId).reverse();
   }
 
+  private refuse(): never {
+    const e = new ReadOnlyError();
+    this.onRefused?.(e);
+    throw e;
+  }
+
   /** Undo the most recent change (or group of changes). Returns its label. */
   undo(): Promise<string | null> {
     return this.serial(async () => {
+      // The last change may well be the researcher's.
+      if (this.role === 'supervisor') this.refuse();
       const last = this.history[this.history.length - 1];
       if (!last) return null;
       const key = this.requireKey();
@@ -881,6 +897,7 @@ export class Vault {
   }
 
   async changePasscode(oldPass: string, newPass: string, iterations = DEFAULT_ITERATIONS): Promise<boolean> {
+    if (this.role === 'supervisor' && !(await this.isSupervisorDevice())) this.refuse();
     if (!(await this.verifyPasscode(oldPass))) return false;
     const snap = await this.snapshot();
     const salt = randomBytes(16);
@@ -890,6 +907,48 @@ export class Vault {
     // The paper key still holds the old passcode, which no longer opens
     // anything, so it is thrown away rather than left there to mislead.
     await this.db.meta.delete('recovery');
+    // The supervisor's way in holds it too, and has to be given again.
+    await this.db.meta.delete('supervisor');
+    return true;
+  }
+
+  // ---------- the supervisor's own passcode ----------
+  /** Whether this device holds a copy that was made for the supervisor. */
+  async isSupervisorDevice(): Promise<boolean> {
+    return (await this.db.meta.get('reader'))?.value === true;
+  }
+
+  async supervisorAccess(): Promise<{ createdAt: number } | null> {
+    const b = (await this.db.meta.get('supervisor'))?.value as RecoveryBlob | undefined;
+    return b ? { createdAt: b.createdAt } : null;
+  }
+
+  /** Give the supervisor a passcode. False when the researcher's own is wrong. */
+  async allowSupervisor(passcode: string, supervisorPasscode: string, iterations = DEFAULT_ITERATIONS): Promise<boolean> {
+    if (this.role === 'supervisor') this.refuse();
+    if (!(await this.verifyPasscode(passcode))) return false;
+    if (passcode === supervisorPasscode) throw new Error('The two passcodes must be different.');
+    await this.setMeta('supervisor', await lockUnder(passcode, supervisorPasscode, iterations));
+    return true;
+  }
+
+  async stopSupervisor(): Promise<void> {
+    if (this.role === 'supervisor') this.refuse();
+    await this.db.meta.delete('supervisor');
+    this.emit();
+  }
+
+  /** Open the notebook for the supervisor. Works while locked. */
+  async unlockAsSupervisor(supervisorPasscode: string): Promise<boolean> {
+    if (await this.isSupervisorDevice()) return this.unlock(supervisorPasscode);
+    const blob = (await this.db.meta.get('supervisor'))?.value as RecoveryBlob | undefined;
+    const pass = blob && (await openUnder(blob, supervisorPasscode));
+    const meta = await readVaultMeta(this.db);
+    if (!pass || !meta) return false;
+    const key = await deriveKey(pass, meta.salt, meta.iterations);
+    if (!(await checkVerifier(key, meta.verifier))) return false;
+    this.role = 'supervisor';
+    await this.loadWithKey(key);
     return true;
   }
 

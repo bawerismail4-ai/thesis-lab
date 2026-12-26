@@ -21,6 +21,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync, rmSync, cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { tmpdir } from 'node:os';
+import { startOnDashboard } from './home.mjs';
 const playwright = createRequire(import.meta.url)('playwright');
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
@@ -105,7 +106,7 @@ const PORT = server.address().port;
 const URL0 = `http://127.0.0.1:${PORT}/`;
 note(`serving the app at ${URL0}`);
 
-const browser = await playwright.chromium.launch({ args: ['--no-sandbox'] });
+const browser = startOnDashboard(await playwright.chromium.launch({ args: ['--no-sandbox'] }));
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('   page error:', String(e).slice(0, 200)));

@@ -18,6 +18,19 @@ import { BACKDROPS, Backdrop } from '../ui/Backdrop';
 import { forgetAllRemembered, rememberedCount } from '../core/remember';
 import { useState } from 'react';
 
+const HOMES: { id: Prefs['home']; name: string; note: string }[] = [
+  {
+    id: 'lab',
+    name: '3D lab',
+    note: 'A large laboratory you walk through. Every object in it opens one part of your notebook.',
+  },
+  {
+    id: 'dashboard',
+    name: 'Dashboard',
+    note: 'One plain page: what is due, your progress and the latest results. Lighter on an older phone.',
+  },
+];
+
 const FONTS: { id: Prefs['font']; name: string; note: string; stack: string }[] = [
   {
     id: 'serif',
@@ -246,6 +259,28 @@ export function AppearancePage() {
         Every sample below is drawn in the thing it offers, so you can see it rather than guess at it. Tap one and the
         whole app changes at once; nothing here touches your data, and you can change your mind as often as you like.
       </p>
+
+      <div className="card">
+        <h2>Home screen</h2>
+        <p className="small muted">What the app opens on. The other one stays in the menu.</p>
+        <div className="choice-grid">
+          {HOMES.map((h) => (
+            <button
+              type="button"
+              key={h.id}
+              className={`choice ${prefs.home === h.id ? 'chosen' : ''}`}
+              aria-pressed={prefs.home === h.id}
+              onClick={() => setPrefs({ home: h.id })}
+            >
+              <span className="choice-name">
+                {h.name}
+                {prefs.home === h.id ? ' \u2713' : ''}
+              </span>
+              <span className="choice-note">{h.note}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="card">
         <h2>Typeface</h2>

@@ -1,7 +1,7 @@
 {
   "name": "thesis-lab",
   "private": true,
-  "version": "1.20.0",
+  "version": "1.21.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "test:big": "node scripts/big-data-test.mjs",
     "test:reconnect": "node scripts/reconnect-test.mjs",
     "test:photos": "node scripts/photo-bench.mjs",
+    "test:lab": "node scripts/lab-test.mjs",
     "test:update": "node scripts/update-test.mjs"
   },
   "dependencies": {
@@ -27,7 +28,8 @@
     "jspdf-autotable": "^5.0.9",
     "nspell": "^2.1.5",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "0.160.0"
   },
   "devDependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",
@@ -43,6 +45,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.160.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fake-indexeddb": "^6.2.9",
     "https-proxy-agent": "^9.1.0",
