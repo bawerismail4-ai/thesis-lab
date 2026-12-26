@@ -1,167 +1,208 @@
-# The build plan for the sumatriptan succinate laboratory
+# The sumatriptan succinate laboratory &mdash; the full plan
 
-Written before anything is built, so that it can be argued with while
-arguing is still cheap. Rendering is the expensive part; changing a line
-in this file is not.
+The site plan is the structural formula of sumatriptan succinate, to scale.
+**28 buildings**, one per atom, and they are laid out as the SEVEN STAGES OF
+THE THESIS, in order. Walking the campus walks the thesis.
 
----
-
-## Why the last two attempts had to be re-planned
-
-Not bad luck. Three specific mistakes, and this plan is built to make each
-of them impossible rather than unlikely.
-
-1. **The campus was designed outside the app.** It lived in a separate
-   page, so "the building" and "the app" were two different things and had
-   to be reconciled by hand. &rarr; *Fix: the scene is generated FROM the
-   app's own files. It cannot describe a room the app does not have.*
-
-2. **The 3D source of the five-floor interior was never committed** &mdash;
-   only its 243 finished pictures, and a `packall.py` that is not in the
-   repository. That building can never be changed again, only replaced.
-   &rarr; *Fix: the scene builder is a committed file in this repository.
-   Any room can be moved, renamed or relit and re-rendered in minutes,
-   forever, by re-running one command.*
-
-3. **The room programme lived in prose** &mdash; in messages, where two
-   readings were always possible. &rarr; *Fix: `src/core/campusRooms.ts` is
-   the single list. The renderer reads it. A test already checks that every
-   room stands on a real atom and opens a real screen.*
-
-**The promise this plan makes: after this, nothing has to be re-planned to
-be changed.** Moving the imaging room to a different floor becomes an edit
-and a re-render, not a redesign.
+Atom positions come from `src/lab/molecule.js`; rooms from
+`src/core/campusRooms.ts`. The renderer reads both, so the plan and the
+building cannot drift apart.
 
 ---
 
-## 1. What is being built
+## The seven stages, and where each one is
 
-The site plan is the structural formula of sumatriptan succinate, to
-scale. Atom coordinates come from `src/lab/molecule.js` &mdash; the same
-file the app already uses &mdash; so the plan and the building cannot
-drift apart.
-
-**29 buildings, in four wings and the grounds.**
-
-### The bench &mdash; the indole core (9 buildings)
-
-| | Room | What is in it | Opens |
+| | Stage | Buildings | Floors |
 |---|---|---|---|
-| C4 | Reception, goods-in, weighing | Front desk, delivery bay, balance room with the draught shield | Materials & inventory |
-| C3a | The analytical tower | UV bench, calibration standards, the HPLC | UV and calibration |
-| C7a | The data tower | Workstations; the check room on the top floor | Analysis |
-| C5 | Preformulation | Solubility, pH profile, DSC and FTIR benches | Preformulation |
-| C6 | The fluid room | SNF make-up; **the calcium budget on the wall** | Calcium budget |
-| C7 | Sol preparation | Gellan hydration, hot plates, the deaeration vessel | Formulation batches |
-| N1 | The atrium | The full height of the core; **the three decision gates on the stair** | DoE |
-| C2 | The gelation laboratory | Rheometer, gelation tubes, the 0&ndash;4 grading bench | DoE evaluation |
-| C3 | Release and permeation | Franz cells, dialysis, the water bath | DoE evaluation |
+| **1** | Materials | C4 | 6 |
+| **2** | Quality by Design | N1, the atrium | 8 |
+| **3** | UV and calibration | C3a, south tower | 9 |
+| **4** | Preformulation | C7, C6, C5 | 6 + 6 + 7 |
+| **5** | DoE and full characterisation | C2, C3 + the amine wing NB, M1, M2 | 7 + 7 + 6 + 2 + 2 |
+| **6** | Stability | the sulfonamide wing SS, NS, O1, O2, M3 | 7 + 4 + 2 + 2 + 2 |
+| **7** | Analysis | C7a, north tower | 9 |
+| **&mdash;** | Theory, writing and supervision | the succinate pavilion, 8 buildings | &nbsp; |
 
-### The amine wing, east &mdash; where a formulation becomes a dose (3)
-
-| | Room | What is in it | Opens |
-|---|---|---|---|
-| NB | The device laboratory | Actuation rig, shot-weight balance, plume and spray-pattern bay | Spray performance |
-| M1 | The clogging bay | Priming, re-priming, the hold-and-fire tests | Spray performance |
-| M2 | The enhancer bench | DDM handling and the matrix work | Enhancer / matrix |
-
-### The sulfonamide wing, west &mdash; safety and time (5)
-
-| | Room | What is in it | Opens |
-|---|---|---|---|
-| SS | Containment | Ciliotoxicity, with its positive control | Mucosal safety |
-| O1 | Imaging | Microscope, camera rig, the fixed scale bar | Figures |
-| O2 | Sample preparation | Dilution, filtration, labelling | *&mdash; store, no screen* |
-| NS | The stability chambers | 4&nbsp;&deg;C, 25&nbsp;&deg;C/60%, 40&nbsp;&deg;C/75% | Stability |
-| M3 | Retained samples | The shelves nothing is taken from | *&mdash; store, no screen* |
-
-### The succinate pavilion, across the water &mdash; reading and writing (8)
-
-**No bridge.** A salt is two separate ions. You cross by boat, and a number
-crosses only once it has been checked against its source.
-
-| | Room | What is in it | Opens |
-|---|---|---|---|
-| K1 | The library | The references, shelved | References |
-| P1 | The reading room | Prior art &mdash; what has been done | Prior art |
-| P2 | The evidence room | **The gaps wall**, and the objectives against it | The gaps wall |
-| K2 | Writing room one | Chapters one and two | Thesis builder |
-| K3 | Writing room two | Chapters three to five | Thesis builder |
-| K4 | The supervisor's office | *Named by its job. The name is in your encrypted notebook, never in this public repository.* | Supervision |
-| P3 | The discussion room | Chapter readiness, the spine | Chapter readiness |
-| P4 | Conclusions and the submissions desk | The format rules, the page budget | Submissions desk |
-
-### The grounds (4)
-
-B1, B2, S1 link bridges, and the energy centre. Exterior only.
+The two nine-floor fusion towers come out as **UV** and **Analysis**, facing
+each other across the core. That is not an arrangement; it is where the
+molecule puts them.
 
 ---
 
-## 2. What you will see
+## Stage 1 &mdash; Materials. C4, the south block
 
-1. **The app opens outside**, from the air, in daylight. The molecule is
-   the first thing on the screen.
-2. **Tap a building** &mdash; or walk to the entrance &mdash; and you
-   arrive at its door.
-3. **Inside**, two or three views you can move between. Each has the
-   benches and instruments that belong to that room.
-4. **Tap the work** &mdash; the UV bench, the gaps wall, the stability
-   chamber &mdash; and the app screen for it opens. Same screens as today;
-   nothing you already use is taken away.
-5. **Way back out** from every room, to the wing, to the campus.
+**It is the main entrance.** Materials arrive at the door.
 
-The five-floor building you have now is **retired**, not deleted: its
-rooms' purposes move into the wings above. Its 243 pictures go, because
-they cannot be re-rendered and they will not match.
+- Ground: goods-in. Deliveries, certificates of analysis.
+- 1st: the weighing room, with the draught shield.
+- 2nd: identity and purity of the drug as received.
+- 3rd: the excipients &mdash; gellan, DDM, mannitol &mdash; as received.
+- 4th&ndash;5th: the store.
+
+Opens: **Materials &amp; inventory**.
 
 ---
 
-## 3. How it is built, and why it stays changeable
+## Stage 2 &mdash; Quality by Design. N1, the atrium
 
-- **`render/campus.py`** &mdash; committed. Reads `molecule.js` for the atom
-  positions and `campusRooms.ts` for the room list, builds the whole scene,
-  and renders. One command re-makes every picture.
-- **`render/rooms/*.py`** &mdash; one small file per room interior, so a
-  single room can be changed without touching the others.
-- **Blender 4.0, Cycles, CPU.** Measured here: 19&nbsp;s at
-  960&times;540/200 samples; finals at 1600&times;900 are 2&ndash;4&nbsp;min
-  each.
-- **Nothing is downloaded, ever.** The sky is procedural, the materials are
-  written in the file. No HDRI, no texture library, no asset pack. The app
-  stays offline-only and the privacy test keeps passing.
-- Output: `.webp`, in `public/lab/`, precached like everything else.
+The void the whole core encloses, eight floors, and **the three decision
+gates are on its stair**. QbD is where the criteria are set, and a gate is a
+decision against those criteria, so they belong in the same building.
 
-**Roughly 55 images**: 8 campus exteriors (three times of day), ~30 views
-across the nine rooms that deserve three, ~17 single views for the rest.
-About three hours of rendering, done in batches.
+- The QTPP, on the ground floor where everyone passes it.
+- The critical quality attributes.
+- The risk assessment &mdash; Ishikawa, then FMEA.
+- The design space, once there is one.
+- **Gate 1** on the stair: what leaves preformulation for the DoE.
+- **Gate 2**: what leaves the DoE for confirmation.
+- **Gate 3**: whether the confirmation batch confirms.
+
+Opens: **Quality by Design**, and the three gates.
 
 ---
 
-## 4. Order of work, and where you can stop me
+## Stage 3 &mdash; UV and calibration. C3a, the south fusion tower, 9 floors
 
-| | Step | You see | You can stop me here |
-|---|---|---|---|
-| 1 | This plan | this file | **now &mdash; before anything is rendered** |
-| 2 | Campus exteriors | 8 finished pictures | yes &mdash; if the look is wrong, we fix it before 40 interiors inherit it |
-| 3 | One room, finished end to end (the atrium) | one room you can walk into | yes &mdash; this sets the standard for the rest |
-| 4 | The bench wing, 9 rooms | the core, walkable | yes |
-| 5 | Amine and sulfonamide wings, 8 rooms | &nbsp; | yes |
-| 6 | The pavilion, 8 rooms | &nbsp; | yes |
-| 7 | Retire the old building, deploy | the whole thing on your phone | &nbsp; |
+Nothing downstream can be quantified until this works.
 
-Step 2 and step 3 are the real checkpoints. **I will not render 40
-interiors before you have seen one and said it is right.**
+- The method dossier: wavelength, solvent, linear range, from the literature.
+- The standards bench, up to 15 aliquots.
+- The calibration curve, with its graph and its r&sup2;.
+- Accuracy, precision, LOD and LOQ.
+- **The HPLC suite, upper floors.** UV at one wavelength cannot tell intact
+  drug from a degradation product that absorbs in the same region, so the
+  stability study in stage 6 is read here, on a separating method, not on
+  the UV bench.
+
+Opens: **UV and calibration**.
 
 ---
 
-## 5. What I am not doing
+## Stage 4 &mdash; Preformulation. C7, C6, C5 &mdash; 19 floors between them
 
-- Not copying the building in the video. The reference is for how *real* it
-  looks, not what it looks like.
-- Not changing any calculation, section, test or stored data. This is the
-  building the app lives in, not the app.
-- Not adding a server, a download, an account or an analytics call.
-- Not putting anybody's name on a building.
-- Not promising a moving walkthrough. These are still views you move
-  between, like the building you have now &mdash; a video would be hours of
-  rendering per few seconds.
+Your largest chapter: fourteen subsections, in three buildings, walked in
+ring order C7 &rarr; C6 &rarr; C5.
+
+### C7, the north block &mdash; the polymer
+- Gellan hydration, the ladder 0.1 to 1.0% w/v in ten steps.
+- SNF gelation across the ladder, at every time point to one hour.
+- The matrix work: gellan with DDM, and with mannitol.
+
+### C6, the north-west block &mdash; the drug
+- Sumatriptan concentration determination.
+- The pH profile, and the partition coefficient with it.
+- Drug&ndash;polymer interaction.
+- Excipient compatibility: FTIR and DSC.
+- Stress testing.
+
+### C5, the west block &mdash; the product
+*This is the building the sulfonamide wing leaves from.*
+- Spray performance &mdash; **the limited set**: priming actuations, shot
+  weight consistency, low fill weight. Enough to eliminate a concentration
+  that cannot be sprayed at all, not the full characterisation.
+- Container compatibility.
+- Microbial quality and the preservative.
+- Mucosal safety.
+- The handover: what carries into the design.
+
+Then **Gate 1**, back in the atrium.
+
+Opens: **Preformulation**, subsection by subsection.
+
+---
+
+## Stage 5 &mdash; DoE and full characterisation. C2, C3, and the amine wing
+
+### C2, the east block &mdash; formulation batches
+Preparation of every batch the design calls for: amounts, order of addition,
+hydration, handling and storage.
+
+### C3, where the amine wing leaves &mdash; evaluation
+Rheology, gelation strength and time, drug content, in-vitro release,
+permeation. The bench tests on the formulation itself.
+
+### The amine wing &mdash; the device. NB, M1, M2
+**The arm that takes the proton is where a formulation becomes a dose.**
+Reached over two link bridges, B1 and B2.
+- **NB**, the amine, 6 floors: shot weight, delivered dose, spray pattern,
+  plume geometry, droplet size distribution, spray content uniformity.
+- **M1**: the clogging bay &mdash; priming, re-priming, hold-and-fire.
+- **M2**: droplet sizing.
+
+**The DoE is analysed before stage 6 begins** &mdash; ANOVA, model fitting,
+response surface, desirability, then the optimised formulation, then a
+confirmation batch. That analysis happens in C7a, the north tower, and
+**Gate 2** and **Gate 3** are passed in the atrium. Stability runs on the
+confirmed batch, not before.
+
+Opens: **DoE** &mdash; batches, evaluation, analysis.
+
+---
+
+## Stage 6 &mdash; Stability. The sulfonamide wing
+
+Reached over the S1 bridge from C5. The slow work, away from the bench.
+
+- **SS**, the sulfur, four-square, 7 floors: the chambers. 4&nbsp;&deg;C,
+  25&nbsp;&deg;C/60% RH, 40&nbsp;&deg;C/75% RH.
+- **NS**, 4 floors: the pull-point bay. At each time point &mdash; assay by
+  HPLC, pH, gelation, viscosity, appearance.
+- **O1**, an oxygen dome: imaging, with the fixed scale bar, at every pull.
+- **O2**, the other dome: sample preparation. Dilution, filtration, labelling.
+- **M3**: retained samples. The shelves nothing is taken from.
+
+Opens: **Stability**.
+
+---
+
+## Stage 7 &mdash; Analysis. C7a, the north fusion tower, 9 floors
+
+- Lower floors: **the DoE analysis** &mdash; ANOVA, diagnostics, response
+  surfaces, optimisation and desirability.
+- Middle: the overall analysis. Pooled statistics, in-silico modelling,
+  IVIVC if you do one.
+- **Top floor: the check room.** Verified against the source, cross-checked
+  in another program, the change log. Nothing leaves this building unchecked.
+
+Opens: **Analysis**, **In-silico modelling**, **the check room**.
+
+---
+
+## The succinate pavilion &mdash; theory, writing and supervision
+
+Across the water. **There is no bridge, because there is no bond:** a salt is
+two separate ions. You cross by boat, and a number crosses only once it has
+been checked in the tower.
+
+| | Room | Opens |
+|---|---|---|
+| K1 | The library &mdash; the references, shelved | References |
+| P1 | Prior art &mdash; what has been done | Prior art |
+| P2 | **The gaps wall** &mdash; the gaps, and the objectives against them | The gaps wall |
+| K2 | Writing room one &mdash; chapters one and two | Thesis builder |
+| K3 | Writing room two &mdash; chapters three to five | Thesis builder |
+| K4 | **The supervisor's office** &mdash; meetings, tasks, supervision forms, sign-off | Supervision |
+| P3 | The discussion room &mdash; chapter readiness, the thesis spine | Chapter readiness |
+| P4 | Conclusions and the submissions desk | Submissions desk |
+
+*K4 is named by its job. The name is in your encrypted notebook, never in
+this public repository.*
+
+---
+
+## The bridges
+
+B1 and B2 carry you to the amine wing. S1 carries you to the sulfonamide
+wing. Nothing carries you to the pavilion.
+
+---
+
+## What this fixes
+
+The earlier plan placed rooms by chemistry, which split preformulation
+across three wings &mdash; gellan in the core, SNF on the other side of the
+core, spray performance out in the amine wing, though all three are
+preformulation in your app. **Here each stage is one place, and the stages
+are in order.** The only shared facility is the amine wing, used lightly in
+stage 4 and fully in stage 5, which is the one place where sharing is the
+honest answer: it is the same spray rig either way.
