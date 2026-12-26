@@ -57,7 +57,7 @@ import { forgetPlace } from './lab/place';
 
 // The 3D library is most of a megabyte, so it is only read when the lab is
 // opened. It is still inside the app: no internet is needed for it.
-const LabPage = lazy(() => import('./pages/Lab'));
+const LabPage = lazy(() => import('./pages/Building'));
 
 export function App() {
   const prefsState = usePrefsState();

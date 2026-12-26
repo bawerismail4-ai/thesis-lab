@@ -1,9 +1,11 @@
-import { checkVerifier, deriveKey, encryptBytes, decryptBytes, fromB64, toB64 } from './crypto';
+import { DEFAULT_ITERATIONS, checkVerifier, deriveKey, encryptBytes, decryptBytes, fromB64, toB64 } from './crypto';
 import type { VaultMeta } from './db';
 import type { Change, Rec } from './types';
 import type { Snapshot, Vault } from './vault';
 import { openRecovery, type RecoveryBlob } from './recovery';
 import type { LedgerEntry } from './ledger';
+import { newCopyKey } from './supervisorAccess';
+import { COL_SECRET } from './types';
 
 // Backup file layout (one binary file, fully encrypted):
 //   "TLBACKUP" (8 bytes) | header length (4 bytes) | header (JSON, readable)
@@ -24,6 +26,13 @@ const MAGIC = 'TLBACKUP';
  * encryption itself has not changed since version 1.
  */
 export const BACKUP_FORMAT_VERSION = 3;
+/**
+ * 4 - a copy made for the supervisor, locked with the supervisor's passcode
+ *     and marked so that it opens for reading. It has a number of its own so
+ *     that an app from before this existed refuses it, instead of opening it
+ *     as if it were the researcher's.
+ */
+export const SUPERVISOR_COPY_VERSION = 4;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -45,6 +54,8 @@ interface PayloadIndex {
   files: { id: string; offset: number; length: number }[];
   /** Version 3 and later. Older backups have none, and restore without one. */
   ledger?: LedgerEntry[];
+  /** Version 4: this is the supervisor's copy. Inside the locked part, so it cannot be edited away. */
+  reader?: true;
 }
 
 export interface BackupInfo {
@@ -81,7 +92,7 @@ function concat(parts: Uint8Array[]): Uint8Array {
  * of memory. The snapshot is left empty afterwards, so only pass `release`
  * when nothing else is going to read it.
  */
-export function packSnapshot(snap: Snapshot, release = false): Uint8Array {
+export function packSnapshot(snap: Snapshot, release = false, reader = false): Uint8Array {
   let offset = 0;
   const files = snap.files.map((f) => {
     const e = { id: f.id, offset, length: f.bytes.byteLength };
@@ -89,6 +100,7 @@ export function packSnapshot(snap: Snapshot, release = false): Uint8Array {
     return e;
   });
   const index: PayloadIndex = { records: snap.records, history: snap.history, files, ledger: snap.ledger ?? [] };
+  if (reader) index.reader = true;
   const json = enc.encode(JSON.stringify(index));
   const head = u32(json.byteLength);
   const total = head.byteLength + json.byteLength + offset;
@@ -107,7 +119,7 @@ export function packSnapshot(snap: Snapshot, release = false): Uint8Array {
 
 const EMPTY = new Uint8Array(0);
 
-export function unpackSnapshot(buf: Uint8Array): Snapshot {
+export function unpackSnapshot(buf: Uint8Array): Snapshot & { reader?: true } {
   const len = new DataView(buf.buffer, buf.byteOffset).getUint32(0);
   const index = JSON.parse(dec.decode(buf.subarray(4, 4 + len))) as PayloadIndex;
   const base = 4 + len;
@@ -115,6 +127,7 @@ export function unpackSnapshot(buf: Uint8Array): Snapshot {
     records: index.records,
     history: index.history ?? [],
     ledger: index.ledger ?? [],
+    ...(index.reader ? { reader: true as const } : {}),
     // Views into the block, not copies of it: copying every picture out would
     // double the memory a restore needs at its worst moment. The block itself
     // is let go once the pictures have been locked away again.
@@ -144,13 +157,15 @@ export async function createBackup(
     records: snap.records.filter((r) => !r.col.startsWith('_')).length,
     files: snap.files.length,
   };
-  const payload = packSnapshot(snap, true);
+  // A backup of the supervisor's copy is still the supervisor's copy.
+  const reader = await vault.isSupervisorDevice();
+  const payload = packSnapshot(snap, true, reader);
   onStage?.({ what: 'Locking it with your passcode' });
   const sealed = await encryptBytes(vault.currentKey(), payload);
   onStage?.({ what: 'Finishing the file' });
   const header: BackupHeader = {
     format: 'thesis-lab-backup',
-    version: BACKUP_FORMAT_VERSION,
+    version: reader ? SUPERVISOR_COPY_VERSION : BACKUP_FORMAT_VERSION,
     createdAt: now,
     salt: toB64(meta.salt),
     iterations: meta.iterations,
@@ -164,6 +179,39 @@ export async function createBackup(
   const h = enc.encode(JSON.stringify(header));
   const bytes = concat([enc.encode(MAGIC), u32(h.byteLength), h, new Uint8Array(sealed.ct)]);
   return { bytes, info };
+}
+
+/**
+ * A copy of the notebook for the supervisor's own device.
+ *
+ * It is locked with the supervisor's passcode, not the researcher's, so
+ * neither has to know the other's. What is only the researcher's business
+ * stays behind: the pairing keys of the chat, and the undo history, which
+ * holds everything that was ever written and taken back.
+ */
+export async function createSupervisorCopy(
+  vault: Vault,
+  supervisorPasscode: string,
+  iterations = DEFAULT_ITERATIONS,
+  now = Date.now(),
+): Promise<{ bytes: Uint8Array; info: BackupInfo }> {
+  const snap = await vault.snapshot();
+  snap.records = snap.records.filter((r) => r.col !== COL_SECRET);
+  snap.history = [];
+  const info: BackupInfo = { createdAt: now, ...countSnapshot(snap) };
+  const { key, meta } = await newCopyKey(supervisorPasscode, iterations);
+  const sealed = await encryptBytes(key, packSnapshot(snap, true, true));
+  const header: BackupHeader = {
+    format: 'thesis-lab-backup',
+    version: SUPERVISOR_COPY_VERSION,
+    createdAt: now,
+    salt: toB64(meta.salt),
+    iterations,
+    verifier: { iv: toB64(meta.verifier.iv), ct: toB64(meta.verifier.ct) },
+    iv: toB64(sealed.iv),
+  };
+  const h = enc.encode(JSON.stringify(header));
+  return { bytes: concat([enc.encode(MAGIC), u32(h.byteLength), h, new Uint8Array(sealed.ct)]), info };
 }
 
 export class BackupError extends Error {}
@@ -184,7 +232,7 @@ export function readBackupHeader(bytes: Uint8Array): { header: BackupHeader; bod
   if (!Number.isInteger(header.iterations) || header.iterations < 1000 || header.iterations > 10_000_000) {
     throw new BackupError('The backup file is damaged.');
   }
-  if (header.version > BACKUP_FORMAT_VERSION) {
+  if (header.version > SUPERVISOR_COPY_VERSION) {
     throw new BackupError('This backup was made by a newer version of the app. Please update the app first.');
   }
   return { header, body: bytes.subarray(12 + len) };
@@ -206,7 +254,7 @@ export function backupDate(bytes: Uint8Array): number {
 export async function openBackup(
   bytes: Uint8Array,
   passcode: string,
-): Promise<{ header: BackupHeader; key: CryptoKey; snapshot: Snapshot }> {
+): Promise<{ header: BackupHeader; key: CryptoKey; snapshot: Snapshot & { reader?: true } }> {
   const { header, body } = readBackupHeader(bytes);
   const key = await deriveKey(passcode, fromB64(header.salt), header.iterations);
   const verifier = { iv: fromB64(header.verifier.iv), ct: fromB64(header.verifier.ct).slice().buffer };
@@ -219,7 +267,7 @@ export async function openBackup(
   } catch {
     throw new BackupError('The backup file is damaged or incomplete.');
   }
-  let snapshot: Snapshot;
+  let snapshot: Snapshot & { reader?: true };
   try {
     snapshot = unpackSnapshot(new Uint8Array(payload));
   } catch {
@@ -263,8 +311,17 @@ export async function restoreBackup(vault: Vault, bytes: Uint8Array, passcode: s
     label: `Everything replaced from a backup made ${new Date(header.createdAt).toISOString().slice(0, 10)}`,
     op: 'restore',
   });
+  // The file decides whose device this is from now on.
+  if (snapshot.reader) await vault.setMeta('reader', true);
+  else await vault.deleteMeta('reader');
+  await vault.deleteMeta('supervisor');
+  vault.role = snapshot.reader ? 'supervisor' : 'researcher';
   await vault.setMeta('lastBackupAt', header.createdAt);
   return { createdAt: header.createdAt, ...countSnapshot(snapshot) };
+}
+
+export function supervisorCopyName(t = Date.now()): string {
+  return backupFileName(t).replace('thesis-lab-backup', 'bawars-lab-for-dr-huner');
 }
 
 export function backupFileName(t = Date.now()): string {

@@ -1,4 +1,5 @@
-// The hall in 3D: a large laboratory you stand in and walk through.
+// The building in 3D: five floors you stand in, walk through and take the lift
+// between.
 //
 // Each standing place is six pictures, one for each face of a cube around your
 // eyes, and six more that say how far away every point in them is. The
@@ -16,12 +17,9 @@ import {
   BufferGeometry,
   CustomBlending,
   DoubleSide,
-  Float32BufferAttribute,
   Group,
   LinearFilter,
   LinearSRGBColorSpace,
-  LineBasicMaterial,
-  LineSegments,
   Mesh,
   MeshBasicMaterial,
   OneFactor,
@@ -37,21 +35,23 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
-import { BOUNDS, IDS, SEEN, SPOTS, TOP, type Point, type SpotId, type StationId } from './places';
+import { FLOORS, lookAt, TOP, type Floor, type FloorId, type Point, type SpotId, type StationId } from './floors';
 import { lastPlace, rememberPlace } from './place';
 import { clamp, ease, faceOf, lerp, nearestTurn, smooth, type Face } from './turn';
 
-export interface HallLabel {
+export interface WorldLabel {
   id: StationId;
   name: string;
   badge?: string;
 }
 
-export interface HallEvents {
-  /** An object, or its label, was tapped. */
-  onPick: (id: StationId) => void;
+export interface WorldEvents {
+  /** An object, or its label, was tapped. `tile` is set for the lobby screen. */
+  onPick: (id: StationId, tile?: number | null) => void;
   /** You arrived at another place. */
   onSpot: (spot: SpotId) => void;
+  /** You arrived on another floor. */
+  onFloor: (floor: FloorId) => void;
   /** You began to look around or walk: any hint or tour should step aside. */
   onTouch: () => void;
   onBusy: (busy: boolean) => void;
@@ -79,10 +79,11 @@ const FACES: Record<Face, (u: number, w: number) => Point> = {
   d: (u, w) => [u, -1, -w],
 };
 const ALL_FACES = Object.keys(FACES) as Face[];
-const ALL_SPOTS = Object.keys(SPOTS) as SpotId[];
-const GRID = 192;
+const GRID = 176;
 const DEG = Math.PI / 180;
 const DARK = 0x0b0e13;
+/** Where the glass roof of the lobby is, so the sky above it does not slide as you walk. */
+const ROOF: Partial<Record<FloorId, number>> = { '0': 19.05 };
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}lab/${name}`;
 export const closeUp = (id: StationId) => asset(`close-${id}.jpg`);
@@ -102,7 +103,7 @@ export function loadPicture(src: string): Promise<HTMLImageElement> {
 }
 
 /** From the model's directions (z up) to the screen's (y up). */
-const at = (p: Point) => new Vector3(p[0], p[2], -p[1]);
+const at = (p: Point | readonly [number, number, number]) => new Vector3(p[0], p[2], -p[1]);
 
 /** Which way to face to look from one point at another. */
 function facing(from: Point, to: Point): { yaw: number; pitch: number } {
@@ -110,8 +111,9 @@ function facing(from: Point, to: Point): { yaw: number; pitch: number } {
   return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) };
 }
 
-export class Hall {
-  spot: SpotId = lastPlace()?.spot ?? 'a';
+export class World {
+  floor: Floor;
+  spot: SpotId;
   busy = false;
 
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -140,8 +142,8 @@ export class Hall {
     depthWrite: false,
   });
   private readonly motes = moteMaterial();
-  private readonly dial = dialLines();
-  private readonly rooms = new Map<SpotId, Promise<Room>>();
+  /** Rooms by floor and place, e.g. '2c'. */
+  private readonly rooms = new Map<string, Promise<Room>>();
   private readonly watcher = new ResizeObserver(() => this.resize());
 
   private view: View = { yaw: 0, pitch: 0, fov: 70 };
@@ -155,18 +157,23 @@ export class Hall {
   private loop = 0;
   private paused = false;
   private gone = false;
+  private shade = 0;
 
   constructor(
     private readonly host: HTMLElement,
-    private readonly events: HallEvents,
+    private readonly events: WorldEvents,
+    start?: { floor?: FloorId; spot?: SpotId },
   ) {
+    const was = lastPlace();
+    this.floor = FLOORS[start?.floor ?? was?.floor ?? '0'] ?? FLOORS['0'];
+    this.spot = start?.spot ?? (was && this.floor.spots[was.spot] ? was.spot : this.floor.order[0]);
     const c = this.canvas;
     c.className = 'lab-canvas';
     c.tabIndex = 0;
     c.setAttribute('role', 'application');
     c.setAttribute(
       'aria-label',
-      'The laboratory hall. Drag or use the arrow keys to look around, tap an object to open its section. The Map button lists every section as text.',
+      'Bawar’s Lab. Drag or use the arrow keys to look around, tap an object to open its section. The Map button lists every section as text.',
     );
     this.renderer = new WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = LinearSRGBColorSpace;
@@ -175,17 +182,18 @@ export class Hall {
     this.stepBox.className = 'lab-steps';
     host.append(c, this.tagBox, this.stepBox);
     this.fader.add(new Mesh(new PlaneGeometry(2, 2), this.fade));
-    this.lights.add(moteCloud(this.motes), this.dial);
+    this.lights.add(moteCloud(this.motes));
     this.makeSteps();
     this.listen();
   }
 
-  /** Open the hall where you last stood, or at the entrance. `fromDoor` begins a little closer, ready for enter(). */
+  /** Open where you last stood. `fromDoor` begins a little closer, ready for enter(). */
   async start(fromDoor: boolean): Promise<void> {
     this.room = await this.open(this.spot);
     if (this.gone) return;
     this.here.add(this.room.group);
-    const look = lastPlace() ?? facing(SPOTS[this.spot].p, SPOTS[this.spot].look);
+    const was = lastPlace();
+    const look = was?.floor === this.floor.id ? was : facing(this.here0(), lookAt(this.floor, this.floor.spots[this.spot]));
     this.view = { yaw: look.yaw, pitch: look.pitch, fov: this.widest() };
     this.resize();
     this.view.fov = this.widest() * (fromDoor ? 0.72 : 1);
@@ -198,7 +206,7 @@ export class Hall {
 
   /** Give everything back: a phone has little memory and the notebook needs it. */
   dispose() {
-    if (this.room) rememberPlace({ spot: this.spot, yaw: this.view.yaw, pitch: this.view.pitch });
+    if (this.room) rememberPlace({ floor: this.floor.id, spot: this.spot, yaw: this.view.yaw, pitch: this.view.pitch });
     this.gone = true;
     cancelAnimationFrame(this.frame);
     cancelAnimationFrame(this.loop);
@@ -211,7 +219,13 @@ export class Hall {
     this.host.replaceChildren();
   }
 
-  setLabels(labels: HallLabel[]) {
+  setLabels(labels: WorldLabel[]) {
+    const want = new Set(labels.map((l) => l.id));
+    for (const [id, tag] of this.tags) {
+      if (want.has(id)) continue;
+      tag.el.remove();
+      this.tags.delete(id);
+    }
     for (const { id, name, badge } of labels) {
       let tag = this.tags.get(id);
       if (!tag) {
@@ -221,7 +235,7 @@ export class Hall {
         el.tabIndex = -1;
         const mark = document.createElement('i');
         el.append(document.createElement('span'), mark);
-        el.onclick = () => this.events.onPick(id);
+        el.onclick = () => this.events.onPick(id, null);
         this.tagBox.append(el);
         tag = { el, badge: mark, width: 0 };
         this.tags.set(id, tag);
@@ -234,7 +248,7 @@ export class Hall {
     if (this.room) this.draw();
   }
 
-  /** Stop the moving lights while a panel covers the hall. */
+  /** Stop the moving lights while a panel covers the view. */
   pause(on: boolean) {
     this.paused = on;
     if (!on) this.animate();
@@ -258,6 +272,7 @@ export class Hall {
   /** Turn to an object, walk if it is better seen from another place, then come closer. */
   async goTo(id: StationId): Promise<void> {
     if (this.busy) return;
+    if (!this.floor.bounds[id]) return;
     const spot = this.bestSpot(id);
     const goal = this.closeView(id, spot);
     if (spot !== this.spot) return this.walk(spot, goal);
@@ -291,7 +306,7 @@ export class Hall {
   }
 
   async walk(to: SpotId, goal?: View): Promise<void> {
-    if (this.busy || !this.room) return;
+    if (this.busy || !this.room || !this.floor.spots[to] || to === this.spot) return;
     this.setBusy(true);
     this.drift = { yaw: 0, pitch: 0, turn: this.drift.turn + 1 };
     let room: Room;
@@ -302,37 +317,29 @@ export class Hall {
       return;
     }
     if (this.gone) return;
-    const a = at(SPOTS[this.spot].p);
-    const b = at(SPOTS[to].p);
+    const a = at(this.floor.spots[this.spot].p);
+    const b = at(this.floor.spots[to].p);
     const way = b.clone().sub(a);
-    const end = goal ?? { ...facing(SPOTS[to].p, SPOTS[to].look), fov: this.widest() };
+    const end = goal ?? { ...facing(this.floor.spots[to].p, lookAt(this.floor, this.floor.spots[to])), fov: this.widest() };
     const from = { ...this.view };
     const along = from.yaw + nearestTurn(Math.atan2(-way.x, -way.z) - from.yaw);
     const final = along + nearestTurn(end.yaw - along);
     const slope = clamp(Math.atan2(way.y, Math.hypot(way.x, way.z)) * 0.6, -0.4, 0.4);
-    // Up or down a floor: a short step in each place with a soft change
-    // between them, because the straight line runs through the gallery floor.
-    const stairs = (this.spot === 'e') !== (to === 'e');
     this.next.clear();
     this.next.add(room.group);
-    if (!stairs) solidOnly(this.room, true);
+    solidOnly(this.room, true);
     const walking = (this.walking = { eye: a.clone(), nextEye: null as Vector3 | null, mix: 0 });
     await this.run(1500 + way.length() * 130, (t) => {
       const m = ease(clamp(t * 1.08 - 0.04, 0, 1));
-      if (stairs) {
-        walking.eye.lerpVectors(a, b, m * 0.22);
-        walking.nextEye = b.clone().lerp(a, 0.1 * (1 - m));
-      } else {
-        walking.eye.lerpVectors(a, b, m);
-      }
-      const start = smooth(0, 0.4, t);
+      walking.eye.lerpVectors(a, b, m);
+      const begin = smooth(0, 0.4, t);
       const finish = smooth(0.5, 1, t);
       this.view = {
-        yaw: lerp(lerp(from.yaw, along, start), final, finish),
-        pitch: lerp(lerp(from.pitch, slope, start), end.pitch, finish),
-        fov: lerp(lerp(from.fov, this.widest(), start), end.fov, finish),
+        yaw: lerp(lerp(from.yaw, along, begin), final, finish),
+        pitch: lerp(lerp(from.pitch, slope, begin), end.pitch, finish),
+        fov: lerp(lerp(from.fov, this.widest(), begin), end.fov, finish),
       };
-      walking.mix = stairs ? smooth(0.38, 0.66, t) : smooth(0.2, 0.6, t);
+      walking.mix = smooth(0.2, 0.6, t);
       this.paint();
     });
     if (this.gone) return;
@@ -346,27 +353,75 @@ export class Hall {
     this.setBusy(false);
   }
 
+  /** Take the lift to another floor: the doors close, and open on the new floor. */
+  async goToFloor(id: FloorId, spot?: SpotId): Promise<void> {
+    if (this.busy || this.gone || !FLOORS[id]) return;
+    if (id === this.floor.id) {
+      const k = spot ?? this.floor.order[0];
+      if (k !== this.spot) await this.walk(k);
+      return;
+    }
+    this.setBusy(true);
+    const next = FLOORS[id];
+    const land = spot && next.spots[spot] ? spot : next.order[0];
+    await this.run(this.calm ? 1 : 700, (t) => {
+      this.shade = ease(t);
+      this.paint();
+    });
+    let room: Room;
+    try {
+      room = await this.open(land, next);
+    } catch {
+      this.shade = 0;
+      this.setBusy(false);
+      return;
+    }
+    if (this.gone) return;
+    const old = this.floor;
+    this.floor = next;
+    this.spot = land;
+    this.room = room;
+    this.here.clear();
+    this.here.add(room.group);
+    for (const k of [...this.rooms.keys()]) if (k.startsWith(old.id) && k !== `${old.id}${old.order[0]}`) this.drop(k);
+    const look = facing(next.spots[land].p, lookAt(next, next.spots[land]));
+    this.view = { yaw: look.yaw, pitch: look.pitch, fov: this.widest() };
+    this.events.onFloor(id);
+    this.events.onSpot(land);
+    await this.run(this.calm ? 1 : 900, (t) => {
+      this.shade = 1 - ease(t);
+      this.paint();
+    });
+    this.shade = 0;
+    this.setBusy(false);
+  }
+
   // ---- pictures ----------------------------------------------------------
 
-  private open(k: SpotId): Promise<Room> {
-    let room = this.rooms.get(k);
-    if (room) this.rooms.delete(k);
+  private here0(): Point {
+    return this.floor.spots[this.spot].p;
+  }
+
+  private open(k: SpotId, floor: Floor = this.floor): Promise<Room> {
+    const key = `${floor.id}${k}`;
+    let room = this.rooms.get(key);
+    if (room) this.rooms.delete(key);
     else {
-      room = this.build(k);
-      room.catch(() => this.rooms.delete(k));
+      room = this.build(k, floor);
+      room.catch(() => this.rooms.delete(key));
     }
     // Kept in the order they were last used, so the oldest is given up first.
-    this.rooms.set(k, room);
+    this.rooms.set(key, room);
     for (const old of [...this.rooms.keys()]) {
       if (this.rooms.size <= this.keep) break;
-      if (old !== k && old !== this.spot) this.drop(old);
+      if (old !== key && old !== `${this.floor.id}${this.spot}`) this.drop(old);
     }
     return room;
   }
 
-  private drop(k: SpotId) {
-    const room = this.rooms.get(k);
-    this.rooms.delete(k);
+  private drop(key: string) {
+    const room = this.rooms.get(key);
+    this.rooms.delete(key);
     void room?.then(
       (r) =>
         r.group.traverse((o) => {
@@ -380,22 +435,24 @@ export class Hall {
     );
   }
 
-  private async build(k: SpotId): Promise<Room> {
-    const eye = at(SPOTS[k].p);
+  private async build(k: SpotId, floor: Floor): Promise<Room> {
+    const eye = at(floor.spots[k].p);
+    const ids = floor.ids;
+    const roof = ROOF[floor.id];
     const room: Room = { group: new Group(), find: {} as Room['find'], parts: [] };
     await Promise.all(
       ALL_FACES.map(async (f) => {
         const [picture, deep] = await Promise.all([
-          loadPicture(asset(`hall-${k}-${f}.jpg`)),
-          loadPicture(asset(`deep-${k}-${f}.png`)),
+          loadPicture(asset(`${floor.id}${k}-${f}.webp`)),
+          loadPicture(asset(`${floor.id}${k}-${f}.png`)),
         ]);
         const { size, data } = pixels(deep);
         const pixel = (u: number, v: number) =>
           (clamp(Math.floor(v * size), 0, size - 1) * size + clamp(Math.floor(u * size), 0, size - 1)) * 4;
-        // Red holds the object number times sixteen; green and blue together
+        // Red holds the object number times eight; green and blue together
         // hold 0.3 divided by the distance in metres, so near things are finest.
-        room.find[f] = (u, v) => IDS[Math.round(data[pixel(u, v)] / 16) - 1] ?? null;
-        const surface = surfaceOf(f, eye, (u, v) => {
+        room.find[f] = (u, v) => ids[Math.round(data[pixel(u, v)] / 8) - 1] ?? null;
+        const surface = surfaceOf(f, eye, roof, (u, v) => {
           const o = pixel(u, v);
           const q = data[o + 1] * 256 + data[o + 2];
           return q ? (0.3 * 65535) / q : 1500;
@@ -484,7 +541,7 @@ export class Hall {
         if (!this.calm) this.coast();
       } else if (e.type === 'pointerup' && e.target === canvas) {
         const id = this.objectAt(was);
-        if (id) this.events.onPick(id);
+        if (id) this.events.onPick(id, this.tileAt(was, id));
       }
     };
     for (const zone of [canvas, this.tagBox, this.stepBox] as HTMLElement[]) {
@@ -539,24 +596,52 @@ export class Hall {
     requestAnimationFrame(step);
   }
 
-  private objectAt(p: { x: number; y: number }): StationId | null {
-    if (!this.room) return null;
-    const d = new Vector3((p.x / this.width) * 2 - 1, 1 - (p.y / this.height) * 2, 0.5)
+  private ray(p: { x: number; y: number }) {
+    return new Vector3((p.x / this.width) * 2 - 1, 1 - (p.y / this.height) * 2, 0.5)
       .unproject(this.camera)
       .sub(this.camera.position);
+  }
+
+  private objectAt(p: { x: number; y: number }): StationId | null {
+    if (!this.room) return null;
+    const d = this.ray(p);
     const { face, u, v } = faceOf(d.x, d.y, d.z);
     return this.room.find[face](u, v);
   }
 
+  /**
+   * Which of the six choices on the lobby's curved glass was touched. The
+   * glass is a cylinder of radius 3.1 m centred 3.2 m behind the screen, and
+   * the six tiles are laid out on it in two rows of three.
+   */
+  private tileAt(p: { x: number; y: number }, id: StationId): number | null {
+    if (id !== 'screen' || this.floor.id !== '0') return null;
+    const o = this.camera.position;
+    const v = this.ray(p).normalize();
+    const cx = o.x;
+    const cy = -o.z + 3.2;
+    const A = v.x * v.x + v.z * v.z;
+    const B = cx * v.x + cy * -v.z;
+    const under = B * B - A * (cx * cx + cy * cy - 9.57);
+    if (under <= 0 || A <= 0) return null;
+    const t = (-B + Math.sqrt(under)) / A;
+    const a = (Math.atan2(cy + -v.z * t, cx + v.x * t) * 180) / Math.PI;
+    const X = ((121.5 - a) / 63) * 2900;
+    const Y = (1 - (o.y + v.y * t - 0.88) / 1.74) * 1140;
+    const i = Math.floor((X - 60) / 927);
+    const j = Math.floor((Y - 215) / 440);
+    return i >= 0 && i < 3 && j >= 0 && j < 2 ? j * 3 + i : null;
+  }
+
   private bestSpot(id: StationId): SpotId {
-    const seen = (k: SpotId) => SEEN[k][id] ?? 0;
-    const best = ALL_SPOTS.reduce((a, b) => (seen(b) > seen(a) ? b : a));
+    const seen = (k: SpotId) => this.floor.seen[k]?.[id] ?? 0;
+    const best = this.floor.order.reduce((a, b) => (seen(b) > seen(a) ? b : a));
     return seen(this.spot) > 0.3 * seen(best) ? this.spot : best;
   }
 
   private closeView(id: StationId, spot: SpotId): View {
-    const [a, b] = BOUNDS[id];
-    const eye = SPOTS[spot].p;
+    const [a, b] = this.floor.bounds[id];
+    const eye = this.floor.spots[spot].p;
     const top = Math.min(b[2], (TOP[id] ?? 99) + 0.3);
     const middle: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + top) / 2];
     const far = at(middle).distanceTo(at(eye));
@@ -647,7 +732,7 @@ export class Hall {
   private paint(lightsOnly = false) {
     if (this.gone || !this.width) return;
     const { camera, renderer, walking } = this;
-    const eye = walking?.eye ?? at(SPOTS[this.spot].p);
+    const eye = walking?.eye ?? at(this.here0());
     const stand = (p: Vector3) => {
       camera.position.copy(p);
       camera.updateMatrixWorld();
@@ -657,7 +742,6 @@ export class Hall {
     camera.updateProjectionMatrix();
     const seconds = this.calm ? 3 : performance.now() / 1000;
     this.motes.uniforms.time.value = seconds;
-    this.dial.rotation.y = seconds * 0.12;
     renderer.setRenderTarget(null);
     renderer.setClearColor(DARK, 1);
     renderer.clear();
@@ -681,18 +765,29 @@ export class Hall {
         renderer.render(this.fader, this.flat);
       }
     }
+    if (this.shade > 0) {
+      // In the lift, between floors.
+      this.fade.color.setScalar(0);
+      this.fade.opacity = this.shade;
+      renderer.render(this.fader, this.flat);
+    }
     if (!lightsOnly && !this.busy) this.placeLabels();
+    else if (this.busy) this.hideLabels();
   }
 
   private makeSteps() {
-    for (const k of ALL_SPOTS) {
+    for (const [k, b] of this.steps) {
+      b.remove();
+      this.steps.delete(k);
+    }
+    for (const k of this.floor.order) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'lab-step';
       b.hidden = true;
       b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg><span></span>';
-      b.lastElementChild!.textContent = SPOTS[k].name;
-      b.setAttribute('aria-label', `Walk to: ${SPOTS[k].name}`);
+      b.lastElementChild!.textContent = this.floor.spots[k].name;
+      b.setAttribute('aria-label', `Walk to: ${this.floor.spots[k].name}`);
       b.onclick = () => {
         this.events.onTouch();
         void this.walk(k);
@@ -702,9 +797,18 @@ export class Hall {
     }
   }
 
+  private hideLabels() {
+    for (const b of this.steps.values()) b.hidden = true;
+    for (const t of this.tags.values()) {
+      t.el.classList.add('off');
+      t.el.tabIndex = -1;
+    }
+  }
+
   /** Labels and arrows, nearest first; one that would overlap another is left out. */
   private placeLabels() {
-    const { camera, width: W, height: H } = this;
+    const { camera, width: W, height: H, floor } = this;
+    if (this.steps.size && !floor.spots[[...this.steps.keys()][0]]) this.makeSteps();
     const v = new Vector3();
     const project = (p: Vector3) => {
       const front = v.copy(p).applyMatrix4(camera.matrixWorldInverse).z < 0;
@@ -717,24 +821,40 @@ export class Hall {
       used.push(r);
       return true;
     };
+    const me = floor.spots[this.spot];
     for (const [k, b] of this.steps) {
-      const q = project(at(SPOTS[k].mark));
+      const s = floor.spots[k];
+      if (!s) {
+        b.hidden = true;
+        continue;
+      }
+      // The arrow is drawn on the floor a few metres along the way, not at the
+      // place itself, which on a long floor would be a speck on the horizon.
+      const d = Math.hypot(s.p[0] - me.p[0], s.p[1] - me.p[1]) || 1;
+      const n = Math.min(d, 6.2);
+      const q = project(at([me.p[0] + ((s.p[0] - me.p[0]) / d) * n, me.p[1] + ((s.p[1] - me.p[1]) / d) * n, 0.02]));
       const y = Math.min(q.y, H - 60);
-      const can = SPOTS[this.spot].to.includes(k) && q.front && q.x > 50 && q.x < W - 50 && y > 130;
+      const can = me.to.includes(k) && q.front && q.x > 50 && q.x < W - 50 && y > 130;
       b.hidden = !(can && free([q.x - 60, y - 24, q.x + 60, y + 50]));
       b.style.transform = `translate(${q.x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
     }
-    const found = [...this.tags].map(([id, tag]) => {
-      const [a, b] = BOUNDS[id];
+    const found = [...this.tags].flatMap(([id, tag]) => {
+      const box = floor.bounds[id];
+      if (!box) {
+        tag.el.classList.add('off');
+        tag.el.tabIndex = -1;
+        return [];
+      }
+      const [a, b] = box;
       const p = at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.min(b[2], TOP[id] ?? 99) + 0.06]);
-      return { id, tag, far: p.distanceTo(camera.position), ...project(p) };
+      return [{ id, tag, far: p.distanceTo(camera.position), ...project(p) }];
     });
     found.sort((a, b) => a.far - b.far);
     for (const { id, tag, front, x: at0, y: y0 } of found) {
       const half = (tag.width ||= tag.el.offsetWidth) / 2 + 3;
       const y = y0 - 10;
       const x = clamp(at0, half + 4, W - half - 4);
-      const seen = front && (SEEN[this.spot][id] ?? 0) > 60 && at0 > -10 && at0 < W + 10 && y > 154 && y < H - 10;
+      const seen = front && (floor.seen[this.spot]?.[id] ?? 0) > 700 && at0 > -10 && at0 < W + 10 && y > 154 && y < H - 10;
       const show = seen && free([x - half, y - 34, x + half, y + 8]);
       tag.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
       tag.el.classList.toggle('off', !show);
@@ -752,7 +872,7 @@ function pixels(img: HTMLImageElement) {
 }
 
 /** One face of the cube, pushed out to the distance of what is painted on it. */
-function surfaceOf(f: Face, eye: Vector3, distance: (u: number, v: number) => number) {
+function surfaceOf(f: Face, eye: Vector3, roof: number | undefined, distance: (u: number, v: number) => number) {
   const row = GRID + 1;
   const position = new Float32Array(row * row * 3);
   const closeness = new Float32Array(row * row);
@@ -762,9 +882,9 @@ function surfaceOf(f: Face, eye: Vector3, distance: (u: number, v: number) => nu
       const v = j / GRID;
       const ray = FACES[f](u * 2 - 1, 1 - v * 2);
       const long = Math.hypot(...ray);
-      // The city is drawn on the window itself, or it would slide as you walk.
-      const window = ray[2] < 0 ? ((16.05 + eye.z) / -ray[2]) * long : 60;
-      const d = Math.min(distance(u, v), window);
+      // The sky is drawn on the glass roof itself, or it would slide as you walk.
+      const out = roof !== undefined && ray[1] > 0 ? ((roof - eye.y) / ray[1]) * long : 1e9;
+      const d = Math.min(distance(u, v), out);
       closeness[n] = 1 / d;
       position.set([(ray[0] * d) / long, (ray[1] * d) / long, (ray[2] * d) / long], n * 3);
     }
@@ -826,7 +946,7 @@ function skin(picture: Texture, f: Face) {
   });
 }
 
-/** Moving light: motes over the hologram, sparks on the target rings, pulses along the floor. */
+/** Dust in the light, so a still picture is never quite still. */
 function moteMaterial() {
   return new ShaderMaterial({
     transparent: true,
@@ -834,29 +954,18 @@ function moteMaterial() {
     blending: AdditiveBlending,
     uniforms: { time: { value: 0 }, scale: { value: 600 } },
     vertexShader: `
-      attribute vec4 seed; attribute float kind; attribute vec3 tint;
+      attribute vec4 seed; attribute vec3 tint;
       uniform float time, scale;
       varying vec4 glow;
       void main() {
-        vec3 p; float o = 1., size = .02; const float TURN = 6.2832;
-        if (kind < .5) {
-          float h = fract(seed.x + time * (.03 + .05 * seed.y)), r = 1.55 * sqrt(seed.z), w = seed.w * TURN + time * .12;
-          p = vec3(cos(w) * r, 1.05 + h * 1.5, -1.6 + sin(w) * r); o = sin(h * 3.14) * .9; size = .012 + .014 * seed.y;
-        } else if (kind < 1.5) {
-          float R = seed.y < .25 ? 1.75 : seed.y < .5 ? 1.32 : seed.y < .75 ? .9 : .5;
-          float w = seed.x * TURN + time * (.25 + .5 * seed.z) * (seed.y < .5 ? 1. : -1.);
-          p = vec3(cos(w) * R, 2.45 + sin(w) * R, -9.6); size = .035;
-        } else if (kind < 2.5) {
-          float h = fract(seed.x + time * .07);
-          p = vec3(seed.y < .5 ? -1.5 : 1.5, .03, seed.z < .6 ? mix(15., 2.8, h) : mix(-6., -15.5, h)); o = sin(h * 3.14); size = .05;
-        } else {
-          p = vec3(mix(-6., 8., seed.x) + sin(time * .13 + seed.w * 9.) * .5, mix(.6, 5.5, seed.y) + sin(time * .1 + seed.z * 9.) * .3, mix(-13., 13., seed.z));
-          o = .32; size = .012;
-        }
+        vec3 p = vec3(
+          mix(-9., 9., seed.x) + sin(time * .13 + seed.w * 9.) * .6,
+          mix(.5, 5.2, seed.y) + sin(time * .1 + seed.z * 9.) * .35,
+          mix(-13., 13., seed.z) + cos(time * .11 + seed.x * 7.) * .6);
         vec4 q = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * q;
-        gl_PointSize = clamp(size * scale / max(.4, -q.z) * 2.6, 1.5, 26.);
-        glow = vec4(tint, o);
+        gl_PointSize = clamp(.013 * scale / max(.4, -q.z) * 2.6, 1.5, 22.);
+        glow = vec4(tint, .3);
       }`,
     fragmentShader: `
       varying vec4 glow;
@@ -868,38 +977,15 @@ function moteMaterial() {
 }
 
 function moteCloud(material: ShaderMaterial) {
-  const n = 330;
+  const n = 180;
   const seed = Float32Array.from({ length: n * 4 }, () => Math.random());
-  const kind = Float32Array.from({ length: n }, (_, i) => (i < 150 ? 0 : i < 190 ? 1 : i < 240 ? 2 : 3));
   const tint = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const colour = kind[i] === 0 ? [0.5, 0.88, 1] : kind[i] === 1 && i % 2 === 0 ? [0.55, 0.9, 1] : [1, 0.83, 0.56];
-    tint.set(colour, i * 3);
-  }
+  for (let i = 0; i < n; i++) tint.set(i % 3 ? [1, 0.86, 0.62] : [0.6, 0.86, 1], i * 3);
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute('seed', new BufferAttribute(seed, 4));
-  g.setAttribute('kind', new BufferAttribute(kind, 1));
   g.setAttribute('tint', new BufferAttribute(tint, 3));
   const points = new Points(g, material);
   points.frustumCulled = false;
   return points;
-}
-
-/** The dial of light turning around the hologram table. */
-function dialLines() {
-  const lines: number[] = [];
-  for (let i = 0; i < 120; i++) {
-    const w = (i / 120) * 2 * Math.PI;
-    const outer = i % 10 ? 1.74 : 1.82;
-    lines.push(Math.cos(w) * 1.7, 0, Math.sin(w) * 1.7, Math.cos(w) * outer, 0, Math.sin(w) * outer);
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(lines, 3));
-  const dial = new LineSegments(
-    g,
-    new LineBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.75, blending: AdditiveBlending, depthWrite: false }),
-  );
-  dial.position.set(0, 1.02, -1.6);
-  return dial;
 }
