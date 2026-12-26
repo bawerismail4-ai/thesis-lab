@@ -1,0 +1,267 @@
+"""Shared scene set-up for the campus renders.
+
+Nothing here downloads anything. Every material is built out of Blender's own
+procedural textures, because the repository is public and an image library is
+neither ours to ship nor ours to promise will still be there.
+
+Blender 4.0 renamed the Principled BSDF sockets: 'Transmission' is now
+'Transmission Weight'. Ubuntu's Blender is also built WITHOUT OpenImageDenoise,
+so denoising is off and adaptive sampling does the quietening instead.
+"""
+
+import math
+import bpy
+
+FLOOR = 4.2  # metres, floor to floor; the same figure src/lab/molecule.js uses
+
+
+# ---------------------------------------------------------------- scene -----
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def cycles(samples=400, res=(1600, 900), threshold=0.03, bounces=12):
+    s = bpy.context.scene
+    s.render.engine = 'CYCLES'
+    s.cycles.device = 'CPU'
+    s.cycles.samples = samples
+    s.cycles.use_adaptive_sampling = True
+    s.cycles.adaptive_threshold = threshold
+    # Ubuntu's build raises "Build without OpenImageDenoiser" if this is on.
+    s.cycles.use_denoising = False
+    s.cycles.max_bounces = bounces
+    s.cycles.transmission_bounces = 8
+    s.cycles.transparent_max_bounces = 8
+    s.render.resolution_x, s.render.resolution_y = res
+    s.render.resolution_percentage = 100
+    s.render.film_transparent = False
+    s.render.image_settings.file_format = 'WEBP'
+    s.render.image_settings.quality = 92
+    # Filmic at 0 blows the Nishita sky to white. -3 is the usable exposure.
+    s.view_settings.view_transform = 'Filmic'
+    s.view_settings.look = 'Medium Contrast'
+    s.view_settings.exposure = -3.0
+
+
+def sky(elevation=42.0, rotation=160.0, strength=1.0):
+    w = bpy.data.worlds.new('sky')
+    bpy.context.scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    tex = nt.nodes.new('ShaderNodeTexSky')
+    tex.sky_type = 'NISHITA'
+    tex.sun_elevation = math.radians(elevation)
+    tex.sun_rotation = math.radians(rotation)
+    tex.altitude = 300
+    tex.air_density = 1.0
+    tex.dust_density = 1.4   # a little haze; perfectly clear air looks synthetic
+    bg = nt.nodes.new('ShaderNodeBackground')
+    bg.inputs['Strength'].default_value = strength
+    out = nt.nodes.new('ShaderNodeOutputWorld')
+    nt.links.new(tex.outputs['Color'], bg.inputs['Color'])
+    nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
+
+
+def sun(elevation=42.0, rotation=160.0, strength=3.2, angle=1.5):
+    d = bpy.data.lights.new('sun', 'SUN')
+    d.energy = strength
+    d.angle = math.radians(angle)   # a hard sun edge is a giveaway; soften it
+    o = bpy.data.objects.new('sun', d)
+    bpy.context.collection.objects.link(o)
+    o.rotation_euler = (math.radians(90 - elevation), 0, math.radians(rotation))
+    return o
+
+
+def camera(loc, look_at, lens=24.0, shift=(0.0, 0.0)):
+    d = bpy.data.cameras.new('cam')
+    d.lens = lens
+    # Architectural photography keeps verticals vertical: the camera stays
+    # level and the frame is shifted, rather than tilting up and letting the
+    # columns lean in. Tilting is the single clearest sign of a render.
+    d.shift_x, d.shift_y = shift
+    o = bpy.data.objects.new('cam', d)
+    bpy.context.collection.objects.link(o)
+    bpy.context.scene.camera = o
+    o.location = loc
+    dx, dy, dz = (look_at[0] - loc[0], look_at[1] - loc[1], look_at[2] - loc[2])
+    o.rotation_euler = (
+        math.atan2(math.hypot(dx, dy), dz),
+        0.0,
+        math.atan2(-dx, dy),
+    )
+    return o
+
+
+# ------------------------------------------------------------ materials -----
+
+def _principled(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    return m, m.node_tree.nodes['Principled BSDF'], m.node_tree
+
+
+def stone(name='travertine', color=(0.78, 0.715, 0.60), rough=0.42, bump=0.35):
+    """Warm travertine: veined, slightly uneven, never one flat colour."""
+    m, p, nt = _principled(name)
+    p.inputs['Base Color'].default_value = (*color, 1)
+    p.inputs['Roughness'].default_value = rough
+    p.inputs['Specular IOR Level'].default_value = 0.4
+    coord = nt.nodes.new('ShaderNodeTexCoord')
+    # Stretched noise reads as bedding planes, which is what travertine has.
+    mapn = nt.nodes.new('ShaderNodeMapping')
+    mapn.inputs['Scale'].default_value = (1.0, 1.0, 7.0)
+    vein = nt.nodes.new('ShaderNodeTexNoise')
+    vein.inputs['Scale'].default_value = 5.5
+    vein.inputs['Detail'].default_value = 9.0
+    vein.inputs['Roughness'].default_value = 0.62
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].position = 0.38
+    ramp.color_ramp.elements[0].color = (*[c * 0.86 for c in color], 1)
+    ramp.color_ramp.elements[1].position = 0.63
+    ramp.color_ramp.elements[1].color = (*[min(1, c * 1.07) for c in color], 1)
+    grain = nt.nodes.new('ShaderNodeTexNoise')
+    grain.inputs['Scale'].default_value = 90.0
+    grain.inputs['Detail'].default_value = 6.0
+    bmp = nt.nodes.new('ShaderNodeBump')
+    bmp.inputs['Strength'].default_value = bump
+    bmp.inputs['Distance'].default_value = 0.004
+    nt.links.new(coord.outputs['Object'], mapn.inputs['Vector'])
+    nt.links.new(mapn.outputs['Vector'], vein.inputs['Vector'])
+    nt.links.new(vein.outputs['Fac'], ramp.inputs['Fac'])
+    nt.links.new(ramp.outputs['Color'], p.inputs['Base Color'])
+    nt.links.new(grain.outputs['Fac'], bmp.inputs['Height'])
+    nt.links.new(bmp.outputs['Normal'], p.inputs['Normal'])
+    return m
+
+
+def metal(name='bronze', color=(0.56, 0.39, 0.22), rough=0.30):
+    m, p, nt = _principled(name)
+    p.inputs['Base Color'].default_value = (*color, 1)
+    p.inputs['Metallic'].default_value = 1.0
+    p.inputs['Roughness'].default_value = rough
+    # Real metal is never evenly rough; this is what makes it read as metal
+    # rather than as grey plastic.
+    n = nt.nodes.new('ShaderNodeTexNoise')
+    n.inputs['Scale'].default_value = 24.0
+    n.inputs['Detail'].default_value = 5.0
+    r = nt.nodes.new('ShaderNodeMapRange')
+    r.inputs['To Min'].default_value = max(0.02, rough - 0.10)
+    r.inputs['To Max'].default_value = rough + 0.10
+    nt.links.new(n.outputs['Fac'], r.inputs['Value'])
+    nt.links.new(r.outputs['Result'], p.inputs['Roughness'])
+    return m
+
+
+def glazing(name='glass', tint=(0.86, 0.90, 0.90), rough=0.015):
+    m, p, nt = _principled(name)
+    p.inputs['Base Color'].default_value = (*tint, 1)
+    p.inputs['Roughness'].default_value = rough
+    p.inputs['Transmission Weight'].default_value = 1.0   # renamed in 4.0
+    p.inputs['IOR'].default_value = 1.52
+    m.use_screen_refraction = True
+    return m
+
+
+def matte(name, color, rough=0.72):
+    m, p, _ = _principled(name)
+    p.inputs['Base Color'].default_value = (*color, 1)
+    p.inputs['Roughness'].default_value = rough
+    return m
+
+
+def glow(name, color=(1.0, 0.86, 0.68), strength=9.0):
+    m, p, _ = _principled(name)
+    p.inputs['Emission Color'].default_value = (*color, 1)
+    p.inputs['Emission Strength'].default_value = strength
+    p.inputs['Base Color'].default_value = (0, 0, 0, 1)
+    return m
+
+
+# --------------------------------------------------------------- shapes -----
+
+def _mesh(name, verts, faces, mat, bevel=0.012):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.validate()
+    me.polygons.foreach_set('use_smooth', [False] * len(me.polygons))
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    if mat:
+        ob.data.materials.append(mat)
+    if bevel:
+        # A perfectly sharp edge does not exist and the eye knows it. A 12 mm
+        # bevel catches a line of light on every arris, which is most of the
+        # difference between "render" and "photograph".
+        b = ob.modifiers.new('bevel', 'BEVEL')
+        b.width = bevel
+        b.segments = 2
+        b.limit_method = 'ANGLE'
+        b.angle_limit = math.radians(35)
+    return ob
+
+
+def ring(name, n, r_in, r_out, z0, z1, mat, rot=0.0, bevel=0.012):
+    """An n-sided annular prism: a gallery slab, a parapet, a band."""
+    verts, faces = [], []
+    for i in range(n):
+        a = rot + 2 * math.pi * i / n
+        ca, sa = math.cos(a), math.sin(a)
+        verts += [
+            (r_out * ca, r_out * sa, z0), (r_out * ca, r_out * sa, z1),
+            (r_in * ca, r_in * sa, z0), (r_in * ca, r_in * sa, z1),
+        ]
+    for i in range(n):
+        o, j = 4 * i, 4 * ((i + 1) % n)
+        faces += [
+            (o + 0, o + 1, j + 1, j + 0),      # outer face
+            (o + 2, j + 2, j + 3, o + 3),      # inner face
+            (o + 1, o + 3, j + 3, j + 1),      # top
+            (o + 0, j + 0, j + 2, o + 2),      # soffit
+        ]
+    return _mesh(name, verts, faces, mat, bevel)
+
+
+def box(name, cx, cy, cz, sx, sy, sz, mat, rz=0.0, bevel=0.012):
+    hx, hy, hz = sx / 2, sy / 2, sz / 2
+    c, s = math.cos(rz), math.sin(rz)
+    verts = []
+    for dx, dy, dz in [(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
+                       (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]:
+        x, y = dx * hx, dy * hy
+        verts.append((cx + x * c - y * s, cy + x * s + y * c, cz + dz * hz))
+    faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1),
+             (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+    return _mesh(name, verts, faces, mat, bevel)
+
+
+def cyl(name, r, h, loc, mat, verts_n=28, bevel=0.0):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts_n, radius=r, depth=h, location=loc)
+    ob = bpy.context.object
+    ob.name = name
+    if mat:
+        ob.data.materials.append(mat)
+    return ob
+
+
+def person(x, y, z, facing=0.0, coat=(0.17, 0.18, 0.21), skin=(0.62, 0.46, 0.36), h=1.72):
+    """A figure at true scale.
+
+    Not a character - a person-sized object, correctly proportioned, read at a
+    distance. Nothing says how big a room is like somebody standing in it, and
+    nothing makes a render look fake faster than a room with nobody in it.
+    """
+    s = h / 1.72
+    c = matte(f'coat{x:.2f}{y:.2f}', coat, 0.78)
+    k = matte(f'skin{x:.2f}{y:.2f}', skin, 0.62)
+    parts = []
+    parts.append(box(f'p-leg-l{x:.2f}{y:.2f}', x - 0.09 * s, y, z + 0.42 * s,
+                     0.15 * s, 0.17 * s, 0.84 * s, matte(f'tr{x:.2f}{y:.2f}', (0.13, 0.14, 0.17), 0.8), facing, 0.03))
+    parts.append(box(f'p-leg-r{x:.2f}{y:.2f}', x + 0.09 * s, y, z + 0.42 * s,
+                     0.15 * s, 0.17 * s, 0.84 * s, matte(f'tr2{x:.2f}{y:.2f}', (0.13, 0.14, 0.17), 0.8), facing, 0.03))
+    parts.append(box(f'p-body{x:.2f}{y:.2f}', x, y, z + 1.13 * s,
+                     0.40 * s, 0.22 * s, 0.60 * s, c, facing, 0.05))
+    parts.append(cyl(f'p-head{x:.2f}{y:.2f}', 0.095 * s, 0.24 * s,
+                     (x, y, z + 1.56 * s), k, 16))
+    return parts
