@@ -206,3 +206,31 @@ preformulation in your app. **Here each stage is one place, and the stages
 are in order.** The only shared facility is the amine wing, used lightly in
 stage 4 and fully in stage 5, which is the one place where sharing is the
 honest answer: it is the same spray rig either way.
+
+---
+
+## What the rendering costs
+
+Measured on this machine (4 cores, Blender 4.0 Cycles, CPU only), not
+estimated: the atrium reached 5 samples in 61 seconds at 1600&times;900 with
+haze, so a full-quality frame of a large volume is **about 50 minutes**.
+
+| Recipe | Per room | All 55 |
+|---|---|---|
+| 1600&times;900, 300 samples, haze | ~50 min | ~46 h |
+| 1600&times;900, 150 samples, no haze | ~12 min | ~11 h |
+| 1280&times;720, 120 samples, no haze | ~6 min | ~5.5 h |
+
+**The haze is the expensive part**, and it earns its cost only in a tall
+volume where the sun comes through glass and the air is worth seeing. In a
+small lab room it buys nothing, so it goes on the big spaces only: the
+atrium, the two towers, and the entrance.
+
+So: the large volumes at the top recipe, everything else at the middle one.
+That is roughly **four long rooms and fifty short ones, around fourteen
+hours**, which can run in batches rather than in one sitting.
+
+Samples past that buy noise reduction and nothing else. What makes a room
+look real is what is in it &mdash; slabs with joints, mullions, brackets,
+nosings, pendants at several depths, furniture, and people at true scale
+&mdash; and that is modelling, not render time.
