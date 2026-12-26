@@ -44,6 +44,37 @@ def cycles(samples=400, res=(1600, 900), threshold=0.03, bounces=12):
     s.view_settings.exposure = -3.0
 
 
+# The three recipes, settled rather than chosen afresh each time.
+#
+# Measured on this machine, not estimated. The decision that drives them is
+# not picture quality, it is app weight: this is an offline-first PWA that has
+# to install on a phone, it is already about 20 MB, and 55 rooms at the top
+# setting would add 21 MB more. A 1280-wide image is also already past what an
+# iPhone screen can show (about 1179 px across), so the extra pixels are
+# weight carried and never seen.
+#
+#   hero      the four tall volumes - atrium, both towers, the entrance.
+#             These are the ones shown on a laptop, and the only ones where
+#             haze earns its cost, because haze only reads where sunlight
+#             falls through a tall space.
+#   standard  every other room. Same detail, same materials; smaller frame,
+#             fewer samples, no haze.
+#   preview   framing checks only. Never shipped.
+RECIPES = {
+    'hero':     dict(samples=300, res=(1600, 900), threshold=0.04, bounces=10, quality=85, haze=True),
+    'standard': dict(samples=160, res=(1280, 720), threshold=0.05, bounces=8, quality=82, haze=False),
+    'preview':  dict(samples=40, res=(640, 360), threshold=0.12, bounces=6, quality=70, haze=False),
+}
+
+
+def recipe(name):
+    """Apply a named recipe. Returns it, so the caller can read `haze`."""
+    r = RECIPES[name]
+    cycles(samples=r['samples'], res=r['res'], threshold=r['threshold'], bounces=r['bounces'])
+    bpy.context.scene.render.image_settings.quality = r['quality']
+    return r
+
+
 def sky(elevation=42.0, rotation=160.0, strength=1.0):
     w = bpy.data.worlds.new('sky')
     bpy.context.scene.world = w

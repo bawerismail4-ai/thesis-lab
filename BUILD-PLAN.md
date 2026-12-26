@@ -226,9 +226,38 @@ volume where the sun comes through glass and the air is worth seeing. In a
 small lab room it buys nothing, so it goes on the big spaces only: the
 atrium, the two towers, and the entrance.
 
-So: the large volumes at the top recipe, everything else at the middle one.
-That is roughly **four long rooms and fifty short ones, around fourteen
-hours**, which can run in batches rather than in one sitting.
+### Settled
+
+Two recipes, in `render/lib.py` as `RECIPES` so this is not re-decided:
+
+- **hero** &mdash; 1600&times;900, 300 samples, haze, quality 85. The four tall
+  volumes only: the atrium, both towers, the entrance. These are the ones
+  shown on a laptop, and the only ones where haze earns its cost.
+- **standard** &mdash; 1280&times;720, 160 samples, no haze, quality 82.
+  Everything else. Same detail and the same materials; smaller frame.
+
+**The deciding factor is app weight, not picture quality.** This is an
+offline-first PWA that installs on a phone. It is already about 20 MB and
+takes roughly 54 seconds to install. Measured, by re-encoding a real frame:
+
+| Setting | Each | All 55 | App becomes |
+|---|---|---|---|
+| 1600&times;900 q92 | 392 KB | 21 MB | 41 MB |
+| 1600&times;900 q85 | 250 KB | 13 MB | 33 MB |
+| **1280&times;720 q82** | **~165 KB** | **~9 MB** | **~29 MB** |
+
+A 1280-wide image is also already past what an iPhone can show &mdash; about
+1179 px across. The larger frame costs double the download and four times the
+render, and puts the same picture on the phone.
+
+**Not everything gets precached.** The eight campus exteriors and the four
+hero rooms go in the precache; the rest cache themselves as they are visited,
+with a button to fetch them all before travelling. That keeps the install
+light without giving up working offline.
+
+**Rendered in batches, during sessions.** Roughly fourteen hours in total, but
+not queued unattended: this container is reclaimed after a stretch of
+inactivity, so a long overnight batch would most likely be killed part way.
 
 Samples past that buy noise reduction and nothing else. What makes a room
 look real is what is in it &mdash; slabs with joints, mullions, brackets,

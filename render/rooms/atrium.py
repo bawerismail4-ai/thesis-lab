@@ -31,17 +31,13 @@ H = FLOORS * lib.FLOOR
 ROT = math.pi / N
 
 lib.reset()
-lib.cycles(
-    samples=40 if PREVIEW else 300,
-    res=(640, 360) if PREVIEW else (1600, 900),
-    threshold=0.12 if PREVIEW else 0.04,
-    bounces=6 if PREVIEW else 10,
-)
+# The atrium is one of the four tall volumes, so it is a hero frame.
+R = lib.recipe('preview' if PREVIEW else 'hero')
 
 SUN_EL, SUN_ROT = 46.0, 212.0
 lib.sky(SUN_EL, SUN_ROT, 1.0)
 lib.sun(SUN_EL, SUN_ROT, strength=3.6, angle=1.7)
-if not PREVIEW:
+if R['haze']:
     lib.haze(0.0016)
 
 travertine = lib.stone('travertine')
