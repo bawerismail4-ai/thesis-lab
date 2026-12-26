@@ -97,6 +97,14 @@ export const RETIRED: RetiredSection[] = [
       'Solubility, the dose arithmetic and the three-day hold were three sections asking about one decision: what concentration the formulation can carry. They are one section now, in that order.',
   },
   {
+    id: 'preformulation',
+    name: 'Spot measurements',
+    replacedBy: 'pre-ph',
+    nowDoneBy: 'the sixteen stages of the Preformulation chapter',
+    why:
+      'This was the app\u2019s very first section, from when the whole of preformulation was one free-form box, and it was later renamed rather than removed. Its list of studies has since been overtaken: appearance, melting point, FTIR and DSC are asked for on the material\u2019s own record in Materials as received; solubility belongs to Sumatriptan concentration; \u03bbmax and the calibration curve belong to the UV chapter. Each of those stages asks the questions that study actually needs, instead of one box labelled Measurements. The last thing it still held on its own, the partition coefficient, is now in \u201cpH profile: solubility and stability\u201d \u2014 which is where it belongs, because for an ionisable drug the partition is a pH question. Keeping both meant half your DSC traces could end up in one place and half in the other, with no way to tell which set was complete.',
+  },
+  {
     id: 'pre-hydration',
     name: 'Gellan hydration trials',
     replacedBy: 'pre-gellan',

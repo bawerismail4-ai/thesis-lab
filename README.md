@@ -844,20 +844,48 @@ the low and high levels of each factor, the values held fixed, the responses
 you will measure. One record for the design as a whole, dated before the
 first design batch is made.
 
-### And one that genuinely was in the wrong place
+### And one that is gone
 
-Your notebook may still show a section called just **Preformulation**, sitting
-in the chapter among the sixteen stages. That was the free-form section the
-app started with, from the days when the whole chapter was one section. It
-still does something none of the stages do — one measurement with its
-replicates, belonging to no stage — so it has not been thrown away: in the
-app it is called **Spot measurements** now and sits under Methods.
+Your notebook may still show a section called **Spot measurements** — before
+that, just **Preformulation**. It was the free-form section the app started
+with, from the days when the whole chapter was one box: Study, Sample,
+Conditions, Measurements, Result.
 
-An existing notebook keeps the old name, because the app never rewrites
-sections you already have. If you want yours tidied, open **Add / edit
-sections**, open that section, change its name to *Spot measurements* and its
-heading to *Methods*. Or, if it is empty and you do not want it, delete it
-there.
+It was kept for a while because it seemed to do one job no stage did — a
+single measurement with its replicates, belonging to nowhere. Checked
+properly, that was no longer true. Of the studies it offered:
+
+| It offered | Which now has a stage of its own |
+|---|---|
+| Organoleptic properties | Materials as received → Appearance |
+| Melting point | Materials as received → DSC melting onset |
+| Solubility | Sumatriptan concentration → Saturation solubility |
+| UV λmax | Drug content → Wavelength |
+| Calibration curve | Calibration records → The calibration |
+| FTIR compatibility | Materials as received → FTIR trace |
+| DSC | Materials as received → DSC trace |
+| **Partition coefficient** | **nowhere — so it moved, see below** |
+
+Seven of the eight were duplicates of a stage built for them, and the risk of
+a near-duplicate is always the same: half your DSC traces filed in one place
+and half in the other, with no way to tell which set is complete when you come
+to write the chapter.
+
+**The partition coefficient is now in the pH profile**, which is where an
+ionisable drug's partition belongs. The section asks for three things: log P
+of the free base, which is a property of the molecule; log D against pH, which
+is what is actually in your bottle; and how you obtained the number, because
+shake-flask, HPLC and a calculated value do not agree and a reader cannot tell
+them apart from the figure alone. That is the third curve in a subsection that
+already had two, and it carries the trade-off that matters: for a base, the pH
+that dissolves the most drug is usually the pH that lets the least of it cross.
+It is also where the sentence justifying the DDM belongs.
+
+**If Spot measurements is in your notebook with work in it, nothing will
+remove it.** The app lists a retired section, says what replaced it and why,
+and offers to clear it only while it is completely empty — the removal re-reads
+the count itself rather than trusting the list it was given. Move anything you
+want to keep into the stage it belongs to, then clear it yourself.
 
 ## “I updated the app and nothing changed”
 

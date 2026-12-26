@@ -72,53 +72,6 @@ export const DEFAULT_SECTIONS: SectionSchema[] = [
     ],
   },
   {
-    id: 'preformulation',
-    // Out of the Preformulation chapter, and renamed. It was the free-form
-    // section the app started with, back when the chapter was one section;
-    // the chapter has fourteen purpose-built stages now, and a general
-    // section sitting among them with the word "Preformulation" on it read
-    // as a fifteenth stage nobody could name - which is where work goes to
-    // get lost. It still does a job no stage does: a single measurement,
-    // with its replicates, that belongs to no stage. So it keeps the job and
-    // loses the misleading name and the misleading place.
-    name: 'Spot measurements',
-    icon: '⚗️',
-    group: 'Methods',
-    description:
-      'One measurement at a time, with its replicates: a melting point, a density, a \u03bbmax check, anything that belongs to no particular stage of the work. Enter the values and the mean and standard deviation are worked out for you. The staged preformulation work \u2014 the gellan ladder, the drug concentration, the compatibility studies \u2014 has a chapter of its own under Preformulation.',
-    titleField: 'test',
-    dateField: 'date',
-    showInProgress: true,
-    order: 40,
-    fields: [
-      {
-        id: 'test',
-        label: 'Study',
-        type: 'select',
-        options: [
-          'Organoleptic properties',
-          'Melting point',
-          'Solubility',
-          'Partition coefficient',
-          'UV λmax',
-          'Calibration curve',
-          'FTIR compatibility',
-          'DSC',
-          'Other',
-        ],
-      },
-      { id: 'date', label: 'Date', type: 'date' },
-      status(),
-      { id: 'sample', label: 'Sample / medium', type: 'text' },
-      { id: 'conditions', label: 'Conditions', type: 'longtext' },
-      { id: 'values', label: 'Measurements', type: 'replicates', help: 'Mean and SD are calculated automatically' },
-      { id: 'unit', label: 'Unit', type: 'text' },
-      { id: 'result', label: 'Result / interpretation', type: 'longtext' },
-      { id: 'photos', label: 'Photos', type: 'photos' },
-      { id: 'files', label: 'Files (spectra, thermograms)', type: 'files' },
-    ],
-  },
-  {
     id: 'batches',
     group: 'Formulation batches',
     name: 'Formulation batches',
