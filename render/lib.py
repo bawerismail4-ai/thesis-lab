@@ -538,10 +538,15 @@ def cube_face(eye, face, px):
     ob = bpy.data.objects.new('cam', cam)
     bpy.context.collection.objects.link(ob)
     ob.location = eye
+    # A Blender camera looks along its own MINUS Z. So an untouched camera,
+    # rotation (0, 0, 0), is pointing at the FLOOR - which is why 'u' used to
+    # render the floor and 'd' the ceiling, in every room shot through here.
+    # Nobody noticed because you rarely look straight up in a room with a
+    # flat ceiling; in a room with a glass dome over it you notice at once.
     if face == 'u':
-        ob.rotation_euler = (0, 0, 0)
-    elif face == 'd':
         ob.rotation_euler = (_m.pi, 0, 0)
+    elif face == 'd':
+        ob.rotation_euler = (0, 0, 0)
     else:
         ob.rotation_euler = (_m.pi / 2, 0, _m.atan2(-dx, dy))
     bpy.context.scene.camera = ob
