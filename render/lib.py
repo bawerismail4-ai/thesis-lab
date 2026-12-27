@@ -460,7 +460,7 @@ def night(ambient=0.012):
     bpy.context.scene.view_settings.exposure = 0.0
 
 
-def trough(name, p0, p1, width=0.22, z=None, watts=18.0, warm=(0.94, 0.96, 1.0)):
+def trough(name, p0, p1, width=0.22, z=None, watts=18.0, warm=(0.97, 0.975, 1.0)):
     """A long soft ceiling emitter, not a bright point.
 
     Many small bright lamps is how a night interior is usually lit and it is
