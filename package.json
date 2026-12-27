@@ -17,7 +17,8 @@
     "test:reconnect": "node scripts/reconnect-test.mjs",
     "test:photos": "node scripts/photo-bench.mjs",
     "test:lab": "node scripts/lab-test.mjs",
-    "test:update": "node scripts/update-test.mjs"
+    "test:update": "node scripts/update-test.mjs",
+    "test:backup": "node scripts/backup-proof.mjs"
   },
   "dependencies": {
     "@noble/curves": "^2.5.0",

@@ -4551,6 +4551,9 @@ ENGINE=webkit node scripts/smoke-test.mjs      # the same, in Safari’s own eng
 npm run test:quality         # small screens, largest text, a long idle, screen-reader names
 DEVICE="Pixel 7" npm run test:quality          # the same, on an Android phone profile
 npm run test:privacy         # nothing leaves the device: every request logged and off-site ones refused
+npm run test:backup          # fill a device, save one backup, throw the device away, restore on a
+                             # second one, then compare every section, entry and photograph
+BREAK=1 npm run test:backup  # the same, with one entry quietly deleted first: it must FAIL
 npm run test:big             # 3,000 entries: lists, filtering, and the passcode timing
 node scripts/unlock-time.mjs # how long one unlock really takes, in parts
 ```
