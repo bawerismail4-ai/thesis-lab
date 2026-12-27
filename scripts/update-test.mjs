@@ -144,15 +144,33 @@ try {
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.active, {
     timeout: 60000,
   });
-  await page.goto(URL0);
-  await unlock();
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, { timeout: 60000 });
-  check(true, 'the app has installed itself onto the device');
+  // A real reload, said out loud. Opening the app again is the whole point
+  // here - it is how a waiting service worker takes charge - and asking to
+  // navigate to the address already shown no longer does that.
+  //
+  // A page is controlled from its NEXT navigation onwards, never the one it
+  // is on. Roughly one run in three the worker finished activating a moment
+  // after the reload had already started, so that page was never going to be
+  // controlled however long it was given, and a single reload here failed
+  // about a third of the time. Opening it again settles it. This is not the
+  // app being slow: it is by design that nothing is swapped under a page in
+  // use, and on a phone it means the update lands the next time you open it.
+  let opens = 0;
+  for (; opens < 5; opens++) {
+    await page.reload();
+    await unlock();
+    const controlled = await page
+      .waitForFunction(() => navigator.serviceWorker.controller !== null, { timeout: 8000 })
+      .then(() => true, () => false);
+    if (controlled) break;
+  }
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, { timeout: 30000 });
+  check(true, `the app has installed itself onto the device (took ${opens + 1} open${opens ? 's' : ''})`);
 
   // --------------------------------------------------------- 2. no internet
   step = 'with the network switched off';
   await ctx.setOffline(true);
-  await page.goto(URL0);
+  await page.reload();   // opening it again, with no network
   await page.getByText('Enter your passcode').waitFor({ timeout: 60000 });
   check(true, 'the app still opens with no internet at all');
   await unlock();
@@ -241,7 +259,7 @@ try {
 
   step = 'and it still works with no internet on the new version';
   await ctx.setOffline(true);
-  await page.goto(URL0);
+  await page.reload();   // opening it again, with no network
   await unlock();
   check(true, 'the new version runs from the device with the network off, like the old one');
   await ctx.setOffline(false);
