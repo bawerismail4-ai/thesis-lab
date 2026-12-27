@@ -426,3 +426,105 @@ def figure(x, y, z, facing=0.0, coat=(0.17, 0.18, 0.21), skin=(0.62, 0.46, 0.36)
             z + 1.10 * s, 0.10 * s, 0.12 * s, 0.56 * s, co, facing, 0.03)
     cyl(f'neck{tag}', 0.052 * s, 0.10 * s, (x, y, z + 1.46 * s), sk, 12)
     ball(f'head{tag}', 0.098 * s, (x, y, z + 1.60 * s), sk, 2, 1.18)
+
+# ---------------------------------------------------------------- night lab
+
+def night(ambient=0.012):
+    """No sun, no sky. A lab lit only by its own fittings.
+
+    The building is for two people and it is never open to daylight: the rule
+    is that however bright it is outside, inside is always night with the
+    lights on. That is not a limitation, it is a simplification. Daylight
+    through glass is the hardest thing in the file to get right and the most
+    expensive to trace; a fixed artificial rig is tuned once and reused in
+    every room, so all fifty rooms match without any of them being matched by
+    hand.
+
+    The glass stops being a window and becomes a dark mirror, which is what
+    gives a night interior its depth.
+    """
+    w = bpy.context.scene.world
+    if w is None:
+        # reset() clears the scene, world included; sky() made its own and
+        # night() has to do the same rather than assume one is waiting.
+        w = bpy.data.worlds.new('night')
+        bpy.context.scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    nt.nodes.clear()
+    bg = nt.nodes.new('ShaderNodeBackground')
+    bg.inputs['Color'].default_value = (0.02, 0.025, 0.035, 1)
+    bg.inputs['Strength'].default_value = ambient
+    out = nt.nodes.new('ShaderNodeOutputWorld')
+    nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
+    bpy.context.scene.view_settings.exposure = 0.0
+
+
+def trough(name, p0, p1, width=0.22, z=None, watts=18.0, warm=(1.0, 0.93, 0.82)):
+    """A long soft ceiling emitter, not a bright point.
+
+    Many small bright lamps is how a night interior is usually lit and it is
+    the wrong way round for a path tracer: each one is a tiny target to find,
+    so the image stays noisy for hundreds of samples. One long emitter the
+    size of a real light trough is an easy target, converges in a fraction of
+    the samples, and casts the soft wrapped shadow a real fitting casts.
+    """
+    (x0, y0), (x1, y1) = p0, p1
+    import math as _m
+    dx, dy = x1 - x0, y1 - y0
+    ln = _m.hypot(dx, dy)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    me = bpy.data.meshes.new(name)
+    hw, hl = width / 2, ln / 2
+    me.from_pydata([(-hl, -hw, 0), (hl, -hw, 0), (hl, hw, 0), (-hl, hw, 0)], [], [(0, 1, 2, 3)])
+    me.validate()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    ob.location = (cx, cy, z)
+    ob.rotation_euler = (0, 0, _m.atan2(dy, dx))
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = (*warm, 1)
+    em.inputs['Strength'].default_value = watts
+    o = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(em.outputs['Emission'], o.inputs['Surface'])
+    ob.data.materials.append(m)
+    return ob
+
+
+# The app is a cube map: you stand inside a box of six square faces. These are
+# its six directions, in its own axes (Y up), mapped to Blender's (Z up).
+CUBE = {'f': (0, 1, 0), 'r': (1, 0, 0), 'b': (0, -1, 0),
+        'l': (-1, 0, 0), 'u': (0, 0, 1), 'd': (0, 0, -1)}
+
+
+def cube_face(eye, face, px):
+    """A 90-degree square camera, for one face of a room's cube.
+
+    Nothing rendered for the app is a photograph with a chosen frame: it is
+    one sixth of everything visible from one standing point. The lens is not a
+    choice - six 90 degree faces are exactly a full sphere, and any other
+    value leaves a seam.
+    """
+    import math as _m
+    dx, dy, dz = CUBE[face]
+    cam = bpy.data.cameras.new('cam')
+    cam.lens_unit = 'FOV'
+    cam.angle = _m.radians(90.0)
+    ob = bpy.data.objects.new('cam', cam)
+    bpy.context.collection.objects.link(ob)
+    ob.location = eye
+    if face == 'u':
+        ob.rotation_euler = (0, 0, 0)
+    elif face == 'd':
+        ob.rotation_euler = (_m.pi, 0, 0)
+    else:
+        ob.rotation_euler = (_m.pi / 2, 0, _m.atan2(-dx, dy))
+    bpy.context.scene.camera = ob
+    r = bpy.context.scene.render
+    r.resolution_x = r.resolution_y = px
+    return ob
+
