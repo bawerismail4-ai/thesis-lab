@@ -267,12 +267,30 @@ def box(name, cx, cy, cz, sx, sy, sz, mat, rz=0.0, bevel=0.012):
     return _mesh(name, verts, faces, mat, bevel)
 
 
-def cyl(name, r, h, loc, mat, verts_n=28, bevel=0.0):
+def cyl(name, r, h, loc, mat, verts_n=28, bevel=0.0, smooth=True):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts_n, radius=r, depth=h, location=loc)
     ob = bpy.context.object
     ob.name = name
     if mat:
         ob.data.materials.append(mat)
+    if smooth:
+        # A flat-shaded cylinder reads as a faceted block, which is most of
+        # why the first set of figures looked like mannequins.
+        for poly in ob.data.polygons:
+            poly.use_smooth = True
+    return ob
+
+
+def ball(name, r, loc, mat, subdiv=2, squash=1.0):
+    """A smooth sphere: heads, and anything growing in a planter."""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdiv, radius=r, location=loc)
+    ob = bpy.context.object
+    ob.name = name
+    ob.scale = (1.0, 1.0, squash)
+    if mat:
+        ob.data.materials.append(mat)
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
     return ob
 
 
@@ -337,21 +355,44 @@ def stone_varied(name='stone-varied', a=(0.80, 0.735, 0.62), b=(0.70, 0.635, 0.5
     return m
 
 
-def haze(density=0.0016, color=(0.84, 0.88, 0.94)):
-    """A breath of air in the room.
+def haze(size, center=(0, 0, 0), density=0.0016, color=(0.86, 0.90, 0.95)):
+    """A breath of air INSIDE the room, in a box.
 
-    A 33 m shaft full of perfectly clear vacuum looks like a drawing. Real air
-    scatters: distant surfaces lose contrast, and a sunbeam through the glass
-    becomes visible. This is the cheapest realism in the file.
+    This was first written onto the world, and a world volume is infinite: the
+    camera looked out through the glass, through endless fog, and the daytime
+    sky was extinguished to black. The render came back looking like night
+    with only the light fittings burning. The air has to be bounded by the
+    building it is in.
+
+    Worth having, in a tall volume: distant surfaces lose a little contrast and
+    sun through glass becomes something you can see. Worth nothing in a small
+    room, which is why only the hero recipe asks for it.
     """
-    w = bpy.context.scene.world
-    nt = w.node_tree
+    sx, sy, sz = size
+    me = bpy.data.meshes.new('air')
+    hx, hy, hz = sx / 2, sy / 2, sz / 2
+    verts = [(center[0] + dx * hx, center[1] + dy * hy, center[2] + dz * hz)
+             for dx, dy, dz in [(-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
+                                (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)]]
+    me.from_pydata(verts, [], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1),
+                               (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
+    me.validate()
+    ob = bpy.data.objects.new('air', me)
+    bpy.context.collection.objects.link(ob)
+    m = bpy.data.materials.new('air')
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
     vol = nt.nodes.new('ShaderNodeVolumePrincipled')
     vol.inputs['Color'].default_value = (*color, 1)
     vol.inputs['Density'].default_value = density
     vol.inputs['Anisotropy'].default_value = 0.35
-    out = [n for n in nt.nodes if n.type == 'OUTPUT_WORLD'][0]
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
     nt.links.new(vol.outputs['Volume'], out.inputs['Volume'])
+    ob.data.materials.append(m)
+    # The box itself must not block anything: it is air, not a wall.
+    ob.visible_shadow = False
+    return ob
 
 
 def pendant(x, y, z_top, drop, mat_rod, mat_body, mat_light, r=0.085, body=0.46):
@@ -383,5 +424,5 @@ def figure(x, y, z, facing=0.0, coat=(0.17, 0.18, 0.21), skin=(0.62, 0.46, 0.36)
         ax, ay = side * 0.235 * s, 0.0
         box(f'arm{side}{tag}', x + ax * c - ay * sn, y + ax * sn + ay * c,
             z + 1.10 * s, 0.10 * s, 0.12 * s, 0.56 * s, co, facing, 0.03)
-    cyl(f'neck{tag}', 0.052 * s, 0.10 * s, (x, y, z + 1.46 * s), sk, 10)
-    cyl(f'head{tag}', 0.093 * s, 0.235 * s, (x, y, z + 1.60 * s), sk, 16)
+    cyl(f'neck{tag}', 0.052 * s, 0.10 * s, (x, y, z + 1.46 * s), sk, 12)
+    ball(f'head{tag}', 0.098 * s, (x, y, z + 1.60 * s), sk, 2, 1.18)

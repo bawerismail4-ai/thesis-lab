@@ -38,7 +38,9 @@ SUN_EL, SUN_ROT = 46.0, 212.0
 lib.sky(SUN_EL, SUN_ROT, 1.0)
 lib.sun(SUN_EL, SUN_ROT, strength=3.6, angle=1.7)
 if R['haze']:
-    lib.haze(0.0016)
+    # Bounded to the inside of the tower. A world volume is infinite and
+    # swallows the sky; this is the air in THIS room.
+    lib.haze((2 * R_IN, 2 * R_IN, H + 1.0), (0, 0, H / 2), 0.0016)
 
 travertine = lib.stone('travertine')
 slabstone = lib.stone_varied('slab')
@@ -186,8 +188,9 @@ for a_deg in (54, 140, 250, 330):
     lib.cyl('soil', 0.52, 0.04, (px, py, 0.50), soil, 16)
     for _ in range(7):
         ox, oy = (random.random() - 0.5) * 0.7, (random.random() - 0.5) * 0.7
-        lib.cyl('shrub', 0.20 + 0.12 * random.random(), 0.30 + 0.5 * random.random(),
-                (px + ox, py + oy, 0.78 + 0.25 * random.random()), leaf, 10)
+        lib.ball('shrub', 0.21 + 0.11 * random.random(),
+                 (px + ox, py + oy, 0.74 + 0.22 * random.random()), leaf, 2,
+                 0.8 + 0.5 * random.random())
 
 # The desk, by the entrance side.
 da = math.radians(-58)
