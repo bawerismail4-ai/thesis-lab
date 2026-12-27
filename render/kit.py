@@ -395,17 +395,19 @@ def waste(p, x, y, rz=0.0, colour='dark'):
     lib.cyl('wb-lid', 0.175, 0.03, (x, y, 0.47), p['steel'], 20)
 
 
-def door(p, x, y, rz=0.0, w=0.95, h=2.10, vision=True):
+def door(p, x, y, rz=0.0, w=0.95, h=2.10, vision=True, leaf=True):
     c, s = math.cos(rz), math.sin(rz)
 
     def at(du, dv, dz):
         return (x + du * c - dv * s, y + du * s + dv * c, dz)
 
-    lib.box('dr-leaf', *at(0, 0, h / 2), w, 0.045, h, p['case'], rz)
+    if leaf:
+        lib.box('dr-leaf', *at(0, 0, h / 2), w, 0.045, h, p['case'], rz)
     lib.box('dr-fr', *at(0, 0, h + 0.03), w + 0.12, 0.09, 0.06, p['inst'], rz)
     lib.box('dr-fl', *at(-w / 2 - 0.03, 0, h / 2), 0.06, 0.09, h, p['inst'], rz)
     lib.box('dr-frr', *at(w / 2 + 0.03, 0, h / 2), 0.06, 0.09, h, p['inst'], rz)
-    if vision:
+    if vision and leaf:
         lib.box('dr-v', *at(0, 0, 1.55), 0.22, 0.055, 0.60, p['glass'], rz)
-    lib.cyl('dr-h', 0.014, 0.26, at(w / 2 - 0.09, 0.045, 1.05), p['steel'], 14)
-    bpy.context.object.rotation_euler = (math.pi / 2, 0, rz)
+    if leaf:
+        lib.cyl('dr-h', 0.014, 0.26, at(w / 2 - 0.09, 0.045, 1.05), p['steel'], 14)
+        bpy.context.object.rotation_euler = (math.pi / 2, 0, rz)

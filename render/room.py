@@ -20,7 +20,7 @@ CEIL = 2.95          # a real lab ceiling, under the services
 LUX_Z = 2.92         # the luminaire plane
 
 
-def shell(p, w, d, h=CEIL, skirt=True):
+def shell(p, w, d, h=CEIL, skirt=True, door_at=None, door_w=1.10, door_h=2.14):
     """Floor, ceiling and four walls, built inward-facing.
 
     The walls are solid boxes rather than planes: a plane has no thickness and
@@ -31,7 +31,23 @@ def shell(p, w, d, h=CEIL, skirt=True):
     lib.box('floor', 0, 0, -t / 2, w + 2 * t, d + 2 * t, t, p['floor'])
     lib.box('ceiling', 0, 0, h + t / 2, w + 2 * t, d + 2 * t, t, p['ceil'])
     lib.box('w-n', 0, d / 2 + t / 2, h / 2, w + 2 * t, t, h, p['wall'])
-    lib.box('w-s', 0, -d / 2 - t / 2, h / 2, w + 2 * t, t, h, p['wall'])
+    if door_at is None:
+        lib.box('w-s', 0, -d / 2 - t / 2, h / 2, w + 2 * t, t, h, p['wall'])
+    else:
+        # A real opening, not a door leaf pressed against a solid wall. The
+        # first lock screen rendered pure black because of exactly that: the
+        # room was lit, and none of it could get out.
+        x0, x1 = door_at - door_w / 2, door_at + door_w / 2
+        lw = x0 - (-w / 2 - t)
+        rw = (w / 2 + t) - x1
+        if lw > 0.01:
+            lib.box('w-s-l', (-w / 2 - t + x0) / 2, -d / 2 - t / 2, h / 2, lw, t, h, p['wall'])
+        if rw > 0.01:
+            lib.box('w-s-r', (x1 + w / 2 + t) / 2, -d / 2 - t / 2, h / 2, rw, t, h, p['wall'])
+        lib.box('w-s-h', door_at, -d / 2 - t / 2, (door_h + h) / 2,
+                door_w, t, h - door_h, p['wall'])
+        lib.box('w-s-j', door_at, -d / 2 - t / 2, door_h + 0.03,
+                door_w + 0.14, t + 0.03, 0.06, p['inst'])
     lib.box('w-e', w / 2 + t / 2, 0, h / 2, t, d, h, p['wall'])
     lib.box('w-w', -w / 2 - t / 2, 0, h / 2, t, d, h, p['wall'])
     if skirt:

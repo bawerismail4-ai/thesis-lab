@@ -15,6 +15,7 @@ import kit
 import room
 
 W, D = 8.0, 6.0
+DOOR_X = -2.60          # the way in, cut through the south wall
 
 NAME = 'Preformulation laboratory'
 
@@ -29,7 +30,7 @@ EYES = {
 
 
 def build(p):
-    room.shell(p, W, D)
+    room.shell(p, W, D, door_at=DOOR_X)
     room.lighting(p, W, D, rows=2, per_row=3)
     room.signage(p, W, D)
 
@@ -73,7 +74,7 @@ def build(p):
     kit.stool(p, 0.25, -1.35)
 
     # ---- the way in, and the sink by it ---------------------------------
-    kit.door(p, -2.60, -D / 2 + 0.05, rz=0.0)
+    kit.door(p, DOOR_X, -D / 2 - 0.09, rz=0.0, leaf=False)
     kit.safety(p, -1.35, -D / 2 + 0.09)
     kit.notice_board(p, 0.60, -D / 2 + 0.08)
     kit.sink(p, 1.90, -D / 2 + kit.BENCH_D / 2, rz=math.pi)

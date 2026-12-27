@@ -117,8 +117,19 @@ def camera(loc, look_at, lens=24.0, shift=(0.0, 0.0)):
     bpy.context.scene.camera = o
     o.location = loc
     dx, dy, dz = (look_at[0] - loc[0], look_at[1] - loc[1], look_at[2] - loc[2])
+    # Pitch is atan2(hypot, -dz), NOT atan2(hypot, dz).
+    #
+    # Blender's camera looks along local -Z. After a rotation of t about X it
+    # points (0, sin t, -cos t), so matching a target direction needs
+    # cos t = -dz/L, that is t = atan2(hypot, -dz). With the wrong sign the
+    # camera looks UP by as much as it should look down.
+    #
+    # Every shot until now was level, where dz = 0 and both forms give 90
+    # degrees, so nothing caught it. It surfaced on the first aerial - which
+    # rendered pure black, pointed at the sky - and on a bench shot that
+    # showed the ceiling instead of the bench.
     o.rotation_euler = (
-        math.atan2(math.hypot(dx, dy), dz),
+        math.atan2(math.hypot(dx, dy), -dz),
         0.0,
         math.atan2(-dx, dy),
     )
