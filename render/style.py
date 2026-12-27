@@ -17,25 +17,49 @@ import random
 import bpy
 
 import lib
+import styles
 
 # A luxury ceiling is not a laboratory ceiling. These rooms are taller than
 # the working labs, because every one of the reference images gets its drama
 # from height, and because a 2.95 m ceiling with a chandelier under it reads
 # as a basement.
-HEIGHT = {'observatory': 4.6, 'terrace': 3.70, 'onyx': 4.10, 'lumen': 3.95}
+HEIGHT = None  # set below, once _Lazy exists
 
-NAMES = ('observatory', 'terrace', 'onyx', 'lumen')
+class _Lazy(dict):
+    """A dict that fetches a language's value from its module on first ask.
+
+    The four original languages are written in here; every later one is a
+    module under styles/. Those modules import this one, so this one cannot
+    import them at the top - hence filling on demand rather than up front.
+    """
+
+    def __init__(self, attr, base):
+        super().__init__(base)
+        self.attr = attr
+
+    def __missing__(self, name):
+        mod = styles.get(name)
+        if mod is None:
+            raise KeyError(name)
+        self[name] = getattr(mod, self.attr)
+        return self[name]
+
+
+NAMES = styles.ALL
 
 # How far each style is lifted at tonemap. See lib.tonemap: this, and not
 # the value in lib.cycles, is what sets the brightness of a finished frame.
-EXPOSURE = {'observatory': 1.15, 'terrace': 1.00, 'onyx': -0.30, 'lumen': 0.45}
+EXPOSURE = _Lazy('EXPOSURE', {'observatory': 1.15, 'terrace': 1.00,
+                              'onyx': -0.30, 'lumen': 0.45})
+HEIGHT = _Lazy('HEIGHT', {'observatory': 4.6, 'terrace': 3.70,
+                          'onyx': 4.10, 'lumen': 3.95})
 
-TITLE = {
+TITLE = _Lazy('TITLE', {
     'observatory': 'Observatory',
     'terrace': 'Terrace',
     'onyx': 'Onyx',
     'lumen': 'Lumen',
-}
+})
 
 
 # --------------------------------------------------------------------------
@@ -263,6 +287,10 @@ def palette(style, base):
     p['leaf'] = lib.matte('leaf', (0.10, 0.20, 0.09), 0.70)
     p['bark'] = lib.matte('bark', (0.16, 0.13, 0.11), 0.80)
     p['soil'] = lib.matte('soil', (0.09, 0.08, 0.07), 0.90)
+
+    mod = styles.get(style)
+    if mod is not None:
+        return mod.palette(p)
 
     if style == 'observatory':
         p['floor'] = lib.stone('oak-floor', (0.33, 0.21, 0.115), 0.33, bump=0.5)
@@ -508,6 +536,11 @@ def envelope(style, p, r):
     h = HEIGHT[style]
     floor_disc(p, r)
 
+    mod = styles.get(style)
+    if mod is not None:
+        mod.envelope(p, r, h)
+        return h
+
     if style == 'observatory':
         # A glass vault on a low parapet. In a round room this is the
         # obvious move and the only one of the four that could not be done
@@ -591,6 +624,9 @@ def envelope(style, p, r):
 # --------------------------------------------------------------------------
 
 def hero(style, p, r, h):
+    mod = styles.get(style)
+    if mod is not None:
+        return mod.hero(p, r, h)
     if style == 'observatory':
         for i, (rad, tilt, dz) in enumerate(((1.55, 0.05, 0.0), (0.72, 0.05, 0.62))):
             z = h * 0.64 + dz
@@ -636,6 +672,9 @@ def fill(style, p, r, h):
     shot on a 25 mm lens is a white slab across the top of the picture. A
     light you can see is a fitting; a light you cannot see is lighting.
     """
+    mod = styles.get(style)
+    if mod is not None:
+        return mod.fill(p, r, h)
     if style == 'observatory':
         # Uplight behind the parapet, which is the only place in a glass
         # dome you can hide a light at all.
@@ -667,4 +706,7 @@ def fill(style, p, r, h):
 
 def world(style):
     """Outside the glass. Dim, because inside has to win."""
-    lib.night(0.004 if style in ('onyx', 'lumen') else 0.030)
+    mod = styles.get(style)
+    ambient = mod.AMBIENT if mod is not None else (
+        0.004 if style in ('onyx', 'lumen') else 0.030)
+    lib.night(ambient)
