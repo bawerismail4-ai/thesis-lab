@@ -292,16 +292,22 @@ def cyl(name, r, h, loc, mat, verts_n=28, bevel=0.0, smooth=True):
     return ob
 
 
-def ball(name, r, loc, mat, subdiv=2, squash=1.0):
-    """A smooth sphere: heads, and anything growing in a planter."""
+def ball(name, r, loc, mat, subdiv=2, squash=1.0, smooth=True):
+    """A sphere: a head, a leaf cluster, an atom.
+
+    Shaded smooth by default. An icosphere at two subdivisions is 320 flat
+    triangles, and flat-shaded it reads as a cut gemstone - which turned a
+    tree into a pile of blocks and a brass atom into a golf ball.
+    """
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdiv, radius=r, location=loc)
     ob = bpy.context.object
     ob.name = name
     ob.scale = (1.0, 1.0, squash)
+    if smooth:
+        for poly in ob.data.polygons:
+            poly.use_smooth = True
     if mat:
         ob.data.materials.append(mat)
-    for poly in ob.data.polygons:
-        poly.use_smooth = True
     return ob
 
 
