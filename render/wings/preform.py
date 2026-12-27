@@ -77,3 +77,11 @@ def furnish(p, r, h, style):
     kit.safety(p, *B.at(r, 3.92, 0.42), rz=3.92)
     F.data_panel(p, (r - 0.30) * math.cos(5.42), (r - 0.30) * math.sin(5.42), 1.16,
                  rz=5.42 + math.pi / 2, w=2.10, h=1.05, kind='bars', legs=False)
+
+    # ---- the parts of the room nobody photographs ------------------------
+    # Added after the cube map showed what is behind you: a layout composed
+    # for one camera leaves whole sectors of a round room bare. Everything
+    # below stands in a sector the coverage check found empty.
+    F.portal(p, r, 0.131, w=2.05, h=2.45)
+    F.safety_station(p, r, 0.654)
+    F.lockers(p, r, 6.027, 6.277)

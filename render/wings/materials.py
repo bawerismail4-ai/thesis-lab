@@ -50,3 +50,12 @@ def furnish(p, r, h, style):
     F.data_panel(p, (r - 0.30) * math.cos(5.95), (r - 0.30) * math.sin(5.95), 1.14,
                  rz=5.95 + math.pi / 2, w=2.10, h=1.05, kind='rows', legs=False)
     F.tree(p, (r - 1.00) * math.cos(0.72), (r - 1.00) * math.sin(0.72), h=1.90, seed=12)
+
+    # ---- the parts of the room nobody photographs ------------------------
+    # Added after the cube map showed what is behind you: a layout composed
+    # for one camera leaves whole sectors of a round room bare. Everything
+    # below stands in a sector the coverage check found empty.
+    F.portal(p, r, 4.058, w=2.05, h=2.45)
+    F.lockers(p, r, 0.006, 0.256)
+    F.safety_station(p, r, 2.487)
+    F.noticeboard(p, r, 3.534)

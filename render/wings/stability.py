@@ -58,3 +58,15 @@ def furnish(p, r, h, style):
     # ---- the trend, which is the only thing anyone wants to see ---------
     F.data_panel(p, (r - 0.30) * math.cos(0.28), (r - 0.30) * math.sin(0.28), 1.18,
                  rz=0.28 + math.pi / 2, w=2.20, h=1.10, kind='curve', legs=False)
+
+    # ---- the parts of the room nobody photographs ------------------------
+    # Added after the cube map showed what is behind you: a layout composed
+    # for one camera leaves whole sectors of a round room bare. Everything
+    # below stands in a sector the coverage check found empty.
+    F.portal(p, r, 0.654, w=2.00, h=2.40)
+    F.lockers(p, r, 1.838, 2.088)
+    F.noticeboard(p, r, 3.534, w=1.80, h=1.20)
+    F.console(p, r, 4.058, w=2.00)
+    F.safety_station(p, r, 4.581)
+    F.coffee_point(p, r, 5.629)
+    F.lockers(p, r, 6.027, 6.277)

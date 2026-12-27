@@ -409,8 +409,8 @@ def molecule_sculpture(p, cx, cy, z, span=3.0, lift=0.55, seed=7, base_z=0.32):
     k = span / w
     mx = (max(xs) + min(xs)) / 2
     my = (max(ys) + min(ys)) / 2
-    lit = lib.glow('atom-lit', (1.0, 0.80, 0.52), 1.5)
-    cool = lib.glow('atom-cool', (0.48, 0.74, 1.0), 1.3)
+    lit = lib.glow('atom-lit', (1.0, 0.72, 0.38), 0.85)
+    cool = lib.glow('atom-cool', (0.36, 0.66, 1.0), 0.75)
 
     pos = {}
     for key, a in atoms.items():
@@ -428,11 +428,11 @@ def molecule_sculpture(p, cx, cy, z, span=3.0, lift=0.55, seed=7, base_z=0.32):
     for key, (x, y, zz) in pos.items():
         e = atoms[key].get('e', 'C')
         if e == 'C':
-            lib.ball('atom', 0.085, (x, y, zz), p['brass'], subdiv=2)
+            lib.ball('atom', 0.082, (x, y, zz), p['brass'], subdiv=3)
         elif e in ('N', 'S'):
-            lib.ball('atom', 0.125, (x, y, zz), cool, subdiv=2)
+            lib.ball('atom', 0.118, (x, y, zz), cool, subdiv=3)
         else:
-            lib.ball('atom', 0.112, (x, y, zz), lit, subdiv=2)
+            lib.ball('atom', 0.104, (x, y, zz), lit, subdiv=3)
     # It has to stand on something. A model floating free of its plinth is
     # the first thing that says "this was assembled in software".
     low = min(v[2] for v in pos.values())
@@ -448,3 +448,153 @@ def worktable(p, cx, cy, rz=0.0, w=2.40, d=0.95, h=0.75):
         lib.box('wt-leg', cx + sx * (w / 2 - 0.16) * math.cos(rz),
                 cy + sx * (w / 2 - 0.16) * math.sin(rz), h / 2 - 0.035,
                 0.08, d - 0.18, h - 0.07, p['dark'], rz=rz, bevel=0.01)
+
+
+# --------------------------------------------------------------------------
+# the pieces that fill the rest of the circle
+# --------------------------------------------------------------------------
+#
+# These exist because of what the cube map showed: a layout composed for one
+# camera puts everything in one arc, and the moment you turn round there is a
+# third of a room with nothing in it. None of these are decoration for its own
+# sake - a door, a console, a board, a lamp - but they are what a real room
+# has in the parts of it nobody photographs.
+
+
+def _pt(r, a, inset=0.0):
+    rr = r - inset
+    return rr * math.cos(a), rr * math.sin(a)
+
+
+def portal(p, r, a, w=1.95, h=2.40, glow=(1.0, 0.86, 0.62)):
+    """The way in: a lit recess that reads as an opening.
+
+    The drum wall is a continuous arc, so there is no hole to cut. The trick
+    is to push the dark reveal OUTWARD, so it sits almost entirely beyond the
+    wall line and only its mouth is in the room. Built the other way it is
+    not a door at all - it is a black box standing on the floor, which is
+    exactly how the first version of this came out.
+    """
+    x, y = _pt(r, a, -0.34)          # the reveal, mostly outside the wall
+    lib.box('portal-void', x, y, h / 2, 0.92, w, h,
+            lib.matte('portal-dark', (0.055, 0.058, 0.066), 0.88), rz=a, bevel=0.0)
+    bx, by = _pt(r, a, -0.78)        # something to see at the end of it
+    lib.box('portal-back', bx, by, h / 2, 0.06, w - 0.10, h - 0.10,
+            lib.matte('portal-far', (0.16, 0.17, 0.20), 0.80), rz=a, bevel=0.0)
+
+    fx, fy = _pt(r, a, 0.03)         # the frame, standing proud of the wall
+    for u, v, du, dv in ((0, h, w + 0.26, 0.12), (-w / 2 - 0.07, h / 2, 0.13, h),
+                         (w / 2 + 0.07, h / 2, 0.13, h)):
+        lib.box('portal-frame', fx - u * math.sin(a), fy + u * math.cos(a), v,
+                0.16, du, dv, p['accent'], rz=a, bevel=0.012)
+
+    gx, gy = _pt(r, a, -0.26)        # light spilling out of the foot of it
+    lib.box('portal-sill', gx, gy, 0.035, 0.80, w - 0.14, 0.025,
+            lib.glow('portal-lit', glow, 4.0), rz=a, bevel=0.0)
+    lib.box('portal-head', gx, gy, h - 0.14, 0.72, w - 0.18, 0.030,
+            lib.glow('portal-lit2', glow, 2.2), rz=a, bevel=0.0)
+
+
+def console(p, r, a, w=2.20, h=0.74, d=0.42, seed=3):
+    """A low cabinet against the wall, with things left on it."""
+    rng = random.Random(seed)
+    x, y = _pt(r, a, d / 2 + 0.06)
+    lib.box('console', x, y, h / 2 + 0.06, d, w, h - 0.12, p['accent'], rz=a, bevel=0.014)
+    lib.box('console-top', x, y, h, d + 0.05, w + 0.05, 0.045, p['dark'], rz=a, bevel=0.008)
+    lib.box('console-shadow', x, y, 0.03, d - 0.10, w - 0.14, 0.06, p['dark'], rz=a, bevel=0.0)
+    for i in range(4):
+        t = -w / 2 + w * (i + 0.5) / 4
+        ox = x - t * math.sin(a)
+        oy = y + t * math.cos(a)
+        kind = rng.random()
+        mat = rng.choice([p['cream'], p['paper'], p['dark'], p['amber']])
+        if kind < 0.35:
+            rr = rng.uniform(0.07, 0.12)
+            lib.ball('vessel', rr, (ox, oy, h + rr * 0.8), mat, subdiv=2, squash=0.78)
+        elif kind < 0.7:
+            bh = rng.uniform(0.16, 0.28)
+            lib.cyl('vase', rng.uniform(0.05, 0.085), bh, (ox, oy, h + bh / 2), mat, verts_n=20)
+        else:
+            lib.box('stack', ox, oy, h + 0.035, 0.21, 0.26, 0.055, mat, rz=a + 0.2, bevel=0.005)
+
+
+def wall_art(p, r, a, z=1.62, w=1.55, h=1.05, lit=True):
+    """A framed panel. In the app this is where a figure from the work goes."""
+    x, y = _pt(r, a, 0.07)
+    lib.box('art', x, y, z, 0.05, w, h, p['dark'], rz=a, bevel=0.006)
+    lib.box('art-face', x - 0.035 * math.cos(a), y - 0.035 * math.sin(a), z,
+            0.015, w - 0.09, h - 0.09, p['paper'], rz=a, bevel=0.0)
+    for u, v, du, dv in ((0, h / 2, w, 0.045), (0, -h / 2, w, 0.045),
+                         (-w / 2, 0, 0.045, h), (w / 2, 0, 0.045, h)):
+        lib.box('art-frame', x - u * math.sin(a), y + u * math.cos(a), z + v,
+                0.07, du, dv, p['accent'], rz=a, bevel=0.008)
+    if lit:
+        lib.box('art-light', *_pt(r, a, 0.34), z + h / 2 + 0.26, 0.10, w * 0.75, 0.035,
+                lib.glow('art-lit', (1.0, 0.94, 0.84), 5.0), rz=a, bevel=0.0)
+
+
+def floor_lamp(p, x, y, h=1.72, arc=False):
+    lib.cyl('lamp-foot', 0.17, 0.035, (x, y, 0.018), p['accent'], verts_n=28)
+    lib.cyl('lamp-stem', 0.018, h, (x, y, h / 2), p['accent'], verts_n=12)
+    lib.cyl('lamp-shade', 0.14, 0.21, (x, y, h + 0.02), p['cream'], verts_n=24)
+    lib.ball('lamp-lit', 0.085, (x, y, h - 0.04),
+             lib.glow('lamp-glow', (1.0, 0.88, 0.70), 11.0), subdiv=2)
+
+
+def noticeboard(p, r, a, z=1.52, w=1.70, h=1.05, seed=4):
+    """A board with paper on it. Every working room has one."""
+    rng = random.Random(seed)
+    x, y = _pt(r, a, 0.07)
+    lib.box('board', x, y, z, 0.045, w, h, p['dark'], rz=a, bevel=0.006)
+    lib.box('board-face', x - 0.03 * math.cos(a), y - 0.03 * math.sin(a), z,
+            0.015, w - 0.08, h - 0.08, p['case'], rz=a, bevel=0.0)
+    for _ in range(7):
+        u = rng.uniform(-w / 2 + 0.22, w / 2 - 0.22)
+        v = rng.uniform(-h / 2 + 0.16, h / 2 - 0.16)
+        lib.box('notice', x - u * math.sin(a) - 0.042 * math.cos(a),
+                y + u * math.cos(a) - 0.042 * math.sin(a), z + v,
+                0.006, rng.uniform(0.17, 0.25), rng.uniform(0.12, 0.20),
+                p['paper'], rz=a + rng.uniform(-0.05, 0.05), bevel=0.0)
+
+
+def lockers(p, r, a0, a1, h=2.05, d=0.52):
+    """Tall storage against the wall: the unglamorous half of any laboratory."""
+    span = a1 - a0
+    n = max(2, int(abs(span) / math.tau * 22))
+    for i in range(n):
+        a = a0 + span * (i + 0.5) / n
+        x, y = _pt(r, a, d / 2 + 0.06)
+        chord = 2 * (r - d / 2) * math.sin(abs(span / n) / 2) * 1.02
+        lib.box('locker', x, y, h / 2, d, chord, h, p['case'], rz=a, bevel=0.008)
+        fx, fy = _pt(r, a, 0.10)
+        lib.box('locker-line', fx, fy, h / 2, 0.02, 0.012, h - 0.12, p['dark'], rz=a, bevel=0.0)
+        lib.cyl('locker-handle', 0.008, 0.20,
+                (fx - 0.10 * math.sin(a), fy + 0.10 * math.cos(a), 1.22), p['steel'], verts_n=8)
+        lib.box('locker-label', fx - 0.10 * math.sin(a), fy + 0.10 * math.cos(a), 1.62,
+                0.012, 0.16, 0.10, p['paper'], rz=a, bevel=0.0)
+
+
+def coffee_point(p, r, a, w=1.25):
+    """Kettle, cups, a shelf. Two people work here for a year."""
+    x, y = _pt(r, a, 0.34)
+    lib.box('cp-unit', x, y, 0.45, 0.58, w, 0.90, p['case'], rz=a, bevel=0.012)
+    lib.box('cp-top', x, y, 0.92, 0.62, w + 0.04, 0.045, p['top'], rz=a, bevel=0.008)
+    lib.cyl('kettle', 0.085, 0.22, (x - 0.30 * math.sin(a), y + 0.30 * math.cos(a), 1.05),
+            p['steel'], verts_n=20)
+    for i in range(3):
+        t = 0.08 + i * 0.13
+        lib.cyl('cup', 0.042, 0.085, (x - t * math.sin(a) + 0.08 * math.cos(a),
+                                      y + t * math.cos(a) + 0.08 * math.sin(a), 0.985),
+                p['cream'], verts_n=16)
+    lib.box('cp-shelf', *_pt(r, a, 0.20), 1.52, 0.26, w - 0.10, 0.03, p['accent'], rz=a, bevel=0.006)
+
+
+def safety_station(p, r, a):
+    """Eyewash and a shower pull. Not optional in a room with DDM in it."""
+    x, y = _pt(r, a, 0.26)
+    lib.box('eyewash', x, y, 1.02, 0.34, 0.46, 0.14, p['green'], rz=a, bevel=0.01)
+    lib.cyl('shower-pipe', 0.026, 1.05, (x, y, 1.95), p['steel'], verts_n=12)
+    lib.cyl('shower-head', 0.17, 0.05, (x, y, 2.42), p['steel'], verts_n=24)
+    lib.cyl('shower-pull', 0.009, 0.70, (x - 0.20 * math.sin(a), y + 0.20 * math.cos(a), 2.05),
+            p['steel'], verts_n=8)
+    lib.box('safety-sign', *_pt(r, a, 0.06), 1.86, 0.02, 0.34, 0.24, p['green'], rz=a, bevel=0.0)
