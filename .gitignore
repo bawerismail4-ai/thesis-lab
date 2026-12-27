@@ -22,9 +22,10 @@ photo-out
 lab-out
 
 # Blender leaves these behind when it imports render/lib.py.
-render/__pycache__/
-render/rooms/__pycache__/
-render/tools/__pycache__/
+# One rule rather than one per directory: the per-directory list silently
+# missed render/wings/ the moment that directory existed, and a `grep -q`
+# for "__pycache__" matched the old lines and appended nothing.
+__pycache__/
 
 # Render working output, until a room is wired into the app
 render/out/
