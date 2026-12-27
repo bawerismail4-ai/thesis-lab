@@ -23,3 +23,6 @@ lab-out
 
 # Blender leaves these behind when it imports render/lib.py.
 render/__pycache__/
+
+# Render working output, until a room is wired into the app
+render/out/

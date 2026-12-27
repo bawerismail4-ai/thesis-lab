@@ -460,7 +460,7 @@ def night(ambient=0.012):
     bpy.context.scene.view_settings.exposure = 0.0
 
 
-def trough(name, p0, p1, width=0.22, z=None, watts=18.0, warm=(1.0, 0.93, 0.82)):
+def trough(name, p0, p1, width=0.22, z=None, watts=18.0, warm=(0.94, 0.96, 1.0)):
     """A long soft ceiling emitter, not a bright point.
 
     Many small bright lamps is how a night interior is usually lit and it is
@@ -468,6 +468,10 @@ def trough(name, p0, p1, width=0.22, z=None, watts=18.0, warm=(1.0, 0.93, 0.82))
     so the image stays noisy for hundreds of samples. One long emitter the
     size of a real light trough is an easy target, converges in a fraction of
     the samples, and casts the soft wrapped shadow a real fitting casts.
+
+    The default is cool white, around 4000 K, because that is what a
+    laboratory is lit with. Warm white is domestic, and a warm laboratory
+    reads as a kitchen no matter what is standing on the bench.
     """
     (x0, y0), (x1, y1) = p0, p1
     import math as _m
