@@ -528,3 +528,46 @@ def cube_face(eye, face, px):
     r.resolution_x = r.resolution_y = px
     return ob
 
+
+
+# ------------------------------------------------------- the denoise handoff
+
+def exr_passes(folder, stem):
+    """Write colour, albedo and normal as linear EXR, for the denoiser.
+
+    Cycles' own denoiser is not in this build, so the noise has to leave the
+    building to be cleaned. Albedo and normal go with it: without them a
+    denoiser cannot tell speckle from texture and flattens both.
+    """
+    S = bpy.context.scene
+    S.view_layers[0].cycles.denoising_store_passes = True
+    S.use_nodes = True
+    nt = S.node_tree
+    nt.nodes.clear()
+    rl = nt.nodes.new('CompositorNodeRLayers')
+    # 'Noisy Image' only exists where Cycles would have denoised. In a build
+    # without a denoiser there is no such socket: 'Image' IS the noisy image.
+    colour = 'Noisy Image' if 'Noisy Image' in rl.outputs else 'Image'
+    for socket, name in ((colour, 'colour'), ('Denoising Albedo', 'albedo'),
+                         ('Denoising Normal', 'normal')):
+        if socket not in rl.outputs:
+            continue
+        fo = nt.nodes.new('CompositorNodeOutputFile')
+        fo.base_path = folder
+        fo.format.file_format = 'OPEN_EXR'
+        fo.format.color_mode = 'RGB'
+        fo.format.color_depth = '32'
+        fo.file_slots[0].path = f'{stem}-{name}'
+        nt.links.new(rl.outputs[socket], fo.inputs[0])
+
+
+def tonemap(exr, out, quality=80):
+    """Linear EXR in, finished WebP out, through the scene's own view
+    transform - so a denoised frame looks exactly like one Blender wrote."""
+    S = bpy.context.scene
+    S.render.image_settings.file_format = 'WEBP'
+    S.render.image_settings.quality = quality
+    S.view_settings.view_transform = 'Filmic'
+    img = bpy.data.images.load(exr)
+    img.save_render(filepath=out, scene=S)
+    return out

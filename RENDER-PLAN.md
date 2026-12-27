@@ -105,8 +105,50 @@ Blender 4.0's fast renderer, Eevee, was tried and rejected: it has no bounce
 light, so emissive panels light themselves and leave the room black. Not a
 tuning problem - a missing feature in this version.
 
-## 6. The rule that follows from all of it
+## 6. The denoiser, which changes the arithmetic
+
+Ubuntu's Blender is built without OpenImageDenoise, so every bit of noise had
+to be bought with samples. OIDN turns out to be on PyPI as a wheel with the
+library inside. It cannot run inside Blender - Blender's Python is 3.12 and
+the system's is 3.13, so numpy's C extension will not load across the two -
+so the work goes out and comes back:
+
+1. Blender renders at low samples and writes colour, albedo and normal as
+   linear EXR (`lib.exr_passes`).
+2. `render/tools/denoise.py` cleans it, guided by albedo and normal.
+3. Blender tone-maps the result through the scene's own view transform, so a
+   denoised frame looks exactly like one Blender wrote (`lib.tonemap`).
+
+Two details that had to be worked around. opencv-python-headless is built
+without EXR and silently fails to read a Cycles pass; the OpenEXR package
+reads it directly. And this binding exposes only SetSharedFilterImage, with
+no way to set the hdr flag, so the filter wants 0..1 and a linear render with
+a 200 W emitter in it is nowhere near - hence a Reinhard squash before and
+its exact inverse after.
+
+Measured on one 640 face of the night atrium:
+
+| | Time | File | Noise |
+|---|---|---|---|
+| 120 samples, as rendered | 2m25s | 83 KB | visible |
+| 32 samples + denoise | **37s** | **13 KB** | none |
+
+Same exposure to within half a grey level, and the same 3.31% of blown
+highlights, so the round trip is exact rather than approximately right.
+
+**Four times faster and six times smaller.** The campus goes from about
+twenty hours of rendering to about five.
+
+| | Faces | At | Each | Total |
+|---|---|---|---|---|
+| Tier 1, rooms you stand in | 72 | 1280 | ~2.5 min | ~3 h |
+| Tier 2, rooms you pass through | 120 | 800 | ~1 min | ~2 h |
+| Depth and identity maps | 192 | 320 | seconds | ~0.5 h |
+
+## 7. The rule that follows from all of it
 
 Noise costs twice: once in render time, once in file size. A clean image is
-both quicker to ship and smaller to hold. So the sample count is not set by
-taste, it is set by the point where the WebP stops growing.
+both quicker to ship and smaller to hold - 13 KB against 83 KB for the same
+picture. So the sample count is not a matter of taste. It is set by the point
+where the denoiser stops needing more, and that point is far lower than the
+point where the eye stops seeing grain.
