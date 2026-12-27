@@ -38,10 +38,12 @@ def cycles(samples=400, res=(1600, 900), threshold=0.03, bounces=12):
     s.render.film_transparent = False
     s.render.image_settings.file_format = 'WEBP'
     s.render.image_settings.quality = 92
-    # Filmic at 0 blows the Nishita sky to white. -3 is the usable exposure.
+    # Filmic at 0 blows the Nishita sky to white. -3 was usable outdoors but
+    # left the night interiors muddy, with half of a wide drum falling into
+    # black; -2.45 lifts the room without burning the sky out.
     s.view_settings.view_transform = 'Filmic'
     s.view_settings.look = 'Medium Contrast'
-    s.view_settings.exposure = -3.0
+    s.view_settings.exposure = -2.45
 
 
 # The three recipes, settled rather than chosen afresh each time.
@@ -587,13 +589,21 @@ def exr_passes(folder, stem):
         nt.links.new(rl.outputs[socket], fo.inputs[0])
 
 
-def tonemap(exr, out, quality=80):
+def tonemap(exr, out, quality=80, exposure=1.15):
     """Linear EXR in, finished WebP out, through the scene's own view
-    transform - so a denoised frame looks exactly like one Blender wrote."""
+    transform - so a denoised frame looks exactly like one Blender wrote.
+
+    This is where the exposure of every finished picture is actually decided.
+    The value cycles() sets never arrives here: reset() runs between the
+    render and this call and clears it, so for a long time every interior was
+    tonemapped at 0 and came out muddy, with half of a wide drum falling away
+    into black. Changing it in cycles() did nothing at all, twice.
+    """
     S = bpy.context.scene
     S.render.image_settings.file_format = 'WEBP'
     S.render.image_settings.quality = quality
     S.view_settings.view_transform = 'Filmic'
+    S.view_settings.exposure = exposure
     img = bpy.data.images.load(exr)
     img.save_render(filepath=out, scene=S)
     return out

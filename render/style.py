@@ -292,10 +292,15 @@ def palette(style, base):
         # warmth in it at all: seamless pale resin, white panel, steel, and a
         # single cold line of light where the wall meets the floor. Luxury
         # here is the absence of a joint, not the presence of a bronze one.
-        p['floor'] = lib.stone('resin-floor', (0.52, 0.535, 0.55), 0.17, bump=0.05)
-        p['rug'] = lib.matte('rug-ash', (0.30, 0.315, 0.335), 0.92)
-        p['wall'] = lib.matte('panel-white', (0.70, 0.715, 0.73), 0.52)
-        p['ceil'] = lib.matte('panel-ceil', (0.75, 0.765, 0.78), 0.58)
+        # The floor was almost as pale as the walls, and once the exposure
+        # was raised to something you could actually work by, the whole room
+        # went white on white - furniture, floor and wall at one value, with
+        # nothing reading against anything. A dark resin floor is what gives
+        # a white room its edges back.
+        p['floor'] = lib.stone('resin-floor', (0.085, 0.092, 0.105), 0.13, bump=0.04)
+        p['rug'] = lib.matte('rug-ash', (0.16, 0.175, 0.20), 0.92)
+        p['wall'] = lib.matte('panel-white', (0.66, 0.675, 0.70), 0.52)
+        p['ceil'] = lib.matte('panel-ceil', (0.30, 0.315, 0.335), 0.62)
         p['accent'] = lib.metal('brushed-steel', (0.63, 0.645, 0.665), 0.30)
         p['uph'] = lib.matte('uph-ash', (0.41, 0.425, 0.45), 0.84)
         p['seat'] = lib.matte('seat-slate', (0.145, 0.160, 0.185), 0.70)
@@ -630,14 +635,17 @@ def fill(style, p, r, h):
     if style == 'observatory':
         # Uplight behind the parapet, which is the only place in a glass
         # dome you can hide a light at all.
-        for i in range(10):
-            a = math.tau * i / 10
-            x0 = (r - 0.50) * math.cos(a) - 0.55 * math.sin(a)
-            y0 = (r - 0.50) * math.sin(a) + 0.55 * math.cos(a)
-            x1 = (r - 0.50) * math.cos(a) + 0.55 * math.sin(a)
-            y1 = (r - 0.50) * math.sin(a) - 0.55 * math.cos(a)
+        for i in range(14):
+            a = math.tau * i / 14
+            x0 = (r - 0.50) * math.cos(a) - 0.42 * math.sin(a)
+            y0 = (r - 0.50) * math.sin(a) + 0.42 * math.cos(a)
+            x1 = (r - 0.50) * math.cos(a) + 0.42 * math.sin(a)
+            y1 = (r - 0.50) * math.sin(a) - 0.42 * math.cos(a)
             lib.trough('cove', (x0, y0), (x1, y1), width=0.18, z=0.88,
-                       watts=6.5, warm=(0.99, 0.95, 0.88))
+                       watts=11.0, warm=(0.99, 0.95, 0.88))
+        # A second, softer ring over the working side of the room. Without it
+        # the far half of a drum this wide simply falls away into black.
+        light_ring(r * 0.56, h - 0.40, lib.glow('obs-fill', (1.0, 0.95, 0.86), 1.1), 0.34)
     elif style == 'terrace':
         # Between the fins and the deck above them: the fins hide the source
         # and you see only the stripe it throws.

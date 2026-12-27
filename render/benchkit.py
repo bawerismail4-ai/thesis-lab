@@ -6,6 +6,7 @@ instruments have to face the middle. Everything here is in polar coordinates
 for that reason: an angle and a radius, not an x and a y.
 """
 import math
+import random
 
 import kit
 import lib
@@ -56,13 +57,58 @@ def overhead(p, r, a0, a1, z=1.52, h=0.68, depth=0.34, inset=0.0):
            lib.glow('underlight', (0.98, 0.99, 1.0), 6.5), thick=0.09, bevel=0.0)
 
 
-def island(p, cx, cy, rad=1.45, h=BH):
-    """A round island bench, for a drum that wants a middle."""
-    lib.cyl('isl-plinth', rad - 0.16, 0.12, (cx, cy, 0.06), p['dark'], verts_n=48)
-    lib.cyl('isl-case', rad - 0.06, h - 0.165, (cx, cy, 0.12 + (h - 0.165) / 2),
+def island(p, cx, cy, rad=1.45, h=BH, spine=True, seed=5):
+    """A round island bench, for a drum that wants a middle.
+
+    The first version was a solid cylinder with a pale top, and at any size
+    over about a metre it stopped reading as furniture and started reading
+    as a reception desk. What makes an island an island is that you can see
+    under it and there is something standing ON it.
+    """
+    rng = random.Random(seed)
+    lib.cyl('isl-plinth', rad - 0.30, 0.10, (cx, cy, 0.05), p['dark'], verts_n=40)
+    lib.cyl('isl-under', rad - 0.22, 0.035, (cx, cy, 0.34), p['case'], verts_n=44)
+    lib.cyl('isl-case', rad - 0.10, h - 0.52, (cx, cy, 0.42 + (h - 0.52) / 2),
             p['case'], verts_n=48)
-    lib.cyl('isl-top', rad, 0.045, (cx, cy, h - 0.022), p['top'], verts_n=64)
-    lib.ring('isl-edge', 64, rad - 0.012, rad + 0.004, h - 0.045, h, p['steel'])
+    lib.cyl('isl-top', rad, 0.048, (cx, cy, h - 0.024), p['top'], verts_n=64)
+    lib.ring('isl-edge', 64, rad - 0.014, rad + 0.006, h - 0.048, h, p['steel'])
+
+    # drawer lines, so the carcass is not one blank sweep
+    for i in range(8):
+        a = math.tau * i / 8
+        lib.box('isl-seam', cx + (rad - 0.10) * math.cos(a), cy + (rad - 0.10) * math.sin(a),
+                0.42 + (h - 0.52) / 2, 0.016, 0.014, h - 0.56, p['dark'], rz=a, bevel=0.0)
+    for z in (0.56, 0.72):
+        lib.ring('isl-line', 48, rad - 0.115, rad - 0.095, z, z + 0.012, p['dark'])
+
+    # things stored under it
+    for i in range(7):
+        a = math.tau * i / 7 + 0.4
+        x, y = cx + (rad - 0.62) * math.cos(a), cy + (rad - 0.62) * math.sin(a)
+        hgt = rng.uniform(0.14, 0.22)
+        lib.cyl('isl-store', rng.uniform(0.055, 0.085), hgt, (x, y, 0.375 + hgt / 2),
+                p['amber'] if rng.random() < 0.5 else p['glass'], verts_n=14)
+
+    if spine:
+        # A raised rack down the middle: shelf, bottles, a service rail. This
+        # is what stops a big top from being a blank table.
+        sh = h + 0.42
+        for t in (-1, 1):
+            lib.box('isl-post', cx + t * (rad - 0.52), cy, (h + sh) / 2 - 0.02,
+                    0.055, 0.055, sh - h + 0.30, p['steel'], bevel=0.004)
+        lib.box('isl-shelf', cx, cy, sh, 0.34, 2 * (rad - 0.50), 0.035, p['accent'], bevel=0.006)
+        lib.box('isl-rail', cx, cy, sh + 0.30, 0.040, 2 * (rad - 0.50), 0.040, p['steel'], bevel=0.004)
+        lib.box('isl-strip', cx, cy, sh - 0.055, 0.12, 2 * (rad - 0.62), 0.022,
+                lib.glow('isl-lit', (1.0, 0.95, 0.88), 3.2), bevel=0.0)
+        n = int((rad - 0.50) * 2 / 0.17)
+        for i in range(n):
+            ox = -(rad - 0.56) + (i + 0.5) * 2 * (rad - 0.56) / n
+            if rng.random() < 0.25:
+                continue
+            hgt = rng.uniform(0.13, 0.23)
+            lib.cyl('isl-bottle', rng.uniform(0.034, 0.050), hgt,
+                    (cx + ox, cy + rng.uniform(-0.06, 0.06), sh + 0.035 + hgt / 2),
+                    p['amber'] if rng.random() < 0.5 else p['glass'], verts_n=14)
 
 
 def services(p, r, a0, a1, z=1.30, inset=0.0):
@@ -138,3 +184,116 @@ def fume_bay(p, r, a, w=1.55, depth=0.85, h=2.25):
     lib.box('fh-light', x, y, h - 0.30, depth - 0.16, w - 0.20, 0.03,
             lib.glow('fh-lit', (0.98, 0.99, 1.0), 7.0), rz=a, bevel=0.0)
     lib.box('fh-deck', x, y, 0.90, depth - 0.06, w - 0.06, 0.05, p['top'], rz=a, bevel=0.008)
+
+
+# --------------------------------------------------------------------------
+# density
+# --------------------------------------------------------------------------
+#
+# Coverage says every sector of the drum has something in it. It does not say
+# the room looks worked in, and the first full renders proved the difference:
+# a bench run thirteen metres long with four instruments on it reads as a
+# showroom, and a three-metre blank island reads as a reception desk. These
+# two put the rest of a working laboratory back.
+
+
+def dress(p, r, a0, a1, seed=1, every=0.16):
+    """Scatter the things that live on a bench along an arc of it.
+
+    Bottles, racks, beakers, a notebook, a box of tips. Nothing here is an
+    instrument; it is the stuff around the instruments, which is most of what
+    you actually see when you stand in a laboratory.
+    """
+    rng = random.Random(seed)
+    span = a1 - a0
+    n = max(3, int(abs(span) * r / every / 6))
+    for i in range(n):
+        a = a0 + span * (i + 0.5) / n + rng.uniform(-0.012, 0.012)
+        inset = BD + rng.uniform(-0.10, 0.26)
+        x, y = at(r, a, inset)
+        rz = facing_in(a) + rng.uniform(-0.35, 0.35)
+        pick = rng.random()
+        if pick < 0.20:
+            kit.reagents(p, x, y, rz=rz, n=rng.randint(3, 5), amber=rng.random() < 0.6)
+        elif pick < 0.38:
+            kit.glassware(p, x, y, rz=rz, n=rng.randint(3, 6))
+        elif pick < 0.48:
+            kit.pipette_stand(p, x, y, rz=rz)
+        elif pick < 0.62:
+            _tube_rack(p, x, y, rz, rng)
+        elif pick < 0.74:
+            _tip_box(p, x, y, rz, rng)
+        elif pick < 0.86:
+            _notebook(p, x, y, rz, rng)
+        else:
+            _carboy(p, x, y, rz, rng)
+
+
+def _tube_rack(p, x, y, rz, rng):
+    cols, rows = rng.randint(5, 8), 2
+    w, d = cols * 0.034, rows * 0.034
+    lib.box('rack', x, y, BH + 0.022, d + 0.03, w + 0.03, 0.045, p['case'], rz=rz, bevel=0.004)
+    for i in range(cols):
+        for j in range(rows):
+            if rng.random() < 0.22:
+                continue
+            ox = -w / 2 + 0.017 + i * 0.034
+            oy = -d / 2 + 0.017 + j * 0.034
+            tx = x - ox * math.sin(rz) + oy * math.cos(rz)
+            ty = y + ox * math.cos(rz) + oy * math.sin(rz)
+            lib.cyl('tube', 0.0115, 0.072, (tx, ty, BH + 0.072), p['glass'], verts_n=10)
+            lib.cyl('tube-fill', 0.0095, 0.030, (tx, ty, BH + 0.058),
+                    p['liquid'] if rng.random() < 0.7 else p['amber'], verts_n=10)
+
+
+def _tip_box(p, x, y, rz, rng):
+    lib.box('tipbox', x, y, BH + 0.036, 0.115, 0.095, 0.072,
+            p['case'] if rng.random() < 0.5 else p['cobalt'], rz=rz, bevel=0.006)
+    lib.box('tipbox-lid', x, y, BH + 0.076, 0.118, 0.098, 0.012, p['dark'], rz=rz, bevel=0.004)
+
+
+def _notebook(p, x, y, rz, rng):
+    lib.box('notebook', x, y, BH + 0.011, 0.21, 0.165, 0.022, p['paper'], rz=rz, bevel=0.003)
+    lib.box('notebook-spine', x - 0.085 * math.sin(rz), y + 0.085 * math.cos(rz),
+            BH + 0.013, 0.21, 0.016, 0.026, p['dark'], rz=rz, bevel=0.002)
+    if rng.random() < 0.5:
+        lib.cyl('pen', 0.005, 0.135, (x + 0.05 * math.cos(rz), y + 0.05 * math.sin(rz),
+                                      BH + 0.027), p['dark'], verts_n=8)
+
+
+def _carboy(p, x, y, rz, rng):
+    hgt = rng.uniform(0.21, 0.30)
+    lib.cyl('carboy', 0.082, hgt, (x, y, BH + hgt / 2), p['glass'], verts_n=22)
+    lib.cyl('carboy-fill', 0.074, hgt * rng.uniform(0.35, 0.75),
+            (x, y, BH + hgt * rng.uniform(0.18, 0.38)), p['liquid'], verts_n=20)
+    lib.cyl('carboy-cap', 0.030, 0.035, (x, y, BH + hgt + 0.016), p['cobalt'], verts_n=14)
+    lib.box('carboy-label', x, y - 0.084, BH + hgt * 0.55, 0.070, 0.004, 0.055,
+            p['paper'], rz=rz, bevel=0.0)
+
+
+def shelf_run(p, r, a0, a1, z=1.58, rows=2, gap=0.40, seed=2, d=0.30):
+    """Open shelves above a bench, with bottles on them.
+
+    The drums are four metres high and everything in them stood at waist
+    level, so the whole upper half of every view was bare wall. Shelving is
+    what a laboratory actually puts there.
+    """
+    rng = random.Random(seed)
+    span = a1 - a0
+    for row in range(rows):
+        zz = z + row * gap
+        ring_r = r - d / 2 - 0.05
+        lib.ring(f'shelf-{row}', 64, ring_r - d / 2, ring_r + d / 2, zz, zz + 0.030,
+                 p['accent'], rot=0.0)
+        n = max(4, int(abs(span) * r / 0.30))
+        for i in range(n):
+            if rng.random() < 0.30:
+                continue
+            a = a0 + span * (i + 0.5) / n
+            x, y = at(r, a, d / 2 + 0.05)
+            hgt = rng.uniform(0.14, 0.26)
+            mat = p['amber'] if rng.random() < 0.45 else p['glass']
+            lib.cyl('shelf-bottle', rng.uniform(0.035, 0.055), hgt,
+                    (x, y, zz + 0.030 + hgt / 2), mat, verts_n=14)
+            lib.cyl('shelf-cap', 0.022, 0.022, (x, y, zz + 0.030 + hgt + 0.010),
+                    p['dark'], verts_n=10)

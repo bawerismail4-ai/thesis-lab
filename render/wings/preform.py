@@ -15,7 +15,7 @@ import lib
 R = 6.80
 NAME = 'Preformulation'
 SUB = 'ladders, gelation and sprayability'
-CAM = {'loc': (-1.60, -5.60, 1.76), 'look': (0.55, 0.65, 1.32), 'lens': 25.0}
+CAM = {'loc': (-1.30, -3.95, 1.56), 'look': (0.35, 0.95, 1.18), 'lens': 29.0}
 
 
 def furnish(p, r, h, style):
@@ -27,6 +27,7 @@ def furnish(p, r, h, style):
     B.instrument_at(kit.ph_meter, p, r, 1.40, B.BD + 0.10)
     B.instrument_at(kit.microscope, p, r, 1.74, B.BD + 0.06)
     B.instrument_at(kit.oven, p, r, 2.02, B.BD + 0.02)
+    B.dress(p, r, 0.88, 2.12, seed=11)
 
     # ---- hydration: stirrers, the 34 C bath, the sonicator --------------
     B.run(p, r, 2.45, 3.75)
@@ -35,12 +36,16 @@ def furnish(p, r, h, style):
     B.instrument_at(kit.stirrer, p, r, 2.92, B.BD + 0.08, ml=250)
     B.instrument_at(kit.water_bath, p, r, 3.26, B.BD + 0.04)
     B.instrument_at(kit.sonicator, p, r, 3.58, B.BD + 0.08)
+    B.dress(p, r, 2.48, 3.72, seed=12)
+    B.shelf_run(p, r, 2.50, 3.70, z=1.60, rows=2, seed=13)
 
     # ---- judging it: rheology and the gelation screen -------------------
     B.run(p, r, 4.05, 5.15)
     B.instrument_at(kit.rheometer, p, r, 4.30, B.BD + 0.02)
     B.instrument_at(kit.centrifuge, p, r, 4.72, B.BD + 0.06)
     B.instrument_at(kit.glassware, p, r, 5.02, B.BD + 0.14, n=6)
+    B.dress(p, r, 4.08, 5.12, seed=14)
+    B.shelf_run(p, r, 4.10, 5.10, z=1.60, rows=2, seed=15)
     B.stools(p, r, 2.55, 3.70, n=3, inset=B.BD + 0.62)
     B.stools(p, r, 1.00, 1.90, n=2, inset=B.BD + 0.62)
 
@@ -48,10 +53,10 @@ def furnish(p, r, h, style):
     B.fume_bay(p, r, 5.70, w=1.70, depth=0.85, h=2.30)
 
     # ---- the middle: the ladder laid out, 0.1 to 1.0 % in ten steps -----
-    B.island(p, 0.0, 0.0, rad=1.75)
+    B.island(p, 0.0, 0.0, rad=1.32, seed=9)
     for i in range(10):
         a = math.tau * i / 10 + 0.18
-        x, y = 1.33 * math.cos(a), 1.33 * math.sin(a)
+        x, y = 0.98 * math.cos(a), 0.98 * math.sin(a)
         # A beaker with progressively more gellan in it, which is the whole
         # experiment in one object.
         lib.cyl('beaker', 0.055, 0.115, (x, y, B.BH + 0.058), p['glass'], verts_n=18)
