@@ -258,7 +258,16 @@ step = 'the menu gets out of the way at once';
 //
 // Measured as "when can the student READ the new screen", not "when did the
 // code run" - the code was never the slow part.
-{
+//
+// Only on Chromium. Slowing the processor fourfold is done through the Chrome
+// DevTools Protocol, and Playwright has no equivalent for WebKit - asking for
+// one there throws and takes the rest of the suite down with it, which is
+// what used to happen. An unthrottled run would measure a different thing and
+// be compared against a threshold tuned for a slowed phone, so it is skipped
+// and said aloud rather than quietly passed.
+if (ENGINE !== 'chromium') {
+  console.log(`  - skipped on ${ENGINE}: slowing the processor needs Chromium`);
+} else {
   const phCtx = await browser.newContext({
     viewport: { width: 393, height: 851 },
     hasTouch: true,
