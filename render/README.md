@@ -66,7 +66,8 @@ blender -b -noaudio -P concept_cube.py -- --wing pavilion --style observatory --
 | --- | --- |
 | `lib.py` | Blender basics: boxes, cylinders, spheres, lights, cameras, denoising |
 | `kit.py` | laboratory instruments and the base colour palette |
-| `style.py` | the four looks (Observatory, Terrace, Onyx, Lumen) and the circular shell |
+| `style.py` | the circular shell, shared materials, and the four original looks |
+| `styles/*.py` | one module per architectural language added after those four |
 | `benchkit.py` | curved laboratory furniture: benches, chambers, fume bays |
 | `furnish.py` | everything that is not an instrument: seating, shelves, doors, lockers |
 | `wings/*.py` | one layout per wing, each giving `R`, `CAM`, `EYES` and `furnish()` |
@@ -76,9 +77,48 @@ shape of the sumatriptan succinate molecule and the wings are its atoms. All
 placement is in polar coordinates: an angle round the circle and an inset
 from the wall.
 
-## One trap worth repeating
+## Adding a language
+
+No two wings may look alike, so there are many more languages than wings.
+`styles/__init__.py` lists them, records which wing has been given which in
+`CHOSEN`, and `clashes()` returns any language handed to two wings — it must
+always come back empty.
+
+A new language is one file under `styles/`. It declares `HEIGHT`, `TITLE`,
+`EXPOSURE`, `AMBIENT` and four functions — `palette`, `envelope`, `hero`,
+`fill` — and calls `style.py` for the shared parts rather than reinventing
+them. `style.py` asks the registry before falling through to its own four.
+
+`HEIGHT`, `TITLE` and `EXPOSURE` fetch a missing language from its module on
+first ask. A language module imports `style`, so `style` cannot import the
+modules at the top; filling on demand is what breaks that loop.
+
+## The trap that keeps costing objects
 
 `lib.box` bakes its centre *and* its rotation into the mesh and leaves the
-object sitting at the world origin. Setting `rotation_euler` on what comes
-back therefore pivots the thing about the middle of the room, not about
-itself. Use `furnish.rod` for anything at an angle in space.
+object sitting at the world origin. `lib.ring` and `style.light_ring` bake
+their height the same way. Setting `rotation_euler` on what comes back
+therefore pivots the thing about the middle of the **room**, not about
+itself.
+
+It has caught four things so far: the molecule's bonds (sticks thrown flat
+across the floor), two chart lines inside `furnish.data_panel`, and
+Meridian's armillary (two-metre brass hoops swinging down through the
+island and out over the floor).
+
+Build it at the origin, rotate it there, then set `location`. That is all
+`furnish.rod` does, and it is the right pattern for anything at an angle in
+space or tilted off its own axis.
+
+## A thing eyes cannot do
+
+Brightness. I twice compared two renders by eye, concluded a change had
+done nothing, and was wrong both times. Measure it:
+
+```bash
+python3 -c "from PIL import Image; import numpy as np; print(np.asarray(Image.open('x.webp').convert('L'),dtype=float).mean())"
+```
+
+Exposure is also free to change after the fact — the EXR is linear, so
+re-tonemapping an existing frame at a new value takes about a second and
+needs no re-render at all.
