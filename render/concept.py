@@ -59,7 +59,7 @@ def main():
     clean = os.path.join(scratch, f'{stem}-clean.exr')
     subprocess.run(['python3', DENOISE, os.path.join(scratch, stem), clean], check=True)
     lib.reset()
-    lib.tonemap(clean, out, 88)
+    lib.tonemap(clean, out, 88, exposure=ST.EXPOSURE[name])
     print(f'{stem} -> {out}', flush=True)
 
 

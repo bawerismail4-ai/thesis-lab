@@ -26,6 +26,10 @@ HEIGHT = {'observatory': 4.6, 'terrace': 3.70, 'onyx': 4.10, 'lumen': 3.95}
 
 NAMES = ('observatory', 'terrace', 'onyx', 'lumen')
 
+# How far each style is lifted at tonemap. See lib.tonemap: this, and not
+# the value in lib.cycles, is what sets the brightness of a finished frame.
+EXPOSURE = {'observatory': 1.15, 'terrace': 1.00, 'onyx': -0.30, 'lumen': 0.45}
+
 TITLE = {
     'observatory': 'Observatory',
     'terrace': 'Terrace',
@@ -297,7 +301,7 @@ def palette(style, base):
         # went white on white - furniture, floor and wall at one value, with
         # nothing reading against anything. A dark resin floor is what gives
         # a white room its edges back.
-        p['floor'] = lib.stone('resin-floor', (0.085, 0.092, 0.105), 0.13, bump=0.04)
+        p['floor'] = lib.stone('resin-floor', (0.075, 0.082, 0.095), 0.38, bump=0.05)
         p['rug'] = lib.matte('rug-ash', (0.16, 0.175, 0.20), 0.92)
         p['wall'] = lib.matte('panel-white', (0.66, 0.675, 0.70), 0.52)
         p['ceil'] = lib.matte('panel-ceil', (0.30, 0.315, 0.335), 0.62)
