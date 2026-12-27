@@ -57,15 +57,21 @@ def hero(p, r, h):
     # different axis, with a small lit sphere at the common centre. It is
     # the one object in the building that is purely an ornament, and it
     # earns its place by being the thing you look at when you walk in.
-    cz = h - 1.35
-    for rad, rx, ry in ((1.45, 0.00, 0.00), (1.12, 1.30, 0.18), (0.80, 0.42, 1.18)):
-        ring = ST.light_ring(rad, cz, p['accent'], 0.055)
+    cz = h - 1.15
+    # Build each ring centred on the ORIGIN, tilt it there, and only then
+    # lift it. light_ring bakes its height into the mesh, exactly as lib.box
+    # bakes its centre, so tilting a ring that was built at head height
+    # swings it about the middle of the ROOM - which put two-metre brass
+    # hoops through the furniture and out across the floor.
+    for rad, rx, ry in ((0.92, 0.00, 0.00), (0.74, 1.24, 0.16), (0.56, 0.40, 1.12)):
+        ring = ST.light_ring(rad, 0.0, p['accent'], 0.042)
         ring.rotation_euler = (rx, ry, 0.0)
-    lib.ball('core', 0.165, (0, 0, cz), lib.glow('core-lit', (1.0, 0.84, 0.52), 11.0),
+        ring.location = (0.0, 0.0, cz)
+    lib.ball('core', 0.125, (0, 0, cz), lib.glow('core-lit', (1.0, 0.84, 0.52), 11.0),
              subdiv=3)
     for a in (0.6, 2.7, 4.8):
-        lib.cyl('rod', 0.007, h - cz - 0.10,
-                (1.45 * math.cos(a), 1.45 * math.sin(a), cz + (h - cz) / 2 + 0.05),
+        lib.cyl('rod', 0.006, h - cz - 0.90,
+                (0.92 * math.cos(a), 0.92 * math.sin(a), cz + (h - cz) / 2 + 0.44),
                 p['accent'], verts_n=8)
 
 

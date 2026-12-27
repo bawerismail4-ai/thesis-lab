@@ -1,74 +1,84 @@
-"""Cryo: frosted glass, blue-white light, a room that looks cold.
+"""Cryo: a drum lined with lit vapour columns, deep steel blue, very cold.
 
-Built for the wing that keeps things at four degrees. The wall is a double
-skin - sandblasted glass in front of a lit cavity - so the whole drum glows
-evenly and casts almost no shadow, the way a cold store does. The only warm
-thing in the room is whatever you bring into it.
+The first version of this was flat sandblasted panel, and it came out as a
+paler, duller Lumen - which is the one thing a language on this campus may
+not be, because no two wings are allowed to look alike. So the wall is not
+a wall any more: it is a close-set rank of frosted glass columns, each lit
+from inside, standing in a dark steel frame. They read as the vapour tubes
+of a cryogenic store, they give the drum a strong vertical rhythm no other
+language has, and because the light comes from between them the room is
+lit almost entirely by its own perimeter.
+
+Everything in it is blue-cold. The only warm thing is whatever you carry in.
 """
 import math
 
 import lib
 import style as ST
 
-HEIGHT = 3.85
+HEIGHT = 3.95
 TITLE = 'Cryo'
-EXPOSURE = 0.20
-AMBIENT = 0.010
-
-
-def _frosted(name='cryo-frost'):
-    """Sandblasted glass: it transmits, but it scatters everything."""
-    m = lib.matte(name, (0.80, 0.86, 0.92), 0.62)
-    return m
+EXPOSURE = 0.35
+AMBIENT = 0.008
 
 
 def palette(p):
-    p['floor'] = lib.stone('cryo-floor', (0.165, 0.185, 0.215), 0.30, bump=0.06)
-    p['rug'] = lib.matte('rug-ice', (0.26, 0.30, 0.35), 0.92)
-    p['wall'] = _frosted()
-    p['ceil'] = lib.matte('cryo-ceil', (0.40, 0.45, 0.52), 0.70)
-    p['accent'] = lib.metal('steel-cold', (0.58, 0.62, 0.68), 0.22)
-    p['uph'] = lib.matte('uph-ice', (0.34, 0.39, 0.46), 0.86)
-    p['seat'] = lib.matte('seat-steel', (0.20, 0.235, 0.29), 0.74)
+    # Dark enough that a lit column has something to be lit against. The
+    # first version put pale grey on pale grey and nothing read at all.
+    p['floor'] = lib.stone('cryo-floor', (0.055, 0.075, 0.105), 0.26, bump=0.08)
+    p['rug'] = lib.matte('rug-deep', (0.045, 0.065, 0.095), 0.92)
+    p['wall'] = lib.matte('cryo-frame', (0.085, 0.105, 0.135), 0.64)
+    p['ceil'] = lib.matte('cryo-ceil', (0.065, 0.082, 0.110), 0.78)
+    p['accent'] = lib.metal('steel-cold', (0.52, 0.58, 0.66), 0.24)
+    p['uph'] = lib.matte('uph-ice', (0.20, 0.26, 0.34), 0.86)
+    p['seat'] = lib.matte('seat-steel', (0.10, 0.135, 0.18), 0.74)
     return p
 
 
 def envelope(p, r, h):
-    # The lit cavity, then the frosted skin in front of it. Order matters:
-    # the glow has to be behind the glass or the glass is just a white wall.
-    ST.light_ring(r + 0.16, h / 2, lib.glow('cryo-cavity', (0.72, 0.86, 1.0), 1.5), h)
-    ST.arc('skin', r + 0.02, 0.0, math.tau, 0.08, h - 0.08, p['wall'],
-           thick=0.045, seg=168)
-
-    # Steel mullions at close centres: the frosted wall needs a rhythm or it
-    # reads as fog rather than as a built thing.
-    for i in range(36):
-        a = math.tau * i / 36
-        lib.box('mull', (r - 0.02) * math.cos(a), (r - 0.02) * math.sin(a),
-                h / 2, 0.06, 0.035, h - 0.10, p['accent'], rz=a, bevel=0.004)
-    ST.arc('head', r - 0.02, 0.0, math.tau, h - 0.14, h - 0.04, p['accent'],
-           thick=0.09, seg=140)
-    ST.arc('cill', r - 0.02, 0.0, math.tau, 0.0, 0.16, p['accent'], thick=0.09, seg=140)
+    # The dark frame first, so the columns stand in front of something.
+    ST.arc('frame', r + 0.08, 0.0, math.tau, 0.0, h, p['wall'], thick=0.18, seg=150)
     ST.ceiling_disc(p, r, h)
+
+    # The sleeve has to BE the light. The first attempt put a bright core
+    # inside a matte sleeve, and matte is opaque: the columns came out as
+    # dark pillars with their own light sealed inside them.
+    frost = lib.glow('cryo-frost', (0.50, 0.70, 0.96), 2.1)
+
+    # The columns. Close-set, floor to just under the ceiling, each one a
+    # frosted sleeve over a cold core.
+    n = 44
+    for i in range(n):
+        a = math.tau * i / n
+        x, y = (r - 0.26) * math.cos(a), (r - 0.26) * math.sin(a)
+        lib.cyl('col', 0.105, h - 0.66, (x, y, (h - 0.66) / 2 + 0.30), frost, verts_n=20)
+        # A steel collar top and bottom: the columns have to be fixed to
+        # something or they read as a glowing fence.
+        for z in (0.30, h - 0.36):
+            lib.cyl('collar', 0.125, 0.07, (x, y, z), p['accent'], verts_n=18)
+
+    # A continuous steel plinth under them, and a capping ring over.
+    ST.arc('plinth', r - 0.26, 0.0, math.tau, 0.0, 0.30, p['accent'], thick=0.34, seg=130)
+    ST.arc('cap', r - 0.26, 0.0, math.tau, h - 0.30, h - 0.14, p['accent'],
+           thick=0.34, seg=130)
 
 
 def hero(p, r, h):
-    # A flat disc of light, edge-lit, hung low on four steel rods. It is the
-    # ceiling of a cold cabinet, scaled up and made deliberate.
-    rad = r * 0.34
-    z = h - 1.05
-    lib.cyl('disc', rad, 0.075, (0, 0, z), p['wall'], verts_n=72)
-    ST.light_ring(rad - 0.03, z, lib.glow('disc-edge', (0.78, 0.90, 1.0), 9.0), 0.055)
-    lib.cyl('disc-face', rad - 0.10, 0.02, (0, 0, z - 0.055),
-            lib.glow('disc-face', (0.80, 0.90, 1.0), 2.2), verts_n=64)
+    # Four cold bars crossing at the centre, hung low. Small on purpose:
+    # the perimeter is doing the lighting, so the fitting is a marker rather
+    # than a source. The first version hung a two-metre white disc here and
+    # it read as a blown-out ceiling panel.
+    z = h - 1.15
     for i in range(4):
-        a = math.tau * i / 4 + 0.4
-        lib.cyl('rod', 0.009, h - z, ((rad - 0.25) * math.cos(a),
-                                      (rad - 0.25) * math.sin(a), z + (h - z) / 2),
-                p['accent'], verts_n=8)
+        a = math.pi * i / 4
+        lib.box('bar', 0, 0, z, 2.60, 0.085, 0.085, p['accent'], rz=a, bevel=0.008)
+        lib.box('bar-lit', 0, 0, z - 0.055, 2.40, 0.050, 0.022,
+                lib.glow('bar-glow', (0.62, 0.82, 1.0), 7.5), rz=a, bevel=0.0)
+    lib.ball('hub', 0.14, (0, 0, z), p['accent'], subdiv=3)
+    lib.cyl('stem', 0.012, h - z, (0, 0, z + (h - z) / 2), p['accent'], verts_n=10)
 
 
 def fill(p, r, h):
-    # Almost none needed: the wall is the light. One cold ring overhead
-    # stops the middle of the room going flat.
-    ST.light_ring(r * 0.56, h - 0.22, lib.glow('cryo-fill', (0.84, 0.92, 1.0), 1.4), 0.30)
+    # Barely any: the columns are the light. One cold ring keeps the middle
+    # of a wide drum from going flat.
+    ST.light_ring(r * 0.52, h - 0.24, lib.glow('cryo-fill', (0.64, 0.80, 1.0), 1.3), 0.30)
