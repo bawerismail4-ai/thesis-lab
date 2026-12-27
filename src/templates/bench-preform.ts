@@ -47,6 +47,17 @@ const screen = (id: string, label: string, help: string): FieldDef => ({
   help,
 });
 const pics = (label = 'Photographs'): FieldDef => ({ id: 'photos', label, type: 'photos' });
+const yesNo = (id: string, label: string): FieldDef => ({ id, label, type: 'checkbox' });
+const pick = (id: string, label: string, options: string[]): FieldDef => ({ id, label, type: 'select', options });
+const grid = (id: string, label: string): FieldDef => ({ id, label, type: 'screening' });
+const series = (id: string, label: string, xLabel: string, xUnit: string, unit: string): FieldDef => ({
+  id,
+  label,
+  type: 'series',
+  xLabel,
+  ...(xUnit ? { xUnit } : {}),
+  unit,
+});
 /**
  * Which sample a result is about.
  *
@@ -109,6 +120,16 @@ export const HYDRATION_STEPS: Step[] = [
   }),
   b({
     do: 'Disperse the powder cold, before any heat at all',
+    logs: cap(
+      'How it was dispersed',
+      'pre-gellan',
+      [
+        yesNo('sprinkled', 'Sprinkled onto a vortex, not tipped in'),
+        yesNo('fisheyes', 'Fisheyes or undissolved lumps seen'),
+        txt('stirring', 'Stirring'),
+      ],
+      'Fisheyes never fully hydrate. A lump formed in the first minute is still a lump an hour later.',
+    ),
     time: '10 min per flask',
     needs: [
       'Beakers, one per cell of the grid, 100 mL',
@@ -130,6 +151,15 @@ export const HYDRATION_STEPS: Step[] = [
   }),
   b({
     do: 'Heat each cell of the grid to its own temperature and hold it',
+    logs: cap(
+      'This cell of the grid',
+      'pre-gellan',
+      [
+        num('hydrationTemp', 'Hydration temperature', '\u00b0C'),
+        num('hydrationMin', 'Time held at temperature', 'min'),
+      ],
+      'The temperature the solution actually reached, not the setting on the plate',
+    ),
     time: '30 to 45 min per cell',
     needs: [
       'Hot plate with a thermocouple in the liquid, not in the block',
@@ -150,6 +180,15 @@ export const HYDRATION_STEPS: Step[] = [
   }),
   b({
     do: 'Check the water before you blame the gum',
+    logs: cap(
+      'The water',
+      'pre-gellan',
+      [
+        txt('water', 'Water used'),
+        note('notes', 'Which water, and its hardness if you know it'),
+      ],
+      'Calcium in tap water gels the gum before you add anything. Hard water has ruined more gellan ladders than bad technique.',
+    ),
     time: '15 min',
     needs: [
       'Distilled or 18.2 M\u03a9 water, the bottle you will use all week',
@@ -170,6 +209,12 @@ export const HYDRATION_STEPS: Step[] = [
   }),
   b({
     do: 'Decide whether you need the sequestrant arm at all',
+    logs: cap(
+      'The sequestrant decision',
+      'pre-gellan',
+      [note('prepNotes', 'Whether a sequestrant was needed, and the reason either way')],
+      'Decide it once, write it down, and apply it to every rung the same way',
+    ),
     time: '20 min',
     needs: ['Sodium citrate, analytical grade', 'A second set of beakers, if you run the arm'],
     how: [
@@ -223,6 +268,15 @@ export const HYDRATION_STEPS: Step[] = [
   }),
   b({
     do: 'Have the clear ones graded by somebody who did not make them',
+    logs: cap(
+      'Graded by someone else',
+      'pre-gellan',
+      [
+        pick('clarity', 'Clarity', ['Clear', 'Slight haze', 'Cloudy', 'Opaque']),
+        note('notes', 'Who graded them, and whether the two gradings agreed'),
+      ],
+      'You know which flask you struggled with. Somebody who does not know is the better judge.',
+    ),
     time: '20 min',
     needs: ['The photographs, in a random order', 'A second person, briefed on the scale and nothing else'],
     how: [
@@ -239,6 +293,16 @@ export const HYDRATION_STEPS: Step[] = [
   }),
   b({
     do: 'Pick the condition, and say why in one sentence',
+    logs: cap(
+      'The condition you picked',
+      'pre-gellan',
+      [
+        num('hydrationTemp', 'Hydration temperature', '\u00b0C'),
+        num('hydrationMin', 'Time held at temperature', 'min'),
+        pick('verdict', 'Verdict for this rung', ['Carry forward', 'Borderline', 'Rejected']),
+      ],
+      'One sentence saying why. Every rung from here on is made this way, so the reason has to survive being read in a year.',
+    ),
     time: '15 min',
     how: [
       'Take the mildest condition that gave a clear, lump-free sol whose viscosity did not change overnight.',
@@ -258,6 +322,14 @@ export const HYDRATION_STEPS: Step[] = [
 export const MANNITOL_STEPS: Step[] = [
   b({
     do: 'Find out what the mannitol itself is',
+    logs: cap(
+      'The mannitol as received',
+      'pre-components',
+      [
+        pick('component', 'Component', ['Dodecyl maltoside', 'Mannitol', 'Sodium citrate', 'Preservative']),
+        txt('lot', 'Material and lot'),
+      ],
+    ),
     time: '20 min',
     needs: ['The mannitol container', 'Analytical balance', 'A watch glass and a desiccator'],
     how: [
@@ -306,6 +378,14 @@ export const MANNITOL_STEPS: Step[] = [
   }),
   b({
     do: 'Check the pH and the clarity of each mannitol solution',
+    logs: cap(
+      'pH and clarity at each level',
+      'pre-components',
+      [
+        reps('ph', 'pH'),
+        note('notes', 'How clear each solution was'),
+      ],
+    ),
     time: '20 min',
     needs: ['pH meter calibrated that morning', 'A black card and a white card'],
     how: [
@@ -320,6 +400,15 @@ export const MANNITOL_STEPS: Step[] = [
   }),
   b({
     do: 'Work out the mannitol the formulation needs, then check it',
+    logs: cap(
+      'The level the formulation needs',
+      'pre-components',
+      [
+        num('workingLevel', 'Level the formulation will use', '% w/v'),
+        num('osmPredicted', 'Calculated osmolality, if you have no osmometer', 'mOsm/kg'),
+      ],
+      'Work it out, then measure it. Mannitol is not ideal in solution and the calculation is only a starting point.',
+    ),
     time: '30 min',
     how: [
       'Measure the osmolality of the full formulation with no mannitol in it: the drug, the gum and the enhancer all contribute.',
@@ -335,6 +424,15 @@ export const MANNITOL_STEPS: Step[] = [
   }),
   b({
     do: 'Check the mannitol has not changed how it sprays',
+    logs: cap(
+      'Does it still spray the same?',
+      'pre-spray-perf',
+      [
+        reps('shotWeight', 'Weight per actuation', 'mg'),
+        pick('force', 'How hard it was to press', ['1 easy', '2', '3', '4', '5 very hard']),
+      ],
+      'Anything that changes the viscosity changes the spray. Check it rather than assume it.',
+    ),
     time: '30 min',
     needs: ['The nasal pump', 'Analytical balance', 'The two formulations, with and without mannitol'],
     how: [
@@ -372,6 +470,12 @@ export const MANNITOL_STEPS: Step[] = [
   }),
   b({
     do: 'Leave both at 4, 25 and 40 degrees for two weeks',
+    logs: cap(
+      'After two weeks at each temperature',
+      'pre-components',
+      [note('notes', 'What each sample looked like at 4, 25 and 40 \u00b0C after two weeks')],
+      'Mannitol crystallises out of solutions that looked perfectly clear when made',
+    ),
     time: '15 min to set up, 15 min at each look',
     needs: ['Type I glass vials with inert closures', 'A fridge, a bench and a 40 \u00b0C oven'],
     how: [
@@ -388,6 +492,15 @@ export const MANNITOL_STEPS: Step[] = [
   }),
   b({
     do: 'Write the tonicity claim out in the words you will use in the thesis',
+    logs: cap(
+      'The tonicity claim',
+      'pre-components',
+      [
+        pick('verdict', 'What you decided', ['As expected', 'Unexpected \u2014 look again', 'Problem for the formulation']),
+        note('notes', 'The claim, in the words you will use in the thesis'),
+      ],
+      'Say measured or calculated. They are different claims and a reader is entitled to know which.',
+    ),
     time: '15 min',
     how: [
       'State the window you are using and where you took it from.',
@@ -407,6 +520,15 @@ export const MANNITOL_STEPS: Step[] = [
 export const DRUGSOL_STEPS: Step[] = [
   b({
     do: 'Look at the powder before you dissolve any of it',
+    logs: cap(
+      'The powder, before anything is dissolved',
+      'pre-drug',
+      [
+        txt('drugLot', 'Drug lot'),
+        pick('basis', 'Concentrations here are expressed as', ['Sumatriptan succinate (the salt)', 'Sumatriptan (the base)']),
+      ],
+      'Fix salt or base now, here, once. Getting this wrong scales every concentration in the thesis by 1.4.',
+    ),
     time: '20 min',
     needs: [
       'The sumatriptan container, with its certificate of analysis if you have one',
@@ -456,6 +578,16 @@ export const DRUGSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Watch it dissolve, and time it',
+    logs: cap(
+      'How it dissolved',
+      'pre-drug',
+      [
+        num('temperature', 'Temperature held at', '\u00b0C'),
+        num('shakeSpeed', 'Shaker speed', 'rpm'),
+        note('notes', 'How long it took, and whether it needed warming or sonication'),
+      ],
+      'If it needs heat or sonication to dissolve, say so. It changes how the batch is made every time afterwards.',
+    ),
     time: '30 min',
     needs: ['Stopwatch', 'Magnetic stirrer at a fixed speed', 'A clear beaker against a dark background'],
     how: [
@@ -496,6 +628,15 @@ export const DRUGSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Find out what the plastic keeps',
+    logs: cap(
+      'What the plastic kept',
+      'pre-drug',
+      [
+        reps('filterLoss', 'Drug lost on the filter', '%'),
+        note('notes', 'Concentration before and after standing in the plastic, and for how long'),
+      ],
+      'Adsorption onto the container looks exactly like degradation on an assay, and is fixed completely differently',
+    ),
     time: '20 min now, 10 min the next day',
     needs: ['Glass vials', 'The plastic the formulation will actually touch: the spray bottle, pipette tips, syringes'],
     how: [
@@ -534,6 +675,15 @@ export const DRUGSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Try the freeze and the heat, deliberately',
+    logs: cap(
+      'Freeze and heat, on purpose',
+      'pre-drug',
+      [
+        pick('coldChallenge', 'Cold challenge: clear at 2 to 8 \u00b0C?', ['Stayed clear', 'Crystals that redissolved on warming', 'Crystals that did not redissolve', 'Not done']),
+        note('notes', 'What the heat did, and whether anything came back on cooling'),
+      ],
+      'A product ships in winter and sits in a hot car. Find out now, not from a customer.',
+    ),
     time: '2 days, mostly unattended',
     needs: ['A freezer at about \u221221 \u00b0C', 'A 40 \u00b0C oven', 'Vials of the solution, in triplicate'],
     how: [
@@ -550,6 +700,14 @@ export const DRUGSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Write the drug substance section of the thesis now, while it is fresh',
+    logs: cap(
+      'The drug substance section',
+      'pre-drug',
+      [
+        pick('verdict', 'What you decided', ['Dissolves with room to spare', 'Dissolves but tight \u2014 lower the dose', 'Will not reach the dose in this volume', 'Dissolved but failed the hold']),
+        note('notes', 'The paragraph, written while the work is fresh'),
+      ],
+    ),
     time: '30 min',
     how: [
       'Set down the lot, the appearance, the dissolution behaviour, the pH at each concentration, the light result, the filter result and the plastic result.',
@@ -602,6 +760,15 @@ export const MATRIX_STEPS: Step[] = [
   }),
   b({
     do: 'Fix the level of each component, with a reason for each',
+    logs: cap(
+      'The level of each component, and why',
+      'pre-matrix',
+      [
+        txt('levels', 'Concentrations used'),
+        note('notes', 'The reason for each level, one line each'),
+      ],
+      'Each level needs a reason from the work already done, not a round number',
+    ),
     time: '30 min',
     how: [
       'Gellan: the middle of the window the gelation screen and the spray ladder leave open.',
@@ -619,6 +786,12 @@ export const MATRIX_STEPS: Step[] = [
   }),
   b({
     do: 'Make them in one session, in the same way',
+    logs: cap(
+      'Made in one session',
+      'pre-matrix',
+      [note('notes', 'Who made them, in what order, and anything that differed between vials')],
+      'One session, one person, one method. A matrix made over three days measures the three days.',
+    ),
     time: '2 to 3 h',
     how: [
       'Make the gellan stock first, hydrated at the condition you chose, and stood overnight.',
@@ -634,6 +807,15 @@ export const MATRIX_STEPS: Step[] = [
   }),
   b({
     do: 'Let the foam go before you judge anything',
+    logs: cap(
+      'After the foam went',
+      'pre-matrix',
+      [
+        yesNo('premature', 'Did anything gel in the bottle'),
+        note('notes', 'How long the foam took to collapse, and what was underneath it'),
+      ],
+      'DDM foams. Foam reads as haze, and haze reads as incompatibility that is not there.',
+    ),
     time: '1 h, unattended',
     how: [
       'Stand the rack still for an hour after the last vial is made.',
@@ -648,6 +830,15 @@ export const MATRIX_STEPS: Step[] = [
   }),
   b({
     do: 'Walk down the rack and fill one column at a time',
+    logs: cap(
+      'This column of the matrix',
+      'pre-matrix',
+      [
+        grid('matrix', 'The matrix'),
+        txt('precipitate', 'Anything that came out of solution'),
+      ],
+      'One column at a time, the same way down the rack, so the order of looking does not become part of the result',
+    ),
     time: '45 min',
     needs: ['Black and white cards', 'pH meter', 'Camera'],
     how: [
@@ -709,6 +900,16 @@ export const MATRIX_STEPS: Step[] = [
   }),
   b({
     do: 'Read the matrix as a whole, not row by row',
+    logs: cap(
+      'The matrix read as a whole',
+      'pre-matrix',
+      [
+        num('phShift', 'pH shift against the single components'),
+        num('viscosityChange', 'Viscosity change on mixing', '%'),
+        pick('verdict', 'What you decided', ['No interaction seen', 'An interaction worth reporting', 'Incompatible as made']),
+      ],
+      'Compare each combination against its own single components. An effect that is just the sum of the parts is not an interaction.',
+    ),
     time: '30 min',
     needs: ['The filled matrix in the app', 'The photographs'],
     how: [
@@ -766,6 +967,15 @@ export const SPRAYABILITY_STEPS: Step[] = [
   }),
   b({
     do: 'Make the ladder itself, from one stock',
+    logs: cap(
+      'The ladder, from one stock',
+      'pre-spray-perf',
+      [
+        txt('pump', 'Pump and bottle'),
+        note('notes', 'The stock it was diluted from, and how each rung was made'),
+      ],
+      'One stock, diluted down. Rungs made separately differ by their making as much as by their concentration.',
+    ),
     time: '2 h',
     needs: [
       'One gellan stock at 1.0 % w/v, hydrated at the chosen condition and stood overnight',
@@ -815,6 +1025,15 @@ export const SPRAYABILITY_STEPS: Step[] = [
   }),
   b({
     do: 'Check it still works at the end of the bottle',
+    logs: cap(
+      'Near the end of the bottle',
+      'pre-spray-perf',
+      [
+        reps('shotEnd', 'Weight per actuation near the end of the bottle', 'mg'),
+        series('tailOff', 'Shot weight to container exhaustion', 'Actuation', '', 'mg'),
+      ],
+      'The last doses are doses too. A pump that fails at 80 % full is a product that short-doses a patient with a migraine.',
+    ),
     time: '30 min',
     how: [
       'Take the highest concentration that sprayed and empty the bottle down to the last few actuations.',
@@ -890,6 +1109,15 @@ export const SPRAYABILITY_STEPS: Step[] = [
   }),
   b({
     do: 'Find the ceiling, and write it into the design',
+    logs: cap(
+      'The sprayable ceiling',
+      'pre-spray-perf',
+      [
+        pick('verdict', 'Verdict for this sample', ['Carry forward', 'Borderline', 'Rejected']),
+        note('notes', 'The highest concentration that still sprays properly, and what failed above it'),
+      ],
+      'This number is a hard edge on the design space. Write it down and design inside it.',
+    ),
     time: '20 min',
     how: [
       'Read off the highest concentration that still sprayed properly.',
@@ -971,6 +1199,15 @@ export const HETCAM_STEPS: Step[] = [
   }),
   b({
     do: 'Decide what the test can and cannot tell you, and write it down now',
+    logs: cap(
+      'What this test can and cannot say',
+      'pre-irritation',
+      [
+        pick('model', 'Model', ["Hen's egg chorioallantoic membrane (HET-CAM)", 'Sheep nasal mucosa, ex vivo', 'Goat nasal mucosa, ex vivo', 'Cilia beat frequency', 'Other']),
+        note('notes', 'Its limits, written down before any result exists'),
+      ],
+      'Written now, the limits are a method. Written afterwards, they read as excuses.',
+    ),
     time: '30 min',
     how: [
       'Write, in the protocol, that the egg membrane test is a screen and not a replacement for a mammalian irritation test.',
@@ -987,6 +1224,14 @@ export const HETCAM_STEPS: Step[] = [
   }),
   b({
     do: 'Set the eggs up and find the membrane',
+    logs: cap(
+      'The eggs, and the membrane',
+      'pre-irritation',
+      [
+        txt('tissue', 'Tissue or cells'),
+        note('notes', 'Incubation day, how many eggs, and how many were usable'),
+      ],
+    ),
     time: 'Half a day, plus nine days of incubation',
     needs: [
       'Fertilised hen eggs, incubated to day 9 or 10 at 37 \u00b0C and about 60 % humidity',
@@ -1009,6 +1254,16 @@ export const HETCAM_STEPS: Step[] = [
   }),
   b({
     do: 'Run the controls first, every single time',
+    logs: cap(
+      'The controls, run first',
+      'pre-irritation',
+      [
+        txt('positive', 'Positive control'),
+        txt('negative', 'Negative control'),
+        note('notes', 'What each control did, and whether the test is therefore valid today'),
+      ],
+      'If the positive control does not react, nothing measured that day means anything',
+    ),
     time: '30 min',
     needs: [
       'Positive control, typically 0.1 M sodium hydroxide',
@@ -1109,6 +1364,14 @@ export const HETCAM_STEPS: Step[] = [
   }),
   b({
     do: 'Write the safety paragraph with its limits attached',
+    logs: cap(
+      'The safety paragraph',
+      'pre-irritation',
+      [
+        pick('verdict', 'What you decided', ['Non-irritant', 'Slight', 'Moderate', 'Severe \u2014 reformulate']),
+        note('notes', 'The paragraph, with what this test cannot cover stated in it'),
+      ],
+    ),
     time: '30 min',
     how: [
       'Give the score, the band it falls in, the paper the band comes from, and the controls.',
@@ -1157,6 +1420,15 @@ export const STRESS_STEPS: Step[] = [
   }),
   b({
     do: 'Photograph every vial before anything is done to it',
+    logs: cap(
+      'Every vial, before the stress',
+      'pre-stress',
+      [
+        txt('sample', 'Which formulation'),
+        pics('Photographs, before anything was done'),
+      ],
+      'The before photograph is the only evidence of what it looked like. There is no way back to it.',
+    ),
     time: '30 min',
     needs: ['A black card and a white card', 'Camera on a stand at a fixed distance', 'A scale in shot'],
     how: [
@@ -1192,6 +1464,16 @@ export const STRESS_STEPS: Step[] = [
   }),
   b({
     do: 'Run the three freeze-thaw cycles',
+    logs: cap(
+      'The freeze-thaw cycles',
+      'pre-stress',
+      [
+        num('freezeCycles', 'Freeze-thaw cycles'),
+        yesNo('separation', 'Phase separation'),
+        pick('clarityAfter', 'Clarity afterwards', ['Unchanged', 'Slightly hazier', 'Cloudy', 'Separated']),
+      ],
+      'Freezing concentrates everything that is dissolved into whatever water is left. It is the harshest thing in the battery.',
+    ),
     time: 'Three days, mostly unattended',
     needs: ['A freezer at about \u221221 \u00b0C', 'A bench at about 25 \u00b0C'],
     how: [
@@ -1254,6 +1536,12 @@ export const STRESS_STEPS: Step[] = [
   }),
   b({
     do: 'Write the go/no-go rule into the app before you read the results',
+    logs: cap(
+      'The go/no-go rule, written first',
+      'pre-stress',
+      [note('rule', 'The go/no-go rule, written before the data')],
+      'Before you read the results. A rule written afterwards is a description of what you already decided.',
+    ),
     time: '20 min',
     how: [
       'Open the screening table and write the rule in your own words: what a formulation must still do after the battery to go forward.',
@@ -1270,6 +1558,17 @@ export const STRESS_STEPS: Step[] = [
   }),
   b({
     do: 'Settle the design space, and say what carries forward',
+    logs: cap(
+      'What carries into the design',
+      'pre-handover',
+      [
+        num('gellanLow', 'Gellan, low level', '% w/v'),
+        num('gellanHigh', 'Gellan, high level', '% w/v'),
+        note('excluded', 'What was excluded, and why'),
+        note('assumptions', 'What is being assumed rather than measured'),
+      ],
+      'Every edge of the design space should trace to a measurement above it. Where it traces to a judgement, say so.',
+    ),
     time: '45 min',
     how: [
       'Put the floor from the gelation screen, the ceiling from the spray ladder and the survivors of this battery side by side.',

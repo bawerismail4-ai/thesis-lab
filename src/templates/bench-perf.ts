@@ -6,13 +6,48 @@ import type { Step } from '../calc/steps';
 import { b } from './bench';
 import {
   MUCOADHESION,
+  MUCO_CONDITIONS,
+  MUCO_CONTACT,
+  MUCO_CONTROLS,
+  MUCO_FORCE,
+  MUCO_MOUNT,
+  MUCO_MUCIN,
+  MUCO_PIECES,
+  MUCO_RECORD,
+  MUCO_REPLICATES,
+  MUCO_TISSUE,
+  PERM_AFTER,
+  PERM_APPROVAL,
+  PERM_ARMS,
+  PERM_BALANCE,
+  PERM_DISSECT,
+  PERM_EQUILIBRATE,
+  PERM_HISTOLOGY,
   PERM_INTEGRITY,
   PERM_RESULT,
+  PERM_SAMPLING,
+  PERM_THICKNESS,
   PERM_TISSUE,
+  RELEASE_ASSAY,
+  RELEASE_CONTROLS,
+  RELEASE_DOSE,
+  RELEASE_EQUILIBRATE,
+  RELEASE_KINETICS,
+  RELEASE_MEMBRANE,
   RELEASE_PROFILE,
+  RELEASE_SAMPLING,
   RELEASE_SETUP,
+  RELEASE_SINK,
   RELEASE_STATUS,
   RHEOLOGY,
+  RHEO_ENHANCER,
+  RHEO_INSTRUMENT,
+  RHEO_LOADING,
+  RHEO_LOOP,
+  RHEO_MODEL,
+  RHEO_RECOVERY,
+  RHEO_SWEEPS,
+  RHEO_TRIGGERED,
 } from './captures';
 
 // ---------------------------------------------------------------------------
@@ -22,6 +57,7 @@ import {
 export const RHEO_STEPS: Step[] = [
   b({
     do: 'Check the instrument before you trust a single number from it',
+    logs: RHEO_INSTRUMENT,
     time: '1 h',
     needs: [
       'Rotational rheometer or viscometer',
@@ -44,6 +80,7 @@ export const RHEO_STEPS: Step[] = [
   }),
   b({
     do: 'Load the sample properly, trim it, and let it rest',
+    logs: RHEO_LOADING,
     time: '15 min per sample',
     needs: [
       'About 1.5 mL of sample for a 40 mm plate at a 1 mm gap',
@@ -84,6 +121,7 @@ export const RHEO_STEPS: Step[] = [
   }),
   b({
     do: 'Fit a flow model and say which one fits',
+    logs: RHEO_MODEL,
     time: '1 h at a desk',
     needs: ['The exported flow curve', 'The Analysis section of this app, or a spreadsheet'],
     how: [
@@ -99,6 +137,7 @@ export const RHEO_STEPS: Step[] = [
   }),
   b({
     do: 'Repeat at 34 °C, and after contact with nasal fluid',
+    logs: RHEO_TRIGGERED,
     time: '2 h',
     needs: ['The same sample', 'Simulated nasal fluid at 34 °C', 'The Peltier plate at 34 °C'],
     how: [
@@ -115,6 +154,7 @@ export const RHEO_STEPS: Step[] = [
   }),
   b({
     do: 'Run the amplitude and frequency sweeps',
+    logs: RHEO_SWEEPS,
     time: '2 h',
     needs: ['The rheometer in oscillation mode', 'Sol and gel samples', 'The solvent trap'],
     how: [
@@ -131,6 +171,7 @@ export const RHEO_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the recovery after shear — the three-interval test',
+    logs: RHEO_RECOVERY,
     time: '1 h',
     needs: ['The rheometer', 'A fresh sample', 'A programme with three intervals'],
     how: [
@@ -149,6 +190,7 @@ export const RHEO_STEPS: Step[] = [
   }),
   b({
     do: 'Run a hysteresis loop if you want the thixotropy number',
+    logs: RHEO_LOOP,
     time: '45 min',
     needs: ['The rheometer', 'A fresh sample'],
     how: [
@@ -163,6 +205,7 @@ export const RHEO_STEPS: Step[] = [
   }),
   b({
     do: 'Check what the enhancer did to the rheology',
+    logs: RHEO_ENHANCER,
     time: '2 h',
     needs: ['Formulation with DDM and the same formulation without it', 'The rheometer'],
     how: [
@@ -196,6 +239,7 @@ export const RHEO_STEPS: Step[] = [
 export const MUCO_STEPS: Step[] = [
   b({
     do: 'Get the tissue, and get the paperwork for it, before anything else',
+    logs: MUCO_TISSUE,
     time: 'Days to weeks, so start early',
     needs: [
       'The ethics or tissue-use approval your institution requires',
@@ -218,6 +262,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Prepare the tissue pieces, all the same way',
+    logs: MUCO_PIECES,
     time: '1 h',
     needs: [
       'A dissecting board, scalpel with fresh blades, fine forceps and scissors',
@@ -239,6 +284,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Mount the tissue on the holder',
+    logs: MUCO_MOUNT,
     time: '20 min per sample',
     needs: [
       'A texture analyser with a mucoadhesion rig, or a modified balance arrangement',
@@ -259,6 +305,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Bring everything to temperature and keep the tissue wet',
+    logs: MUCO_CONDITIONS,
     time: '15 min',
     needs: ['A temperature-controlled enclosure or a water jacket at 34 °C', 'Simulated nasal fluid in a dropper', 'A timer'],
     how: [
@@ -275,6 +322,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Apply the formulation and let it gel',
+    logs: MUCO_CONTACT,
     time: '10 min per sample',
     needs: ['A positive-displacement pipette', '100 µL of formulation per sample', 'A timer'],
     how: [
@@ -288,6 +336,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Run the measurement',
+    logs: MUCO_FORCE,
     time: '5 min per sample',
     needs: ['The texture analyser with its settings written down', 'The mounted, dosed tissue'],
     how: [
@@ -319,6 +368,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Replicate properly, across animals',
+    logs: MUCO_REPLICATES,
     time: 'Several collection days',
     needs: ['Tissue from at least three different animals', 'At least six pieces per formulation'],
     how: [
@@ -333,6 +383,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Run the controls that make the numbers mean something',
+    logs: MUCO_CONTROLS,
     time: '1 day',
     needs: ['Water, plain gellan solution, and a known mucoadhesive such as a carbomer or chitosan gel', 'The same rig'],
     how: [
@@ -346,6 +397,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'If there is no tissue, use the mucin method and say so',
+    logs: MUCO_MUCIN,
     time: '1 day',
     needs: [
       'Porcine gastric mucin, type II',
@@ -366,6 +418,7 @@ export const MUCO_STEPS: Step[] = [
   }),
   b({
     do: 'Record it against the formulation, not in a notebook of its own',
+    logs: MUCO_RECORD,
     time: '20 min',
     needs: ['The Mucoadhesion section of this app', 'The batch record'],
     how: [
@@ -384,6 +437,7 @@ export const MUCO_STEPS: Step[] = [
 export const RELEASE_STEPS: Step[] = [
   b({
     do: 'Check sink conditions on paper before you touch an apparatus',
+    logs: RELEASE_SINK,
     time: '30 min at a desk',
     needs: ['Your measured solubility in the receptor medium', 'The dose you will apply', 'The receptor volume of your cells'],
     how: [
@@ -401,6 +455,7 @@ export const RELEASE_STEPS: Step[] = [
   }),
   b({
     do: 'Prepare the membranes',
+    logs: RELEASE_MEMBRANE,
     time: '1 h plus soaking',
     needs: [
       'Dialysis membrane of a stated molecular weight cut-off, usually 12 to 14 kDa',
@@ -444,6 +499,7 @@ export const RELEASE_STEPS: Step[] = [
   }),
   b({
     do: 'Let it equilibrate',
+    logs: RELEASE_EQUILIBRATE,
     time: '30 min',
     needs: ['The assembled cells', 'A thermometer in one cell’s receptor, or a calibrated jacket'],
     how: [
@@ -455,6 +511,7 @@ export const RELEASE_STEPS: Step[] = [
   }),
   b({
     do: 'Apply the dose, and let it gel the way it would in the nose',
+    logs: RELEASE_DOSE,
     time: '20 min',
     needs: ['A positive-displacement pipette', 'The formulation', 'Simulated nasal fluid', 'A timer'],
     how: [
@@ -472,6 +529,7 @@ export const RELEASE_STEPS: Step[] = [
   }),
   b({
     do: 'Sample on a fixed schedule, and replace what you take',
+    logs: RELEASE_SAMPLING,
     time: '8 h, or 24 with a late point',
     needs: [
       'A 1 mL syringe with a long needle, or a positive-displacement pipette',
@@ -493,6 +551,7 @@ export const RELEASE_STEPS: Step[] = [
   }),
   b({
     do: 'Assay the samples against a curve made that day',
+    logs: RELEASE_ASSAY,
     time: '4 h',
     needs: ['The validated assay', 'A fresh standard curve in the receptor medium', 'The samples'],
     how: [
@@ -505,6 +564,7 @@ export const RELEASE_STEPS: Step[] = [
   }),
   b({
     do: 'Run the controls that tell you what you actually measured',
+    logs: RELEASE_CONTROLS,
     time: '1 day',
     needs: ['A drug solution at the same concentration as the formulation', 'A cell with no formulation', 'The same membranes'],
     how: [
@@ -535,6 +595,7 @@ export const RELEASE_STEPS: Step[] = [
   }),
   b({
     do: 'Fit the kinetic models',
+    logs: RELEASE_KINETICS,
     time: '1 h',
     needs: ['The corrected profile', 'The Analysis section of this app'],
     how: [
@@ -569,6 +630,7 @@ export const RELEASE_STEPS: Step[] = [
 export const PERM_STEPS: Step[] = [
   b({
     do: 'Arrange the tissue and the approvals before you plan anything else',
+    logs: PERM_APPROVAL,
     time: 'Weeks, so start at the beginning of the project',
     needs: [
       'The institutional approval for animal tissue use',
@@ -603,6 +665,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Dissect carefully, and keep the right layer',
+    logs: PERM_DISSECT,
     time: '2 h',
     needs: [
       'Dissecting board, scalpel with fresh blades, fine curved scissors, fine forceps',
@@ -624,6 +687,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the thickness of every piece',
+    logs: PERM_THICKNESS,
     time: '30 min',
     needs: ['A digital micrometer with a flat anvil, or a calibrated thickness gauge', 'Paper towel'],
     how: [
@@ -661,6 +725,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Equilibrate',
+    logs: PERM_EQUILIBRATE,
     time: '30 min',
     needs: ['The mounted cells', 'The bath at 34 °C'],
     how: [
@@ -672,6 +737,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Dose the three arms in parallel',
+    logs: PERM_ARMS,
     time: '30 min',
     needs: [
       'The gel formulation, the same formulation without DDM, and a plain drug solution',
@@ -694,6 +760,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Sample on schedule',
+    logs: PERM_SAMPLING,
     time: '6 to 8 h',
     needs: ['Syringes or pipettes', 'Pre-warmed buffer for replacement', 'Labelled vials', 'Alarms'],
     how: [
@@ -723,6 +790,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Check the integrity again after the run',
+    logs: PERM_AFTER,
     time: '30 min',
     needs: ['The voltohmmeter or the marker solution'],
     how: [
@@ -736,6 +804,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Account for all the drug at the end',
+    logs: PERM_BALANCE,
     time: '1 day',
     needs: ['Extraction solvent', 'A homogeniser or a sonicator', 'The assay', 'Swabs for the donor compartment'],
     how: [
@@ -753,6 +822,7 @@ export const PERM_STEPS: Step[] = [
   }),
   b({
     do: 'Fix tissue for histology at the end',
+    logs: PERM_HISTOLOGY,
     time: '1 h, then the histology service’s turnaround',
     needs: ['10 % neutral buffered formalin', 'Labelled cassettes or pots', 'The histology service’s instructions'],
     how: [

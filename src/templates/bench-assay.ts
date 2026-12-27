@@ -6,23 +6,56 @@
 import type { Step } from '../calc/steps';
 import { b } from './bench';
 import {
+  COMPAT_FOLLOW,
+  COMPAT_FTIR,
+  COMPAT_GELLAN,
+  COMPAT_LIST,
   COMPAT_PULL,
   COMPAT_SET,
   COMPAT_SPECTRA,
+  COMPAT_STORE,
   COMPAT_VERDICT,
+  COMPAT_ZERO,
+  HPLC_ACID,
+  HPLC_BALANCE,
   HPLC_FORCED,
+  HPLC_LAP,
   HPLC_LIMITS,
+  HPLC_OTHER_ARMS,
+  HPLC_REPORT,
+  HPLC_ROBUST,
+  HPLC_SOLUTIONS,
+  HPLC_SPECIFICITY,
+  HPLC_START,
   HPLC_SUITABILITY,
   IDENTITY_CONTAINER,
   IDENTITY_LOD,
   IDENTITY_SPECTRA,
   IDENTITY_VERDICT,
+  ID_FTIR,
+  ID_LOOK,
+  ID_MELT,
+  ID_SOLUBILITY,
+  ID_STORE,
+  ID_UV_SCAN,
   PHSOL_BUFFERS,
   PHSOL_CURVE,
+  PHSOL_EQUIL,
+  PHSOL_EXCESS,
+  PHSOL_PH,
+  PHSOL_SEPARATE,
   PHSOL_SOLID,
   PHSOL_WINDOW,
+  UV_ACCURACY,
   UV_CURVE,
+  UV_FILTER,
+  UV_LAMBDA,
+  UV_LIMITS,
+  UV_MEDIA,
+  UV_PRECISION,
+  UV_ROBUST,
   UV_SETUP,
+  UV_SPECIFICITY,
   UV_VALID,
 } from './captures';
 
@@ -56,6 +89,7 @@ export const IDENTITY_STEPS: Step[] = [
   }),
   b({
     do: 'Describe what the powder actually looks like',
+    logs: ID_LOOK,
     time: '15 min',
     needs: [
       'A clean watch glass and a spatula',
@@ -101,6 +135,7 @@ export const IDENTITY_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the melting point',
+    logs: ID_MELT,
     time: '45 min',
     needs: [
       'Melting point apparatus, capillary type',
@@ -123,6 +158,7 @@ export const IDENTITY_STEPS: Step[] = [
   }),
   b({
     do: 'Run the infrared spectrum',
+    logs: ID_FTIR,
     time: '1 h',
     needs: [
       'FTIR spectrometer, with an attenuated-total-reflectance accessory if you have one',
@@ -166,6 +202,7 @@ export const IDENTITY_STEPS: Step[] = [
   }),
   b({
     do: 'Record the ultraviolet spectrum and fix the wavelength you will use',
+    logs: ID_UV_SCAN,
     time: '1 h',
     needs: [
       'UV spectrophotometer and two matched quartz cells',
@@ -187,6 +224,7 @@ export const IDENTITY_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the solubility in the vehicle you will actually use',
+    logs: ID_SOLUBILITY,
     time: '24 h, mostly waiting',
     needs: [
       'Four 20 mL glass vials with tight caps',
@@ -224,6 +262,7 @@ export const IDENTITY_STEPS: Step[] = [
   }),
   b({
     do: 'Store the material properly and finish the record',
+    logs: ID_STORE,
     time: '20 min',
     needs: ['A desiccator or a sealed container', 'A dry cupboard, or the refrigerator if the label says so', 'The material record'],
     how: [
@@ -244,6 +283,7 @@ export const IDENTITY_STEPS: Step[] = [
 export const UV_STEPS: Step[] = [
   b({
     do: 'Make the media and check their pH before anything else',
+    logs: UV_MEDIA,
     time: '1 h',
     needs: [
       'Distilled or 18.2 MΩ water',
@@ -290,6 +330,7 @@ export const UV_STEPS: Step[] = [
   }),
   b({
     do: 'Make an intermediate dilution and confirm the maximum',
+    logs: UV_LAMBDA,
     time: '30 min',
     needs: ['The stock', 'A 100 mL volumetric flask', 'Pipettes', 'The spectrophotometer and matched quartz cells'],
     how: [
@@ -327,6 +368,7 @@ export const UV_STEPS: Step[] = [
   }),
   b({
     do: 'Prove the accuracy by recovering drug from the real placebo',
+    logs: UV_ACCURACY,
     time: '3 h',
     needs: [
       'Placebo: the full vehicle with gellan, mannitol and DDM, but no drug',
@@ -348,6 +390,7 @@ export const UV_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the precision, both kinds',
+    logs: UV_PRECISION,
     time: '2 days',
     needs: ['Six independently prepared samples at the working concentration', 'A second analyst, or a second day and a second instrument'],
     how: [
@@ -361,6 +404,7 @@ export const UV_STEPS: Step[] = [
   }),
   b({
     do: 'Prove specificity against the placebo, with the enhancer in it',
+    logs: UV_SPECIFICITY,
     time: '1 h',
     needs: ['Placebo at the same dilution as a sample', 'A standard', 'A spiked placebo', 'The spectrophotometer'],
     how: [
@@ -378,6 +422,7 @@ export const UV_STEPS: Step[] = [
   }),
   b({
     do: 'Prove the filter does not take the drug',
+    logs: UV_FILTER,
     time: '45 min',
     needs: ['A standard at the working concentration', '0.45 µm syringe filters, the type you use for samples', 'Three clean vials'],
     how: [
@@ -393,6 +438,7 @@ export const UV_STEPS: Step[] = [
   }),
   b({
     do: 'Determine the detection and quantitation limits',
+    logs: UV_LIMITS,
     time: '1 h at a desk, with the curve data',
     needs: ['The calibration data from at least three curves', 'A spreadsheet, or Calculators → Validation in this app'],
     how: [
@@ -407,6 +453,7 @@ export const UV_STEPS: Step[] = [
   }),
   b({
     do: 'Test the robustness, and how long a solution lasts',
+    logs: UV_ROBUST,
     time: '1 day',
     needs: ['Standards and samples', 'The ability to change pH, wavelength and temperature slightly', 'A refrigerator and the bench'],
     how: [
@@ -467,6 +514,7 @@ export const PHSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Add enough drug that some will not dissolve',
+    logs: PHSOL_EXCESS,
     time: '1 h',
     needs: ['Seven 20 mL glass vials with tight caps', '10 mL of each buffer', 'The drug, and a spatula'],
     how: [
@@ -481,6 +529,7 @@ export const PHSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Equilibrate for long enough, and prove it was long enough',
+    logs: PHSOL_EQUIL,
     time: '48 h',
     needs: ['A shaking water bath or roller mixer at 25 ± 0.5 °C, or 37 °C if that is your stated condition', 'The capped vials'],
     how: [
@@ -497,6 +546,7 @@ export const PHSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Separate the solid at the temperature it equilibrated at',
+    logs: PHSOL_SEPARATE,
     time: '1 h',
     needs: [
       'Syringes and 0.45 µm filters, warmed to the bath temperature',
@@ -516,6 +566,7 @@ export const PHSOL_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the pH of the supernatant, not of the buffer',
+    logs: PHSOL_PH,
     time: '30 min',
     needs: ['pH meter', 'A little of each supernatant', 'Small beakers'],
     how: [
@@ -585,6 +636,7 @@ export const PHSOL_STEPS: Step[] = [
 export const COMPAT_STEPS: Step[] = [
   b({
     do: 'Write the whole sample list down before you weigh anything',
+    logs: COMPAT_LIST,
     time: '45 min at a desk',
     needs: ['Your notebook', 'The list of excipients you will use', 'Labels for every vial'],
     how: [
@@ -623,6 +675,7 @@ export const COMPAT_STEPS: Step[] = [
   }),
   b({
     do: 'Analyse the time-zero set fully',
+    logs: COMPAT_ZERO,
     time: '1 day',
     needs: ['FTIR, DSC, and the assay', 'The time-zero vials', 'Somewhere to save the raw data files'],
     how: [
@@ -640,6 +693,7 @@ export const COMPAT_STEPS: Step[] = [
   }),
   b({
     do: 'Put the second set into the chamber',
+    logs: COMPAT_STORE,
     time: '30 min, then four weeks',
     needs: [
       'A stability chamber at 40 ± 2 °C and 75 ± 5 % relative humidity',
@@ -676,6 +730,7 @@ export const COMPAT_STEPS: Step[] = [
   }),
   b({
     do: 'Compare the infrared spectra properly, not by glancing at them',
+    logs: COMPAT_FTIR,
     time: '2 h',
     needs: ['The raw spectra', 'Software that can overlay them', 'A list of the drug’s characteristic bands'],
     how: [
@@ -708,6 +763,7 @@ export const COMPAT_STEPS: Step[] = [
   }),
   b({
     do: 'Follow up anything suspicious with the assay',
+    logs: COMPAT_FOLLOW,
     time: '1 day',
     needs: ['The stability-indicating HPLC method', 'The suspicious mixtures', 'Extraction solvent'],
     how: [
@@ -723,6 +779,7 @@ export const COMPAT_STEPS: Step[] = [
   }),
   b({
     do: 'Pay particular attention to the drug with the gellan',
+    logs: COMPAT_GELLAN,
     time: 'Included above, but think about it separately',
     needs: ['The drug and gellan results', 'The structures of both'],
     how: [
@@ -759,6 +816,7 @@ export const COMPAT_STEPS: Step[] = [
 export const HPLC_STEPS: Step[] = [
   b({
     do: 'Start from the compendial conditions, not from a blank page',
+    logs: HPLC_START,
     time: '2 h at a desk',
     needs: [
       'The pharmacopoeial monograph for sumatriptan succinate, if your library has it',
@@ -800,6 +858,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Prepare the standards and the sample solution',
+    logs: HPLC_SOLUTIONS,
     time: '2 h',
     needs: [
       'Reference standard, corrected for purity and loss on drying',
@@ -820,6 +879,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Force the degradation in acid',
+    logs: HPLC_ACID,
     time: '1 day',
     needs: [
       '0.1 M hydrochloric acid',
@@ -844,6 +904,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Force the degradation the other four ways',
+    logs: HPLC_OTHER_ARMS,
     time: '1 week',
     needs: [
       '0.1 M sodium hydroxide, and acid to neutralise',
@@ -883,6 +944,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Check the mass balance of every stress arm',
+    logs: HPLC_BALANCE,
     time: '2 h at a desk',
     needs: ['The chromatograms and their integration', 'A spreadsheet'],
     how: [
@@ -896,6 +958,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Prove specificity against the formulation itself',
+    logs: HPLC_SPECIFICITY,
     time: '1 day',
     needs: ['Placebo with gellan, mannitol and DDM', 'The formulation', 'A spiked placebo', 'A blank diluent injection'],
     how: [
@@ -912,6 +975,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Run the linearity, accuracy and precision',
+    logs: HPLC_LAP,
     time: '3 days',
     needs: ['Standards across 50 to 150 % of the assay concentration', 'Placebo for spiking', 'A second day and ideally a second analyst'],
     how: [
@@ -940,6 +1004,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Test the robustness and the solution stability',
+    logs: HPLC_ROBUST,
     time: '2 days',
     needs: ['The ability to vary flow, organic proportion, pH and column temperature', 'Standards and samples', 'A refrigerator'],
     how: [
@@ -953,6 +1018,7 @@ export const HPLC_STEPS: Step[] = [
   }),
   b({
     do: 'Write the validation report and have it approved',
+    logs: HPLC_REPORT,
     time: 'One day',
     needs: ['Every result', 'The Writing section', 'Your supervisor'],
     how: [

@@ -4,19 +4,72 @@
 import type { Step } from '../calc/steps';
 import { b } from './bench';
 import {
+  CAST_ACTUATE,
+  CAST_ANALYSE,
+  CAST_ARMS,
+  CAST_BALANCE,
+  CAST_COATING,
+  CAST_FLOW,
+  CAST_GEOMETRY,
+  CAST_PHOTO,
+  CAST_SETUP,
+  CAST_WASH,
   CILIA,
+  CILIA_ARMS,
+  CILIA_DURING,
+  CILIA_HISTOLOGY,
+  CILIA_RECOVERY,
+  CILIA_REPEATED,
+  CILIA_SCORES,
+  CILIA_TISSUE,
+  CILIA_VERDICT,
+  CILIA_VIABILITY,
   DEPOSITION,
   DROPLETS,
+  INVIVO_BIOANALYSIS,
+  INVIVO_BLOOD,
+  INVIVO_BRAIN,
   INVIVO_DESIGN,
+  INVIVO_ETHICS,
+  INVIVO_IN,
+  INVIVO_INDICES,
+  INVIVO_IV,
+  INVIVO_MUCOSA,
   INVIVO_PK,
+  INVIVO_RANDOMISE,
   INVIVO_SAMPLES,
+  INVIVO_STATS,
   INVIVO_WELFARE,
+  QBD_ALIVE,
+  QBD_ATTRIBUTES,
   QBD_CQA,
+  QBD_CRITERIA,
+  QBD_FACTORS,
+  QBD_FISHBONE,
   QBD_PROFILE,
+  QBD_RESCORE,
   QBD_RISK,
   QBD_SPACE,
   SHOT_WEIGHT,
+  SPRAY_ARMS,
+  SPRAY_CLOG,
+  SPRAY_DEVICE,
+  SPRAY_PATTERN,
+  SPRAY_PLUME,
+  SPRAY_PROTOCOL,
+  SPRAY_TEMPERATURE,
   STABILITY_POINT,
+  STAB_ASSAY_READY,
+  STAB_DEVICE,
+  STAB_FILLED,
+  STAB_GELLING,
+  STAB_INVENTORY,
+  STAB_IN_USE,
+  STAB_PHOTO,
+  STAB_PLACED,
+  STAB_SHELF,
+  STAB_TREND,
+  STAB_ZERO,
 } from './captures';
 
 // ---------------------------------------------------------------------------
@@ -26,6 +79,7 @@ import {
 export const SPRAY_STEPS: Step[] = [
   b({
     do: 'Write the device down completely, as if you had to buy it again',
+    logs: SPRAY_DEVICE,
     time: '30 min',
     needs: ['The pump and its bottle', 'Any documentation that came with it', 'A ruler or callipers', 'A camera'],
     how: [
@@ -42,6 +96,7 @@ export const SPRAY_STEPS: Step[] = [
   }),
   b({
     do: 'Fix the priming and actuation protocol and never vary it',
+    logs: SPRAY_PROTOCOL,
     time: '30 min',
     needs: ['The pump, filled', 'Paper towel and a bin', 'A balance', 'The protocol written on a card'],
     how: [
@@ -81,6 +136,7 @@ export const SPRAY_STEPS: Step[] = [
   }),
   b({
     do: 'Capture the spray pattern',
+    logs: SPRAY_PATTERN,
     time: '1 h',
     needs: [
       'A stand that holds the device at a fixed, measured distance below a horizontal surface',
@@ -104,6 +160,7 @@ export const SPRAY_STEPS: Step[] = [
   }),
   b({
     do: 'Photograph the plume geometry from the side',
+    logs: SPRAY_PLUME,
     time: '1 h',
     needs: [
       'A dark background and a bright side light, or a laser sheet if you have one',
@@ -146,6 +203,7 @@ export const SPRAY_STEPS: Step[] = [
   }),
   b({
     do: 'Compare the formulation with water and with the placebo',
+    logs: SPRAY_ARMS,
     time: '2 h',
     needs: ['The same device, thoroughly rinsed between liquids', 'Distilled water', 'The placebo', 'The formulation'],
     how: [
@@ -160,6 +218,7 @@ export const SPRAY_STEPS: Step[] = [
   }),
   b({
     do: 'Test it at the storage temperature extremes',
+    logs: SPRAY_TEMPERATURE,
     time: '1 day',
     needs: ['Formulation equilibrated at 5 °C, at 25 °C and at 40 °C', 'The device', 'The balance and the pattern setup'],
     how: [
@@ -174,6 +233,7 @@ export const SPRAY_STEPS: Step[] = [
   }),
   b({
     do: 'Check whether it clogs',
+    logs: SPRAY_CLOG,
     time: 'Two weeks of a few minutes a day',
     needs: ['A filled device', 'The balance', 'A log sheet'],
     how: [
@@ -198,6 +258,7 @@ export const SPRAY_STEPS: Step[] = [
 export const CAST_STEPS: Step[] = [
   b({
     do: 'Describe and photograph the cast you are using',
+    logs: CAST_SETUP,
     time: '1 h',
     needs: ['The nasal cast, assembled', 'A ruler', 'A camera', 'Any documentation about its origin'],
     how: [
@@ -214,6 +275,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Fix the administration geometry and write it down',
+    logs: CAST_GEOMETRY,
     time: '45 min',
     needs: ['A clamp stand or a jig to hold the device', 'A protractor', 'A ruler', 'A camera'],
     how: [
@@ -230,6 +292,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Set the inspiratory flow',
+    logs: CAST_FLOW,
     time: '45 min',
     needs: ['A vacuum pump or a breathing simulator', 'A calibrated flow meter', 'Tubing and a connector to the cast outlet'],
     how: [
@@ -243,6 +306,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Prepare the cast surface the same way every time',
+    logs: CAST_COATING,
     time: '30 min',
     needs: ['A coating solution, such as glycerol or a thin mucin layer', 'A soft brush or a spray', 'Lint-free wipes', 'Water and mild detergent for cleaning'],
     how: [
@@ -259,6 +323,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Actuate',
+    logs: CAST_ACTUATE,
     time: '15 min per run',
     needs: ['The clamped device, primed', 'The flow running', 'A timer'],
     how: [
@@ -271,6 +336,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Photograph the deposition before you take anything apart',
+    logs: CAST_PHOTO,
     time: '20 min',
     needs: ['A camera', 'A ultraviolet lamp, if you use a fluorescent tracer', 'A fixed camera position'],
     how: [
@@ -284,6 +350,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Disassemble and wash the drug out of every section',
+    logs: CAST_WASH,
     time: '2 h',
     needs: [
       'A set of labelled beakers, one per section',
@@ -323,6 +390,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Check the mass balance',
+    logs: CAST_BALANCE,
     time: '30 min',
     needs: ['All the section results', 'The dose fired, by weight'],
     how: [
@@ -336,6 +404,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Compare the formulation, the placebo and water',
+    logs: CAST_ARMS,
     time: '1 day',
     needs: ['The three liquids', 'The same cast, geometry and flow'],
     how: [
@@ -348,6 +417,7 @@ export const CAST_STEPS: Step[] = [
   }),
   b({
     do: 'Replicate and analyse',
+    logs: CAST_ANALYSE,
     time: '2 days',
     needs: ['At least three runs per condition, five is better', 'The Analysis section'],
     how: [
@@ -369,6 +439,7 @@ export const CAST_STEPS: Step[] = [
 export const CILIA_STEPS: Step[] = [
   b({
     do: 'Prepare tissue with cilia you can actually see beating',
+    logs: CILIA_TISSUE,
     time: '3 h, and it must be the same morning as collection',
     needs: [
       'Fresh nasal tissue, collected within the hour',
@@ -409,6 +480,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Expose every arm in parallel, on tissue from the same animal',
+    logs: CILIA_ARMS,
     time: '2 h',
     needs: [
       'The formulation; the placebo; buffer as the negative control; and 1 % benzalkonium chloride as the positive control',
@@ -430,6 +502,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Measure during the exposure, not only at the end',
+    logs: CILIA_DURING,
     time: '1 h',
     needs: ['The microscope and camera', 'A timer'],
     how: [
@@ -443,6 +516,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Wash it off and see whether the cilia recover',
+    logs: CILIA_RECOVERY,
     time: '2 h',
     needs: ['Oxygenated buffer, warmed', 'A pipette', 'The microscope and camera'],
     how: [
@@ -460,6 +534,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Fix tissue for histology from every arm',
+    logs: CILIA_HISTOLOGY,
     time: '1 h plus the service turnaround',
     needs: ['10 % neutral buffered formalin', 'Labelled cassettes', 'The histology service’s submission form'],
     how: [
@@ -472,6 +547,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Score the sections against a written scale',
+    logs: CILIA_SCORES,
     time: '1 day',
     needs: ['The stained slides', 'A microscope', 'A written scoring scale', 'A second scorer if at all possible'],
     how: [
@@ -488,6 +564,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Add a cell viability test if you have cell culture',
+    logs: CILIA_VIABILITY,
     time: '3 days',
     needs: [
       'RPMI 2650 cells or a similar nasal line',
@@ -506,6 +583,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Test repeated exposure, because a migraine patient doses repeatedly',
+    logs: CILIA_REPEATED,
     time: '1 day',
     needs: ['Fresh tissue', 'The formulation', 'The microscope and camera'],
     how: [
@@ -521,6 +599,7 @@ export const CILIA_STEPS: Step[] = [
   }),
   b({
     do: 'Write it up with every control visible',
+    logs: CILIA_VERDICT,
     time: 'Half a day',
     needs: ['All the results', 'The Writing section'],
     how: [
@@ -541,6 +620,7 @@ export const CILIA_STEPS: Step[] = [
 export const STAB_STEPS: Step[] = [
   b({
     do: 'Make sure the assay is stability-indicating before you start',
+    logs: STAB_ASSAY_READY,
     time: 'Already done, but check it',
     needs: ['The validated HPLC report', 'The forced degradation chromatograms'],
     how: [
@@ -555,6 +635,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Plan the whole sample inventory before you make anything',
+    logs: STAB_INVENTORY,
     time: '2 h at a desk',
     needs: ['A spreadsheet', 'The chamber availability', 'The number of tests per time point'],
     how: [
@@ -571,6 +652,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Manufacture and fill the stability batches',
+    logs: STAB_FILLED,
     time: '2 days',
     needs: [
       'Three independent batches, made on different days',
@@ -593,6 +675,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Test everything fully at time zero',
+    logs: STAB_ZERO,
     time: '2 days',
     needs: ['Every test method in the specification', 'The time-zero samples', 'Somewhere to file the raw data'],
     how: [
@@ -608,6 +691,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Place the samples and start the logs',
+    logs: STAB_PLACED,
     time: '1 h',
     needs: ['Calibrated stability chambers', 'A chamber log sheet', 'A data logger if the chamber has no alarm'],
     how: [
@@ -640,6 +724,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Watch the gelling behaviour, not only the assay',
+    logs: STAB_GELLING,
     time: 'Included in each time point',
     needs: ['Simulated nasal fluid made on the test day', 'The gelation test setup'],
     how: [
@@ -656,6 +741,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Test the device too',
+    logs: STAB_DEVICE,
     time: 'Included at the main time points',
     needs: ['Devices filled and stored with the batches', 'The shot weight and pattern setup'],
     how: [
@@ -668,6 +754,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Run a photostability study',
+    logs: STAB_PHOTO,
     time: '1 week',
     needs: [
       'A photostability chamber, or a light source meeting the guideline with a calibrated meter',
@@ -686,6 +773,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Run an in-use study',
+    logs: STAB_IN_USE,
     time: '4 weeks',
     needs: ['Filled devices', 'A log sheet', 'The test panel'],
     how: [
@@ -699,6 +787,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Plot it and judge it',
+    logs: STAB_TREND,
     time: '1 day',
     needs: ['All the time point data', 'The Analysis section of this app'],
     how: [
@@ -713,6 +802,7 @@ export const STAB_STEPS: Step[] = [
   }),
   b({
     do: 'Propose a shelf life and a storage statement',
+    logs: STAB_SHELF,
     time: 'Half a day',
     needs: ['The analysis', 'Your supervisor', 'The Writing section'],
     how: [
@@ -752,6 +842,7 @@ export const QBD_STEPS: Step[] = [
   }),
   b({
     do: 'List every quality attribute you could measure',
+    logs: QBD_ATTRIBUTES,
     time: '2 h',
     needs: ['The target product profile', 'The QbD section'],
     how: [
@@ -780,6 +871,7 @@ export const QBD_STEPS: Step[] = [
   }),
   b({
     do: 'Build the cause-and-effect diagram',
+    logs: QBD_FISHBONE,
     time: '2 h, ideally with two or three people',
     needs: ['A whiteboard or a large sheet', 'The QbD section’s diagram tool', 'Colleagues who have made the batches'],
     how: [
@@ -810,6 +902,7 @@ export const QBD_STEPS: Step[] = [
   }),
   b({
     do: 'Choose the design factors, their levels and what stays fixed',
+    logs: QBD_FACTORS,
     time: '2 h',
     needs: ['The sorted risk table', 'The DoE section of this app', 'The results of the screening work'],
     how: [
@@ -825,6 +918,7 @@ export const QBD_STEPS: Step[] = [
   }),
   b({
     do: 'Set the acceptance criteria before you run a single batch',
+    logs: QBD_CRITERIA,
     time: '2 h',
     needs: ['The target product profile', 'The critical attribute list', 'Your supervisor'],
     how: [
@@ -841,6 +935,7 @@ export const QBD_STEPS: Step[] = [
   }),
   b({
     do: 'Run the experiments, then score the risks again',
+    logs: QBD_RESCORE,
     time: 'After the design is complete',
     needs: ['The design results', 'The original risk table'],
     how: [
@@ -870,6 +965,7 @@ export const QBD_STEPS: Step[] = [
   }),
   b({
     do: 'Keep it alive',
+    logs: QBD_ALIVE,
     time: '30 min a month',
     needs: ['The QbD section', 'The month’s results'],
     how: [
@@ -890,6 +986,7 @@ export const QBD_STEPS: Step[] = [
 export const INVIVO_STEPS: Step[] = [
   b({
     do: 'Write and submit the ethics protocol, and wait for approval',
+    logs: INVIVO_ETHICS,
     time: 'Two to six months — start it at the beginning of the project',
     needs: [
       'Your institutional animal ethics committee’s forms and guidance',
@@ -911,6 +1008,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Validate the bioanalytical method in plasma first',
+    logs: INVIVO_BIOANALYSIS,
     time: 'Three to four weeks',
     needs: [
       'Blank rat plasma, from animals not in the study',
@@ -933,6 +1031,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Acclimatise and randomise the animals',
+    logs: INVIVO_RANDOMISE,
     time: 'One week of acclimatisation',
     needs: [
       'The animal house, with its light cycle and temperature recorded',
@@ -974,6 +1073,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Dose intranasally, the same way in every animal',
+    logs: INVIVO_IN,
     time: '2 h',
     needs: [
       'Light anaesthesia as the protocol specifies, and the means to monitor it',
@@ -995,6 +1095,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Dose the intravenous arm in parallel',
+    logs: INVIVO_IV,
     time: 'Same session',
     needs: ['The filtered intravenous solution', 'A tail vein catheter or needle', 'A restrainer, and a warming method to dilate the vein'],
     how: [
@@ -1008,6 +1109,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Take the blood samples on schedule',
+    logs: INVIVO_BLOOD,
     time: '8 h',
     needs: [
       'Heparinised or EDTA tubes, labelled for every animal and time point',
@@ -1030,6 +1132,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Take brains from the satellite animals',
+    logs: INVIVO_BRAIN,
     time: 'Throughout the sampling day',
     needs: [
       'Satellite animals assigned to each time point',
@@ -1051,6 +1154,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Take the nasal mucosa too',
+    logs: INVIVO_MUCOSA,
     time: 'Same sessions',
     needs: ['Dissecting instruments', 'Pre-weighed tubes', 'Formalin, for the histology pieces'],
     how: [
@@ -1097,6 +1201,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Calculate the nose-to-brain indices',
+    logs: INVIVO_INDICES,
     time: '1 day',
     needs: ['The brain and plasma areas for the nasal and intravenous routes', 'The Modelling section'],
     how: [
@@ -1112,6 +1217,7 @@ export const INVIVO_STEPS: Step[] = [
   }),
   b({
     do: 'Compare the groups statistically, as the protocol said you would',
+    logs: INVIVO_STATS,
     time: '2 days',
     needs: ['The analysis plan written in the protocol', 'The Statistics section of this app'],
     how: [

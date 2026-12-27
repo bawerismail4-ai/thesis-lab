@@ -316,6 +316,15 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
         help: 'Name each one with its relative retention time. Identified or not, anything at or above 0.1 % belongs in the specification. ICH Q3B gives the identification and qualification thresholds.',
       },
       {
+        // The assay this section records is the one the whole stability study
+        // leans on, so its validation belongs beside it rather than in a
+        // notes box.
+        id: 'validation',
+        label: 'Method validation (ICH Q2)',
+        type: 'validation',
+        help: 'Accuracy, repeatability and intermediate precision, specificity against the formulation itself, system suitability and the quantitation limit.',
+      },
+      {
         id: 'massBalance',
         label: 'Mass balance',
         type: 'number',
@@ -931,6 +940,16 @@ export const UV_SECTION: SectionSchema = {
       label: 'How the stock was made',
       type: 'longtext',
       help: 'What you weighed, into what volume, as salt or as base, and the lot number of the drug',
+    },
+    {
+      // The ICH Q2 validation engine existed, was tested, and had nowhere to
+      // live: no section shipped with this field, so a validation could only
+      // be recorded by adding the field by hand. The UV method is validated
+      // once and relied on by every assay afterwards, so it belongs here.
+      id: 'validation',
+      label: 'Method validation (ICH Q2)',
+      type: 'validation',
+      help: 'Accuracy from recovery at three levels, repeatability and intermediate precision, specificity against the real placebo, and the quantitation limit. Each is judged against limits you set.',
     },
     {
       id: 'status',

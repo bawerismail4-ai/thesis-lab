@@ -1294,6 +1294,35 @@ than offering none: a citation that was never read looks like evidence. When you
 write this chapter, find the method paper for whichever approach you use and
 cite that.
 
+## Every step has somewhere to write the answer
+
+A procedure you can only read is a procedure that sends you back to paper in the
+middle of the work, and paper is where a number gets copied across wrongly — the
+one kind of mistake no test in this app can catch.
+
+An audit of all **33 ready-made procedures** found **102 result boxes against 323
+steps**, and the gaps were not spread evenly. The stability study had one box for
+twelve steps: "test everything at time zero", "run a photostability study",
+"propose a shelf life" all had nowhere to go. The nasal cast study had one for
+eleven, with no place for the mass balance, the inspiratory flow or the
+deposition photograph.
+
+**All 323 steps now have result boxes.** Each box writes into a real field of a
+real section — same unit, same choices — so a reading lands in its own field and
+shows up on the dashboard and in the analysis, not in a notes box. A test checks
+every step of every procedure and fails if one is left with nowhere to write.
+
+The ICH Q2 **method validation** panel — accuracy from recovery at three levels,
+repeatability and intermediate precision, specificity against the real placebo,
+system suitability and the quantitation limit — existed and was tested, but no
+section shipped with it, so it could only be reached by adding the field by hand.
+It is now on **Calibration records** and on **Drug content**, where the UV method
+and the assay are validated.
+
+**If your notebook already exists,** these are template changes, so open *Add /
+edit sections* and press **Refresh from the app**. It shows every change in words
+first, touches no record, and one Undo puts it all back.
+
 ## The last duplicate
 
 **"Methods & protocols"** came with the app on the first day. **"Experimental

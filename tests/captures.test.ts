@@ -49,6 +49,36 @@ describe('result boxes under the steps', () => {
     expect(missing, `these procedures have steps but no result boxes: ${missing.join(', ')}`).toEqual([]);
   });
 
+  /* The procedure-level check above is satisfied by ONE box in a procedure of
+     seventeen steps, and that is exactly what was there: 102 boxes against 323
+     steps, with the stability study on one and the nasal cast on one. You
+     cannot write a reading into a procedure; you write it into a step. So this
+     counts steps, not procedures.
+
+     If this fails for a step you are adding, add a `logs:` to it. If the step
+     genuinely produces nothing to write down - and very few do, because even
+     "set the bench up" has a water and a balance worth recording - give it a
+     box with a notes field rather than deleting this test. */
+  it('leaves no single step with a result to write and nowhere to write it', () => {
+    const naked: string[] = [];
+    for (const p of all) {
+      p.steps.forEach((s, i) => {
+        if (!s.capture) naked.push(`${p.id} step ${i + 1}: "${s.text}"`);
+      });
+    }
+    expect(naked, `these steps have nowhere to write the result:\n  ${naked.join('\n  ')}`).toEqual([]);
+  });
+
+  it('gives the ICH Q2 validation engine somewhere to live', () => {
+    // The engine, its maths and its tests all existed while no section shipped
+    // with the field, so the only way to record a validation was to add the
+    // field by hand. The UV method and the assay both need it.
+    for (const id of ['uv', 'eval-content']) {
+      const schema = sections.get(id)!;
+      expect(schema.fields.some((f) => f.type === 'validation'), `${id} has no validation field`).toBe(true);
+    }
+  });
+
   it('names a section that exists, and says what is being measured', () => {
     for (const { procedure, step, capture } of captures) {
       expect(capture.label.trim().length, `${procedure} step ${step}`).toBeGreaterThan(1);

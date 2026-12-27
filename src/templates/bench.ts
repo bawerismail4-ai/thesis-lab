@@ -28,8 +28,28 @@
 import type { Step, StepCapture } from '../calc/steps';
 import {
   APPEARANCE,
+  BATCH_BENCH,
+  BATCH_COOL,
+  BATCH_DDM,
+  BATCH_DRUG,
+  BATCH_FILLED,
+  BATCH_FORMULA,
+  BATCH_HEAT,
+  BATCH_HOLD,
+  BATCH_MANNITOL,
+  BATCH_PH,
+  BATCH_SPRINKLE,
+  BATCH_STAND,
+  BATCH_WEIGHED,
   CATION_THRESHOLD,
   CONTENT,
+  DDM_ASSAY,
+  DDM_CMC_VEHICLE,
+  DDM_CMC_WATER,
+  DDM_FIXED,
+  DDM_LEVELS,
+  DDM_RULES,
+  DDM_STOCK,
   DOSE_CHECK,
   GELLAN_FLOW,
   GELLAN_HYDRATION,
@@ -37,11 +57,36 @@ import {
   GEL_GRADE,
   GEL_TIME,
   INCORPORATION,
+  INCORP_DECISION,
+  INCORP_ORDER,
+  LADDER_HYDRATE,
+  LADDER_MADEUP,
+  LADDER_POLYMER,
+  LADDER_RANGE,
+  LADDER_REPEAT,
+  LADDER_SPRAY,
+  LADDER_WEIGH,
+  LOADING_LADDER,
+  LOADING_SOLUBILITY,
+  LOADING_STATED,
   LOADING_TRIAL,
   NEXT_DAY,
   OSMOLALITY,
   PH,
+  SCREEN_ALONE,
+  SCREEN_CHOICE,
+  SCREEN_FLUID,
+  SCREEN_GRID,
+  SCREEN_SPRAY,
+  SCREEN_WARM,
+  SNF_BENCH,
+  SNF_BOTTLED,
   SNF_MADE,
+  SNF_ORDER,
+  SNF_PH,
+  SNF_STORE,
+  SNF_WARM,
+  SNF_WEIGHTS,
   STILL_GELS,
   VISCOSITY,
 } from './captures';
@@ -90,6 +135,7 @@ export const b = (x: Bench): Step => ({
 export const SNF_STEPS: Step[] = [
   b({
     do: 'Set the bench up before you weigh anything',
+    logs: SNF_BENCH,
     time: '10 min',
     needs: [
       '500 mL volumetric flask, class A, clean and dry',
@@ -115,6 +161,7 @@ export const SNF_STEPS: Step[] = [
   }),
   b({
     do: 'Weigh the three salts',
+    logs: SNF_WEIGHTS,
     time: '15 min',
     needs: [
       'Sodium chloride, analytical grade — 3.725 g for 500 mL',
@@ -138,6 +185,7 @@ export const SNF_STEPS: Step[] = [
   }),
   b({
     do: 'Dissolve them in the right order',
+    logs: SNF_ORDER,
     time: '20 min',
     needs: ['The three weighed salts', '250 mL beaker with about 300 mL of distilled water', 'Stirrer bar, 300 rpm'],
     how: [
@@ -154,6 +202,7 @@ export const SNF_STEPS: Step[] = [
   }),
   b({
     do: 'Set the pH to 6.4',
+    logs: SNF_PH,
     time: '15 min',
     needs: [
       'Calibrated pH meter with the electrode rinsed in distilled water',
@@ -176,6 +225,7 @@ export const SNF_STEPS: Step[] = [
   }),
   b({
     do: 'Make it up to volume and bottle it',
+    logs: SNF_BOTTLED,
     time: '10 min',
     needs: [
       '500 mL volumetric flask',
@@ -212,6 +262,7 @@ export const SNF_STEPS: Step[] = [
   }),
   b({
     do: 'Warm it to nasal temperature before you use it',
+    logs: SNF_WARM,
     time: '20 min of waiting',
     needs: [
       'Water bath or incubator set to 34 °C',
@@ -234,6 +285,7 @@ export const SNF_STEPS: Step[] = [
   }),
   b({
     do: 'Store what is left, and know when to throw it away',
+    logs: SNF_STORE,
     time: '5 min',
     needs: ['The labelled bottle', 'Fridge at 2–8 °C', 'Waste container for salt solutions'],
     how: [
@@ -256,6 +308,7 @@ export const SNF_STEPS: Step[] = [
 export const GEL_STEPS: Step[] = [
   b({
     do: 'Write the batch formula out and do the arithmetic before you touch anything',
+    logs: BATCH_FORMULA,
     time: '30 min at a desk, the day before',
     needs: [
       'Your notebook and a calculator, or the app: Calculators → Nasal',
@@ -280,6 +333,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Set the bench up',
+    logs: BATCH_BENCH,
     time: '20 min',
     needs: [
       '250 mL glass beaker (for a 50 mL batch — the extra height stops boil-over)',
@@ -307,6 +361,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Weigh everything out before you start heating',
+    logs: BATCH_WEIGHED,
     time: '25 min',
     needs: [
       'Low-acyl gellan gum — 0.200 g',
@@ -332,6 +387,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Heat 40 mL of water to 90 °C',
+    logs: BATCH_HEAT,
     time: '15 min',
     needs: ['250 mL beaker', '40 mL distilled water, measured', 'Hot plate stirrer', 'Watch glass', 'Thermometer in the liquid'],
     how: [
@@ -348,6 +404,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Sprinkle the gellan onto the vortex — this is the step that decides the batch',
+    logs: BATCH_SPRINKLE,
     time: '5 min of careful work',
     needs: ['The 0.200 g of weighed gellan', 'A clean spatula', 'The beaker at 90 °C with a vortex'],
     how: [
@@ -364,6 +421,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Hold it at 90 °C for 45 minutes',
+    logs: BATCH_HOLD,
     time: '45 min, mostly waiting',
     needs: ['The covered beaker on the plate at 90 °C', 'A timer', 'A glass rod or a pipette for the clarity check'],
     how: [
@@ -382,6 +440,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Cool it to 45 °C, slowly',
+    logs: BATCH_COOL,
     time: '25 min',
     needs: ['The beaker, still stirring', 'The thermometer', 'A tray of room-temperature water, optional'],
     how: [
@@ -398,6 +457,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Add the mannitol solution',
+    logs: BATCH_MANNITOL,
     time: '5 min',
     needs: ['The mannitol dissolved in 3 mL of water', 'A plastic Pasteur pipette'],
     how: [
@@ -416,6 +476,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Add the dodecyl maltoside solution',
+    logs: BATCH_DDM,
     time: '10 min',
     needs: ['The dodecyl maltoside dissolved in 3 mL of water', 'A plastic Pasteur pipette'],
     how: [
@@ -432,6 +493,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Add the drug solution',
+    logs: BATCH_DRUG,
     time: '10 min',
     needs: ['The sumatriptan dissolved in 5 mL of water', 'A plastic Pasteur pipette', 'The rinse beaker'],
     how: [
@@ -448,6 +510,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Set the pH',
+    logs: BATCH_PH,
     time: '15 min',
     needs: [
       'Calibrated pH meter',
@@ -468,6 +531,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Make up to 50 mL and fill the vials',
+    logs: BATCH_FILLED,
     time: '15 min',
     needs: ['50 mL volumetric flask', 'Funnel', 'The two labelled 30 mL vials', 'Distilled water'],
     how: [
@@ -484,6 +548,7 @@ export const GEL_STEPS: Step[] = [
   }),
   b({
     do: 'Leave it to stand overnight',
+    logs: BATCH_STAND,
     time: '12–24 h of waiting',
     needs: ['The filled vials', 'A dark drawer or a box at room temperature'],
     how: [
@@ -592,6 +657,7 @@ export const GEL_STEPS: Step[] = [
 export const GELLAN_ONLY_STEPS: Step[] = [
   b({
     do: 'Write down exactly which polymer is in front of you',
+    logs: LADDER_POLYMER,
     time: '10 min',
     needs: [
       'The gellan gum container itself, with its label',
@@ -611,6 +677,7 @@ export const GELLAN_ONLY_STEPS: Step[] = [
   }),
   b({
     do: 'Weigh out the whole ladder of concentrations in one sitting',
+    logs: LADDER_WEIGH,
     time: '30 min',
     needs: [
       'Low-acyl gellan gum',
@@ -634,6 +701,7 @@ export const GELLAN_ONLY_STEPS: Step[] = [
   }),
   b({
     do: 'Hydrate each one at 90 °C — the step that decides whether it will ever gel',
+    logs: LADDER_HYDRATE,
     time: '1 h per solution, but run three or four beakers side by side',
     needs: [
       '40 mL of distilled water in each 100 mL beaker (80 % of the final 50 mL)',
@@ -660,6 +728,7 @@ export const GELLAN_ONLY_STEPS: Step[] = [
   }),
   b({
     do: 'Cool, make up to 50 mL, and leave it alone until tomorrow',
+    logs: LADDER_MADEUP,
     time: '45 min, then overnight',
     needs: [
       'Seven 50 mL class A volumetric flasks, or graduated bottles if you have no flasks',
@@ -727,6 +796,7 @@ export const GELLAN_ONLY_STEPS: Step[] = [
   }),
   b({
     do: 'Put each solution through the actual spray device',
+    logs: LADDER_SPRAY,
     time: '45 min',
     needs: [
       'The nasal spray pump you intend to use, or several if you have them',
@@ -774,6 +844,7 @@ export const GELLAN_ONLY_STEPS: Step[] = [
   }),
   b({
     do: 'Repeat the two or three key concentrations on a different day or a different lot',
+    logs: LADDER_REPEAT,
     time: 'One more day',
     needs: [
       'A second lot of gellan if you have one, otherwise the same lot and a fresh weighing',
@@ -791,6 +862,7 @@ export const GELLAN_ONLY_STEPS: Step[] = [
   }),
   b({
     do: 'Choose the working range and write down the reason while it is fresh',
+    logs: LADDER_RANGE,
     time: '30 min',
     needs: ['All of today’s records open', 'The Notes box of this procedure'],
     how: [
@@ -810,6 +882,7 @@ export const GELLAN_ONLY_STEPS: Step[] = [
 export const DDM_STEPS: Step[] = [
   b({
     do: 'Fix the concentrations you are going to test, and write where they come from',
+    logs: DDM_LEVELS,
     time: '30 min, at a desk, not at the bench',
     needs: [
       'The DDM container, its certificate of analysis and its safety data sheet',
@@ -832,6 +905,7 @@ export const DDM_STEPS: Step[] = [
   }),
   b({
     do: 'Make the DDM stock solution',
+    logs: DDM_STOCK,
     time: '20 min',
     needs: [
       'n-Dodecyl-β-D-maltopyranoside, 0.100 g',
@@ -855,6 +929,7 @@ export const DDM_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the critical micelle concentration in water',
+    logs: DDM_CMC_WATER,
     time: '2 h',
     needs: [
       'Tensiometer with a Du Noüy ring or a Wilhelmy plate, or a drop-shape analyser',
@@ -881,6 +956,7 @@ export const DDM_STEPS: Step[] = [
   }),
   b({
     do: 'Repeat it in the real vehicle, not in water',
+    logs: DDM_CMC_VEHICLE,
     time: '2 h',
     needs: [
       'The same dilution series, but made up in the vehicle: 0.4 % gellan plus 1.4 % mannitol, pH adjusted, with no drug',
@@ -947,6 +1023,7 @@ export const DDM_STEPS: Step[] = [
   }),
   b({
     do: 'Check DDM does not interfere with the way you measure the drug',
+    logs: DDM_ASSAY,
     time: '1 h',
     needs: [
       'UV spectrophotometer and matched quartz cells, or the HPLC system',
@@ -967,6 +1044,7 @@ export const DDM_STEPS: Step[] = [
   }),
   b({
     do: 'Write the handling rules for this laboratory on one card',
+    logs: DDM_RULES,
     time: '20 min',
     needs: ['The safety data sheet', 'An index card, or the Notes box here'],
     how: [
@@ -981,6 +1059,7 @@ export const DDM_STEPS: Step[] = [
   }),
   b({
     do: 'Fix the concentration and put the justification into the formula',
+    logs: DDM_FIXED,
     time: '30 min',
     needs: ['All of this procedure’s results', 'The batch formula in the Batches section'],
     how: [
@@ -1000,6 +1079,7 @@ export const DDM_STEPS: Step[] = [
 export const SCREENING_STEPS: Step[] = [
   b({
     do: 'Make the simulated nasal fluid fresh this morning and check it',
+    logs: SCREEN_FLUID,
     time: '1 h',
     needs: [
       'The simulated nasal fluid procedure, and everything it lists',
@@ -1020,6 +1100,7 @@ export const SCREENING_STEPS: Step[] = [
   }),
   b({
     do: 'Draw the grid on paper and label every tube before you pipette anything',
+    logs: SCREEN_GRID,
     time: '30 min',
     needs: [
       'A sheet of paper, ruled into a grid',
@@ -1040,6 +1121,7 @@ export const SCREENING_STEPS: Step[] = [
   }),
   b({
     do: 'Bring everything to 34 °C before you mix anything',
+    logs: SCREEN_WARM,
     time: '20 min of waiting',
     needs: [
       'Water bath at 34 ± 0.5 °C with a thermometer of its own in the water',
@@ -1131,6 +1213,7 @@ export const SCREENING_STEPS: Step[] = [
   }),
   b({
     do: 'Prove the solutions do not set on their own',
+    logs: SCREEN_ALONE,
     time: '30 min',
     needs: [
       'One tube per gellan concentration',
@@ -1149,6 +1232,7 @@ export const SCREENING_STEPS: Step[] = [
   }),
   b({
     do: 'Put the two best cells through the real spray device',
+    logs: SCREEN_SPRAY,
     time: '45 min',
     needs: [
       'The nasal spray pump',
@@ -1169,6 +1253,7 @@ export const SCREENING_STEPS: Step[] = [
   }),
   b({
     do: 'Plot the grid and name the concentration you are taking forward',
+    logs: SCREEN_CHOICE,
     time: '1 h at a desk',
     needs: ['All of today’s numbers', 'The Analysis section of this app', 'The Notes box of this procedure'],
     how: [
@@ -1189,6 +1274,7 @@ export const SCREENING_STEPS: Step[] = [
 export const INCORP_STEPS: Step[] = [
   b({
     do: 'Write the order of addition down before you touch a bottle',
+    logs: INCORP_ORDER,
     time: '20 min at a desk',
     needs: [
       'Your notebook, and the Notes box of this procedure',
@@ -1385,6 +1471,7 @@ export const INCORP_STEPS: Step[] = [
   }),
   b({
     do: 'Write down what was decided, and why, before you leave',
+    logs: INCORP_DECISION,
     time: '30 min',
     needs: ['All of this week’s records', 'The Notes box of this procedure'],
     how: [
@@ -1429,6 +1516,7 @@ export const LOADING_STEPS: Step[] = [
   }),
   b({
     do: 'Check the target against the solubility you measured yourself',
+    logs: LOADING_SOLUBILITY,
     time: '30 min',
     needs: [
       'Your own pH–solubility results from the preformulation procedure',
@@ -1447,6 +1535,7 @@ export const LOADING_STEPS: Step[] = [
   }),
   b({
     do: 'Lay out a ladder of trial loadings',
+    logs: LOADING_LADDER,
     time: '4 h to make them all',
     needs: [
       'Five 50 mL batches of the 0.4 % gellan vehicle with mannitol and DDM already in',
@@ -1573,6 +1662,7 @@ export const LOADING_STEPS: Step[] = [
   }),
   b({
     do: 'State the loading, and write the justification in full sentences',
+    logs: LOADING_STATED,
     time: '45 min',
     needs: ['Every result from this procedure', 'The batch formula', 'The Notes box here'],
     how: [

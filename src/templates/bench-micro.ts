@@ -9,9 +9,14 @@ import { b } from './bench';
 import {
   MICRO_CHARGE,
   MICRO_COMPAT,
+  MICRO_COUNTS,
+  MICRO_CRITERIA,
   MICRO_INOCULUM,
+  MICRO_IN_USE,
   MICRO_LIMITS,
   MICRO_NEEDED,
+  MICRO_ORGANISMS,
+  MICRO_RECOVERY,
 } from './captures';
 
 export const MICRO_STEPS: Step[] = [
@@ -79,6 +84,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Copy the acceptance criteria out of the chapter your laboratory follows',
+    logs: MICRO_CRITERIA,
     time: '30 min',
     needs: [
       'Your own current copy of the pharmacopoeial chapter on antimicrobial preservation',
@@ -98,6 +104,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Prepare and standardise the challenge organisms',
+    logs: MICRO_ORGANISMS,
     time: 'Several days of culture work',
     needs: [
       'The strains the chapter names, from a recognised culture collection, with their reference numbers',
@@ -119,6 +126,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Validate the recovery method before the test, not after it',
+    logs: MICRO_RECOVERY,
     time: 'A day',
     needs: [
       'The product, with and without preservative',
@@ -160,6 +168,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Count at each time point, and write down what you see as well as what you count',
+    logs: MICRO_COUNTS,
     time: '2 hours per time point, over a month',
     needs: ['Plates, diluents, neutraliser', 'The containers', 'The app open at the Microbiology field'],
     how: [
@@ -193,6 +202,7 @@ export const MICRO_STEPS: Step[] = [
   }),
   b({
     do: 'Run the in-use test, which is the one that fails',
+    logs: MICRO_IN_USE,
     time: 'The in-use period, plus counting',
     needs: ['Filled devices', 'A realistic actuation schedule', 'Somewhere to keep them that resembles a bathroom shelf'],
     how: [

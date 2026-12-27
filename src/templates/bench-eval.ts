@@ -14,9 +14,26 @@ import {
   APPEARANCE,
   CATION_THRESHOLD,
   CONTENT,
+  GELCAP_CLOCK,
+  GELCAP_CONTROLS,
+  GELCAP_HOUR,
+  GELCAP_MORE_FLUID,
+  GELCAP_SCALE,
+  GELCAP_WARM,
   GEL_GRADE,
   GEL_TIME,
+  OSMOLALITY,
   PH,
+  PHYS_EXTRACTION,
+  PHYS_RELEASE,
+  PHYS_SAMPLING,
+  SOLGEL_CONDITIONS,
+  SOLGEL_ENDPOINT,
+  SOLGEL_FREQUENCY,
+  SOLGEL_LVER,
+  SOLGEL_MARGIN,
+  SOLGEL_SNF,
+  SOLGEL_TITRATION,
 } from './captures';
 
 // ---------------------------------------------------------------------------
@@ -73,6 +90,7 @@ export const PHYSICAL_STEPS: Step[] = [
   }),
   b({
     do: 'Measure the osmolality',
+    logs: OSMOLALITY,
     time: '30 min',
     needs: [
       'Freezing-point-depression osmometer',
@@ -93,6 +111,7 @@ export const PHYSICAL_STEPS: Step[] = [
   }),
   b({
     do: 'Take the content samples from three depths, not three times from the top',
+    logs: PHYS_SAMPLING,
     time: '30 min',
     needs: [
       'The batch vial, not stirred and not shaken',
@@ -116,6 +135,7 @@ export const PHYSICAL_STEPS: Step[] = [
   }),
   b({
     do: 'Get the drug completely out of the gel before you assay it',
+    logs: PHYS_EXTRACTION,
     time: '1 h',
     needs: [
       'The three diluted samples',
@@ -160,6 +180,7 @@ export const PHYSICAL_STEPS: Step[] = [
   }),
   b({
     do: 'Release the batch, or reject it, and say which in writing',
+    logs: PHYS_RELEASE,
     time: '20 min',
     needs: ['Every result from this morning', 'The specification for the batch', 'The Batches section of this app'],
     how: [
@@ -182,6 +203,7 @@ export const PHYSICAL_STEPS: Step[] = [
 export const SOLGEL_STEPS: Step[] = [
   b({
     do: 'Write down what you will call the end point, before you see a single tube',
+    logs: SOLGEL_ENDPOINT,
     time: '20 min at a desk',
     needs: ['Your notebook', 'The Notes box of this procedure'],
     how: [
@@ -225,6 +247,7 @@ export const SOLGEL_STEPS: Step[] = [
   }),
   b({
     do: 'Compare it against whole simulated nasal fluid',
+    logs: SOLGEL_SNF,
     time: '1 h',
     needs: [
       'Simulated nasal fluid made this morning',
@@ -245,6 +268,7 @@ export const SOLGEL_STEPS: Step[] = [
   }),
   b({
     do: 'Find the linear viscoelastic region before any real rheology',
+    logs: SOLGEL_LVER,
     time: '1 h',
     needs: [
       'Rheometer with a 40 mm parallel plate or a cone, and a solvent trap',
@@ -267,6 +291,7 @@ export const SOLGEL_STEPS: Step[] = [
   }),
   b({
     do: 'Do the rheological titration',
+    logs: SOLGEL_TITRATION,
     time: '3 h',
     needs: [
       'The rheometer at 34 °C with the working strain and 1 Hz set',
@@ -286,6 +311,7 @@ export const SOLGEL_STEPS: Step[] = [
   }),
   b({
     do: 'Run a frequency sweep on each side of the transition',
+    logs: SOLGEL_FREQUENCY,
     time: '1 h',
     needs: ['The rheometer, the working strain', 'One sol sample and one gel sample'],
     how: [
@@ -317,6 +343,7 @@ export const SOLGEL_STEPS: Step[] = [
   }),
   b({
     do: 'Work out the margin, and say whether it is enough',
+    logs: SOLGEL_MARGIN,
     time: '30 min',
     needs: ['The critical cation concentration', 'The 2.2 mM calcium of your nasal fluid', 'The Notes box here'],
     how: [
@@ -329,6 +356,7 @@ export const SOLGEL_STEPS: Step[] = [
   }),
   b({
     do: 'Record every condition with every number',
+    logs: SOLGEL_CONDITIONS,
     time: '20 min',
     needs: ['All of today’s records'],
     how: [
@@ -348,6 +376,7 @@ export const SOLGEL_STEPS: Step[] = [
 export const GELCAP_STEPS: Step[] = [
   b({
     do: 'Write the grading scale into the method and pin it up',
+    logs: GELCAP_SCALE,
     time: '20 min',
     needs: ['Your notebook', 'An index card for the bench', 'The Notes box of this procedure'],
     how: [
@@ -364,6 +393,7 @@ export const GELCAP_STEPS: Step[] = [
   }),
   b({
     do: 'Bring the formulation, the fluid and the glassware to 34 °C',
+    logs: GELCAP_WARM,
     time: '20 min of waiting',
     needs: [
       'Water bath at 34 ± 0.5 °C with its own thermometer in the water',
@@ -385,6 +415,7 @@ export const GELCAP_STEPS: Step[] = [
   }),
   b({
     do: 'Add the fluid and start the clock',
+    logs: GELCAP_CLOCK,
     time: '5 min per tube',
     needs: ['The equilibrated rack', 'The warmed nasal fluid', 'A stopwatch', 'Someone to write, if possible'],
     how: [
@@ -422,6 +453,7 @@ export const GELCAP_STEPS: Step[] = [
   }),
   b({
     do: 'Watch what the gel does over the next hour',
+    logs: GELCAP_HOUR,
     time: '1 h, mostly waiting',
     needs: ['The gelled tubes, still at 34 °C', 'A camera', 'A clean spatula'],
     how: [
@@ -439,6 +471,7 @@ export const GELCAP_STEPS: Step[] = [
   }),
   b({
     do: 'Test what happens when more fluid keeps arriving',
+    logs: GELCAP_MORE_FLUID,
     time: '1 h',
     needs: ['Gelled tubes', 'Simulated nasal fluid at 34 °C', 'A 200 µL pipette', 'A stopwatch'],
     how: [
@@ -456,6 +489,7 @@ export const GELCAP_STEPS: Step[] = [
   }),
   b({
     do: 'Run the controls that separate the mechanisms',
+    logs: GELCAP_CONTROLS,
     time: '1 h',
     needs: [
       'Three extra tubes per formulation',
