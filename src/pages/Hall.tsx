@@ -43,7 +43,7 @@ export default function HallPage() {
       // Looking a little up: the name over each door is eleven metres up a
       // twenty-four metre wall, and level with the floor it sits right on
       // the top edge of the picture.
-      pitch0={10}
+      pitch0={17}
       spots={spots}
       pictures={pictures}
       onPick={enter}

@@ -220,13 +220,26 @@ const art = await p4.evaluate(() => {
   const h = document.querySelector('.hall');
   const r = a.getBoundingClientRect();
   const hr = h.getBoundingClientRect();
-  return { w: r.width, h: r.height, cx: r.left + r.width / 2 - (hr.left + hr.width / 2), cy: r.top + r.height / 2 - (hr.top + hr.height / 2) };
+  return {
+    w: r.width,
+    h: r.height,
+    // The picture's own size, before the room turns it: this is the shape
+    // it was cut to, and the box above is only where it lands on screen.
+    ow: a.offsetWidth,
+    oh: a.offsetHeight,
+    cx: r.left + r.width / 2 - (hr.left + hr.width / 2),
+    cy: r.top + r.height / 2 - (hr.top + hr.height / 2),
+  };
 });
 check(art.w > 20 && art.h > 20, `the picture is actually on the wall (${Math.round(art.w)} by ${Math.round(art.h)})`);
-// Taller than it is wide. Not the frame's exact 4.6 by 6.1: this box is
-// the picture as the screen sees it, and a picture across the hall is
-// turned away from you, so the box it covers is wider than the picture is.
-check(art.h > art.w, `it is upright, the shape of the frame (${(art.h / art.w).toFixed(2)} tall)`);
+// Cut to the shape of the frame: 4.6 m across by 6.1 m up. This is the
+// picture's own size, not the box it covers on screen - a picture away at
+// the edge of the view is stretched, and at this one's corner of the hall
+// that stretch makes a near square of it.
+check(
+  Math.abs(art.ow / art.oh - 4.6 / 6.1) < 0.02,
+  `it is cut to the shape of the frame (${(art.ow / art.oh).toFixed(3)}, frame is ${(4.6 / 6.1).toFixed(3)})`,
+);
 check(art.cx < -20, `it is on the left, over your own door (${Math.round(art.cx)} px)`);
 check(art.cy < 0, `and high up the wall, above the door (${Math.round(art.cy)} px)`);
 
