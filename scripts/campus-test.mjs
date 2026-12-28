@@ -36,6 +36,9 @@ await ctx.addInitScript(() => {
   try {
     const saved = JSON.parse(localStorage.getItem('thesis-lab-prefs') ?? '{}');
     localStorage.setItem('thesis-lab-prefs', JSON.stringify({ ...saved, arrive: 'work' }));
+    // And start at the door rather than outside it: the walk in from the
+    // campus is tested in scripts/hall-test.mjs.
+    sessionStorage.setItem('thesis-lab-inside', '1');
   } catch {
     // a page with no storage of its own
   }

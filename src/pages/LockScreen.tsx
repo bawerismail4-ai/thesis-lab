@@ -90,6 +90,15 @@ export function LockScreen() {
   const [canSupervise, setCanSupervise] = useState(false);
   /** The door that was actually touched, as opposed to the one assumed. */
   const [picked, setPicked] = useState<Who | null>(null);
+  /**
+   * Whether you have walked in yet.
+   *
+   * The app opens outside, on the campus, and you go in through the
+   * entrance - a house is entered from the outside, not stepped into. Once
+   * you are in the hall you stay there: going back out to the garden every
+   * time a passcode is mistyped would be a punishment, not a view.
+   */
+  const [inside, setInside] = useState(readInside);
   useEffect(() => {
     vault.isSetUp().then((s) => setMode(s ? 'unlock' : 'setup'));
     void (async () => {
@@ -114,6 +123,12 @@ export function LockScreen() {
   // signing in means walking up to your own. It costs nothing - the box is
   // already there, so touching the door is a choice, not an extra step.
   const pictures = usePictures();
+
+  // You arrive outside, the way you arrive at a building: the whole campus
+  // in front of you, then the door, then your own door. Standing in the
+  // entrance before you have walked up to it was the wrong way round.
+  if (!inside) return <Arrive onIn={() => setInside(true)} />;
+
   const spots: HallSpot[] =
     mode === 'unlock'
       ? (['researcher', 'supervisor'] as Who[]).map((k) => ({
@@ -164,6 +179,91 @@ export function LockScreen() {
         </div>
       </div>
     </Hall360>
+  );
+}
+
+/**
+ * Whether you have already walked in.
+ *
+ * Opening the app puts you outside, on the campus, the way you arrive at a
+ * building. Refreshing the page in a tab you already came in by does not:
+ * you did not leave, so you should not be back on the lawn. That is what
+ * session storage is - it lasts as long as the tab and no longer - and it
+ * is also how a test, or anyone who would rather skip the walk, can start
+ * at the door.
+ */
+const INSIDE_KEY = 'thesis-lab-inside';
+
+function readInside(): boolean {
+  try {
+    return sessionStorage.getItem(INSIDE_KEY) === '1';
+  } catch {
+    // A browser with storage switched off: you simply arrive outside, which
+    // is where the app means to start anyway.
+    return false;
+  }
+}
+
+function keepInside() {
+  try {
+    sessionStorage.setItem(INSIDE_KEY, '1');
+  } catch {
+    // As above. The screen still works; a refresh just walks you in again.
+  }
+}
+
+/**
+ * Outside, before you go in.
+ *
+ * The whole campus is the structural formula of the drug, and it is the
+ * first thing the app shows: you walk up to a building before you are
+ * standing in its entrance. Nothing here needs the notebook open, so it is
+ * drawn with the passcode still untyped - one picture, already on the
+ * device, and a way in.
+ */
+function Arrive({ onIn }: { onIn: () => void }) {
+  const [sky, setSky] = useState<'day' | 'dusk' | 'night'>('dusk');
+  const [ready, setReady] = useState(false);
+
+  const walkIn = () => {
+    keepInside();
+    onIn();
+  };
+
+  return (
+    <div className="arrive">
+      <img
+        className="arrive-shot"
+        src={`${import.meta.env.BASE_URL}campus/aerial-${sky}.webp`}
+        alt="The campus from the air: the buildings are laid out as the structural formula of sumatriptan succinate."
+        onLoad={() => setReady(true)}
+        draggable={false}
+      />
+      <div className="arrive-over">
+        <div className="arrive-card">
+          <h1>Bawar&rsquo;s Lab</h1>
+          <p className="muted small">
+            The plan of this site is the structural formula of sumatriptan succinate, drawn to scale and then built.
+            The entrance is at the core, between the two wings.
+          </p>
+          <button type="button" className="btn primary arrive-in" onClick={walkIn} disabled={!ready}>
+            Go in
+          </button>
+          <div className="arrive-sky">
+            {(['day', 'dusk', 'night'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={`btn small ${sky === k ? 'primary' : ''}`}
+                onClick={() => setSky(k)}
+              >
+                {k === 'day' ? 'Day' : k === 'dusk' ? 'Dusk' : 'Night'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

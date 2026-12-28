@@ -21,6 +21,8 @@ export const CHANGELOG: ChangeEntry[] = [
     date: '2026-12-28',
     headline: 'Your own pictures hang above the doors, and they stay on your device.',
     items: [
+      'THE APP OPENS OUTSIDE, ON THE CAMPUS. The whole site - the structural formula of sumatriptan succinate, built - fills the screen, and you go in from there, the way you arrive at a building rather than appearing inside it. Day, dusk and night are all there to arrive in.',
+      'THEN THE ENTRANCE, THEN YOUR DOOR. Going in puts you in the hall with the two doors; touching yours asks for your passcode. Refreshing the page in a tab you have already come in by leaves you where you were - you did not go back out to the lawn.',
       'THERE IS A LIT FRAME ABOVE EACH DOOR in the entrance hall, and you choose what hangs in it: a picture of you above yours, a picture of your supervisor above theirs. Appearance is where you pick them, change them or take them down.',
       'A PICTURE IS HUNG ON THE WALL, NOT STUCK ON THE GLASS. It sits in the room with the frame, so when you turn to look at a door the picture turns and narrows with the wall it is on, the way a real one would.',
       'THE PICTURES NEVER LEAVE YOUR DEVICE. They are not in the published app, not in your backup, and not sent anywhere. The hall itself is rendered with both frames empty and lit; your copy is laid into the frame by the app as it draws.',

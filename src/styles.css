@@ -2934,3 +2934,47 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   user-select: none;
   -webkit-user-drag: none;
 }
+
+/*
+  Outside, before you go in.
+
+  The app opens here: the whole campus, which is the structural formula of
+  the drug, and a way in. It is one picture that is already on the device,
+  so it is drawn long before the notebook is open.
+*/
+.arrive {
+  position: fixed;
+  inset: 0;
+  background: #0a0a0c;
+  overflow: hidden;
+}
+.arrive-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.arrive-over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  padding: 1.2rem;
+  /* Dark at the foot so the words hold against a bright lawn. */
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 40%, rgba(0, 0, 0, 0.72) 100%);
+}
+.arrive-card {
+  width: min(540px, 100%);
+  text-align: center;
+  color: #fff;
+}
+.arrive-card h1 { margin: 0 0 0.2rem; color: #fff; }
+.arrive-card .muted { color: rgba(255, 255, 255, 0.78); }
+.arrive-in { width: 100%; margin: 0.8rem 0 0.6rem; padding: 0.85rem; font-size: 1.05rem; }
+.arrive-sky { display: flex; gap: 0.5rem; justify-content: center; }
+@media (max-height: 520px) {
+  .arrive-card .muted { display: none; }
+}

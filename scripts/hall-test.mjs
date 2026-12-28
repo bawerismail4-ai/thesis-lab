@@ -59,12 +59,43 @@ const look = async (dx, dy) => {
   await page.waitForTimeout(140);
 };
 
+/**
+ * Open the app and walk in.
+ *
+ * The app opens OUTSIDE, on the campus, the way you arrive at a building;
+ * the entrance hall is the next step, not the first one. Waiting on the
+ * room, not on the cube inside it: the cube sits exactly at the plane of
+ * the eye, which is how a CSS panorama is built, and that makes its own
+ * box a line with no width - which a browser calls hidden.
+ */
+const walkIn = async (pg, load = true) => {
+  if (load) await pg.goto(URL0);
+  // In a tab that has already come in, a refresh leaves you where you
+  // were: you did not go back out to the lawn, so the app does not put
+  // you there. Both ways end in the hall, which is what this waits for.
+  if ((await pg.locator('.arrive-shot').count()) > 0) {
+    await pg.getByRole('button', { name: 'Go in' }).click({ timeout: 40000 });
+  }
+  await pg.locator('.hall').waitFor({ timeout: 40000 });
+};
+
 await page.goto(URL0);
-// Wait on the room, not on the cube inside it. The cube sits exactly at
-// the plane of the eye, which is how a CSS panorama is built, and that
-// makes its own box a line with no width - which a browser calls hidden.
+await page.locator('.arrive-shot').waitFor({ timeout: 40000 });
+const outside = await page.evaluate(() => {
+  const i = document.querySelector('.arrive-shot');
+  const r = i.getBoundingClientRect();
+  return { w: r.width, h: r.height, vw: innerWidth, vh: innerHeight, loaded: i.complete && i.naturalWidth > 0 };
+});
+check(outside.loaded, 'the app opens outside, on the campus');
+check(
+  outside.w >= outside.vw - 1 && outside.h >= outside.vh - 1,
+  `and the campus fills the whole screen (${Math.round(outside.w)}x${Math.round(outside.h)} of ${outside.vw}x${outside.vh})`,
+);
+check((await page.locator('.hall').count()) === 0, 'you are not in the entrance yet');
+
+await page.getByRole('button', { name: 'Go in' }).click();
 await page.locator('.hall').waitFor({ timeout: 40000 });
-check(true, 'the app opens standing in the entrance hall');
+check(true, 'going in puts you in the entrance hall');
 
 const faces = await page.waitForFunction(
   () => {
@@ -139,9 +170,11 @@ const went = await page.waitForFunction(() => location.hash !== '#/hall', null, 
   .then(() => true).catch(() => false);
 check(went, 'and your own door opens onto the campus');
 
-// Locked again: now the doors say who you are.
+// Locked again: outside once more, because a reload is a fresh arrival,
+// and then the doors say who you are.
 await page.reload();
-await page.locator('.hall').waitFor({ timeout: 40000 });
+await walkIn(page, false);
+check((await page.locator('.arrive-shot').count()) === 0, 'a refresh does not put you back outside');
 await page.locator('.hall-spot').first().waitFor({ timeout: 40000 });
 const names = await page.locator('.hall-spot').allInnerTexts();
 check(names.length === 2, 'locked, there are two doors to sign in by');
@@ -160,8 +193,7 @@ await page.screenshot({ path: `${OUT}/signin.png` });
 // a fresh context would be a brand-new phone with no doors on it yet.
 const p3 = await ctx.newPage();
 await p3.setViewportSize({ width: 390, height: 844 });
-await p3.goto(URL0);
-await p3.locator('.hall').waitFor({ timeout: 40000 });
+await walkIn(p3);
 await p3.locator('.hall-spot').first().waitFor({ timeout: 40000 });
 const onPhone = await p3.evaluate(() =>
   [...document.querySelectorAll('.hall-spot')].map((s) => {
@@ -180,8 +212,7 @@ await p3.screenshot({ path: `${OUT}/phone.png` });
 // picture on a wall in a screenshot. So: hang one, then read back where it
 // actually ended up, and turn to the door to see it move the right way.
 const p4 = await ctx.newPage();
-await p4.goto(URL0);
-await p4.locator('.hall').waitFor({ timeout: 40000 });
+await walkIn(p4);
 
 const hung = await p4.evaluate(async () => {
   // A picture the test makes itself: four coloured quarters, so a flip
@@ -212,8 +243,7 @@ const hung = await p4.evaluate(async () => {
 });
 check(hung === 'hung', `a picture can be hung on this device (${hung})`);
 
-await p4.reload();
-await p4.locator('.hall').waitFor({ timeout: 40000 });
+await walkIn(p4);
 await p4.locator('.hall-art').first().waitFor({ timeout: 40000 });
 const art = await p4.evaluate(() => {
   const a = document.querySelector('.hall-art');

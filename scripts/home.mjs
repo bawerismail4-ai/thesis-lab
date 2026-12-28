@@ -20,6 +20,12 @@ export function startOnDashboard(browser) {
         // move has already happened is exactly what a device that chose the
         // dashboard afterwards looks like, which is what these suites are.
         localStorage.setItem('thesis-lab-home-moved-outside', '1');
+        // The app opens outside, on the campus, and you walk in. These
+        // suites are about the rooms behind the sign-in screen, so they
+        // start at the door - which is also what a refresh in a tab you
+        // already came in by does. The walk has its own suite in
+        // scripts/hall-test.mjs.
+        sessionStorage.setItem('thesis-lab-inside', '1');
       } catch {
         // a page with no storage of its own, such as about:blank
       }

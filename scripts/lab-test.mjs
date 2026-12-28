@@ -35,6 +35,9 @@ async function firstStart(name, options) {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
       if (!saved.home) localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab', arrive: 'work' }));
       localStorage.setItem('thesis-lab-home-moved-outside', '1');
+      // Start at the door: the app opens outside and you walk in, which is
+      // tested in scripts/hall-test.mjs, not here.
+      sessionStorage.setItem('thesis-lab-inside', '1');
     } catch {
       // a page with no storage of its own, such as about:blank
     }
@@ -248,6 +251,7 @@ async function noGraphics() {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
       localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab', arrive: 'work' }));
       localStorage.setItem('thesis-lab-home-moved-outside', '1');
+      sessionStorage.setItem('thesis-lab-inside', '1');
     } catch {
       // no storage: it will open on the campus, and the check below says so
     }
