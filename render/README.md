@@ -150,3 +150,79 @@ continuous arc of wall. So no camera outside the building can see into it.
 The first Approach scene stood in a forecourt looking at the drum and came
 back as one flat curve of unlit wall - mean luminance 26, no detail at all.
 To shoot an arrival, stand just inside the threshold and look in.
+
+## The outside campus: five traps in one afternoon
+
+The exterior used to be a live three.js scene while every interior was a
+pre-rendered Cycles cube map, and side by side the exterior lost. It is now
+`rooms/campus.py`, rendered by `campusall.py` into three stills that the app
+shows with clickable pins over them. Five things went wrong on the way, all
+of them worth remembering.
+
+**lib.ring takes no centre.** `ring(name, n, r_in, r_out, z0, z1, ...)`
+always builds on the world origin. Every tower was given a parapet with it,
+so twenty-eight parapets stacked at the middle of the campus, at their
+various heights, and rendered as a cage of rings standing where the indole
+ring has no atom at all. Anything off-centre has to be built from boxes, as
+the mullions already were.
+
+**_turf's noise scale is features per object, not metres.** It is driven
+from Generated coordinates, which run 0..1 across each object's own bounding
+box. A scale of 0.025 on a 1600 m lawn has a period of sixty-four
+kilometres: perfectly flat, and the grass photographed like felt. The same
+number on a two-metre shrub is fine. A lawn needs a scale three orders
+larger than a leaf for the same real-world grain.
+
+**Coplanar faces are a coin toss.** The ground box's top face sat exactly at
+z = 0, and so did the underside of every path, apron and kerb laid on it.
+The result was black squares scattered along the walks wherever two surfaces
+shared a plane. Dropping the lawn six centimetres fixed all of them at once.
+
+**A sun at 2.2 degrees is pathological.** The path through a Nishita sky at
+that elevation is enormous and samples terribly: a dusk preview ran past
+seventeen minutes at eighteen samples, where day took ten. Eight degrees is
+still a low warm sun and renders in normal time.
+
+**The emission rule, for the sixth time, and in a new disguise.** The
+ground-floor glazing is a 4.5 m band round a 15 m drum - about 210 square
+metres per tower. At strength 0.22 the warm light spilling onto green grass
+came back as a radioactive yellow-green halo round every building. Area up,
+strength down. It is never the colour that is wrong first; it is the area.
+
+### Build once, light three times
+
+Raising the campus is about 4,600 objects created from Python and takes
+fifteen minutes. A 1920x1080 frame takes three to six. Rendering day, dusk
+and night separately would therefore spend forty-five minutes building the
+same thing three times.
+
+So `build()` raises it, `relight(mode)` swaps the world and switches the
+windows, and `campusall.py --blend` saves the built campus so later passes
+reopen it in seconds. The windows are one material that is dark glass with
+an emission strength of zero by day - which is what glass is - rather than
+two materials swapped over. The three pictures also line up pixel for pixel,
+so Day/Dusk/Night in the app does not jump.
+
+### The water is derived, not chosen
+
+The channel the succinate sits across was 42 m wide because 42 looked right,
+and its centre line came from the centres of the nearest towers. But a tower
+is 14 m across and stands on an apron, and there were only 21 m of clear
+ground between the two banks: M2, M3 and P2 all stood in the water. It is
+now measured from the apron edge nearest the gap on each bank, with a metre
+of bank left over, and every tower is asserted clear of it at build time. A
+layout change can narrow the canal; it can no longer flood a building.
+
+### The pins cannot drift
+
+`campusall.py --pins-ts` projects every tower through the finished camera
+and writes `src/lab/campusPins.ts` at the moment it writes the pictures, so
+the app's touch targets and the render come out of one calculation.
+`tests/campusPins.test.ts` then checks every pin opens a room, every room
+has a pin, and no two pins overlap.
+
+One trap there too: `world_to_camera_view` reads `cam.matrix_world`, and
+Blender does not recompute that after `.location` and `.rotation_euler` are
+assigned until the depsgraph runs. Without `view_layer.update()` first, the
+camera still reads as an identity matrix at the origin and every building
+projects off-frame - which is exactly what the first run reported: 0 of 28.

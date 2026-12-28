@@ -51,7 +51,7 @@ def _molecule(scale=1.0, z=0.0, y=0.0, drug_only=False, lit=True):
     m['bond'] = lib.metal('bond', (0.78, 0.63, 0.36), 0.20)
     atoms, bonds = MOL['atoms'], MOL['bonds']
     keep = {k: a for k, a in atoms.items()
-            if not (drug_only and k.startswith('Sc'))}
+            if not (drug_only and k[0] in 'KP')}
     cx = (min(a['p'][0] for a in keep.values())
           + max(a['p'][0] for a in keep.values())) / 2
     cy = (min(a['p'][1] for a in keep.values())

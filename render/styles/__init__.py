@@ -49,7 +49,7 @@ CHOSEN = {
     'preform': 'terrace',     # preformulation
     'doe': 'tessera',         # DoE formulation batches
     'stability': 'oxide',     # stability study
-    # 'analysis' is still open.
+    'analysis': 'solstice',   # statistics, surfaces and the check room
 }
 
 # The five languages offered to each undecided wing. Five per wing, and no

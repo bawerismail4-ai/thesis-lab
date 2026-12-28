@@ -18,7 +18,8 @@
     "test:photos": "node scripts/photo-bench.mjs",
     "test:lab": "node scripts/lab-test.mjs",
     "test:update": "node scripts/update-test.mjs",
-    "test:backup": "node scripts/backup-proof.mjs"
+    "test:backup": "node scripts/backup-proof.mjs",
+    "test:campus": "node scripts/campus-test.mjs"
   },
   "dependencies": {
     "@noble/curves": "^2.5.0",

@@ -29,3 +29,4 @@ __pycache__/
 
 # Render working output, until a room is wired into the app
 render/out/
+campus-out/
