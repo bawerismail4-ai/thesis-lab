@@ -42,8 +42,14 @@ ALL = INLINE + EXTRA
 # campus is eight separate buildings and they are not meant to look like a
 # chain. A wing with no entry here has not been decided yet.
 CHOSEN = {
-    'pavilion': 'onyx',      # theory, writing and supervision
-    'preform': 'terrace',    # preformulation
+    'pavilion': 'onyx',       # theory, writing and supervision
+    'materials': 'meridian',  # materials and inventory
+    'qbd': 'strata',          # quality by design
+    'uv': 'halo',             # UV and calibration
+    'preform': 'terrace',     # preformulation
+    'doe': 'tessera',         # DoE formulation batches
+    'stability': 'oxide',     # stability study
+    # 'analysis' is still open.
 }
 
 # The five languages offered to each undecided wing. Five per wing, and no
