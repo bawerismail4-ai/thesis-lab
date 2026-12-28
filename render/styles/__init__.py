@@ -29,7 +29,12 @@ import importlib
 INLINE = ('observatory', 'terrace', 'onyx', 'lumen')
 
 # Every language in this package, in the order they were written.
-EXTRA = ('basalt', 'cryo', 'monolith', 'meridian')
+EXTRA = ('basalt', 'cryo', 'monolith', 'meridian',
+         'verdigris', 'obsidian', 'prism', 'strata', 'nimbus', 'ferro',
+         'halo', 'quartz', 'vellum', 'ink', 'chrome',
+         'lattice', 'tessera', 'graphite', 'amber', 'mercury',
+         'cellar', 'permafrost', 'oxide', 'sable', 'kiln',
+         'aurora', 'opaline', 'carbon', 'solstice', 'datum')
 
 ALL = INLINE + EXTRA
 
@@ -41,22 +46,75 @@ CHOSEN = {
     'preform': 'terrace',    # preformulation
 }
 
+# The five languages offered to each undecided wing. Five per wing, and no
+# language may appear under two wings or under a wing that has already
+# chosen - that is the whole point of writing so many of them. Rendering a
+# wing's options reads this, so the rule is enforced by the thing that does
+# the work rather than by remembering.
+CANDIDATES = {
+    'materials': ('basalt', 'cryo', 'monolith', 'meridian', 'verdigris'),
+    'qbd': ('obsidian', 'prism', 'strata', 'nimbus', 'ferro'),
+    'uv': ('halo', 'quartz', 'vellum', 'ink', 'chrome'),
+    'doe': ('lattice', 'tessera', 'graphite', 'amber', 'mercury'),
+    'stability': ('cellar', 'permafrost', 'oxide', 'sable', 'kiln'),
+    'analysis': ('aurora', 'opaline', 'carbon', 'solstice', 'datum'),
+}
+
+
+def spoken_for():
+    """Every language already chosen by, or offered to, some wing."""
+    taken = set(CHOSEN.values())
+    for names in CANDIDATES.values():
+        taken.update(names)
+    return taken
+
 
 def unchosen():
-    """Languages still free to offer, in the order they were written."""
-    taken = set(CHOSEN.values())
+    """Languages free to offer to a wing that has none yet."""
+    taken = spoken_for()
     return tuple(n for n in ALL if n not in taken)
 
 
+def for_wing(wing):
+    """What to build for a wing: its chosen language, else its candidates."""
+    if wing in CHOSEN:
+        return (CHOSEN[wing],)
+    return tuple(CANDIDATES.get(wing, ()))
+
+
 def clashes():
-    """Any language handed to more than one wing. Must always be empty."""
+    """Any language belonging to more than one wing. Must always be empty.
+
+    Covers chosen languages and offered ones together, because offering
+    Basalt to two wings is the same mistake as giving it to two wings - it
+    is just discovered later, after the renders are done.
+    """
     seen, bad = {}, {}
     for wing, name in CHOSEN.items():
         seen.setdefault(name, []).append(wing)
+    for wing, names in CANDIDATES.items():
+        for name in names:
+            seen.setdefault(name, []).append(wing)
     for name, wings in seen.items():
-        if len(wings) > 1:
-            bad[name] = sorted(wings)
+        if len(set(wings)) > 1:
+            bad[name] = sorted(set(wings))
     return bad
+
+
+def short():
+    """Every wing that has neither a language nor a full set of five."""
+    out = {}
+    for wing in WINGS:
+        if wing in CHOSEN:
+            continue
+        n = len(CANDIDATES.get(wing, ()))
+        if n != 5:
+            out[wing] = n
+    return out
+
+
+WINGS = ('pavilion', 'materials', 'qbd', 'uv', 'preform', 'doe', 'stability',
+         'analysis')
 
 _cache = {}
 
