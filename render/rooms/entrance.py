@@ -440,5 +440,481 @@ def cascade(me=None, sup=None):
     return 0.50
 
 
+
+
+
+# ---------------------------------------------------------------------------
+# Grand halls. The five before these were rooms nine metres wide and seven
+# high, which is why they read as cheap: at that size there is nothing for
+# the eye to measure against and nothing to fill. These are buildings -
+# twenty-six to thirty metres across, forty-five deep, nineteen to twenty-two
+# to the ceiling, with colonnades, a stair, and doors nine to eleven metres
+# tall. Grandeur is scale plus quantity; neither alone does it.
+# ---------------------------------------------------------------------------
+
+def _coffers(w_half, y0, y1, z, nx, ny, deep, shell, lit, strength):
+    """A deep coffered ceiling. A flat slab at nineteen metres reads as a
+    lid; four hundred lit caissons read as a ceiling."""
+    gx = (w_half * 2 - 1.6) / nx
+    gy = (y1 - y0) / ny
+    for i in range(nx):
+        cx = -w_half + 0.8 + gx * (i + 0.5)
+        for j in range(ny):
+            cy = y0 + gy * (j + 0.5)
+            lib.box('cof', cx, cy, z - deep / 2, gx - 0.30, gy - 0.30, deep,
+                    shell, bevel=0.03)
+            lib.box('cof-lx', cx, cy, z - 0.06, gx - 0.92, gy - 0.92, 0.07,
+                    lib.glow('cof-g', lit, strength), bevel=0.0)
+
+
+def _chandelier(x, y, z_top, drop, rad, bronze, bulb, n=26):
+    """A ring of light on a long drop. Six of these set the height of a
+    room better than any amount of cove lighting."""
+    lib.cyl('ch-rod', 0.035, drop, (x, y, z_top - drop / 2), bronze, verts_n=10)
+    ring = ST.light_ring(rad, 0.0, bronze, 0.16)
+    ring.location = (x, y, z_top - drop)
+    inner = ST.light_ring(rad * 0.58, 0.0, bronze, 0.12)
+    inner.location = (x, y, z_top - drop + 0.42)
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        lib.ball('ch-b', 0.115, (x + rad * math.cos(a), y + rad * math.sin(a),
+                                 z_top - drop - 0.17), bulb, subdiv=2)
+    for k in range(n // 2):
+        a = 2 * math.pi * k / (n // 2) + 0.2
+        lib.ball('ch-i', 0.10,
+                 (x + rad * 0.58 * math.cos(a), y + rad * 0.58 * math.sin(a),
+                  z_top - drop + 0.26), bulb, subdiv=2)
+
+
+def basilica(me=None, sup=None):
+    """The great hall: a double colonnade, a coffered ceiling nineteen
+    metres up, a broad stair, and two bronze doors nine metres tall.
+
+    Twenty-eight fluted columns twelve metres high in two rows, six
+    chandeliers hung between them, ten steps across sixteen metres of
+    width up to a landing, and above each door a portrait four and a half
+    metres wide in a bronze aedicule. Travertine, bronze and gold.
+    """
+    W, D, HH = 13.0, 36.0, 26.0
+    COL_H, COL_R = 11.0, 0.86
+    STEP_N, STEP_R, STEP_T = 10, 0.27, 0.62
+    LAND = STEP_N * STEP_R                      # 2.70 m above the floor
+    DH, DW, PIER_W = 9.4, 5.00, 4.60
+    FW, FH = 4.90, 6.50                         # the portraits, in metres
+
+    lib.night(ambient=0.016)
+    ST.world('onyx')
+
+    trav = lib.stone('ba-trav', (0.455, 0.410, 0.340), 0.48, bump=0.42)
+    pale = lib.stone('ba-pale', (0.530, 0.482, 0.405), 0.44, bump=0.36)
+    dark = lib.stone('ba-dark', (0.135, 0.120, 0.102), 0.55, bump=0.40)
+    floor = ST.marble('ba-floor', (0.125, 0.112, 0.098), (0.33, 0.29, 0.24),
+                      rough=0.055, scale=2.2)
+    bronze = lib.metal('ba-bronze', (0.64, 0.47, 0.25), 0.22)
+    gold = lib.metal('ba-gold', (0.76, 0.60, 0.28), 0.16)
+    bulb = lib.glow('ba-bulb', (1.0, 0.84, 0.58), 11.0)
+
+    lib.box('floor', 0, 0, -0.2, W * 2, D, 0.4, floor, bevel=0.0)
+    for sgn in (-1, 1):
+        lib.box('side', sgn * (W + 0.3), 0, HH / 2, 0.6, D, HH, trav, bevel=0.0)
+    lib.box('near', 0, -D / 2 - 0.3, HH / 2, W * 2, 0.6, HH, trav, bevel=0.0)
+    lib.box('ceil', 0, 0, HH + 0.3, W * 2, D, 0.6, dark, bevel=0.0)
+    _coffers(W, -D / 2 + 0.6, D / 2 - 0.6, HH, 7, 15, 0.85, pale,
+             (1.0, 0.88, 0.66), 0.85)
+
+    # a bronze border let into the marble, the length of the nave
+    for sgn in (-1, 1):
+        lib.box('inlay', sgn * 7.1, -2.0, 0.006, 0.22, D - 8.0, 0.02, bronze,
+                bevel=0.0)
+
+    # the colonnade: fourteen a side, base, fluted shaft, capital
+    for i in range(12):
+        y = -D / 2 + 3.0 + i * 2.80
+        for sgn in (-1, 1):
+            x = sgn * 8.45
+            lib.box('col-base', x, y, 0.26, 2.30, 2.30, 0.52, pale, bevel=0.03)
+            lib.box('col-plinth', x, y, 0.60, 2.00, 2.00, 0.18, pale, bevel=0.02)
+            lib.cyl('col', COL_R, COL_H, (x, y, 0.69 + COL_H / 2), pale,
+                    verts_n=40)
+            for f in range(16):           # flutes
+                a = 2 * math.pi * f / 16
+                lib.cyl('flute', 0.075, COL_H - 0.3,
+                        (x + COL_R * math.cos(a), y + COL_R * math.sin(a),
+                         0.84 + COL_H / 2), trav, verts_n=8)
+            lib.cyl('col-neck', COL_R * 1.06, 0.22,
+                    (x, y, 0.69 + COL_H + 0.11), bronze, verts_n=40)
+            lib.box('col-cap', x, y, 0.69 + COL_H + 0.60, 2.35, 2.35, 0.78,
+                    bronze, bevel=0.05)
+    # the entablature the columns carry
+    for sgn in (-1, 1):
+        x = sgn * 8.45
+        lib.box('arch', x, 0, 13.35, 2.60, D - 2.0, 0.70, pale, bevel=0.04)
+        lib.box('arch-br', x, 0, 13.74, 2.72, D - 2.0, 0.10, bronze, bevel=0.0)
+        # above the entablature the wall now runs on up to twenty-six
+        lib.box('attic', x, 0, 20.1, 2.20, D - 2.0, 12.0, trav, bevel=0.0)
+        lib.box('arch-lx', sgn * 7.05, 0, 13.00, 0.10, D - 4.0, 0.05,
+                lib.glow('ba-cove', (1.0, 0.86, 0.60), 2.6), bevel=0.0)
+
+    for k in range(4):
+        for sgn in (-1, 1):
+            _chandelier(sgn * 5.0, -D / 2 + 5.5 + k * 5.6, HH - 0.9, 4.1,
+                        1.75, bronze, bulb, n=22)
+
+    # the stair, right across the hall
+    for i in range(STEP_N):
+        y = D / 2 - 6.4 + i * STEP_T
+        lib.box('step', 0, y, STEP_R * (i + 0.5), 16.4, STEP_T,
+                STEP_R * (i + 1), pale, bevel=0.012)
+        lib.box('nose', 0, y - STEP_T / 2 + 0.03, STEP_R * (i + 1) - 0.02,
+                16.4, 0.07, 0.03, bronze, bevel=0.0)
+    lib.box('landing', 0, D / 2 - 1.6, LAND - 0.3, 16.4, 3.4, 0.6, pale,
+            bevel=0.02)
+
+    # the far wall, the portal, the doors
+    lib.box('far', 0, D / 2 + 0.3, HH / 2, W * 2, 0.6, HH, trav, bevel=0.0)
+    lib.box('portal', 0, D / 2 - 0.45, LAND + (DH + 7.4) / 2,
+            DW * 2 + PIER_W + 4.4, 0.55, DH + 7.4, pale, bevel=0.06)
+    leaf = lib.metal('ba-leaf', (0.265, 0.190, 0.105), 0.30)
+    seam = lib.glow('ba-seam', (1.0, 0.82, 0.52), 1.8)
+    y_door = D / 2 - 0.78
+    for sgn in (-1, 1):
+        cx = sgn * (PIER_W / 2 + DW / 2)
+        lib.box('leaf', cx, y_door, LAND + DH / 2, DW, 0.26, DH, leaf,
+                bevel=0.02)
+        for r in range(5):               # panelled, like a real bronze door
+            for c in (-1, 1):
+                lib.box('panel', cx + c * DW * 0.235,
+                        y_door - 0.14, LAND + 0.75 + r * 1.62,
+                        DW * 0.40, 0.05, 1.28, bronze, bevel=0.02)
+        for ox, oz, sx, sz in ((0, DH, DW + 0.22, 0.07),
+                               (-(DW / 2 + 0.09), DH / 2, 0.07, DH),
+                               (DW / 2 + 0.09, DH / 2, 0.07, DH)):
+            lib.box('seam', cx + ox, y_door - 0.15, LAND + oz, sx, 0.05, sz,
+                    seam, bevel=0.0)
+        lib.box('door-arch', cx, D / 2 - 0.72, LAND + DH + 0.45, DW + 0.9,
+                0.42, 0.78, bronze, bevel=0.05)
+
+        # ABOVE the door: a bronze aedicule holding a 4.6 by 6.1 m portrait
+        zc = LAND + DH + 0.9 + FH / 2 + 0.35
+        lib.box('aed', cx, D / 2 - 0.62, zc, FW + 1.1, 0.40, FH + 1.1, dark,
+                bevel=0.05)
+        lib.box('aed-br', cx, D / 2 - 0.80, zc, FW + 0.7, 0.22, FH + 0.7,
+                bronze, bevel=0.04)
+        lib.box('aed-cor', cx, D / 2 - 0.92, zc + FH / 2 + 0.72, FW + 1.4,
+                0.55, 0.44, bronze, bevel=0.05)
+        for k in range(3):
+            lib.box('aed-lx', cx + (k - 1) * FW * 0.36, D / 2 - 1.08,
+                    zc + FH / 2 + 0.38, 1.5, 0.26, 0.10,
+                    lib.glow('ba-aed', (1.0, 0.88, 0.64), 6.0), bevel=0.0)
+        _portrait('portrait', who_path(me, sup, sgn), cx, zc, FW, FH, gold,
+                  1.05, y=D / 2 - 1.02)
+    lib.box('pier', 0, y_door + 0.04, LAND + DH / 2, PIER_W, 0.30, DH, pale,
+            bevel=0.03)
+
+    # a balustrade either side of the stair, for scale
+    for sgn in (-1, 1):
+        lib.box('bal', sgn * 8.5, D / 2 - 4.3, LAND * 0.60, 0.55, 4.6,
+                LAND * 1.2, pale, bevel=0.03, rz=0.0)
+        lib.box('bal-top', sgn * 8.5, D / 2 - 4.3, LAND * 1.2 + 0.07, 0.75,
+                4.8, 0.14, bronze, bevel=0.02)
+
+    lib.camera((0.0, -D / 2 + 1.6, 1.68), (0.0, D / 2, 8.6), lens=18.0)
+    return 0.70
+
+
+def monument(me=None, sup=None):
+    """The other kind of grand: no columns, no ornament, just mass.
+
+    Thirty metres across, forty-eight deep, twenty-two to a coffered
+    ceiling. Twenty monolithic piers of black granite seventeen metres
+    tall, each with a light slot cut its full height, standing in two rows
+    down a reflecting pool seven metres wide. Twelve steps the width of
+    the hall. A wall of lit alabaster twenty-two metres high with two
+    doors eleven metres tall cut into it, and the whole molecule hanging
+    over the water at nine metres across.
+    """
+    from rooms import signin
+
+    W, D, HH = 15.0, 34.0, 30.0
+    PIER_S, PIER_H = 3.2, 17.0
+    STEP_N, STEP_R, STEP_T = 12, 0.275, 0.70
+    LAND = STEP_N * STEP_R                      # 3.30 m
+    DH, DW, GAP = 11.2, 5.40, 3.60
+    FW, FH = 5.20, 6.90
+
+    lib.night(ambient=0.012)
+    ST.world('obsidian')
+
+    gran = lib.stone('mo-gran', (0.085, 0.088, 0.098), 0.34, bump=0.30)
+    wall = lib.stone('mo-wall', (0.145, 0.148, 0.160), 0.52, bump=0.42)
+    deck = lib.stone('mo-deck', (0.115, 0.118, 0.128), 0.14, bump=0.08)
+    water = lib.stone('mo-water', (0.013, 0.016, 0.021), 0.016, bump=0.0)
+    steel = lib.metal('mo-steel', (0.52, 0.535, 0.57), 0.18)
+    cool = lib.glow('mo-cool', (0.86, 0.92, 1.0), 2.0)
+    edge = lib.glow('mo-edge', (0.92, 0.96, 1.0), 12.0)
+
+    lib.box('deck', 0, 0, -0.2, W * 2, D, 0.4, deck, bevel=0.0)
+    lib.box('pool', 0, -3.0, -0.10, 7.0, 22.0, 0.26, water, bevel=0.0)
+    for sgn in (-1, 1):                          # the pool coping
+        lib.box('coping', sgn * 3.62, -3.0, 0.045, 0.34, 22.0, 0.13, steel,
+                bevel=0.01)
+        lib.box('coping-lx', sgn * 3.44, -3.0, 0.085, 0.05, 21.0, 0.02,
+                lib.glow('mo-cope', (0.88, 0.94, 1.0), 2.4), bevel=0.0)
+    for sgn in (-1, 1):
+        lib.box('side', sgn * (W + 0.35), 0, HH / 2, 0.7, D, HH, wall, bevel=0.0)
+    lib.box('near', 0, -D / 2 - 0.35, HH / 2, W * 2, 0.7, HH, wall, bevel=0.0)
+    lib.box('ceil', 0, 0, HH + 0.35, W * 2, D, 0.7, gran, bevel=0.0)
+    _coffers(W, -D / 2 + 0.8, D / 2 - 0.8, HH, 6, 14, 1.10, wall,
+             (0.88, 0.93, 1.0), 0.70)
+
+    # twenty piers, each with a slot of light its full height
+    for i in range(7):
+        y = -D / 2 + 3.6 + i * 4.0
+        for sgn in (-1, 1):
+            x = sgn * 9.6
+            lib.box('pier', x, y, PIER_H / 2, PIER_S, PIER_S, PIER_H, gran,
+                    bevel=0.05)
+            lib.box('pier-slot', x - sgn * (PIER_S / 2 + 0.03), y,
+                    PIER_H / 2 + 0.4, 0.07, 0.42, PIER_H - 1.6, cool,
+                    bevel=0.0)
+            lib.box('pier-cap', x, y, PIER_H + 0.22, PIER_S + 0.36,
+                    PIER_S + 0.36, 0.44, steel, bevel=0.03)
+            lib.box('pier-base', x, y, 0.16, PIER_S + 0.50, PIER_S + 0.50,
+                    0.32, steel, bevel=0.03)
+
+    # the molecule, nine metres across, hanging over the water
+    signin._molecule(scale=0.78, z=10.2, y=-10.5, drug_only=False, lit=True)
+    for k in range(7):
+        lib.cyl('hang', 0.016, 12.0, (-2.9 + k * 0.96, -10.5, HH - 6.3),
+                steel, verts_n=8)
+
+    # the stair, right across thirty metres
+    for i in range(STEP_N):
+        y = D / 2 - 9.6 + i * STEP_T
+        lib.box('step', 0, y, STEP_R * (i + 0.5), W * 2 - 2.2, STEP_T,
+                STEP_R * (i + 1), deck, bevel=0.012)
+        lib.box('nose', 0, y - STEP_T / 2 + 0.035, STEP_R * (i + 1) - 0.02,
+                W * 2 - 2.2, 0.08, 0.035,
+                lib.glow('mo-nose', (0.88, 0.94, 1.0), 0.9), bevel=0.0)
+    lib.box('landing', 0, D / 2 - 0.9, LAND - 0.3, W * 2 - 2.2, 2.6, 0.6,
+            deck, bevel=0.02)
+
+    # the far wall: lit alabaster, twenty-two metres of it
+    alab = ST.onyx('mo-alab', warm=(0.40, 0.42, 0.50), pale=(0.94, 0.95, 1.0),
+                   strength=0.9)
+    lib.box('far', 0, D / 2 + 0.35, HH / 2, W * 2, 0.7, HH, wall, bevel=0.0)
+    lib.box('alab', 0, D / 2 - 0.08, HH / 2, W * 2 - 1.0, 0.16, HH - 0.6,
+            alab, bevel=0.0)
+    lib.box('alab-back', 0, D / 2 + 0.12, HH / 2, W * 2 - 2.0, 0.07, HH - 1.6,
+            lib.glow('mo-back', (0.84, 0.90, 1.0), 0.50), bevel=0.0)
+    lib.box('lintel', 0, D / 2 - 0.46, 25.6, W * 2 - 1.0, 0.70, 0.9, steel,
+            bevel=0.04)
+
+    # mid steel, not near-black: across thirty metres a dark leaf on a
+    # dark wall is not a door, it is a gap where a door should be
+    leaf = lib.metal('mo-leaf', (0.430, 0.445, 0.480), 0.20)
+    y_door = D / 2 - 0.42
+    for sgn in (-1, 1):
+        cx = sgn * (GAP / 2 + DW / 2)
+        lib.box('reveal', cx, D / 2 - 0.30, LAND + DH / 2, DW + 0.62, 0.62,
+                DH + 0.62, steel, bevel=0.03)
+        lib.box('leaf', cx, y_door, LAND + DH / 2, DW, 0.24, DH, leaf,
+                bevel=0.02)
+        for r in range(6):
+            lib.box('rib', cx, y_door - 0.13, LAND + 0.95 + r * 1.78,
+                    DW - 0.5, 0.06, 0.09, steel, bevel=0.0)
+        for ox, oz, sx, sz in ((0, DH + 0.16, DW + 0.80, 0.26),
+                               (-(DW / 2 + 0.27), DH / 2, 0.26, DH + 0.5),
+                               (DW / 2 + 0.27, DH / 2, 0.26, DH + 0.5),
+                               (0, 0.10, DW + 0.80, 0.20)):
+            lib.box('seam', cx + ox, y_door - 0.16, LAND + oz, sx, 0.06, sz,
+                    edge, bevel=0.0)
+        lib.box('touch', cx, y_door - 0.16, LAND + 1.45, 0.78, 0.04, 0.78,
+                lib.glow('mo-touch', (0.92, 0.96, 1.0), 3.2), bevel=0.0)
+
+        # ABOVE the door: five metres of portrait, lit from a slot over it
+        zc = LAND + DH + 1.0 + FH / 2
+        lib.box('sur', cx, D / 2 - 0.22, zc, FW + 1.0, 0.34, FH + 1.0, gran,
+                bevel=0.04)
+        lib.box('sur-st', cx, D / 2 - 0.42, zc, FW + 0.5, 0.16, FH + 0.5,
+                steel, bevel=0.02)
+        lib.box('sur-lx', cx, D / 2 - 0.86, zc + FH / 2 + 0.52, FW + 0.2,
+                0.34, 0.10, lib.glow('mo-sur', (0.92, 0.95, 1.0), 7.0),
+                bevel=0.0)
+        _portrait('portrait', who_path(me, sup, sgn), cx, zc, FW, FH, steel,
+                  1.15, y=D / 2 - 0.58)
+    lib.box('mull', 0, y_door + 0.10, LAND + DH / 2, GAP - 0.9, 0.26, DH,
+            steel, bevel=0.02)
+
+    lib.camera((0.0, -D / 2 + 1.5, 1.72), (0.0, D / 2, 9.2), lens=18.0)
+    return 0.64
+
+
+
+
+def imperial(me=None, sup=None):
+    """A full-height atrium with two staircases, one to each door.
+
+    Thirty-two metres wide, thirty to the vault - the height is the point.
+    Three tiers of galleries down both sides on a colonnade, a wall of lit
+    alabaster twenty-two metres high between the two doors, and two broad
+    burgundy staircases, one rising to your door and one to his, so the
+    two are separated by the width of the hall instead of sharing a pier.
+
+    Six metres of clear wall stand above each portrait. The earlier halls
+    put the portrait tops at 19.9 m and 22.4 m under ceilings of 19 m and
+    22 m, so the slab cut straight across both faces.
+    """
+    from rooms import signin
+
+    W, D, HH = 16.0, 34.0, 30.0
+    ST_N, ST_R, ST_G = 18, 0.3333, 0.362      # eighteen steps to six metres
+    LAND = ST_N * ST_R                        # 6.00 m
+    DH, DW = 9.5, 6.00
+    FW, FH = 5.60, 7.30
+    SX = 9.5                                  # the two stairs, and the doors
+
+    lib.night(ambient=0.018)
+    ST.world('onyx')
+
+    trav = lib.stone('im-trav', (0.470, 0.428, 0.358), 0.46, bump=0.40)
+    pale = lib.stone('im-pale', (0.560, 0.512, 0.432), 0.42, bump=0.34)
+    dark = lib.stone('im-dark', (0.120, 0.106, 0.092), 0.54, bump=0.38)
+    floor = ST.marble('im-floor', (0.150, 0.132, 0.115), (0.38, 0.33, 0.27),
+                      rough=0.060, scale=3.0)
+    wine = lib.matte('im-wine', (0.175, 0.030, 0.052), 0.76)
+    bronze = lib.metal('im-bronze', (0.66, 0.48, 0.25), 0.21)
+    gold = lib.metal('im-gold', (0.78, 0.62, 0.30), 0.15)
+    bulb = lib.glow('im-bulb', (1.0, 0.85, 0.60), 10.0)
+
+    lib.box('floor', 0, 0, -0.25, W * 2, D, 0.5, floor, bevel=0.0)
+    for sgn in (-1, 1):
+        lib.box('side', sgn * (W + 0.4), 0, HH / 2, 0.8, D, HH, trav, bevel=0.0)
+    lib.box('near', 0, -D / 2 - 0.4, HH / 2, W * 2, 0.8, HH, trav, bevel=0.0)
+    lib.box('back', 0, D / 2 + 0.4, HH / 2, W * 2, 0.8, HH, trav, bevel=0.0)
+    lib.box('ceil', 0, 0, HH + 0.4, W * 2, D, 0.8, dark, bevel=0.0)
+    _coffers(W, -D / 2 + 1.0, D / 2 - 1.0, HH, 6, 7, 1.40, pale,
+             (1.0, 0.90, 0.70), 0.95)
+
+    # three tiers of galleries down both sides, on a colonnade
+    for t, zb in enumerate((7.2, 14.4, 21.6)):
+        for sgn in (-1, 1):
+            x = sgn * (W - 1.5)
+            lib.box('gal', x, 0, zb, 3.0, D - 2.0, 0.55, pale, bevel=0.03)
+            lib.box('gal-br', sgn * (W - 2.9), 0, zb + 0.30, 0.30, D - 2.0,
+                    0.14, bronze, bevel=0.02)
+            lib.box('gal-lx', sgn * (W - 2.85), 0, zb - 0.34, 0.08, D - 3.6,
+                    0.05, lib.glow('im-cove', (1.0, 0.88, 0.64), 2.2),
+                    bevel=0.0)
+            for b in range(26):            # balustrade
+                yy = -D / 2 + 1.6 + b * (D - 3.2) / 25
+                lib.cyl('baluster', 0.075, 0.92,
+                        (sgn * (W - 2.95), yy, zb + 0.74), pale, verts_n=10)
+            lib.box('rail', sgn * (W - 2.95), 0, zb + 1.26, 0.34, D - 3.2,
+                    0.16, bronze, bevel=0.02)
+            for c in range(7):             # the columns carrying the tier
+                yy = -D / 2 + 2.6 + c * (D - 5.2) / 6
+                lib.cyl('gcol', 0.52, 6.0, (sgn * (W - 2.6), yy, zb - 3.3),
+                        pale, verts_n=28)
+                lib.box('gcap', sgn * (W - 2.6), yy, zb - 0.42, 1.40, 1.40,
+                        0.42, bronze, bevel=0.04)
+
+    # the alabaster between the doors, twenty-two metres of it
+    alab = ST.onyx('im-alab', warm=(0.55, 0.28, 0.08), pale=(1.0, 0.86, 0.60),
+                   strength=0.50)
+    lib.box('alab', 0, D / 2 - 0.12, 11.4, 6.6, 0.22, 22.0, alab, bevel=0.0)
+    lib.box('alab-bk', 0, D / 2 + 0.10, 11.4, 5.6, 0.08, 21.0,
+            lib.glow('im-ab', (1.0, 0.76, 0.44), 0.42), bevel=0.0)
+    for sgn in (-1, 1):
+        lib.box('alab-ed', sgn * 3.45, D / 2 - 0.22, 11.4, 0.30, 0.42, 22.2,
+                bronze, bevel=0.02)
+
+    # two staircases, one to each door, carpeted
+    for sgn in (-1, 1):
+        cx = sgn * SX
+        for i in range(ST_N):
+            y = D / 2 - 9.6 + i * ST_G
+            lib.box('step', cx, y, ST_R * (i + 0.5), 11.0, ST_G,
+                    ST_R * (i + 1), pale, bevel=0.010)
+            lib.box('carpet', cx, y, ST_R * (i + 1) + 0.008, 7.4, ST_G - 0.02,
+                    0.016, wine, bevel=0.0)
+            lib.box('nose', cx, y - ST_G / 2 + 0.03, ST_R * (i + 1) - 0.02,
+                    11.0, 0.07, 0.035, bronze, bevel=0.0)
+        lib.box('landing', cx, D / 2 - 1.9, LAND - 0.3, 11.0, 4.0, 0.6, pale,
+                bevel=0.02)
+        lib.box('land-c', cx, D / 2 - 1.9, LAND + 0.008, 7.4, 4.0, 0.016,
+                wine, bevel=0.0)
+        # a cheek wall each side of the flight, with a lamp on it
+        for e in (-1, 1):
+            lib.box('cheek', cx + e * 5.8, D / 2 - 6.4, 1.5, 0.7, 10.0, 3.0,
+                    pale, bevel=0.04)
+            lib.box('cheek-t', cx + e * 5.8, D / 2 - 6.4, 3.08, 0.95, 10.2,
+                    0.16, bronze, bevel=0.02)
+            lib.ball('newel', 0.42, (cx + e * 5.8, D / 2 - 11.2, 3.55), bulb,
+                     subdiv=3)
+            lib.cyl('newel-s', 0.20, 0.5,
+                    (cx + e * 5.8, D / 2 - 11.2, 3.28), bronze, verts_n=14)
+
+        # the door at the top, and the portrait with clear wall above it
+        y_door = D / 2 - 0.92
+        lib.box('surround', cx, D / 2 - 0.32, LAND + DH / 2 + 0.3, DW + 2.2,
+                0.62, DH + 1.4, pale, bevel=0.05)
+        lib.box('sur-br', cx, D / 2 - 0.52, LAND + DH / 2 + 0.3, DW + 1.3,
+                0.26, DH + 0.7, bronze, bevel=0.03)
+        leaf = lib.metal('im-leaf', (0.300, 0.215, 0.115), 0.28)
+        lib.box('leaf', cx, y_door, LAND + DH / 2, DW, 0.26, DH, leaf,
+                bevel=0.02)
+        for r in range(5):
+            for c in (-1, 1):
+                lib.box('panel', cx + c * DW * 0.235, y_door - 0.14,
+                        LAND + 0.85 + r * 1.74, DW * 0.40, 0.05, 1.36, gold,
+                        bevel=0.02)
+        seam = lib.glow('im-seam', (1.0, 0.86, 0.60), 7.0)
+        for ox, oz, sx_, sz in ((0, DH, DW + 0.34, 0.14),
+                                (-(DW / 2 + 0.13), DH / 2, 0.14, DH),
+                                (DW / 2 + 0.13, DH / 2, 0.14, DH),
+                                (0, 0.08, DW + 0.34, 0.12)):
+            lib.box('seam', cx + ox, y_door - 0.15, LAND + oz, sx_, 0.05, sz,
+                    seam, bevel=0.0)
+        # a lit lintel between the door and the portrait, washing the leaf
+        lib.box('lintel', cx, D / 2 - 0.78, LAND + DH + 0.52, DW + 2.0, 0.76,
+                0.40, bronze, bevel=0.04)
+        for k in range(4):
+            lib.box('wash', cx + (k - 1.5) * (DW / 3.2), D / 2 - 1.04,
+                    LAND + DH + 0.30, 0.95, 0.30, 0.09,
+                    lib.glow('im-wash', (1.0, 0.88, 0.66), 9.0), bevel=0.0)
+        lib.box('touch', cx, y_door - 0.16, LAND + 1.25, 0.70, 0.03, 0.70,
+                lib.glow('im-touch', (1.0, 0.90, 0.70), 2.0), bevel=0.0)
+
+        zc = LAND + DH + 1.2 + FH / 2            # top lands at 24 m of 30
+        lib.box('aed', cx, D / 2 - 0.30, zc, FW + 1.2, 0.46, FH + 1.2, dark,
+                bevel=0.05)
+        lib.box('aed-br', cx, D / 2 - 0.56, zc, FW + 0.75, 0.24, FH + 0.75,
+                bronze, bevel=0.04)
+        lib.box('aed-cor', cx, D / 2 - 0.72, zc + FH / 2 + 0.84, FW + 1.8,
+                0.70, 0.52, bronze, bevel=0.05)
+        for k in range(3):
+            lib.box('aed-lx', cx + (k - 1) * FW * 0.34, D / 2 - 0.96,
+                    zc + FH / 2 + 0.40, 1.7, 0.30, 0.11,
+                    lib.glow('im-aed', (1.0, 0.89, 0.66), 6.5), bevel=0.0)
+        _portrait('portrait', who_path(me, sup, sgn), cx, zc, FW, FH, gold,
+                  1.10, y=D / 2 - 0.92)
+
+    # the molecule, high in the volume where nothing is in its way
+    signin._molecule(scale=0.80, z=19.0, y=-5.5, drug_only=False, lit=True)
+    for k in range(6):
+        lib.cyl('hang', 0.016, 7.4, (-3.0 + k * 1.2, -5.5, HH - 4.1), bronze,
+                verts_n=8)
+
+    for sgn in (-1, 1):
+        _chandelier(sgn * 9.0, -D / 2 + 9.5, HH - 1.2, 5.6, 2.45, bronze,
+                    bulb, n=30)
+
+    lib.camera((0.0, -D / 2 + 1.4, 1.74), (0.0, D / 2, 10.2), lens=20.0)
+    return 0.64
+
+
 OPTIONS = {'gallery': gallery, 'causeway': causeway, 'atrium': atrium,
-           'reliquary': reliquary, 'cascade': cascade}
+           'reliquary': reliquary, 'cascade': cascade,
+           'basilica': basilica, 'monument': monument,
+           'imperial': imperial}
