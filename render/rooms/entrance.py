@@ -77,6 +77,11 @@ def _portrait(name, path, cx, cz, w, h, frame_mat, lit=0.55, y=None):
     return ob
 
 
+def who_path(me, sup, sgn):
+    """Left-hand door is yours, right-hand door is your supervisor's."""
+    return me if sgn < 0 else sup
+
+
 def _shell(floor, wall, ceil):
     """Four walls, a floor and a ceiling. Rectangular, not a drum."""
     lib.box('floor', 0, 0, -0.08, HW * 2, DEPTH, 0.16, floor, bevel=0.0)
@@ -258,4 +263,182 @@ def atrium(me=None, sup=None):
     return 0.58
 
 
-OPTIONS = {'gallery': gallery, 'causeway': causeway, 'atrium': atrium}
+
+# ---------------------------------------------------------------------------
+# The first three were all the same room: a box with two doors at the end.
+# These two are not corridors. One is a flooded stone chamber with the whole
+# molecule hanging over it; the other is a cavern of falling light. In both
+# the portraits are ABOVE the doors, not on them.
+# ---------------------------------------------------------------------------
+
+def reliquary(me=None, sup=None):
+    """A flooded stone chamber with the molecule suspended over the water.
+
+    Eight metres to the ceiling, a black pool either side of a stone
+    causeway, and sumatriptan succinate hanging in gold above it, lit, so
+    that the molecule, the doors and both portraits all come back off the
+    water. You walk up the middle of it to the doors.
+    """
+    from rooms import signin
+
+    W, D, HH = 5.4, 14.5, 8.2        # half-width, depth, height
+    DH, DW = 4.30, 2.60              # door height, leaf width
+    PIER_W = 0.70
+    y_door = D / 2 - 0.34
+
+    lib.night(ambient=0.013)
+    ST.world('onyx')
+
+    rock = lib.stone('rq-rock', (0.225, 0.200, 0.170), 0.62, bump=0.70)
+    dark = lib.stone('rq-dark', (0.105, 0.094, 0.082), 0.55, bump=0.50)
+    bronze = lib.metal('rq-bronze', (0.62, 0.45, 0.24), 0.24)
+    # still black water: a dielectric this smooth is a mirror that keeps
+    # its own darkness, which a metal shader cannot do
+    water = lib.stone('rq-water', (0.016, 0.019, 0.024), 0.018, bump=0.0)
+
+    lib.box('pool', 0, 0, -0.12, W * 2, D, 0.24, water, bevel=0.0)
+    lib.box('ceil', 0, 0, HH + 0.1, W * 2, D, 0.2, dark, bevel=0.0)
+    for sgn in (-1, 1):
+        lib.box('side', sgn * (W + 0.1), 0, HH / 2, 0.2, D, HH, rock, bevel=0.0)
+    lib.box('far', 0, D / 2 + 0.1, HH / 2, W * 2, 0.2, HH, rock, bevel=0.0)
+    lib.box('near', 0, -D / 2 - 0.1, HH / 2, W * 2, 0.2, HH, rock, bevel=0.0)
+
+    # the causeway: a stone walk 2.6 m wide, 120 mm clear of the water
+    lib.box('walk', 0, -0.9, 0.06, 2.60, D - 2.2, 0.12,
+            lib.stone('rq-walk', (0.195, 0.175, 0.152), 0.40, bump=0.30),
+            bevel=0.0)
+    lib.box('walk-edge', 0, -0.9, 0.125, 2.72, D - 2.2, 0.025, bronze, bevel=0.0)
+    # a line of light just above the water either side of the walk, so the
+    # pool has something to reflect and reads as water rather than as floor
+    for sgn in (-1, 1):
+        lib.box('pool-lx', sgn * 1.62, -0.9, 0.105, 0.05, D - 3.0, 0.02,
+                lib.glow('rq-pool', (1.0, 0.82, 0.54), 2.2), bevel=0.0)
+
+    # courses of rough stone up both walls, each grazed from beneath
+    for i in range(4):
+        z = 0.80 + i * 1.95
+        for sgn in (-1, 1):
+            lib.box('course', sgn * (W - 0.16), 0, z, 0.34, D - 0.4, 1.45,
+                    rock, bevel=0.03)
+            lib.box('graze', sgn * (W - 0.38), 0, z - 0.75, 0.05, D - 1.6, 0.03,
+                    lib.glow('rq-graze', (1.0, 0.76, 0.46), 0.75), bevel=0.0)
+
+    # the molecule, 4.6 x 5.6 m, hanging over the water
+    signin._molecule(scale=0.44, z=HH - 1.75, y=-0.6, drug_only=False, lit=True)
+    for k in range(5):
+        lib.cyl('hang', 0.010, 0.70, (-2.3 + k * 1.15, -0.6, HH - 0.42),
+                bronze, verts_n=8)
+
+    # the portal, and the two leaves in it
+    lib.box('portal', 0, D / 2 - 0.22, (DH + 2.3) / 2,
+            DW * 2 + PIER_W + 1.3, 0.34, DH + 2.3, dark, bevel=0.04)
+    leaf = lib.metal('rq-leaf', (0.255, 0.180, 0.100), 0.32)
+    seam = lib.glow('rq-seam', (1.0, 0.80, 0.50), 2.0)
+    for sgn in (-1, 1):
+        cx = sgn * (PIER_W / 2 + DW / 2)
+        lib.box('leaf', cx, y_door, DH / 2, DW, 0.18, DH, leaf, bevel=0.012)
+        for ox, oz, sx, sz in ((0, DH, DW + 0.10, 0.030),
+                               (-(DW / 2 + 0.04), DH / 2, 0.030, DH),
+                               (DW / 2 + 0.04, DH / 2, 0.030, DH)):
+            lib.box('seam', cx + ox, y_door - 0.10, oz, sx, 0.025, sz, seam,
+                    bevel=0.0)
+        # ABOVE the door: a lit recess holding the portrait
+        zc = DH + 0.30 + 1.05
+        lib.box('niche', cx, D / 2 - 0.30, zc, 1.94, 0.26, 2.55, dark, bevel=0.02)
+        lib.box('niche-lx', cx, D / 2 - 0.50, zc + 1.33, 1.78, 0.20, 0.05,
+                lib.glow('rq-niche', (1.0, 0.86, 0.62), 3.0), bevel=0.0)
+        _portrait('portrait', who_path(me, sup, sgn), cx, zc, 1.52, 2.03,
+                  bronze, 0.95, y=D / 2 - 0.44)
+    lib.box('pier', 0, y_door + 0.02, DH / 2, PIER_W, 0.20, DH, dark, bevel=0.01)
+
+    lib.camera((0.0, -D / 2 + 0.7, 1.80), (0.0, D / 2, 2.85), lens=22.0)
+    return 1.05
+
+
+def cascade(me=None, sup=None):
+    """A cavern of falling light over black mirror, and a wall of lit onyx.
+
+    Four hundred glass rods hang from the ceiling at every length, lit at
+    the tip, so the whole upper half of the room is weather. The end wall
+    is one slab of backlit onyx with two voids cut out of it for the doors,
+    and each portrait floats above its door in a halo with no frame at all.
+    """
+    import random
+
+    W, D, HH = 4.8, 15.0, 7.5
+    DH, DW = 4.10, 2.55
+    PIER_W = 0.80
+    y_wall = D / 2 - 0.30
+
+    lib.night(ambient=0.009)
+    ST.world('obsidian')
+
+    mirror = lib.stone('cs-floor', (0.022, 0.024, 0.030), 0.022, bump=0.0)
+    wall = lib.matte('cs-wall', (0.045, 0.047, 0.055), 0.80)
+    steel = lib.metal('cs-steel', (0.42, 0.435, 0.47), 0.22)
+    lib.box('floor', 0, 0, -0.1, W * 2, D, 0.2, mirror, bevel=0.0)
+    lib.box('ceil', 0, 0, HH + 0.1, W * 2, D, 0.2, wall, bevel=0.0)
+    for sgn in (-1, 1):
+        lib.box('side', sgn * (W + 0.1), 0, HH / 2, 0.2, D, HH, wall, bevel=0.0)
+    lib.box('near', 0, -D / 2 - 0.1, HH / 2, W * 2, 0.2, HH, wall, bevel=0.0)
+    # a graze up each side wall, or the hall reads as two black voids
+    for sgn in (-1, 1):
+        lib.box('side-lx', sgn * (W - 0.14), -1.0, 0.045, 0.06, D - 3.0, 0.03,
+                lib.glow('cs-side', (0.84, 0.90, 1.0), 1.6), bevel=0.0)
+
+    # the weather: 420 rods, longest at the back, lit only at the tip, so
+    # the light reads as a cloud of points and not as a ceiling of lamps
+    rod = lib.glazing('cs-rod', (0.80, 0.88, 0.96), 0.02)
+    tip = lib.glow('cs-tip', (0.86, 0.93, 1.0), 6.0)
+    rng = random.Random(19)
+    for i in range(420):
+        x = rng.uniform(-W + 0.35, W - 0.35)
+        y = rng.uniform(-D / 2 + 0.9, D / 2 - 2.6)
+        drop = rng.uniform(0.70, 4.10) * (0.92 - 0.42 * (y + D / 2) / D)
+        top = HH - 0.12
+        lib.cyl('rod', 0.019, drop, (x, y, top - drop / 2), rod, verts_n=8)
+        lib.cyl('rod-tip', 0.027, 0.085, (x, y, top - drop - 0.03), tip,
+                verts_n=8)
+
+    # the end wall: one slab of onyx, lit from behind
+    onyx = ST.onyx('cs-onyx', warm=(0.50, 0.14, 0.03), pale=(1.0, 0.62, 0.26),
+                   strength=1.1)
+    lib.box('onyx', 0, D / 2 + 0.02, HH / 2, W * 2, 0.10, HH, onyx, bevel=0.0)
+    lib.box('onyx-back', 0, D / 2 + 0.26, HH / 2, W * 2 - 0.4, 0.06, HH - 0.5,
+            lib.glow('cs-back', (1.0, 0.72, 0.40), 0.9), bevel=0.0)
+
+    # two voids cut into it, with the leaves set back inside
+    # Pure matte near-black rendered as two holes in the wall. A dark
+    # metal with some sheen reads as a leaf you would put a hand on.
+    leaf = lib.metal('cs-leaf', (0.085, 0.090, 0.105), 0.30)
+    seam = lib.glow('cs-seam', (0.90, 0.95, 1.0), 3.0)
+    for sgn in (-1, 1):
+        cx = sgn * (PIER_W / 2 + DW / 2)
+        lib.box('reveal', cx, y_wall + 0.16, DH / 2, DW + 0.34, 0.42,
+                DH + 0.34, wall, bevel=0.0)
+        lib.box('leaf', cx, y_wall + 0.02, DH / 2, DW, 0.16, DH, leaf,
+                bevel=0.010)
+        # a touch plate, so it is obvious which part of the door you press
+        lib.box('touch', cx, y_wall - 0.085, 1.08, 0.46, 0.02, 0.46,
+                lib.glow('cs-touch', (0.88, 0.94, 1.0), 1.2), bevel=0.0)
+        for ox, oz, sx, sz in ((0, DH, DW + 0.08, 0.026),
+                               (-(DW / 2 + 0.03), DH / 2, 0.026, DH),
+                               (DW / 2 + 0.03, DH / 2, 0.026, DH)):
+            lib.box('seam', cx + ox, y_wall - 0.08, oz, sx, 0.022, sz, seam,
+                    bevel=0.0)
+        # ABOVE the door: the portrait floats on a halo, no frame
+        zc = DH + 0.42 + 1.00
+        lib.box('halo', cx, D / 2 - 0.06, zc, 2.34, 0.05, 2.92,
+                lib.glow('cs-halo', (1.0, 0.93, 0.84), 0.70), bevel=0.0)
+        lib.box('shelf', cx, D / 2 - 0.34, zc - 1.42, 1.90, 0.34, 0.07, steel,
+                bevel=0.01)
+        _portrait('portrait', who_path(me, sup, sgn), cx, zc, 1.66, 2.21,
+                  steel, 1.05, y=D / 2 - 0.24)
+    lib.box('pier', 0, y_wall + 0.04, DH / 2, PIER_W, 0.22, DH, wall, bevel=0.0)
+
+    lib.camera((0.0, -D / 2 + 0.6, 1.80), (0.0, D / 2, 2.45), lens=22.0)
+    return 0.50
+
+
+OPTIONS = {'gallery': gallery, 'causeway': causeway, 'atrium': atrium,
+           'reliquary': reliquary, 'cascade': cascade}
