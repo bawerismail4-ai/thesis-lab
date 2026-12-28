@@ -45,8 +45,9 @@ export function WhatsNewPage() {
         </p>
         {mine ? <p>{mine.headline}</p> : null}
         <p className="small muted">
-          New versions arrive by themselves when you open the app with internet. Nothing is installed behind your back:
-          a bar appears saying a new version is ready, and it waits until you choose to restart. Your notebook is never
+          New versions arrive by themselves when you open the app with internet. A new one is taken while the app is
+          locked, because nothing can be lost at the lock screen. While you are working it never interrupts: a bar
+          appears saying a new version is ready, and it waits until you choose to restart. Your notebook is never
           touched by an update — it stays on this device, encrypted, exactly as it was.
         </p>
         <div className="row">

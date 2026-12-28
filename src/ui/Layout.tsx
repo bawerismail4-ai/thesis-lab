@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { MENU, headingIsOurs } from '../core/menu';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { startUpdateChecks, browserDeps } from '../core/swUpdate';
@@ -277,6 +277,9 @@ export function Layout({ children }: { children: ReactNode }) {
  * So when something is part-written the bar says so, and asks again before it
  * restarts.
  */
+/** Remembers, for this run of the app only, that a restart was already taken. */
+const TOOK_UPDATE = 'thesis-lab-took-update';
+
 export function UpdateBanner() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -290,6 +293,41 @@ export function UpdateBanner() {
     },
   });
   const unsaved = useUnsavedWork();
+  const v = useVault();
+
+  // Take the new version by ourselves while the app is locked.
+  //
+  // Waiting to be asked was the whole design, and for good reason: a notebook
+  // must not restart from under you in the middle of an entry and lose what
+  // you have typed. But at the lock screen there is nothing to lose - the
+  // vault is shut, nothing is part-written - and a reload there is invisible.
+  //
+  // Without this, a fix can sit on the server while the phone keeps showing
+  // the old app, because the banner is easy to miss on a small screen and
+  // "Later" hides it for good. The app then looks broken in a way nothing on
+  // screen explains: you are told something has changed, and it has not.
+  //
+  // Once per run of the app, and only once: if the new version somehow still
+  // reports that an update is waiting, the banner is shown instead of
+  // reloading again, because a reload loop would lock the student out.
+  const [tried, setTried] = useState(() => {
+    try {
+      return sessionStorage.getItem(TOOK_UPDATE) === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (!needRefresh || v.unlocked || tried) return;
+    try {
+      sessionStorage.setItem(TOOK_UPDATE, '1');
+    } catch {
+      // private mode: the guard below still holds for this render tree
+    }
+    setTried(true);
+    void updateServiceWorker(true);
+  }, [needRefresh, v.unlocked, tried, updateServiceWorker]);
+
   if (!needRefresh) return null;
   const restart = () => {
     if (

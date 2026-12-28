@@ -8,10 +8,15 @@
 // It proves, in order:
 //   1. the app installs itself and runs from the device with the network off;
 //   2. a notebook written on the old version is still there afterwards;
-//   3. a new version does not take over by itself — it waits, and says
-//      "Update available — restart to use it";
+//   3. a new version does not take over while you are WORKING — it waits, and
+//      says "Update available — restart to use it";
 //   4. restarting lands on the new version with every entry intact;
-//   5. the app says which version it is running and what changed.
+//   5. the app says which version it is running and what changed;
+//   6. but a LOCKED app takes the new version by itself, without being asked.
+//      This is the difference between a fix being published and a fix being
+//      on the phone: the bar is easy to miss on a small screen, and "Later"
+//      hides it for good, so an app could sit on an old version for weeks
+//      with nothing on screen to explain why nothing had changed.
 //
 // Usage: node scripts/update-test.mjs
 
@@ -255,7 +260,8 @@ try {
   const whats = await page.locator('main').innerText();
   check(whats.includes(`Thesis Lab ${NEXT}`), 'the What changed screen names the version on the device');
   check(/Built /.test(whats), 'and the day it was built');
-  check(/waits until you choose to restart/i.test(whats), 'and explains that updates never arrive behind your back');
+  check(/waits until you choose to restart/i.test(whats), 'and explains that it never interrupts work');
+  check(/taken while the app is\s+locked/i.test(whats.replace(/\s+/g, ' ')) || /while the app is locked/i.test(whats), 'and that a new version is taken at the lock screen');
 
   step = 'and it still works with no internet on the new version';
   await ctx.setOffline(true);
@@ -263,6 +269,68 @@ try {
   await unlock();
   check(true, 'the new version runs from the device with the network off, like the old one');
   await ctx.setOffline(false);
+
+  // ------------------------------ 6. a LOCKED app takes the new one by itself
+  //
+  // The whole point. Everything above proves the app will not interrupt you.
+  // This proves the opposite case: that a published fix actually reaches the
+  // phone, instead of waiting behind a bar nobody pressed. At the lock screen
+  // there is nothing part-written and nothing to lose, so it just takes it.
+  step = 'a locked app takes a new version by itself';
+  const THIRD = `${realVersion.split('.').slice(0, 2).join('.')}.${Number(realVersion.split('.')[2]) + 2}`;
+  buildInto(join(WORK, 'third'), THIRD);
+  note(`a third version, ${THIRD}, is built and ready to publish`);
+
+  // Lock it, the way leaving the app does.
+  await page.goto(URL0 + '#/');
+  await page.getByRole('button', { name: 'Lock' }).click();
+  await page.getByText('Enter your passcode').waitFor({ timeout: 60000 });
+  check(true, 'the app is locked, with nothing part-written');
+  check(
+    !(await page.locator('.update-banner').isVisible().catch(() => false)),
+    'and there is no update waiting yet',
+  );
+
+  serving = join(WORK, 'third');
+  note('the new version is published while the app sits locked');
+  // A mark that only survives while THIS page does. When it is gone the page
+  // has reloaded itself, which is the thing being asserted - and waiting for
+  // it means the checks below cannot race the reload.
+  await page.evaluate(() => {
+    window.__beforeTheUpdate = true;
+  });
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    await reg?.update();
+  });
+
+  // Nobody presses anything. It should reload onto the new version on its own.
+  const took = await page
+    .waitForFunction(() => !window.__beforeTheUpdate, null, { timeout: 120000 })
+    .then(() => true)
+    .catch(() => false);
+  check(took, 'a locked app reloads onto the new version with nobody pressing anything');
+
+  await page.getByText('Enter your passcode').waitFor({ timeout: 60000 });
+  check(
+    await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      return !!reg && !reg.waiting;
+    }),
+    'with no new version left waiting behind it',
+  );
+  check(
+    !(await page.locator('.update-banner').isVisible().catch(() => false)),
+    'and does not nag about an update it has already taken',
+  );
+  await unlock();
+  await page.goto(URL0 + '#/whats-new');
+  await page.getByRole('heading', { name: /What changed/ }).waitFor({ timeout: 30000 });
+  const third = await page.locator('main').innerText();
+  check(third.includes(`Thesis Lab ${THIRD}`), `and unlocks straight onto the new version (${THIRD})`);
+  await page.goto(URL0 + '#/s/notebook');
+  await page.getByText('Gelation of F3 before the update').waitFor({ timeout: 30000 });
+  check(true, 'with the notebook still exactly as it was, two versions later');
 
   console.log(`\nALL ${n} DEPLOYMENT CHECKS PASSED`);
 } finally {

@@ -17,6 +17,20 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.26.0',
+    date: '2026-12-28',
+    headline: 'The campus is the front door, and a new version no longer waits for you to notice it.',
+    items: [
+      'THE APP OPENS ON THE CAMPUS OUTSIDE. The whole site is the structural formula of sumatriptan succinate, and you now arrive at it instead of having to find it in the menu. The dashboard and the 3D lab are both still there, and either can be made the first screen again in Appearance.',
+      'YOUR DEVICE IS MOVED ACROSS ONCE. Changing what a new installation does reaches nobody who already has the app, because the choice saved on your phone was made before the campus existed. So each device is moved over the first time it opens this version - and the move is written down, so that if you afterwards pick the dashboard, it stays the dashboard.',
+      'A NEW VERSION IS NOW TAKEN WHILE THE APP IS LOCKED, without being asked. At the lock screen there is nothing part-written and nothing to lose, so there is nothing to ask about. This is the difference between a fix being published and a fix being on your phone: the bar asking you to restart is easy to miss on a small screen, and pressing Later hid it for good, so the app could sit on an old version for weeks with nothing on screen explaining why nothing had changed.',
+      'WHILE YOU ARE WORKING IT STILL NEVER INTERRUPTS. The bar appears, says what it is, warns you if something is part-written, and waits. That has not changed and will not.',
+      'THE CAMPUS IS RENDERED AT 3840 BY 2160, in day, dusk and night, and the picture zooms to four times by scrolling, pinching or double-tapping - far enough to read the mullions on a curtain wall and the plant on a roof. The buildings stay pinned where they belong at any magnification.',
+      'THE CANAL NO LONGER RUNS THROUGH THREE BUILDINGS. It was forty-two metres wide because forty-two looked right; it is measured from the buildings now, and the campus refuses to build if any tower stands in it.',
+      '2,833 tests, 21 campus checks and 32 deployment checks, including a real one that publishes a new version while a locked app is sitting there and proves the app takes it by itself with nobody pressing anything.',
+    ],
+  },
+  {
     version: '1.25.0',
     date: '2026-12-26',
     headline: 'Ten procedures had steps to follow and nowhere to write them down.',
