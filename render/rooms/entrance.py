@@ -16,9 +16,12 @@ person and never committed. With no path it renders the empty frame, which
 is what the committed room will show.
 """
 import math
+import json
 import os
 
 import bpy
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 import lib
 import style as ST
@@ -914,7 +917,200 @@ def imperial(me=None, sup=None):
     return 0.64
 
 
+
+
+def _engrave(name, cx, y, cz, width, mat, line=0.055, atom=0.105, flip=False):
+    """The structure drawn flat into a wall, as one mesh.
+
+    lib.box bakes its rotation about z, which is the wrong axis for a
+    vertical plane, so every bond would have to be rotated after the fact
+    - and that pivots about the middle of the room. Building the quads
+    directly in the x-z plane avoids the whole trap.
+    """
+    import bmesh
+    data = json.load(open(os.path.join(HERE, 'molecule.json')))
+    pts = {k: a['p'] for k, a in data['atoms'].items()}
+    xs = [p[0] for p in pts.values()]
+    zs = [p[1] for p in pts.values()]
+    s = width / (max(xs) - min(xs))
+    mx = (max(xs) + min(xs)) / 2.0
+    mz = (max(zs) + min(zs)) / 2.0
+
+    def to(p):
+        x = (p[0] - mx) * s * (-1 if flip else 1)
+        return (cx + x, cz + (p[1] - mz) * s)
+
+    verts, faces = [], []
+
+    def quad(ax, az, bx, bz, w):
+        dx, dz = bx - ax, bz - az
+        L = math.hypot(dx, dz) or 1.0
+        nx, nz = -dz / L * w / 2, dx / L * w / 2
+        i = len(verts)
+        verts.extend([(ax + nx, y, az + nz), (bx + nx, y, bz + nz),
+                      (bx - nx, y, bz - nz), (ax - nx, y, az - nz)])
+        faces.append((i, i + 1, i + 2, i + 3))
+
+    for a, b, order in data['bonds']:
+        ax, az = to(pts[a]); bx, bz = to(pts[b])
+        if order == 2:                       # a double bond is two lines
+            dx, dz = bx - ax, bz - az
+            L = math.hypot(dx, dz) or 1.0
+            ox, oz = -dz / L * line * 1.15, dx / L * line * 1.15
+            quad(ax + ox, az + oz, bx + ox, bz + oz, line * 0.80)
+            quad(ax - ox, az - oz, bx - ox, bz - oz, line * 0.80)
+        else:
+            quad(ax, az, bx, bz, line)
+    for p in pts.values():                   # a node at every atom
+        px, pz = to(p)
+        r = atom / 2
+        i = len(verts)
+        verts.extend([(px - r, y, pz - r), (px + r, y, pz - r),
+                      (px + r, y, pz + r), (px - r, y, pz + r)])
+        faces.append((i, i + 1, i + 2, i + 3))
+
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    ob.data.materials.append(mat)
+    return ob
+
+
+def core(me=None, sup=None):
+    """No stairs. One hall, and the molecule IS the wall.
+
+    Thirty metres across, twenty-four to a dark ceiling, a black mirror
+    floor, burgundy and beige fins down both long walls. The end wall is
+    one slab of burgundy, and the sumatriptan succinate molecule is drawn
+    into it at seven and a half metres across - first as an engraving of
+    glowing beige line, then the same structure again in real relief
+    standing a metre proud of it, atom for atom in register, so the
+    drawing becomes an object you walk up to and put a hand on. Its
+    lowest atoms sit at about a metre, which is why it is that low on
+    the wall. The two doors are cut out either side of it.
+
+    A free-standing version was tried first and it was wrong: anything in
+    the middle of the floor stands between the camera and the wall and
+    swallows the room. In relief it is both at once.
+    """
+    from rooms import signin
+
+    W, D, HH = 15.0, 36.0, 24.0
+    DH, DW = 10.2, 5.20
+    FW, FH = 5.00, 6.60
+    SX = 9.2                                  # the doors, and the portraits
+    MW = 8.20                                 # the molecule, across
+    MZ = 5.60                                 # and its centre height
+    MS = MW / 7.02                            # _engrave and _molecule agree
+
+    lib.night(ambient=0.013)
+    ST.world('obsidian')
+
+    black = lib.stone('co-black', (0.030, 0.030, 0.034), 0.030, bump=0.0)
+    char = lib.stone('co-char', (0.072, 0.070, 0.074), 0.46, bump=0.34)
+    wine = lib.stone('co-wine', (0.150, 0.028, 0.048), 0.38, bump=0.26)
+    wine_lit = lib.glow('co-wine-lit', (0.46, 0.085, 0.135), 0.30)
+    beige = lib.stone('co-beige', (0.620, 0.560, 0.452), 0.40, bump=0.30)
+    beige_lit = lib.glow('co-beige-lx', (1.0, 0.90, 0.74), 0.26)
+    grey = lib.metal('co-grey', (0.430, 0.432, 0.445), 0.20)
+    warm = lib.glow('co-warm', (1.0, 0.90, 0.72), 2.4)
+    line = lib.glow('co-line', (1.0, 0.84, 0.60), 2.6)
+
+    lib.box('floor', 0, 0, -0.25, W * 2, D, 0.5, black, bevel=0.0)
+    lib.box('ceil', 0, 0, HH + 0.4, W * 2, D, 0.8, char, bevel=0.0)
+    lib.box('near', 0, -D / 2 - 0.4, HH / 2, W * 2, 0.8, HH, char, bevel=0.0)
+
+    for i in range(16):
+        y = -D / 2 + 1.6 + i * (D - 3.2) / 15
+        for sgn in (-1, 1):
+            mat = wine if i % 2 else beige
+            lib.box('fin', sgn * (W - 0.55), y, HH / 2, 1.10, 1.05, HH, mat,
+                    bevel=0.04)
+            lib.box('fin-lx', sgn * (W - 1.08), y, HH / 2, 0.05, 0.30,
+                    HH - 1.2, wine_lit if i % 2 else beige_lit, bevel=0.0)
+    for sgn in (-1, 1):
+        lib.box('wall', sgn * (W + 0.4), 0, HH / 2, 0.8, D, HH, beige, bevel=0.0)
+        lib.box('skirt', sgn * (W - 0.30), 0, 0.30, 1.70, D, 0.60, grey,
+                bevel=0.03)
+        lib.box('skirt-lx', sgn * (W - 1.12), 0, 0.62, 0.06, D - 2.0, 0.04,
+                warm, bevel=0.0)
+        lib.box('cornice', sgn * (W - 0.40), 0, HH - 0.55, 1.50, D, 0.60, grey,
+                bevel=0.03)
+        lib.box('cornice-lx', sgn * (W - 1.12), 0, HH - 0.92, 0.06, D - 2.0,
+                0.05, warm, bevel=0.0)
+    # two lines of light let into the floor, leading you to the wall
+    for sgn in (-1, 1):
+        lib.box('inlay', sgn * 5.2, -3.0, 0.006, 0.07, D - 10.0, 0.02,
+                lib.glow('co-inlay', (1.0, 0.88, 0.70), 1.1), bevel=0.0)
+
+    # the end wall
+    lib.box('end', 0, D / 2 + 0.4, HH / 2, W * 2, 0.8, HH, char, bevel=0.0)
+    lib.box('slab', 0, D / 2 - 0.10, HH / 2 - 0.3, W * 2 - 0.4, 0.42,
+            HH - 0.6, wine, bevel=0.0)
+    # the bay the molecule lives in, recessed and darker than the slab
+    BAY_H, BAY_Z = MW * 1.52, MZ + 0.45
+    lib.box('bay', 0, D / 2 - 0.30, BAY_Z, MW + 2.2, 0.26, BAY_H, black,
+            bevel=0.03)
+    for sgn in (-1, 1):
+        lib.box('bay-ed', sgn * (MW / 2 + 1.1), D / 2 - 0.44, BAY_Z, 0.26,
+                0.30, BAY_H, beige, bevel=0.02)
+    lib.box('bay-lx', 0, D / 2 - 0.62, BAY_Z + BAY_H / 2 - 0.14, MW + 1.7,
+            0.34, 0.10, lib.glow('co-bay', (1.0, 0.88, 0.68), 5.5), bevel=0.0)
+    lib.box('bay-cap', 0, D / 2 - 0.40, BAY_Z + BAY_H / 2 + 0.28, MW + 2.6,
+            0.46, 0.34, beige, bevel=0.03)
+
+    # the structure drawn into the wall, then the same structure in relief
+    # standing a metre proud of it - identical centring and scale, so the
+    # real atoms land exactly on their own drawn nodes
+    _engrave('engraving', 0.0, D / 2 - 0.44, MZ, MW, line,
+             line=0.060, atom=0.130)
+    signin._molecule(scale=MS, z=MZ, y=D / 2 - 1.45, drug_only=False, lit=True)
+    lib.box('sill', 0, D / 2 - 1.15, 0.22, MW + 2.0, 1.50, 0.44, grey,
+            bevel=0.03)
+    lib.box('sill-lx', 0, D / 2 - 1.86, 0.46, MW + 1.4, 0.06, 0.04,
+            lib.glow('co-sill', (1.0, 0.90, 0.74), 2.6), bevel=0.0)
+
+    # the two doors, and the portraits well above them
+    y_door = D / 2 - 0.46
+    edge = lib.glow('co-edge', (1.0, 0.90, 0.72), 7.0)
+    for sgn in (-1, 1):
+        cx = sgn * SX
+        lib.box('reveal', cx, D / 2 - 0.22, DH / 2, DW + 0.90, 0.60,
+                DH + 0.90, beige, bevel=0.04)
+        lib.box('leaf', cx, y_door, DH / 2, DW, 0.26, DH,
+                lib.metal('co-leaf', (0.055, 0.052, 0.056), 0.26), bevel=0.02)
+        for c in (-1, 1):
+            lib.box('groove', cx + c * DW * 0.27, y_door - 0.14, DH / 2 + 0.3,
+                    0.05, 0.05, DH - 1.6, grey, bevel=0.0)
+        for ox, oz, sx_, sz in ((0, DH + 0.14, DW + 0.62, 0.22),
+                                (-(DW / 2 + 0.21), DH / 2, 0.22, DH + 0.4),
+                                (DW / 2 + 0.21, DH / 2, 0.22, DH + 0.4),
+                                (0, 0.09, DW + 0.62, 0.18)):
+            lib.box('edge', cx + ox, y_door - 0.16, oz, sx_, 0.06, sz, edge,
+                    bevel=0.0)
+        lib.box('touch', cx, y_door - 0.16, 1.32, 0.72, 0.04, 0.72,
+                lib.glow('co-touch', (1.0, 0.92, 0.78), 2.2), bevel=0.0)
+
+        zc = DH + 1.9 + FH / 2                # top at 18.7 m of 24
+        lib.box('sur', cx, D / 2 - 0.26, zc, FW + 1.05, 0.36, FH + 1.05,
+                black, bevel=0.04)
+        lib.box('sur-be', cx, D / 2 - 0.44, zc, FW + 0.62, 0.20, FH + 0.62,
+                beige, bevel=0.03)
+        lib.box('sur-lx', cx, D / 2 - 0.92, zc + FH / 2 + 0.56, FW + 0.2,
+                0.34, 0.10, lib.glow('co-sur', (1.0, 0.91, 0.74), 7.5),
+                bevel=0.0)
+        # black frame, and the photo now fades to neutral black at its own
+        # edge, so there is no bright-to-dark step to ring on
+        _portrait('portrait', who_path(me, sup, sgn), cx, zc, FW, FH, black,
+                  1.15, y=D / 2 - 0.70)
+
+    lib.camera((0.0, -D / 2 + 1.5, 1.80), (0.0, D / 2, 6.6), lens=22.0)
+    return 0.66
+
+
 OPTIONS = {'gallery': gallery, 'causeway': causeway, 'atrium': atrium,
            'reliquary': reliquary, 'cascade': cascade,
            'basilica': basilica, 'monument': monument,
-           'imperial': imperial}
+           'imperial': imperial, 'core': core}
