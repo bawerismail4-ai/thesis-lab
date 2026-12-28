@@ -20,6 +20,11 @@ import { useState } from 'react';
 
 const HOMES: { id: Prefs['home']; name: string; note: string }[] = [
   {
+    id: 'outside',
+    name: 'The campus outside',
+    note: 'Arrive at the molecule. The whole site is the formula of your drug; touch a building to walk in.',
+  },
+  {
     id: 'lab',
     name: '3D lab',
     note: 'A large laboratory you walk through. Every object in it opens one part of your notebook.',

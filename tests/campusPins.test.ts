@@ -8,6 +8,8 @@
 import { describe, it, expect } from 'vitest';
 import { CAMPUS_PINS } from '../src/lab/campusPins';
 import { ROOMS, roomFor } from '../src/core/campusRooms';
+import { homeLinks, isLabRoute, isOutsideRoute } from '../src/core/home';
+import { DEFAULTS } from '../src/core/prefs';
 
 describe('the campus pins', () => {
   it('every pin opens a room', () => {
@@ -38,6 +40,37 @@ describe('the campus pins', () => {
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         expect(d, `${a.key} and ${b.key} overlap`).toBeGreaterThan(0.012);
       }
+    }
+  });
+});
+
+describe('the front door', () => {
+  it('opens on the campus, because that is what a laboratory is entered through', () => {
+    expect(DEFAULTS.home).toBe('outside');
+    expect(isOutsideRoute([], DEFAULTS.home)).toBe(true);
+    expect(isLabRoute([], DEFAULTS.home)).toBe(false);
+  });
+
+  it('still opens on whatever was chosen instead', () => {
+    expect(isOutsideRoute([], 'dashboard')).toBe(false);
+    expect(isLabRoute([], 'lab')).toBe(true);
+    expect(isOutsideRoute([], 'lab')).toBe(false);
+  });
+
+  it('keeps the campus reachable by name whichever screen is home', () => {
+    // Otherwise choosing the dashboard would strand the campus: "#/" would be
+    // the dashboard and nothing would answer to the campus at all.
+    for (const home of ['outside', 'lab', 'dashboard'] as const) {
+      expect(isOutsideRoute(['outside'], home)).toBe(true);
+    }
+  });
+
+  it('gives every home screen exactly one address, and no two the same', () => {
+    for (const home of ['outside', 'lab', 'dashboard'] as const) {
+      const links = homeLinks(home);
+      const all = [links.outside, links.lab, links.dashboard];
+      expect(all.filter((h) => h === '#/')).toHaveLength(1);
+      expect(new Set(all).size).toBe(3);
     }
   });
 });

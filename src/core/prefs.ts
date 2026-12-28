@@ -55,8 +55,8 @@ export interface Prefs {
   balanceReadability: number;
   /** Its repeatability as a standard deviation in milligrams, if measured. */
   balanceRepeatability: number | null;
-  /** What the app opens on: the 3D laboratory, or the plain dashboard. */
-  home: 'lab' | 'dashboard';
+  /** What the app opens on: the campus outside, the 3D laboratory, or the plain dashboard. */
+  home: 'outside' | 'lab' | 'dashboard';
   /** What is drawn behind the page, if anything. */
   backdrop: BackdropArt;
   /** How strongly it is drawn. */
@@ -72,12 +72,25 @@ export interface Prefs {
 }
 
 const KEY = 'thesis-lab-prefs';
-export const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'lab', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
+export const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'outside', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
 
 export function loadPrefs(): Prefs {
   try {
     const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Prefs;
-    return migrate(saved);
+    const moved = migrate(saved);
+    // A migration that is not written down happens once and is then undone by
+    // the next launch, because what is on disk has not changed - and the flag
+    // that says "already moved" HAS, so it never runs again either. Write it
+    // back here rather than through savePrefs, which also touches the page and
+    // may run before there is a page to touch.
+    if (moved !== saved) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(moved));
+      } catch {
+        // storage full or private mode: the move holds until the app closes
+      }
+    }
+    return moved;
   } catch {
     return { ...DEFAULTS };
   }
@@ -91,10 +104,28 @@ export function loadPrefs(): Prefs {
  * gets the drawn icons instead, which is what they were reaching for. Dropping
  * the option without this would leave their app with no icons at all and no
  * clue why.
+ *
+ * The home screen is the other one. The campus outside is now the front door,
+ * but a preference saved before it existed cannot have said so, so an app
+ * that has been used for months would keep opening on the old screen and the
+ * new default would reach nobody who already had the app. This moves each
+ * device across once, and remembers that it has, so that a choice made AFTER
+ * the move is never overridden: change it in Appearance and it stays changed.
  */
+const MOVED = 'thesis-lab-home-moved-outside';
+
 function migrate(p: Prefs): Prefs {
-  if ((p.icons as string) === 'mono') return { ...p, icons: 'line' };
-  return p;
+  let out = p;
+  if ((out.icons as string) === 'mono') out = { ...out, icons: 'line' };
+  try {
+    if (!localStorage.getItem(MOVED)) {
+      localStorage.setItem(MOVED, '1');
+      out = { ...out, home: 'outside' };
+    }
+  } catch {
+    // private mode: the new default applies, and nothing is remembered
+  }
+  return out;
 }
 
 export function savePrefs(p: Prefs) {

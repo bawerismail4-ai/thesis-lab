@@ -46,6 +46,43 @@ await page.getByText('I understand that if I forget').click();
 await page.getByRole('button', { name: 'Create passcode' }).click();
 await page.getByText('Outside: the molecule').first().waitFor({ timeout: 180000 });
 
+// The front door. A new app must ARRIVE here, with nothing typed and nothing
+// chosen from a menu: the campus is the way into the laboratory, not a screen
+// filed inside it. This suite deliberately does not use scripts/home.mjs,
+// which is what every other suite uses to start on the dashboard instead.
+await page.waitForTimeout(2500);
+check((page.url().split('#')[1] ?? '') === '', `a new app opens on "#/", the home screen (got "${page.url().split('#')[1] ?? ''}")`);
+check(await page.locator('.outside-shot').isVisible(), 'and the home screen is the campus itself');
+const heading = await page.locator('header').first().innerText().catch(() => '');
+check(/Outside: the molecule/.test(heading), `and it is titled as the campus (${heading.split('\n')[0]})`);
+
+// An app installed before the campus existed is moved across once - otherwise
+// the new front door would reach nobody who already had the app.
+const old = await ctx.newPage();
+await old.goto(URL0);
+await old.evaluate(() => {
+  localStorage.setItem('thesis-lab-prefs', JSON.stringify({ home: 'dashboard', font: 'serif' }));
+  localStorage.removeItem('thesis-lab-home-moved-outside');
+});
+await old.goto(URL0);
+await old.waitForTimeout(2500);
+check(
+  await old.evaluate(() => JSON.parse(localStorage.getItem('thesis-lab-prefs') ?? '{}').home === 'outside'),
+  'an app that opened on the dashboard before the campus existed is moved to it, once',
+);
+// ...and a choice made AFTER the move is never overridden.
+await old.evaluate(() => {
+  const p = JSON.parse(localStorage.getItem('thesis-lab-prefs') ?? '{}');
+  localStorage.setItem('thesis-lab-prefs', JSON.stringify({ ...p, home: 'dashboard' }));
+});
+await old.goto(URL0);
+await old.waitForTimeout(2000);
+check(
+  await old.evaluate(() => JSON.parse(localStorage.getItem('thesis-lab-prefs') ?? '{}').home === 'dashboard'),
+  'and choosing the dashboard afterwards is respected, not moved back',
+);
+await old.close();
+
 await page.goto(URL0 + '#/outside');
 await page.locator('.outside-shot').waitFor({ timeout: 30000 });
 

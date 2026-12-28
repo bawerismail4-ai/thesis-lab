@@ -55,7 +55,7 @@ import { ReadinessPage } from './pages/Readiness';
 import { Backdrop } from './ui/Backdrop';
 import { MusicPage } from './pages/Music';
 import { player } from './audio/player';
-import { isLabRoute } from './core/home';
+import { isLabRoute, isOutsideRoute } from './core/home';
 import { forgetPlace } from './lab/place';
 
 // The 3D library is most of a megabyte, so it is only read when the lab is
@@ -180,6 +180,10 @@ function Page() {
       </Suspense>
     );
   }
+  // The campus is the front door, so "#/" is the campus unless the student
+  // has chosen otherwise. It is checked before the switch for the same reason
+  // the 3D lab is: an empty path is not a case label, it is a preference.
+  if (isOutsideRoute(path, prefs.home)) return <OutsidePage />;
   switch (path[0]) {
     case undefined:
     case 'dashboard':

@@ -4,7 +4,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { startUpdateChecks, browserDeps } from '../core/swUpdate';
 import { back, href, useCanGoBack, useRoute } from './router';
 import { usePrefs, useVault, vault } from './store';
-import { homeLinks, isLabRoute } from '../core/home';
+import { homeLinks, isLabRoute, isOutsideRoute } from '../core/home';
 import { useUnsavedWork, useWorkWorthKeeping } from './editing';
 import { useBackupStatus } from '../pages/Backup';
 import { TimerBar } from './timers';
@@ -44,6 +44,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const reveal = () => { setLeaving(false); setOpen(true); };
   const { prefs } = usePrefs();
   const lab = isLabRoute(route.path, prefs.home);
+  const outside = isOutsideRoute(route.path, prefs.home);
   const homes = homeLinks(prefs.home);
   const cur = '#/' + route.path.join('/');
   const isActive = (h: string) => (h === '#/' ? cur === '#/' : cur === h || cur.startsWith(h + '/'));
@@ -98,6 +99,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const pageTitle = (() => {
     const [a, b] = route.path;
     if (lab) return 'Thesis Lab';
+    // An empty path is the home screen, and which screen that is depends on
+    // the preference, so the title has to ask rather than assume.
+    if (outside) return 'Outside: the molecule';
     if (!a || a === 'dashboard') return 'Dashboard';
     if (a === 's') return v.schema(b)?.name ?? 'Section';
     return (
@@ -170,7 +174,7 @@ export function Layout({ children }: { children: ReactNode }) {
             This lived at the foot of the menu under HOW IT LOOKS, below five
             groups, and could not be found: the whole building is the molecule,
             which is not a preference about appearance, it is the front door. */}
-        {link('#/outside', '🏛️', 'Outside: the molecule')}
+        {link(homes.outside, '🏛️', 'Outside: the molecule')}
         {link(homes.lab, '🔬', '3D lab')}
         {link(homes.dashboard, '🏠', 'Dashboard')}
         {link('#/today', '', 'Today')}

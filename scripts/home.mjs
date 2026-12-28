@@ -1,10 +1,11 @@
 /**
  * Start every page of a test browser on the plain dashboard.
  *
- * The app opens on the 3D lab. These suites test the screens behind it, and
+ * The app opens on the campus outside - the front door, where the whole site
+ * is the formula of the drug. These suites test the screens behind it, and
  * were written against the dashboard, so they ask for it the way a person
- * would: with the setting on the Appearance screen. The lab has a suite of its
- * own, scripts/lab-test.mjs.
+ * would: with the setting on the Appearance screen. The campus has a suite of
+ * its own in scripts/campus-test.mjs, and the lab in scripts/lab-test.mjs.
  */
 export function startOnDashboard(browser) {
   const newContext = browser.newContext.bind(browser);
@@ -14,6 +15,11 @@ export function startOnDashboard(browser) {
       try {
         const saved = JSON.parse(localStorage.getItem('thesis-lab-prefs') ?? '{}');
         if (!saved.home) localStorage.setItem('thesis-lab-prefs', JSON.stringify({ ...saved, home: 'dashboard' }));
+        // An app that has never been moved across to the campus is moved the
+        // first time it loads, which would undo the line above. Saying the
+        // move has already happened is exactly what a device that chose the
+        // dashboard afterwards looks like, which is what these suites are.
+        localStorage.setItem('thesis-lab-home-moved-outside', '1');
       } catch {
         // a page with no storage of its own, such as about:blank
       }

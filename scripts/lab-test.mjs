@@ -24,6 +24,21 @@ const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle',
 
 async function firstStart(name, options) {
   const ctx = await browser.newContext(options);
+  // This suite is about the 3D laboratory, so it asks for the laboratory as
+  // its home screen - the way a person does, on the Appearance screen. The
+  // app itself now opens on the campus outside, which is checked by
+  // scripts/campus-test.mjs; without this, every "#/" below would land out
+  // on the grass and nothing in here would be found.
+  await ctx.addInitScript(() => {
+    try {
+      const KEY = 'thesis-lab-prefs';
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+      if (!saved.home) localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab' }));
+      localStorage.setItem('thesis-lab-home-moved-outside', '1');
+    } catch {
+      // a page with no storage of its own, such as about:blank
+    }
+  });
   const page = await ctx.newPage();
   const problems = [];
   page.on('pageerror', (e) => problems.push(String(e)));
@@ -221,7 +236,23 @@ async function laptop() {
 /** A device that cannot draw it still gets every section. */
 async function noGraphics() {
   const plain = await chromium.launch({ args: ['--no-sandbox', '--disable-gpu', '--disable-3d-apis'] });
-  const page = await (await plain.newContext({ viewport: { width: 390, height: 780 } })).newPage();
+  const plainCtx = await plain.newContext({ viewport: { width: 390, height: 780 } });
+  // Asking for the lab on a device that cannot draw it, which is the whole
+  // point of this check. Left to itself such a device now opens on the campus
+  // outside and works perfectly, because that screen is a photograph and not
+  // a drawing - which is a better answer than the message below, but it is
+  // not what this check is for.
+  await plainCtx.addInitScript(() => {
+    try {
+      const KEY = 'thesis-lab-prefs';
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+      localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab' }));
+      localStorage.setItem('thesis-lab-home-moved-outside', '1');
+    } catch {
+      // no storage: it will open on the campus, and the check below says so
+    }
+  });
+  const page = await plainCtx.newPage();
   await page.goto(URL0);
   await page.getByLabel('New passcode').fill(PASS);
   await page.getByLabel('Type it again').fill(PASS);
