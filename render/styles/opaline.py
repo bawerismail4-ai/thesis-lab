@@ -13,7 +13,7 @@ import style as ST
 
 HEIGHT = 3.95
 TITLE = 'Opaline'
-EXPOSURE = 0.16
+EXPOSURE = -0.28   # measured: 0.16 gave mean 115, no shadow anywhere
 AMBIENT = 0.013
 
 
@@ -34,8 +34,8 @@ def envelope(p, r, h):
 
     # Alternating warm and cool opal panels: the two-colour trick, built
     # rather than hoped for.
-    warm = lib.glow('op-warm', (1.0, 0.93, 0.80), 0.72)
-    cool = lib.glow('op-cool', (0.80, 0.88, 1.0), 0.62)
+    warm = lib.glow('op-warm', (1.0, 0.91, 0.74), 0.34)
+    cool = lib.glow('op-cool', (0.72, 0.84, 1.0), 0.27)
     n = 26
     span = math.tau / n
     for i in range(n):
@@ -61,7 +61,7 @@ def hero(p, r, h):
         lib.ball('globe', rad, (x, y, z),
                  lib.glow('op-globe-%d' % int(rad * 100),
                           (1.0, 0.94, 0.84) if warmish else (0.84, 0.90, 1.0),
-                          2.4), subdiv=3)
+                          1.3), subdiv=3)
         lib.cyl('stem', 0.006, h - z - rad, (x, y, z + rad + (h - z - rad) / 2),
                 p['accent'], verts_n=8)
 

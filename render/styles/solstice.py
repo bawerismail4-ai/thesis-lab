@@ -64,14 +64,16 @@ def envelope(p, r, h):
 
 def hero(p, r, h):
     # A small sun: a gold disc on edge with a bright core behind it.
+    # A 1.7 m glowing ball at strength 6.5 is not a sun, it is an eclipse:
+    # it blew out and sat in front of the wall this language exists for.
     z = h - 1.15
-    lib.cyl('sun', r * 0.19, 0.06, (0, 0, z), p['accent'], verts_n=56, bevel=0.015)
-    lib.ball('core', r * 0.13, (0, 0, z + 0.10),
-             lib.glow('so-core', (1.0, 0.82, 0.46), 6.5), subdiv=3)
+    lib.cyl('sun', r * 0.115, 0.05, (0, 0, z), p['accent'], verts_n=56, bevel=0.015)
+    lib.ball('core', r * 0.070, (0, 0, z + 0.07),
+             lib.glow('so-core', (1.0, 0.82, 0.46), 3.2), subdiv=3)
     for k in range(16):
         a = math.tau * k / 16
-        lib.box('spike', (r * 0.26) * math.cos(a), (r * 0.26) * math.sin(a), z,
-                0.22, 0.016, 0.016, p['accent'], rz=a, bevel=0.0)
+        lib.box('spike', (r * 0.165) * math.cos(a), (r * 0.165) * math.sin(a), z,
+                0.16, 0.013, 0.013, p['accent'], rz=a, bevel=0.0)
     lib.cyl('stem', 0.008, h - z, (0, 0, z + (h - z) / 2), p['accent'], verts_n=8)
 
 

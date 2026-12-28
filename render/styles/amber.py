@@ -16,7 +16,7 @@ import style as ST
 
 HEIGHT = 4.00
 TITLE = 'Amber'
-EXPOSURE = 0.20
+EXPOSURE = -0.30   # measured: 0.20 gave mean 123, cream instead of honey
 AMBIENT = 0.007
 
 
@@ -35,7 +35,7 @@ def envelope(p, r, h):
     ST.arc('wall', r + 0.10, 0.0, math.tau, 0.0, h, p['wall'], thick=0.16, seg=150)
     ST.ceiling_disc(p, r, h)
 
-    resin = lib.glow('amb-resin', (1.0, 0.70, 0.33), 1.05)
+    resin = lib.glow('amb-resin', (1.0, 0.56, 0.20), 0.40)
     rnd = random.Random(23)
     n = 18
     span = math.tau / n
@@ -66,11 +66,11 @@ def envelope(p, r, h):
 def hero(p, r, h):
     # A single thick resin slab hung on bronze straps, lit along its top.
     z = h - 1.00
-    lib.cyl('slab', r * 0.30, 0.10, (0, 0, z),
-            lib.glow('amb-slab', (1.0, 0.66, 0.30), 1.8), verts_n=52, bevel=0.02)
-    ST.light_ring(r * 0.30, z + 0.085, p['accent'], 0.055)
+    lib.cyl('slab', r * 0.17, 0.10, (0, 0, z),
+            lib.glow('amb-slab', (1.0, 0.58, 0.22), 0.9), verts_n=52, bevel=0.02)
+    ST.light_ring(r * 0.17, z + 0.085, p['accent'], 0.055)
     for a in (0.5, 2.6, 4.7):
-        lib.box('strap', (r * 0.30) * math.cos(a), (r * 0.30) * math.sin(a),
+        lib.box('strap', (r * 0.17) * math.cos(a), (r * 0.17) * math.sin(a),
                 z + (h - z) / 2, 0.045, 0.014, h - z, p['accent'], rz=a, bevel=0.003)
 
 

@@ -93,7 +93,9 @@ def vault():
     Backlit onyx behind, warm stone, the sculpture carrying its own light.
     """
     mod, p, h = _wing('pavilion', 'onyx')
-    lib.camera((-0.55, -4.75, 1.48), (0.10, 0.25, 1.70), lens=30.0)
+    # Back and up. From 4.75 m at eye height the plinth filled the bottom
+    # third of a portrait frame and the sculpture ran off both edges.
+    lib.camera((-0.60, -5.45, 2.05), (0.05, 0.15, 1.82), lens=34.0)
     return 'onyx'
 
 
@@ -107,32 +109,34 @@ def ascent():
     whole wall and the fitting above it stacked up the frame.
     """
     mod, p, h = _wing('qbd', 'obsidian')
-    lib.camera((1.95, -3.05, 1.05), (-0.35, 0.55, h - 0.55), lens=24.0)
+    # Less tilt. Aimed at h - 0.55 the top two thirds was bare ceiling; the
+    # wall this language exists for was squeezed into a strip at the bottom.
+    lib.camera((1.55, -3.35, 1.20), (-0.30, 0.50, h - 1.85), lens=26.0)
     return 'obsidian'
 
 
 # ---------------------------------------------------------------- 3 approach
 
 def approach():
-    """The lab seen from the dark, through the way in.
+    """Arriving: standing in the doorway of the Preformulation wing.
 
-    You are outside, it is lit and waiting, and unlocking is walking in.
-    The room beyond is the real Preformulation wing in Terrace, so the door
-    leads somewhere that actually exists.
+    The first version put the camera outside the drum in a dark forecourt,
+    looking at the building. A drum wall is a continuous arc with no hole in
+    it - the same fact that makes furnish.portal a lit recess rather than an
+    opening - so the whole frame came back as one unlit curve of wall.
+
+    So you are just inside instead, at the threshold, with the room opening
+    out in front of you. Same feeling, and it is actually a picture.
     """
     mod, p, h = _wing('preform', 'terrace')
-    # A dark forecourt outside the drum, with a lit reveal at the opening.
-    dark = lib.matte('fore-dark', (0.022, 0.024, 0.028), 0.92)
     R = mod.R
-    for a_deg, w in ((-26, 3.4), (26, 3.4)):
-        a = math.radians(a_deg - 90)
-        x, y = (R + 1.9) * math.cos(a), (R + 1.9) * math.sin(a)
-        lib.box('fore-wall', x, y, 1.75, 0.30, w, 3.5, dark, rz=a, bevel=0.0)
-    lib.box('fore-ceil', 0, -(R + 2.3), 3.45, 9.0, 4.6, 0.22, dark)
-    lib.box('fore-floor', 0, -(R + 2.3), -0.07, 9.0, 4.6, 0.14,
-            lib.stone('fore-fl', (0.055, 0.052, 0.050), 0.30, bump=0.10))
-    lib.trough('fore-lx', (-0.9, -(R + 3.5)), (0.9, -(R + 3.5)), 0.20, 3.30, 2.2)
-    lib.camera((0.0, -(R + 3.55), 1.58), (0.0, 0.8, 1.42), lens=28.0)
+    # A dark reveal behind the camera's shoulders, so the shot reads as a
+    # doorway rather than as a room with an odd viewpoint.
+    dark = lib.matte('jamb-dark', (0.020, 0.021, 0.025), 0.92)
+    for s_ in (-1, 1):
+        lib.box('jamb', s_ * 1.25, -(R - 0.55), 1.60, 0.34, 0.60, 3.20, dark)
+    lib.box('lintel', 0.0, -(R - 0.55), 2.68, 2.90, 0.60, 0.26, dark)
+    lib.camera((0.0, -(R - 1.05), 1.62), (0.0, 1.30, 1.28), lens=30.0)
     return 'terrace'
 
 
@@ -146,8 +150,11 @@ def crown():
     diagram. The one composition here with no horizon in it at all.
     """
     mod, p, h = _wing('analysis', 'aurora')
-    _molecule(scale=0.46, z=h + 1.05, y=0.0, drug_only=False, lit=True)
-    lib.camera((0.0, -1.55, 0.95), (0.0, 0.10, h - 0.15), lens=26.0)
+    # Scale 0.46 is a molecule about 3.2 by 3.9 metres, and z = h + 1.05 put
+    # it ABOVE the ceiling - so the frame caught one sliver of it through the
+    # slab and nothing else. Inside the room, and small enough to fit in it.
+    _molecule(scale=0.26, z=h - 1.95, y=0.35, drug_only=False, lit=True)
+    lib.camera((0.0, -3.95, 1.30), (0.0, 0.30, h - 1.95), lens=30.0)
     return 'aurora'
 
 
@@ -162,7 +169,10 @@ def specimen():
     and nothing about who is doing it.
     """
     mod, p, h = _wing('stability', 'permafrost')
-    _molecule(scale=0.72, z=1.62, y=1.15, drug_only=True, lit=True)
+    # 0.72 is a five-by-six-metre molecule standing in a two-metre case: the
+    # camera saw the plinth and nothing else. The drug ion spans about 7 by
+    # 8.5 bond lengths, so 0.20 is roughly 1.4 by 1.7 m - a vitrine piece.
+    _molecule(scale=0.20, z=1.72, y=1.15, drug_only=True, lit=True)
     # The vitrine: a plinth and four posts, with glass implied by the frame.
     steel = lib.metal('case-steel', (0.62, 0.68, 0.74), 0.18)
     lib.box('case-plinth', 0.0, 1.15, 0.36, 2.60, 0.95, 0.72,
@@ -173,7 +183,7 @@ def specimen():
     lib.box('case-top', 0.0, 1.15, 3.07, 2.62, 0.96, 0.05, steel)
     lib.trough('case-lx', (-1.1, 1.15), (1.1, 1.15), 0.14, 3.00, 9.0,
                (0.80, 0.90, 1.0))
-    lib.camera((0.10, -1.95, 1.72), (0.0, 1.15, 1.70), lens=42.0)
+    lib.camera((0.06, -2.75, 1.74), (0.0, 1.15, 1.72), lens=38.0)
     return 'permafrost'
 
 

@@ -15,7 +15,7 @@ import style as ST
 
 HEIGHT = 3.85
 TITLE = 'Kiln'
-EXPOSURE = 0.28
+EXPOSURE = -0.22   # measured: 0.28 gave mean 123; clay went to cream
 AMBIENT = 0.009
 
 
@@ -36,7 +36,7 @@ CLAYS = ((0.52, 0.355, 0.235), (0.42, 0.255, 0.165), (0.345, 0.195, 0.125))
 def envelope(p, r, h):
     # The lit cavity the tube mouths look into.
     ST.arc('glowback', r - 0.04, 0.0, math.tau, 0.16, h - 0.22,
-           lib.glow('kiln-back', (1.0, 0.60, 0.26), 1.6), thick=0.05, seg=140)
+           lib.glow('kiln-back', (1.0, 0.50, 0.18), 0.50), thick=0.05, seg=140)
     ST.arc('shell', r + 0.14, 0.0, math.tau, 0.0, h, p['wall'], thick=0.16, seg=140)
     ST.ceiling_disc(p, r, h)
 
@@ -55,7 +55,7 @@ def envelope(p, r, h):
                     mats[(col * 2 + row * 3) % 3], verts_n=12)
             lib.cyl('bore', 0.045, 0.24,
                     ((r - 0.145) * math.cos(a), (r - 0.145) * math.sin(a), z),
-                    lib.glow('kiln-bore', (1.0, 0.56, 0.22), 2.2), verts_n=12)
+                    lib.glow('kiln-bore', (1.0, 0.48, 0.17), 0.95), verts_n=12)
 
     ST.arc('plinth', r - 0.10, 0.0, math.tau, 0.0, 0.22, p['accent'],
            thick=0.12, seg=130)

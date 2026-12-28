@@ -122,3 +122,31 @@ python3 -c "from PIL import Image; import numpy as np; print(np.asarray(Image.op
 Exposure is also free to change after the fact — the EXR is linear, so
 re-tonemapping an existing frame at a new value takes about a second and
 needs no re-render at all.
+
+## Scale the molecule before you place it
+
+`_molecule(scale=s)` is in bond lengths, not metres. The salt spans roughly
+7 x 8.5 bond lengths, so the real size is `7s by 8.5s metres`:
+
+| scale | size            | fits                          |
+|-------|-----------------|-------------------------------|
+| 0.20  | 1.4 x 1.7 m     | a vitrine, a bench piece      |
+| 0.26  | 1.8 x 2.2 m     | hanging in a 4 m room         |
+| 0.50  | 3.5 x 4.25 m    | a lobby, seen from 8 m back   |
+
+Both failures in the first sign-in batch were this. Specimen put a five by
+six metre molecule inside a two metre case, so the camera got a grey wedge
+and nothing else; Crown asked for 3.2 x 3.9 m at `z = h + 1.05`, which is
+above the ceiling, and caught one sliver of it through the slab. Neither
+looked like a scale error from the code - both read as plausible numbers.
+
+Work out the metres, then check the thing fits in the space AND in the
+frame, before spending two minutes rendering it.
+
+## A drum has no doorway
+
+`furnish.portal` is a lit recess, not an opening, because the envelope is a
+continuous arc of wall. So no camera outside the building can see into it.
+The first Approach scene stood in a forecourt looking at the drum and came
+back as one flat curve of unlit wall - mean luminance 26, no detail at all.
+To shoot an arrival, stand just inside the threshold and look in.

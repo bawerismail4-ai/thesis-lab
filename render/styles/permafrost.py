@@ -15,7 +15,7 @@ import style as ST
 
 HEIGHT = 4.30
 TITLE = 'Permafrost'
-EXPOSURE = 0.38
+EXPOSURE = 0.08   # measured: 0.38 gave mean 122 and no blue at all
 AMBIENT = 0.006
 
 
@@ -36,7 +36,7 @@ def envelope(p, r, h):
 
     # Three stacked bands, each dimmer than the one below: light climbing
     # out of the trench and dying before it reaches the ceiling.
-    bands = ((0.26, 1.70, 1.55), (1.70, 2.95, 0.80), (2.95, h - 0.22, 0.34))
+    bands = ((0.26, 1.70, 0.52), (1.70, 2.95, 0.26), (2.95, h - 0.22, 0.11))
     n = 30
     span = math.tau / n
     for i in range(n):
@@ -44,7 +44,7 @@ def envelope(p, r, h):
         jut = 0.07 if i % 3 == 1 else (0.035 if i % 3 == 2 else 0.0)
         for z0, z1, strength in bands:
             ST.arc('slab', r - 0.16 - jut, a0 + 0.010, a0 + span - 0.010, z0, z1,
-                   lib.glow('pf-slab-%.2f' % strength, (0.56, 0.74, 0.94), strength),
+                   lib.glow('pf-slab-%.2f' % strength, (0.30, 0.58, 0.96), strength),
                    thick=0.14 + jut, seg=4)
 
     # The trench the light comes out of.
@@ -58,13 +58,23 @@ def envelope(p, r, h):
 
 def hero(p, r, h):
     # A single shard hanging point-down, lit along its length.
-    z = h - 0.50
-    for k in range(5):
-        t = k / 5.0
-        lib.cyl('shard', 0.30 * (1.0 - t), 0.38, (0, 0, z - 0.38 * k - 0.19),
-                lib.glow('pf-shard', (0.70, 0.86, 1.0), 0.9 + 0.5 * k),
-                verts_n=7)
-    lib.cyl('collar', 0.34, 0.10, (0, 0, z), p['accent'], verts_n=36)
+    # A cluster of thin icicles, not one fat cone: the first version
+    # stacked five wide cylinders and rendered as a ventilation duct.
+    import random
+    rnd = random.Random(31)
+    z = h - 0.34
+    for k in range(34):
+        aa = rnd.uniform(0, math.tau)
+        rad = rnd.uniform(0.10, 1.15)
+        ln = rnd.uniform(0.45, 1.65)
+        x, y = rad * math.cos(aa), rad * math.sin(aa)
+        for s in range(3):
+            t = s / 3.0
+            lib.cyl('ice', 0.050 * (1.0 - t * 0.78), ln / 3,
+                    (x, y, z - ln * (s + 0.5) / 3),
+                    lib.glow('pf-ice-%d' % s, (0.62, 0.82, 1.0), 1.4 + 1.1 * s),
+                    verts_n=6)
+    ST.light_ring(1.20, z + 0.05, p['accent'], 0.09)
 
 
 def fill(p, r, h):
