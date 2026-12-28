@@ -6354,8 +6354,17 @@ step = 'outside: the campus is the molecule';
   check(/no bridge/i.test(text), 'and says why the succinate has no bridge to it');
 
   // It must open on the view the molecule can be read in, not the pretty one.
+  // That view is now the Cycles render, which is taken from the air for
+  // exactly this reason. The live scene is behind "Move around", and when
+  // you go there it still starts from the air too.
+  const img = pg.locator('.outside-shot');
+  check(await img.isVisible(), 'and opens on the rendered campus, taken from the air where the shape reads');
+  await pg.getByRole('button', { name: 'Move around' }).click();
+  await pg.waitForTimeout(1500);
   const air = pg.getByRole('button', { name: 'From the air', exact: true });
-  check((await air.getAttribute('aria-pressed')) === 'true', 'and opens from the air, where the shape reads');
+  check((await air.getAttribute('aria-pressed')) === 'true', 'and moving around also starts from the air');
+  await pg.getByRole('button', { name: 'The photograph' }).click();
+  await pg.waitForTimeout(500);
 
   // Every building leads somewhere, and that list works with no 3D at all.
   await pg.getByRole('button', { name: 'The plan in words' }).click();
