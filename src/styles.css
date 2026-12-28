@@ -2978,3 +2978,4 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 @media (max-height: 520px) {
   .arrive-card .muted { display: none; }
 }
+.arrive-wait { margin: -0.3rem 0 0.5rem; color: rgba(255, 255, 255, 0.72); }

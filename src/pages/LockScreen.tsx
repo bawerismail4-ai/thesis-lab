@@ -246,9 +246,17 @@ function Arrive({ onIn }: { onIn: () => void }) {
             The plan of this site is the structural formula of sumatriptan succinate, drawn to scale and then built.
             The entrance is at the core, between the two wings.
           </p>
-          <button type="button" className="btn primary arrive-in" onClick={walkIn} disabled={!ready}>
+          {/*
+            Never disabled. The picture is over half a megabyte, and on a
+            slow connection the first visit would otherwise be a black
+            screen with a dead button on it - which reads as broken rather
+            than as loading. The way in is open from the first moment; the
+            line below says what is still coming.
+          */}
+          <button type="button" className="btn primary arrive-in" onClick={walkIn}>
             Go in
           </button>
+          {!ready && <p className="small muted arrive-wait">Bringing the campus into view…</p>}
           <div className="arrive-sky">
             {(['day', 'dusk', 'night'] as const).map((k) => (
               <button

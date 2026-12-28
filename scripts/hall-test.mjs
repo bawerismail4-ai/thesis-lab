@@ -81,6 +81,17 @@ const walkIn = async (pg, load = true) => {
 
 await page.goto(URL0);
 await page.locator('.arrive-shot').waitFor({ timeout: 40000 });
+// Wait for the picture itself, not just its box: over a real connection
+// half a megabyte takes a moment, and the element is on the page before
+// any of it has arrived.
+await page.waitForFunction(
+  () => {
+    const i = document.querySelector('.arrive-shot');
+    return !!i && i.complete && i.naturalWidth > 0;
+  },
+  null,
+  { timeout: 60000 },
+);
 const outside = await page.evaluate(() => {
   const i = document.querySelector('.arrive-shot');
   const r = i.getBoundingClientRect();
