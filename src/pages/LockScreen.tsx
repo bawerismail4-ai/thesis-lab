@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Hall360, type HallSpot } from '../ui/Hall360';
+import { usePictures, usePortraits } from '../ui/usePortraits';
+import { usePrefs } from '../ui/store';
+import { go } from '../ui/router';
+import { HALL_DOORS as DOORS } from '../lab/hall';
 import { backupHasRecovery, passcodeFromBackupRecovery, restoreBackup, BackupError } from '../core/backup';
 import { looksLikeRecoveryCode } from '../core/recovery';
 import { DEFAULT_ITERATIONS } from '../core/crypto';
@@ -42,27 +47,49 @@ export function pauseAfter(fails: number): number {
   return fails < 5 ? 0 : Math.min(300, 15 * 2 ** (fails - 5));
 }
 
-/** The two people who open this lab, and the face shown on each card. */
+/**
+ * The two people who open this lab, and the door each one comes in by.
+ *
+ * There is nobody in this app. There were two drawn faces here, one on each
+ * card, and they are gone: an app that nobody else can see does not need to
+ * put a likeness of anyone on its first screen, and a drawing of a person is
+ * still a person standing in a laboratory that is meant to be empty. The
+ * door tells you whose it is, which is all that was ever needed.
+ */
 export const PEOPLE = {
   researcher: {
     name: 'Dr. Bawar',
     role: 'Researcher',
-    face: 'lab/face-bawar.jpg',
+    door: 'left',
     line: 'The notebook is yours. Everything opens, and everything can be written in.',
   },
   supervisor: {
     name: 'Dr. Huner',
     role: 'Supervisor',
-    face: 'lab/face-huner.jpg',
+    door: 'right',
     line: 'Everything opens for reading. Messages, meetings and tasks, and the supervision forms can be written in.',
   },
 } as const;
 export type Who = keyof typeof PEOPLE;
 
+/**
+ * Whether this page has already let somebody in.
+ *
+ * Unlocking walks you into the hall - but only the first time the app is
+ * opened. The app also locks itself after a while of not being touched, and
+ * being thrown back to the front door in the middle of writing up a batch,
+ * losing the screen you were on, would be a punishment rather than a
+ * welcome. A page load is a fresh arrival; a re-unlock is not.
+ */
+let arrived = false;
+
+
 export function LockScreen() {
   const [mode, setMode] = useState<'loading' | 'setup' | 'unlock'>('loading');
   const [who, setWho] = useState<Who | null>(null);
   const [canSupervise, setCanSupervise] = useState(false);
+  /** The door that was actually touched, as opposed to the one assumed. */
+  const [picked, setPicked] = useState<Who | null>(null);
   useEffect(() => {
     vault.isSetUp().then((s) => setMode(s ? 'unlock' : 'setup'));
     void (async () => {
@@ -78,33 +105,97 @@ export function LockScreen() {
       else setWho('researcher');
     })();
   }, []);
+  // The doors themselves, where they actually are on the wall. Touching one
+  // is how you say who you are - which is the whole reason the hall has two.
+  //
+  // Both are shown whenever the app is locked, even though on a device with
+  // only one person the passcode box is already waiting: a door you cannot
+  // touch is a picture of a door, and this hall was asked for so that
+  // signing in means walking up to your own. It costs nothing - the box is
+  // already there, so touching the door is a choice, not an extra step.
+  const pictures = usePictures();
+  const spots: HallSpot[] =
+    mode === 'unlock'
+      ? (['researcher', 'supervisor'] as Who[]).map((k) => ({
+          id: k,
+          ...DOORS[k],
+          label: PEOPLE[k].role,
+          disabled: k === 'supervisor' && !canSupervise,
+        }))
+      : [];
+
   return (
-    <div className="lock">
-      <div className="card">
-        <img className="logo" src="icons/icon-192.png" alt="" />
-        <h1 style={{ textAlign: 'center' }}>Bawar&rsquo;s Lab</h1>
-        {mode === 'setup' && <Setup />}
-        {mode === 'unlock' && !who && <Choose canSupervise={canSupervise} onPick={setWho} />}
-        {mode === 'unlock' && who && (
-          <Unlock who={who} onErased={() => setMode('setup')} onBack={canSupervise ? () => setWho(null) : undefined} />
-        )}
+    <Hall360
+      base={`${import.meta.env.BASE_URL}hall/`}
+      // Looking a little up: the name over each door is eleven metres up a
+      // twenty-four metre wall, and level with the floor it sits right on
+      // the top edge of the picture.
+      pitch0={10}
+      spots={spots}
+      pictures={pictures}
+      onPick={(id) => {
+        setWho(id as Who);
+        setPicked(id as Who);
+      }}
+      look={picked ? DOORS[picked] : null}
+    >
+      <div className="lock on-hall">
+        <div className="card">
+          <h1 style={{ textAlign: 'center' }}>Bawar&rsquo;s Lab</h1>
+          <p className="muted small" style={{ textAlign: 'center', marginTop: '-0.3rem' }}>
+            You are in the entrance. Drag to look around, or touch your door.
+          </p>
+          {mode === 'setup' && <Setup />}
+          {mode === 'unlock' && !who && <Choose canSupervise={canSupervise} onPick={setWho} />}
+          {mode === 'unlock' && who && (
+            <Unlock
+              who={who}
+              onErased={() => setMode('setup')}
+              onBack={
+                canSupervise
+                  ? () => {
+                      setWho(null);
+                      setPicked(null);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </Hall360>
   );
 }
 
 /** Who is at the door. */
+/**
+ * The face on a door card: the picture hanging in that frame, or nothing.
+ *
+ * There used to be a drawn door here, and before that a drawn face. Neither
+ * is wanted: what belongs above a door is the person whose door it is, and
+ * if no picture has been chosen yet then the name does the job on its own
+ * rather than a shape standing in for one.
+ */
+function Face({ who, small }: { who: Who; small?: boolean }) {
+  const { urls } = usePortraits();
+  const src = urls[who];
+  if (!src) return null;
+  return <img className={`who-face${small ? ' small' : ''}`} src={src} alt="" draggable={false} />;
+}
+
 function Choose({ canSupervise, onPick }: { canSupervise: boolean; onPick: (who: Who) => void }) {
   return (
     <>
-      <p className="muted" style={{ textAlign: 'center' }}>Who is opening the lab?</p>
+      <p className="muted" style={{ textAlign: 'center' }}>
+        Touch your door, or choose it here.
+      </p>
       <div className="who">
         {(['researcher', 'supervisor'] as Who[]).map((k) => {
           const p = PEOPLE[k];
           const off = k === 'supervisor' && !canSupervise;
           return (
-            <button key={k} type="button" className="who-card" disabled={off} onClick={() => onPick(k)}>
-              <img src={p.face} alt="" />
+            <button key={k} type="button" className={`who-card door-${p.door}`} disabled={off} onClick={() => onPick(k)}>
+              <Face who={k} />
               <b>{p.name}</b>
               <small>{p.role}</small>
               {off && <small className="muted">No passcode yet. It is given in Settings.</small>}
@@ -117,6 +208,7 @@ function Choose({ canSupervise, onPick }: { canSupervise: boolean; onPick: (who:
 }
 
 function Unlock({ who, onErased, onBack }: { who: Who; onErased: () => void; onBack?: () => void }) {
+  const { prefs } = usePrefs();
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -165,6 +257,10 @@ function Unlock({ who, onErased, onBack }: { who: Who; onErased: () => void; onB
     setBusy(false);
     if (ok) {
       saveTries({ fails: 0, waitUntil: 0 });
+      if (!arrived) {
+        arrived = true;
+        if (prefs.arrive === 'hall') go('#/hall');
+      }
       if (who === 'researcher') void keepStrong(vault, pass);
       void ensurePersistence(vault);
       return;
@@ -214,7 +310,7 @@ function Unlock({ who, onErased, onBack }: { who: Who; onErased: () => void; onB
     <form onSubmit={submit}>
       <TimersFinished />
       <div className="who-you">
-        <img src={PEOPLE[who].face} alt="" />
+        <Face who={who} small />
         <div>
           <b>{PEOPLE[who].name}</b>
           <small>{PEOPLE[who].role}</small>
@@ -304,6 +400,7 @@ function Unlock({ who, onErased, onBack }: { who: Who; onErased: () => void; onB
 }
 
 function Setup() {
+  const { prefs } = usePrefs();
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [ack, setAck] = useState(false);
@@ -328,6 +425,12 @@ function Setup() {
       // First run: ask the browser to keep this app's data before anything is
       // written into it. The answer is shown in Settings either way.
       void ensurePersistence(vault);
+      // Setting a passcode opens the notebook too, so this is an arrival
+      // like any other and walks you into the hall.
+      if (!arrived) {
+        arrived = true;
+        if (prefs.arrive === 'hall') go('#/hall');
+      }
     } catch (x) {
       setBusy(false);
       setErr(`Could not set up: ${(x as Error).message}`);

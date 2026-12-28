@@ -33,7 +33,7 @@ async function firstStart(name, options) {
     try {
       const KEY = 'thesis-lab-prefs';
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-      if (!saved.home) localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab' }));
+      if (!saved.home) localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab', arrive: 'work' }));
       localStorage.setItem('thesis-lab-home-moved-outside', '1');
     } catch {
       // a page with no storage of its own, such as about:blank
@@ -246,7 +246,7 @@ async function noGraphics() {
     try {
       const KEY = 'thesis-lab-prefs';
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-      localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab' }));
+      localStorage.setItem(KEY, JSON.stringify({ ...saved, home: 'lab', arrive: 'work' }));
       localStorage.setItem('thesis-lab-home-moved-outside', '1');
     } catch {
       // no storage: it will open on the campus, and the check below says so

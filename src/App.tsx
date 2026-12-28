@@ -49,6 +49,7 @@ import { chatSectionId } from './core/detect';
 import { runAutoBackup } from './ui/autoBackup';
 import { SupervisionPage } from './pages/Supervision';
 import { OutsidePage } from './pages/Outside';
+import HallPage from './pages/Hall';
 import { GapsPage } from './pages/Gaps';
 import { SubmissionPage } from './pages/Submission';
 import { ReadinessPage } from './pages/Readiness';
@@ -160,6 +161,10 @@ function Shell() {
     if (!v.unlocked) forgetPlace();
   }, [v.unlocked]);
   if (!v.unlocked) return <LockScreen />;
+  // The entrance hall is a room you are standing in, not a page: it fills the
+  // screen on its own, with no sidebar over it. Walking through a door is how
+  // you leave it, and that is where the menu starts.
+  if (route.path[0] === 'hall') return <HallPage />;
   // The lab stays on screen while an object in it is opened and closed, so its
   // key leaves out the part of the address that says which one.
   const lab = isLabRoute(route.path, prefs.home);

@@ -313,30 +313,6 @@ def ball(name, r, loc, mat, subdiv=2, squash=1.0, smooth=True):
     return ob
 
 
-def person(x, y, z, facing=0.0, coat=(0.17, 0.18, 0.21), skin=(0.62, 0.46, 0.36), h=1.72):
-    """A figure at true scale.
-
-    Not a character - a person-sized object, correctly proportioned, read at a
-    distance. Nothing says how big a room is like somebody standing in it, and
-    nothing makes a render look fake faster than a room with nobody in it.
-    """
-    s = h / 1.72
-    c = matte(f'coat{x:.2f}{y:.2f}', coat, 0.78)
-    k = matte(f'skin{x:.2f}{y:.2f}', skin, 0.62)
-    parts = []
-    parts.append(box(f'p-leg-l{x:.2f}{y:.2f}', x - 0.09 * s, y, z + 0.42 * s,
-                     0.15 * s, 0.17 * s, 0.84 * s, matte(f'tr{x:.2f}{y:.2f}', (0.13, 0.14, 0.17), 0.8), facing, 0.03))
-    parts.append(box(f'p-leg-r{x:.2f}{y:.2f}', x + 0.09 * s, y, z + 0.42 * s,
-                     0.15 * s, 0.17 * s, 0.84 * s, matte(f'tr2{x:.2f}{y:.2f}', (0.13, 0.14, 0.17), 0.8), facing, 0.03))
-    parts.append(box(f'p-body{x:.2f}{y:.2f}', x, y, z + 1.13 * s,
-                     0.40 * s, 0.22 * s, 0.60 * s, c, facing, 0.05))
-    parts.append(cyl(f'p-head{x:.2f}{y:.2f}', 0.095 * s, 0.24 * s,
-                     (x, y, z + 1.56 * s), k, 16))
-    return parts
-
-
-# ------------------------------------------------- detail, and daylight ----
-
 def stone_varied(name='stone-varied', a=(0.80, 0.735, 0.62), b=(0.70, 0.635, 0.53),
                  rough=0.22, bump=0.22):
     """Travertine where no two slabs are quite the same.
@@ -421,32 +397,6 @@ def pendant(x, y, z_top, drop, mat_rod, mat_body, mat_light, r=0.085, body=0.46)
     cyl('pend-body', r, body, (x, y, z), mat_body, 20)
     cyl('pend-lens', r * 0.92, 0.03, (x, y, z - body / 2 - 0.015), mat_light, 20)
 
-
-def figure(x, y, z, facing=0.0, coat=(0.17, 0.18, 0.21), skin=(0.62, 0.46, 0.36),
-           h=1.72, trouser=(0.13, 0.14, 0.17)):
-    """A person with arms, at a believable height.
-
-    Still simple, but proportioned from a real figure: head one seventh of the
-    height, shoulders a quarter wide, arms that hang. The earlier version had
-    no arms, and a torso with no arms is the thing the eye catches first.
-    """
-    s = h / 1.72
-    tag = f'{x:.2f}_{y:.2f}'
-    co = matte(f'co{tag}', coat, 0.80)
-    sk = matte(f'sk{tag}', skin, 0.58)
-    tr = matte(f'tr{tag}', trouser, 0.82)
-    box(f'leg-l{tag}', x - 0.085 * s, y, z + 0.41 * s, 0.145 * s, 0.17 * s, 0.82 * s, tr, facing, 0.03)
-    box(f'leg-r{tag}', x + 0.085 * s, y, z + 0.41 * s, 0.145 * s, 0.17 * s, 0.82 * s, tr, facing, 0.03)
-    box(f'body{tag}', x, y, z + 1.14 * s, 0.38 * s, 0.21 * s, 0.58 * s, co, facing, 0.06)
-    c, sn = math.cos(facing), math.sin(facing)
-    for side in (-1, 1):
-        ax, ay = side * 0.235 * s, 0.0
-        box(f'arm{side}{tag}', x + ax * c - ay * sn, y + ax * sn + ay * c,
-            z + 1.10 * s, 0.10 * s, 0.12 * s, 0.56 * s, co, facing, 0.03)
-    cyl(f'neck{tag}', 0.052 * s, 0.10 * s, (x, y, z + 1.46 * s), sk, 12)
-    ball(f'head{tag}', 0.098 * s, (x, y, z + 1.60 * s), sk, 2, 1.18)
-
-# ---------------------------------------------------------------- night lab
 
 def night(ambient=0.012):
     """No sun, no sky. A lab lit only by its own fittings.
@@ -555,7 +505,6 @@ def cube_face(eye, face, px):
     r = bpy.context.scene.render
     r.resolution_x = r.resolution_y = px
     return ob
-
 
 
 # ------------------------------------------------------- the denoise handoff

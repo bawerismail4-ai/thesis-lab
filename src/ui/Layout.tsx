@@ -130,6 +130,7 @@ export function Layout({ children }: { children: ReactNode }) {
         outside: 'Outside: the molecule',
   gaps: 'The gaps wall',
         submission: 'Submissions desk',
+        hall: 'The entrance hall',
         supervision: 'Supervision forms',
         characterisation: 'Characterisation',
         thesis: 'Thesis builder (Word)',

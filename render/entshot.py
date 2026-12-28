@@ -1,9 +1,9 @@
-"""Render one entrance-hall option.
+"""Render one entrance-hall option as a single picture.
 
---me and --sup take image paths. They are optional on purpose: with no
-paths the doors carry empty lit frames, which is what the public
-repository ever renders. The preview images handed to the person are made
-WITH paths and are never committed.
+There is no argument here for a picture of anybody, and nothing in the
+hall to hang one on. Two portraits used to be textured from image paths
+given on the command line; the frames, the loader and the arguments are
+all gone. See rooms/entrance.py.
 """
 import argparse
 import os
@@ -23,7 +23,6 @@ DENOISE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 a = argparse.ArgumentParser()
 for f in ('--option', '--out', '--scratch'):
     a.add_argument(f, required=True)
-a.add_argument('--me'); a.add_argument('--sup')
 a.add_argument('--samples', type=int, default=30)
 a.add_argument('--w', type=int, default=1280); a.add_argument('--h', type=int, default=720)
 args = a.parse_args(sys.argv[sys.argv.index('--') + 1:])
@@ -33,7 +32,7 @@ os.makedirs(os.path.dirname(args.out), exist_ok=True)
 
 lib.reset()
 lib.cycles(samples=args.samples, res=(args.w, args.h), threshold=0.03, bounces=8)
-exposure = entrance.OPTIONS[args.option](me=args.me, sup=args.sup)
+exposure = entrance.OPTIONS[args.option]()
 
 # exr_passes only wires the compositor up; the render still has to be run,
 # and the file-output node appends a frame number that has to come back off.

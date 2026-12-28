@@ -2543,12 +2543,28 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 /* who is opening the lab */
 .who { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0 0.5rem; }
 .who-card { display: grid; justify-items: center; gap: 0.15rem; padding: 0.9rem 0.5rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); text-align: center; }
-.who-card img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin-bottom: 0.35rem; }
+/* The picture above your door, on the card that asks who you are.
+
+   Nothing is drawn here. There was a face once, then a door standing in for
+   one, and both are gone: what goes on a door card is the photograph
+   hanging in that frame in the hall, held on this device, and when none has
+   been chosen the card simply carries the name. */
+.who-face {
+  display: block;
+  width: 74px;
+  height: 98px;
+  margin-bottom: 0.45rem;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 229, 184, 0.5), 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+.who-face.small { width: 40px; height: 54px; margin: 0; }
+.who-card:disabled .who-face { filter: grayscale(0.75); box-shadow: none; }
 .who-card b { font-size: 1rem; }
 .who-card small { color: var(--muted); font-size: 0.78rem; line-height: 1.25; }
 .who-card:disabled { opacity: 0.72; }
 .who-you { display: flex; align-items: center; gap: 0.7rem; justify-content: center; margin: 0.75rem 0 0.25rem; }
-.who-you img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+
 .who-you div { display: grid; }
 .who-you small { color: var(--muted); }
 
@@ -2727,4 +2743,194 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   .outside-pin > i {
     transition: none;
   }
+}
+
+/* ------------------------------------------------- the entrance hall, 360 */
+/* Six pictures laid out as the inside of a cube. No library: this is the
+   first thing the app draws, before anything is unlocked, so it has to cost
+   nothing. Each face is scaled a hair past its square to kill the hairline
+   of background that otherwise shows where two faces meet. */
+.hall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0709;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.hall:active {
+  cursor: grabbing;
+}
+.hall-cube {
+  position: absolute;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.hall-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  transform-origin: 50% 50%;
+}
+/* Blender's directions: f is +Y (the way the hall faces), r is +X, u is +Z.
+   A face sits half a side away and turns to face the eye in the middle.
+   --half is half the cube's side, in pixels, set on the cube itself: a
+   percentage is not allowed in translateZ, which silently kills the whole
+   transform and leaves six pictures stacked flat on top of each other. */
+.hall-f { transform: translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-b { transform: rotateY(180deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-l { transform: rotateY(90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-r { transform: rotateY(-90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-u { transform: rotateX(-90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-d { transform: rotateX(90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+
+.hall-spots {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.hall-spot {
+  position: absolute;
+  pointer-events: auto;
+  /* Centred with the `translate` property, NOT with a transform. The app
+     presses every button by scaling it, and a transform set there replaces
+     the centring outright - the door jumps half its own width away from
+     under your finger, the release lands on the room behind it, and no
+     click is ever delivered. The two properties compose instead. */
+  translate: -50% -50%;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 226, 180, 0.6);
+  background: rgba(22, 10, 14, 0.62);
+  color: #fdf1dd;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(3px);
+  box-shadow: 0 0 16px rgba(255, 206, 140, 0.3);
+  cursor: pointer;
+}
+.hall-spot:hover,
+.hall-spot:focus-visible {
+  background: rgba(60, 16, 26, 0.8);
+  box-shadow: 0 0 22px rgba(255, 214, 160, 0.5);
+}
+.hall-spot:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+.hall-over {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  /* The room has to stay draggable where the card is not, so the overlay
+     itself catches nothing and only its contents do. */
+  pointer-events: none;
+}
+.hall-over > * {
+  pointer-events: auto;
+}
+
+/* The sign-in card, standing in the hall rather than on a plain background.
+   The hall is dark and burgundy, so the card has to be dark enough to read
+   white text on and solid enough that the room behind does not fight it. */
+.lock.on-hall {
+  background: none;
+  /* Centred when it fits, scrollable when it does not: the first-run form
+     is long, and the hall behind it does not scroll with the page because
+     it has no page - it is a fixed box with six pictures in it. */
+  min-height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  align-content: center;
+  padding: 1.1rem 1rem calc(1.1rem + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  /* The card is narrow but this box fills the screen, and with it catching
+     pointers the room could only be turned in the margins beside it - which
+     on a phone is nothing at all. Only the card itself takes the touch. */
+  pointer-events: none;
+}
+.lock.on-hall > * {
+  pointer-events: auto;
+}
+.lock.on-hall .card {
+  background: rgba(16, 7, 10, 0.78);
+  border: 1px solid rgba(255, 221, 175, 0.26);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(9px);
+  color: #f6ecdd;
+}
+.lock.on-hall .card h1,
+.lock.on-hall .card b,
+.lock.on-hall .card label,
+.lock.on-hall .card .lbl {
+  color: #fdf3e4;
+}
+.lock.on-hall .card .muted,
+.lock.on-hall .card small {
+  color: #cdbba4;
+}
+.lock.on-hall .who-card {
+  background: rgba(40, 18, 24, 0.72);
+  border-color: rgba(255, 221, 175, 0.3);
+  color: #f6ecdd;
+}
+
+/* The line and the way out at the foot of the hall, when you are standing
+   in it rather than signing in. */
+.hall-foot {
+  align-self: end;
+  justify-self: center;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+  padding: 0 1rem calc(1.4rem + env(safe-area-inset-bottom));
+}
+.hall-foot .muted {
+  color: #d6c5ae;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  margin: 0;
+}
+.hall-foot .btn {
+  background: rgba(20, 9, 12, 0.72);
+  border: 1px solid rgba(255, 221, 175, 0.34);
+  color: #f6ecdd;
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 460px) {
+  /* A narrow screen shows the room from closer in, so the two doors sit
+     almost at its edges: the labels have to be small enough to fit there. */
+  .hall-spot {
+    font-size: 0.74rem;
+    padding: 0.42rem 0.7rem;
+    letter-spacing: 0.05em;
+  }
+}
+
+/*
+  A picture hung on the end wall of the hall.
+
+  It is inside the cube, so the browser turns and foreshortens it with the
+  wall it hangs on. The frame it sits in is part of the rendered room and is
+  empty: this picture is the only copy, it is held on this device, and it is
+  not in the repository or any backup.
+*/
+.hall-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin-left: 0;
+  object-fit: cover;
+  /* Centred on its own spot on the wall, with `translate` rather than a
+     transform, so the stack of transforms above it is not disturbed. */
+  translate: -50% -50%;
+  box-shadow: 0 0 26px rgba(0, 0, 0, 0.55);
+  user-select: none;
+  -webkit-user-drag: none;
 }

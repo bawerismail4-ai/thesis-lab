@@ -57,6 +57,15 @@ export interface Prefs {
   balanceRepeatability: number | null;
   /** What the app opens on: the campus outside, the 3D laboratory, or the plain dashboard. */
   home: 'outside' | 'lab' | 'dashboard';
+  /**
+   * What unlocking does.
+   *
+   * 'hall' puts you in the entrance hall for a moment, standing in the room,
+   * and you walk on through a door. 'work' goes straight to whatever home is
+   * - for the days when you only want to write down a weight. Either way the
+   * hall is still what you sign in through; this is only about afterwards.
+   */
+  arrive: 'hall' | 'work';
   /** What is drawn behind the page, if anything. */
   backdrop: BackdropArt;
   /** How strongly it is drawn. */
@@ -72,7 +81,7 @@ export interface Prefs {
 }
 
 const KEY = 'thesis-lab-prefs';
-export const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'outside', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
+export const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'outside', arrive: 'hall', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
 
 export function loadPrefs(): Prefs {
   try {

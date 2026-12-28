@@ -226,3 +226,54 @@ Blender does not recompute that after `.location` and `.rotation_euler` are
 assigned until the depsgraph runs. Without `view_layer.update()` first, the
 camera still reads as an identity matrix at the origin and every building
 projects off-frame - which is exactly what the first run reported: 0 of 28.
+
+## The entrance hall, and a cube that is inside out
+
+`entcube.py` shoots `rooms/entrance.core()` as six faces from one standing
+point. The hall is 222 objects and builds in **0.8 s**, so the cost is all
+render: **8-9 min a face** at 1536 px and 110 samples, about **50 min** for
+the room. The scene is built once and shot six times — raising it per face
+would be six times the work for an identical room, and any drift between
+builds shows as a seam where two faces meet.
+
+Tonemapping is left to the end on purpose. `lib.tonemap` sets the scene's
+image settings to WebP, and the renders in between want linear EXR for the
+denoiser.
+
+The faces come out in Blender's directions: `f` is +Y, `r` is +X, `u` is +Z.
+Laying them out in CSS as the inside of a cube is where the time goes, and
+the failure is quiet:
+
+* `translateZ` **does not take a percentage**. It silently kills the whole
+  transform, and six pictures sit flat on top of each other.
+* A face at `rotateY(90deg) translateZ(-half)` ends up on the **left**, not
+  the right: CSS looks down −Z, so the sign is the other way round from what
+  reads naturally. Blender's `r` needs `rotateY(-90deg)`, `l` needs `+90`.
+* The same trap flips `u` and `d`: CSS +Y is **down** the screen, so the top
+  face is at −Y and wants `rotateX(-90deg)`.
+
+Both faults look completely normal in a screenshot of a dark room, which is
+why `scripts/hall-test.mjs` walks all six directions and reads the angle back
+off the cube's own matrix rather than trusting a picture.
+
+Lens: the cube is sized to the longer edge and the eye sits `0.9 ×` that
+away, about **58°** across. At `0.5` the view is exactly one face wide — 90°
+— and the room looks bent at the edges like a phone's ultra-wide.
+
+## Nobody is in any of this
+
+There are no people in the laboratory, and nothing in `render/` can put one
+there. `lib.person` and `lib.figure` are deleted, the thirteen figures in
+`rooms/atrium.py` are gone, and so are the two portrait frames that used to
+hang above the hall's doors along with the loader that textured them from a
+photograph. Above each door now is the work done beyond it, cut into a lit
+plate — `RESEARCHER`, `SUPERVISOR` — set as a Blender FONT object, which is
+a curve lying in the xy plane reading along +x and facing +z, so a quarter
+turn about x stands it up to face a camera looking down +y.
+
+Roles, not names: this repository is public, and a real person's name baked
+into a committed render is the same permanent public address that a face is.
+
+`tests/hall.test.ts` enforces all of it — no person helpers, no module that
+calls one, and exactly one `bpy.data.images.load` in the whole stack, the one
+inside `tonemap` that reads back its own EXR.

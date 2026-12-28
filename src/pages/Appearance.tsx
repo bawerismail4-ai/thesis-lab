@@ -12,11 +12,92 @@
 import { Icon } from '../ui/Icon';
 import { LINE_ICONS } from '../ui/lineIcons';
 import { Glyph } from '../ui/Glyph';
-import { usePrefs } from '../ui/store';
+import { usePrefs, vault } from '../ui/store';
+import { usePortraits } from '../ui/usePortraits';
+import { hang, takeDown, FRAMES, type Frame } from '../core/portraits';
 import type { Prefs } from '../core/prefs';
 import { BACKDROPS, Backdrop } from '../ui/Backdrop';
 import { forgetAllRemembered, rememberedCount } from '../core/remember';
 import { useState } from 'react';
+
+/**
+ * The two pictures that hang in the entrance hall.
+ *
+ * The hall is rendered with both frames empty and lit; a picture chosen
+ * here is laid into its frame by the app. It stays on this device: it is
+ * not in a backup, and it is not in the published site. A face in those
+ * rendered pictures would be a permanent public address carrying it, and
+ * one of these two faces is not ours to publish.
+ */
+function PortraitCard() {
+  const { urls, reload } = usePortraits();
+  const [busy, setBusy] = useState('');
+  const [err, setErr] = useState('');
+
+  const choose = async (frame: Frame, file: File | undefined) => {
+    if (!file) return;
+    setErr('');
+    setBusy(frame);
+    try {
+      await hang(vault.db, frame, file, file.name);
+      reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'That picture could not be used.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <div className="card">
+      <h2>The pictures in the entrance hall</h2>
+      <p className="small muted">
+        There is a lit frame above each door. Whatever you put in it is kept on this device only: it is not in your
+        backup, and it is not part of the app that other people can see.
+      </p>
+      <div className="who">
+        {FRAMES.map((f) => (
+          <div key={f} className="who-card">
+            {urls[f] ? <img className="who-face" src={urls[f]} alt="" /> : null}
+            <b>{f === 'researcher' ? 'Above your door' : "Above your supervisor's door"}</b>
+            <label className="btn small" style={{ marginTop: '0.4rem' }}>
+              {busy === f ? 'Hanging\u2026' : urls[f] ? 'Change it' : 'Choose a picture'}
+              <input
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => void choose(f, e.target.files?.[0])}
+              />
+            </label>
+            {urls[f] ? (
+              <button
+                type="button"
+                className="btn small danger"
+                onClick={() => void takeDown(vault.db, f).then(reload)}
+              >
+                Take it down
+              </button>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      {err ? <p className="warn small">{err}</p> : null}
+    </div>
+  );
+}
+
+const ARRIVALS: { id: Prefs['arrive']; name: string; note: string }[] = [
+  {
+    id: 'hall',
+    name: 'Stand in the hall',
+    note: 'You arrive in the entrance for a moment and walk on through a door: yours into the work, your supervisor\u2019s into the weekly forms.',
+  },
+  {
+    id: 'work',
+    name: 'Straight to work',
+    note: 'Go directly to your home screen. For the days when you only want to write down a weight.',
+  },
+];
 
 const HOMES: { id: Prefs['home']; name: string; note: string }[] = [
   {
@@ -286,6 +367,32 @@ export function AppearancePage() {
           ))}
         </div>
       </div>
+
+      <div className="card">
+        <h2>After you unlock</h2>
+        <p className="small muted">
+          You always sign in at the entrance hall. This is about what happens next.
+        </p>
+        <div className="choice-grid">
+          {ARRIVALS.map((a) => (
+            <button
+              type="button"
+              key={a.id}
+              className={`choice ${prefs.arrive === a.id ? 'chosen' : ''}`}
+              aria-pressed={prefs.arrive === a.id}
+              onClick={() => setPrefs({ arrive: a.id })}
+            >
+              <span className="choice-name">
+                {a.name}
+                {prefs.arrive === a.id ? ' \u2713' : ''}
+              </span>
+              <span className="choice-note">{a.note}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <PortraitCard />
 
       <div className="card">
         <h2>Typeface</h2>

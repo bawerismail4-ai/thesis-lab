@@ -54,6 +54,25 @@ export interface BackupRow {
 }
 
 /**
+ * The picture that hangs in one of the two frames in the entrance hall.
+ *
+ * Stored as it was chosen, not encrypted, and never put in a backup. See
+ * the note on version 5 of the database for why, and the note on this app
+ * being published for why it is not in the repository: this site is public,
+ * so a face rendered into the hall would be a permanent public address
+ * carrying it, and one of the two faces is not ours to publish.
+ */
+export interface PortraitRow {
+  /** 'researcher' or 'supervisor': which frame it hangs in. */
+  id: string;
+  /** The picture itself, as it was chosen, scaled down to fit a frame. */
+  image: Blob;
+  /** What it was called, so the screen can say what is hanging there. */
+  name: string;
+  addedAt: number;
+}
+
+/**
  * One piece of music you added yourself.
  *
  * It is kept in its own table, apart from the files that belong to records,
@@ -81,7 +100,7 @@ export interface MusicRow {
 }
 
 /** The shape this build expects. Raised whenever a version is added below. */
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 export class ThesisDB extends Dexie {
   records!: Table<SealedRow, string>;
@@ -91,6 +110,7 @@ export class ThesisDB extends Dexie {
   backups!: Table<BackupRow, string>;
   ledger!: Table<LedgerRow, number>;
   music!: Table<MusicRow, string>;
+  portraits!: Table<PortraitRow, string>;
 
   constructor(name = 'thesis-lab') {
     super(name);
@@ -118,6 +138,16 @@ export class ThesisDB extends Dexie {
     // else about it changes.
     this.version(4).stores({
       music: 'id, addedAt',
+    });
+    // Version 5 adds the two portraits that hang in the entrance hall. They
+    // are the one thing in this database that is NOT encrypted, and the
+    // reason is plain: the hall is the sign-in screen, so a picture in it
+    // has to be drawn before anybody has typed a passcode, and a key that
+    // exists before the passcode is not a key. They never leave the device
+    // and they are not in a backup. A face is not a result, and anyone who
+    // can read this database can already see the phone it is on.
+    this.version(5).stores({
+      portraits: 'id',
     });
     // Anything added below must also raise DB_VERSION, and must keep to the
     // same rule: add tables, never rewrite rows. A migration that does rewrite

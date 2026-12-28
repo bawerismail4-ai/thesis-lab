@@ -198,28 +198,17 @@ dx, dy = 6.0 * math.cos(da), 6.0 * math.sin(da)
 lib.box('desk', dx, dy, 0.53, 3.4, 0.86, 1.06, travertine, da, bevel=0.015)
 lib.box('desk-top', dx, dy, 1.08, 3.6, 1.0, 0.05, timber, da, bevel=0.01)
 
-# ------------------------------------------------------------- people ------
-
-GROUND = [
-    (-2.9, -4.1, 0.9, (0.19, 0.20, 0.24), 1.78), (-1.9, -4.5, 1.5, (0.46, 0.20, 0.19), 1.63),
-    (3.1, -2.4, 2.6, (0.15, 0.16, 0.19), 1.81), (-4.9, 1.6, 5.0, (0.23, 0.25, 0.30), 1.69),
-    (0.2, 4.9, 4.1, (0.13, 0.14, 0.17), 1.74), (5.2, 2.4, 3.3, (0.33, 0.33, 0.36), 1.60),
-    (1.9, -5.6, 0.4, (0.21, 0.18, 0.28), 1.71), (-5.6, -2.1, 1.1, (0.12, 0.20, 0.22), 1.84),
-    (4.3, -4.6, 2.2, (0.38, 0.34, 0.26), 1.66),
-]
-for x, y, f, c, h in GROUND:
-    lib.figure(x, y, 0.0, f, c, h=h)
-for a_deg, c, h, f in [(96.0, (0.18, 0.19, 0.23), 1.75, 1), (250.0, (0.41, 0.23, 0.18), 1.64, 1),
-                       (300.0, (0.17, 0.17, 0.20), 1.80, 2), (40.0, (0.25, 0.27, 0.31), 1.70, 3)]:
-    a = math.radians(a_deg)
-    lib.figure((R_VOID - 0.75) * math.cos(a), (R_VOID - 0.75) * math.sin(a),
-               f * lib.FLOOR, a + math.pi, c, h=h)
+# There are no people in this laboratory. Thirteen figures stood on this
+# floor and in the galleries above it; they are gone, and so are lib.person
+# and lib.figure, so that none can be put back without writing the code to
+# draw one from nothing. It is two people's lab, and neither of them is in
+# the pictures.
 
 # ------------------------------------------------------------- camera ------
 
 # Standing on the floor at the south-east, under the gallery, looking across
-# and up. Very wide and shifted, so the floor, the people, the pod and the
-# oculus are all in one frame with the verticals dead straight.
+# Very wide and shifted, so the floor, the pod and the oculus are all in
+# one frame with the verticals dead straight.
 lib.camera((5.9, -5.4, 1.58), (-4.8, 4.4, 1.58), lens=14.0, shift=(0.0, 0.17))
 
 bpy.context.scene.render.filepath = OUT

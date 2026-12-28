@@ -17,6 +17,33 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.28.0',
+    date: '2026-12-28',
+    headline: 'Your own pictures hang above the doors, and they stay on your device.',
+    items: [
+      'THERE IS A LIT FRAME ABOVE EACH DOOR in the entrance hall, and you choose what hangs in it: a picture of you above yours, a picture of your supervisor above theirs. Appearance is where you pick them, change them or take them down.',
+      'A PICTURE IS HUNG ON THE WALL, NOT STUCK ON THE GLASS. It sits in the room with the frame, so when you turn to look at a door the picture turns and narrows with the wall it is on, the way a real one would.',
+      'THE PICTURES NEVER LEAVE YOUR DEVICE. They are not in the published app, not in your backup, and not sent anywhere. The hall itself is rendered with both frames empty and lit; your copy is laid into the frame by the app as it draws.',
+      'THEY ARE THE ONE THING THIS APP KEEPS WITHOUT ENCRYPTING IT, and the reason is not laziness: the hall is the sign-in screen, so a picture hanging in it has to be drawn before anybody has typed a passcode, and a key that exists before the passcode is not a key. A face is not a result, and anyone who can read the storage can already see the device it is on.',
+      'NOTHING IS DRAWN AS A PERSON ANYWHERE. The little door symbol that stood on each sign-in card has gone too; what is on a card now is the picture you chose, or just your name.',
+      'Thirteen checks on the room itself, including two new ones that work out where a picture lands and prove it is inside its frame rather than beside it, with the ceiling clear of it.',
+    ],
+  },
+  {
+    version: '1.27.0',
+    date: '2026-12-28',
+    headline: 'You sign in standing in the entrance hall, and there is nobody in this laboratory.',
+    items: [
+      'THE SIGN-IN SCREEN IS NOW A ROOM. The entrance hall - burgundy and black, twenty-four metres to the ceiling, with the structural formula of sumatriptan succinate cut into the end wall - is a full 360 degree photograph you can turn round in by dragging. Six pictures, one for each direction, rendered properly rather than drawn.',
+      'YOU SIGN IN BY TOUCHING YOUR DOOR. There are two: yours and your supervisor\u2019s, ten metres tall, either side of the molecule. Touching one turns you to face it and asks for that person\u2019s passcode. The plain list of names is still there underneath for a keyboard or a screen reader.',
+      'UNLOCKING WALKS YOU INTO THE HALL, so for a moment you are standing in the room rather than looking at a menu, and the doors become the way on - yours into the campus, your supervisor\u2019s into the weekly forms. This happens when you open the app, not when it has locked itself while you were away: being thrown back to the front door in the middle of writing up a batch would lose the screen you were on.',
+      'THERE IS NOBODY IN THIS APP ANY MORE. Two portraits hung above the doors, filled from photographs. They are gone, and so is everything that put them there: the frames, the code that loaded an image, the argument that carried the path, the thirteen figures standing in another room, and the two helpers in the drawing library that made a person at all. Above each door now is the work done beyond it, cut into a lit plate - RESEARCHER, SUPERVISOR - with a tall slot of light above it. A test fails the whole build if a person ever reappears.',
+      'ROLES, NOT NAMES, ON ANYTHING RENDERED. This app is published on the open web. A face, or a real person\u2019s name, baked into a picture that is published on the open web is a permanent public address carrying it, and one of those two faces was never the author\u2019s to publish.',
+      'THE ROOM IS DRAWN WITHOUT LOADING ANYTHING. The sign-in screen is the first thing the app draws, before a passcode can even be typed, so the hall is laid out with the browser\u2019s own 3D transforms rather than a graphics library - no quarter-megabyte download standing between you and your notebook.',
+      '2,842 tests and a new set of browser checks that walk the room in all six directions, because a cube map that is inside out looks perfectly normal in a screenshot of a dark room - left and right were mirrored and up and down were swapped the first time this was built, and the checks caught both.',
+    ],
+  },
+  {
     version: '1.26.0',
     date: '2026-12-28',
     headline: 'The campus is the front door, and a new version no longer waits for you to notice it.',

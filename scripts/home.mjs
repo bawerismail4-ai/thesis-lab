@@ -14,7 +14,7 @@ export function startOnDashboard(browser) {
     await ctx.addInitScript(() => {
       try {
         const saved = JSON.parse(localStorage.getItem('thesis-lab-prefs') ?? '{}');
-        if (!saved.home) localStorage.setItem('thesis-lab-prefs', JSON.stringify({ ...saved, home: 'dashboard' }));
+        if (!saved.home) localStorage.setItem('thesis-lab-prefs', JSON.stringify({ ...saved, home: 'dashboard', arrive: 'work' }));
         // An app that has never been moved across to the campus is moved the
         // first time it loads, which would undo the line above. Saying the
         // move has already happened is exactly what a device that chose the

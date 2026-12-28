@@ -28,6 +28,18 @@ const check = (ok, what) => {
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
+// Unlocking leaves you standing in the entrance hall, which is a screen of
+// its own with its own suite in scripts/hall-test.mjs. This one is about
+// what is outside, so it asks to go straight on afterwards - the way a
+// person would, with the setting on the Appearance screen.
+await ctx.addInitScript(() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('thesis-lab-prefs') ?? '{}');
+    localStorage.setItem('thesis-lab-prefs', JSON.stringify({ ...saved, arrive: 'work' }));
+  } catch {
+    // a page with no storage of its own
+  }
+});
 const page = await ctx.newPage();
 const offDevice = [];
 const problems = [];
