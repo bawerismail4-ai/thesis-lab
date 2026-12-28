@@ -1079,11 +1079,18 @@ def core(me=None, sup=None):
         cx = sgn * SX
         lib.box('reveal', cx, D / 2 - 0.22, DH / 2, DW + 0.90, 0.60,
                 DH + 0.90, beige, bevel=0.04)
+        # A metal leaf mostly mirrors its surroundings, and the
+        # surroundings here are burgundy and black - so a pale metal came
+        # back brown however pale its albedo was. A diffuse stone shows
+        # the colour it is actually given.
         lib.box('leaf', cx, y_door, DH / 2, DW, 0.26, DH,
-                lib.metal('co-leaf', (0.055, 0.052, 0.056), 0.26), bevel=0.02)
+                lib.stone('co-leaf', (0.645, 0.600, 0.520), 0.42, bump=0.16),
+                bevel=0.02)
         for c in (-1, 1):
             lib.box('groove', cx + c * DW * 0.27, y_door - 0.14, DH / 2 + 0.3,
-                    0.05, 0.05, DH - 1.6, grey, bevel=0.0)
+                    0.05, 0.05, DH - 1.6,
+                    lib.metal('co-groove', (0.185, 0.168, 0.145), 0.34),
+                    bevel=0.0)
         for ox, oz, sx_, sz in ((0, DH + 0.14, DW + 0.62, 0.22),
                                 (-(DW / 2 + 0.21), DH / 2, 0.22, DH + 0.4),
                                 (DW / 2 + 0.21, DH / 2, 0.22, DH + 0.4),
@@ -1092,6 +1099,15 @@ def core(me=None, sup=None):
                     bevel=0.0)
         lib.box('touch', cx, y_door - 0.16, 1.32, 0.72, 0.04, 0.72,
                 lib.glow('co-touch', (1.0, 0.92, 0.78), 2.2), bevel=0.0)
+        # the leaf was lit only by burgundy bounce, which turned a pale
+        # metal brown; three lamps in the head of the reveal wash it white
+        for k in range(3):
+            lib.box('dlx', cx + (k - 1) * (DW / 3.0), y_door - 0.42,
+                    DH - 0.14, 1.05, 0.26, 0.08,
+                    lib.glow('co-dlx', (1.0, 0.95, 0.88), 7.0), bevel=0.0)
+        # and a trough at the foot, so the lower half is lit too
+        lib.box('ulx', cx, y_door - 0.40, 0.09, DW - 0.3, 0.22, 0.06,
+                lib.glow('co-ulx', (1.0, 0.94, 0.86), 5.0), bevel=0.0)
 
         zc = DH + 1.9 + FH / 2                # top at 18.7 m of 24
         lib.box('sur', cx, D / 2 - 0.26, zc, FW + 1.05, 0.36, FH + 1.05,
