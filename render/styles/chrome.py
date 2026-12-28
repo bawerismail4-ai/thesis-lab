@@ -15,14 +15,14 @@ import style as ST
 
 HEIGHT = 3.95
 TITLE = 'Chrome'
-EXPOSURE = 0.40
+EXPOSURE = 0.22    # a mirrored wall puts every lamp in the room twice
 AMBIENT = 0.009
 
 
 def palette(p):
     p['floor'] = lib.stone('chrome-floor', (0.115, 0.118, 0.128), 0.20, bump=0.04)
     p['rug'] = lib.matte('rug-steel', (0.175, 0.180, 0.195), 0.92)
-    p['wall'] = lib.metal('steel-polish', (0.60, 0.615, 0.64), 0.09)
+    p['wall'] = lib.metal('steel-polish', (0.40, 0.410, 0.43), 0.09)
     p['ceil'] = lib.matte('chrome-ceil', (0.105, 0.108, 0.118), 0.80)
     p['accent'] = lib.metal('steel-brush', (0.52, 0.535, 0.56), 0.30)
     p['uph'] = lib.matte('uph-oxblood', (0.26, 0.105, 0.095), 0.86)
@@ -44,7 +44,7 @@ def envelope(p, r, h):
                z, z + th, mat, thick=0.12 + (0.0 if i % 2 else 0.045), seg=150)
         if i % 2:
             ST.arc('reveal', r - 0.06, 0.0, math.tau, z - 0.028, z,
-                   lib.glow('chrome-reveal', (1.0, 0.95, 0.88), 4.5),
+                   lib.glow('chrome-reveal', (1.0, 0.95, 0.88), 2.0),
                    thick=0.04, seg=140)
         z += th
         i += 1
@@ -58,7 +58,7 @@ def hero(p, r, h):
     ST.light_ring(r * 0.33, z, p['wall'], 0.26)
     ST.light_ring(r * 0.33, z - 0.10, p['accent'], 0.19)
     ST.light_ring(r * 0.33, z - 0.155,
-                  lib.glow('chrome-core', (1.0, 0.96, 0.90), 4.0), 0.12)
+                  lib.glow('chrome-core', (1.0, 0.96, 0.90), 1.9), 0.12)
     for a in (0.3, 2.4, 4.5):
         lib.cyl('rod', 0.009, h - z - 0.10,
                 (r * 0.33 * math.cos(a), r * 0.33 * math.sin(a), z + (h - z) / 2),
@@ -66,5 +66,5 @@ def hero(p, r, h):
 
 
 def fill(p, r, h):
-    ST.light_ring(r * 0.52, h - 0.22, lib.glow('chrome-up', (1.0, 0.96, 0.90), 1.5), 0.26)
+    ST.light_ring(r * 0.52, h - 0.22, lib.glow('chrome-up', (1.0, 0.96, 0.90), 0.7), 0.26)
     ST.light_ring(r - 0.58, 0.11, lib.glow('chrome-graze', (1.0, 0.95, 0.88), 0.8), 0.15)

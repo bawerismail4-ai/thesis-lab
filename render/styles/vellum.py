@@ -14,7 +14,7 @@ import style as ST
 
 HEIGHT = 4.00
 TITLE = 'Vellum'
-EXPOSURE = 0.26
+EXPOSURE = 0.18    # globes at 4.0, not 9.0
 AMBIENT = 0.010
 
 
@@ -34,7 +34,7 @@ def envelope(p, r, h):
     ST.ceiling_disc(p, r, h)
 
     # Backlit parchment panels. Wide and tall, so the emission is low.
-    panel = lib.glow('vellum-panel', (1.0, 0.845, 0.575), 0.80)
+    panel = lib.glow('vellum-panel', (1.0, 0.845, 0.575), 0.52)
     n = 22
     span = math.tau / n
     for i in range(n):
@@ -60,7 +60,7 @@ def hero(p, r, h):
         for k in range(cnt):
             a = math.tau * k / cnt
             lib.ball('globe', 0.085, (rad * math.cos(a), rad * math.sin(a), z - 0.10),
-                     lib.glow('globe-lit', (1.0, 0.80, 0.50), 9.0), subdiv=3)
+                     lib.glow('globe-lit', (1.0, 0.80, 0.50), 4.0), subdiv=3)
     for a in (0.5, 2.6, 4.7):
         lib.cyl('rod', 0.007, 0.90,
                 (r * 0.34 * math.cos(a), r * 0.34 * math.sin(a), h - 0.42),
@@ -68,4 +68,4 @@ def hero(p, r, h):
 
 
 def fill(p, r, h):
-    ST.light_ring(r * 0.54, h - 0.26, lib.glow('vellum-up', (1.0, 0.86, 0.60), 1.6), 0.28)
+    ST.light_ring(r * 0.54, h - 0.26, lib.glow('vellum-up', (1.0, 0.86, 0.60), 0.75), 0.28)

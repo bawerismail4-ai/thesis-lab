@@ -15,14 +15,14 @@ import style as ST
 
 HEIGHT = 4.30
 TITLE = 'Strata'
-EXPOSURE = 0.42
+EXPOSURE = 0.20    # lamps are 1.5 now, not 4.0 on every single course
 AMBIENT = 0.011
 
 
 def palette(p):
     p['floor'] = lib.stone('strata-floor', (0.30, 0.285, 0.26), 0.40, bump=0.22)
     p['rug'] = lib.matte('rug-sand', (0.36, 0.335, 0.295), 0.92)
-    p['wall'] = lib.stone('strata-pale', (0.60, 0.565, 0.50), 0.56, bump=0.45)
+    p['wall'] = lib.stone('strata-pale', (0.44, 0.415, 0.365), 0.56, bump=0.45)
     p['ceil'] = lib.matte('strata-ceil', (0.20, 0.195, 0.185), 0.80)
     p['accent'] = lib.metal('bronze-pale', (0.58, 0.45, 0.28), 0.30)
     p['uph'] = lib.matte('uph-clay', (0.38, 0.31, 0.26), 0.88)
@@ -57,7 +57,7 @@ def envelope(p, r, h):
         # A proud course gets a line of light tucked under its overhang.
         if out >= 0.025:
             ST.arc('bed-lamp', r - 0.10, 0.0, math.tau, z - 0.035, z - 0.005,
-                   lib.glow('strata-lamp', (1.0, 0.88, 0.68), 4.0), thick=0.04, seg=130)
+                   lib.glow('strata-lamp', (1.0, 0.88, 0.68), 1.5), thick=0.04, seg=130)
         z += th
         i += 1
     ST.arc('cornice', r - 0.02, 0.0, math.tau, h - 0.16, h - 0.04, p['accent'],
