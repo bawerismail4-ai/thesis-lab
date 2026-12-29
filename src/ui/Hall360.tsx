@@ -193,6 +193,17 @@ export function Hall360({
   const S = Math.max(size.w, size.h) || 1;
   const f = lensFor(size.w || 1, size.h || 1);
 
+  // The box the walls and the pictures share: a square centred on the view.
+  const square = {
+    width: S,
+    height: S,
+    marginLeft: (size.w - S) / 2,
+    marginTop: (size.h - S) / 2,
+    // Half the cube's side, which the faces need in pixels.
+    ['--half' as string]: `${S / 2}px`,
+  };
+  const eye = `translateZ(${f}px) rotateX(${view.pitch}deg) rotateY(${view.yaw}deg)`;
+
   /** Where a direction lands on the screen, or null if it is behind you. */
   const place = (yaw: number, pitch: number) => {
     const ry = (yaw - view.yaw) * RAD;
@@ -227,17 +238,17 @@ export function Hall360({
       onPointerCancel={up}
       style={{ perspective: `${f}px` }}
     >
+      {/*
+        Each wall carries the whole journey from its own square to the screen,
+        rather than sharing a 3D space with the other five. Sharing one makes
+        the browser sort the walls by depth, and it loses any wall that runs
+        past the eye and out behind it - which left black where a wall or the
+        floor should be, at most angles. From the inside of a box no wall is
+        ever in front of another, so there is nothing to sort.
+      */}
       <div
-        className="hall-cube"
-        style={{
-          width: S,
-          height: S,
-          marginLeft: (size.w - S) / 2,
-          marginTop: (size.h - S) / 2,
-          transform: `translateZ(${f}px) rotateX(${view.pitch}deg) rotateY(${view.yaw}deg)`,
-          // Half the cube's side, which the faces need in pixels.
-          ['--half' as string]: `${S / 2}px`,
-        } as React.CSSProperties}
+        className="hall-walls"
+        style={{ ...square, ['--eye' as string]: `perspective(${f}px) ${eye}` } as React.CSSProperties}
       >
         {FACES.map((k) => (
           <img
@@ -249,7 +260,9 @@ export function Hall360({
             style={{ width: S, height: S }}
           />
         ))}
+      </div>
 
+      <div className="hall-cube" style={{ ...square, transform: eye } as React.CSSProperties}>
         {/*
           Anything hung on the end wall goes INSIDE the cube, unlike the
           doors below. A picture on a wall has to turn and foreshorten with

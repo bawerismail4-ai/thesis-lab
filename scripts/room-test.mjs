@@ -65,6 +65,31 @@ const look = async (dx, dy) => {
   await page.waitForTimeout(140);
 };
 
+/** How much of a view is the page behind the room, showing through. */
+const hole = (shot) =>
+  page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const back = getComputedStyle(document.querySelector('.hall')).backgroundColor;
+    const m = back.match(/\d+/g) || ['0', '0', '0'];
+    const [br, bg, bb] = m.map(Number);
+    // The bottom fifth is the foot bar and its shadow, which is meant to
+    // be dark, so the count stops above it.
+    const h = Math.floor(c.height * 0.8);
+    const d = g.getImageData(0, 0, c.width, h).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] === br && d[i + 1] === bg && d[i + 2] === bb) n++;
+    }
+    return n / (c.width * h);
+  }, shot.toString('base64'));
+
 // ---- get in ---------------------------------------------------------------
 await page.goto(URL0);
 await page.locator('.hall').waitFor({ timeout: 60000 });
@@ -152,10 +177,13 @@ for (const room of ROOMS) {
   // matters is how many you meet over a full turn, not how many are up at
   // the moment you arrive.
   const seen = new Set();
+  let gap = 0;
   for (let turn = 0; turn < 9; turn++) {
     for (const t of await page.locator('.hall-spot').allTextContents()) seen.add(t.trim());
+    gap = Math.max(gap, await hole(await page.screenshot()));
     await look(-150, 0);
   }
+  check(gap < 0.025, `${room.name}: no wall goes missing as you turn round (worst ${(gap * 100).toFixed(1)}%)`);
   check(seen.size >= 5, `${room.name}: a full turn meets everything in it (${seen.size})`);
   check(seen.has(room.spot), `${room.name}: "${room.spot}" is one of them`);
 
@@ -226,28 +254,7 @@ for (const room of ROOMS) {
   // of a lit room almost never repeats one exact colour, so a screen with
   // more than a little of the backdrop in it is showing a hole. A good
   // arrival measures under one per cent; the fault measures six to fifty.
-  const black = await page.evaluate(async (b64) => {
-    const img = new Image();
-    img.src = `data:image/png;base64,${b64}`;
-    await img.decode();
-    const c = document.createElement('canvas');
-    c.width = img.naturalWidth;
-    c.height = img.naturalHeight;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0);
-    const back = getComputedStyle(document.querySelector('.hall')).backgroundColor;
-    const m = back.match(/\d+/g) || ['0', '0', '0'];
-    const [br, bg, bb] = m.map(Number);
-    // The bottom fifth is the foot bar and its shadow, which is meant to
-    // be dark, so the count stops above it.
-    const h = Math.floor(c.height * 0.8);
-    const d = g.getImageData(0, 0, c.width, h).data;
-    let n = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i] === br && d[i + 1] === bg && d[i + 2] === bb) n++;
-    }
-    return n / (c.width * h);
-  }, shot.toString('base64'));
+  const black = await hole(shot);
   check(black < 0.025, `${room.name}: no hole in the view you arrive at (${(black * 100).toFixed(1)}%)`);
 }
 

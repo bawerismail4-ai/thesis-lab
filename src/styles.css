@@ -2762,6 +2762,12 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 .hall:active {
   cursor: grabbing;
 }
+/* Only a box to put the six walls in. It must stay flat: no transform and no
+   preserve-3d, or the walls are depth-sorted and some go missing. */
+.hall-walls {
+  position: absolute;
+}
+/* The same box turned as a real 3D space, for the pictures hung on a wall. */
 .hall-cube {
   position: absolute;
   transform-style: preserve-3d;
@@ -2770,20 +2776,20 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 .hall-face {
   position: absolute;
   inset: 0;
-  backface-visibility: hidden;
   transform-origin: 50% 50%;
 }
 /* Blender's directions: f is +Y (the way the hall faces), r is +X, u is +Z.
    A face sits half a side away and turns to face the eye in the middle.
-   --half is half the cube's side, in pixels, set on the cube itself: a
+   --eye is where you stand and which way you look, set on .hall-walls.
+   --half is half the cube's side, in pixels, set beside it: a
    percentage is not allowed in translateZ, which silently kills the whole
    transform and leaves six pictures stacked flat on top of each other. */
-.hall-f { transform: translateZ(calc(var(--half) * -1)) scale(1.004); }
-.hall-b { transform: rotateY(180deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
-.hall-l { transform: rotateY(90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
-.hall-r { transform: rotateY(-90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
-.hall-u { transform: rotateX(-90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
-.hall-d { transform: rotateX(90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-f { transform: var(--eye) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-b { transform: var(--eye) rotateY(180deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-l { transform: var(--eye) rotateY(90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-r { transform: var(--eye) rotateY(-90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-u { transform: var(--eye) rotateX(-90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
+.hall-d { transform: var(--eye) rotateX(90deg) translateZ(calc(var(--half) * -1)) scale(1.004); }
 
 .hall-spots {
   position: absolute;
