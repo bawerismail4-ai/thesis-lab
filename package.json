@@ -1,7 +1,7 @@
 {
   "name": "thesis-lab",
   "private": true,
-  "version": "1.30.1",
+  "version": "1.31.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,7 +16,6 @@
     "test:big": "node scripts/big-data-test.mjs",
     "test:reconnect": "node scripts/reconnect-test.mjs",
     "test:photos": "node scripts/photo-bench.mjs",
-    "test:lab": "node scripts/lab-test.mjs",
     "test:update": "node scripts/update-test.mjs",
     "test:backup": "node scripts/backup-proof.mjs",
     "test:campus": "node scripts/campus-test.mjs",

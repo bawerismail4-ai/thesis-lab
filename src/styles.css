@@ -3031,16 +3031,6 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 .outside-walk h3 {
   margin: 0 0 0.3rem;
 }
-.lab-moved {
-  border-top: 1px solid var(--line);
-  margin-top: 1rem;
-  padding-top: 0.9rem;
-}
-.lab-moved h3 {
-  margin: 0 0 0.3rem;
-  font-size: 1rem;
-}
-
 /* ---------------------------------------------- the campus you can move in */
 /* One stage, used twice: the arrival screen before you are let in, and the
    Outside page once you are. The pins and the wing names are placed as a

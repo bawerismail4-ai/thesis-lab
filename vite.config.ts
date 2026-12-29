@@ -66,22 +66,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,webp,svg,ico,webmanifest,woff2,dic,aff}'],
-        // The two walking people are about 34 MB between them. Everything the
-        // notebook needs is kept on the device from the first visit; the
-        // people are fetched when they are first shown and kept from then on,
-        // so installing the app does not begin with a 34 MB download.
-        // The wings are the same bargain as the people below: four rooms is
-        // about four megabytes of pictures, and none of it is needed to sign
-        // in, open the notebook or record a result. A room is fetched the
-        // first time you walk into it and kept from then on, so it is there
-        // offline afterwards without making the first install carry it.
+        // A room of a wing is about half a megabyte of pictures, and none of
+        // it is needed to sign in, open the notebook or record a result. A
+        // room is fetched the first time you walk into it and kept from then
+        // on, so it is there offline afterwards without making the first
+        // install carry all twelve.
         // The detailed campus is the same bargain again: four pictures of
         // about two megabytes, none of which is needed unless somebody
         // zooms in. Fetched on the first zoom, kept from then on.
-        globIgnores: ['**/lab/people/**', '**/wings/**', '**/campus/hi/**'],
+        globIgnores: ['**/wings/**', '**/campus/hi/**'],
         maximumFileSizeToCacheInBytes: 14 * 1024 * 1024,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/lab\/people\//, /^\/wings\//, /^\/campus\/hi\//],
+        navigateFallbackDenylist: [/^\/wings\//, /^\/campus\/hi\//],
         runtimeCaching: [
           {
             urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/wings/'),
@@ -101,16 +97,6 @@ export default defineConfig({
               cacheName: 'bawars-lab-campus',
               expiration: { maxEntries: 8 },
               cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/lab/people/'),
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'bawars-lab-people',
-              expiration: { maxEntries: 16 },
-              cacheableResponse: { statuses: [0, 200] },
-              rangeRequests: true,
             },
           },
         ],

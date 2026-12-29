@@ -56,7 +56,7 @@ export interface Prefs {
   /** Its repeatability as a standard deviation in milligrams, if measured. */
   balanceRepeatability: number | null;
   /** What the app opens on: the campus outside, the 3D laboratory, or the plain dashboard. */
-  home: 'outside' | 'lab' | 'dashboard';
+  home: 'outside' | 'dashboard';
   /**
    * What unlocking does.
    *
@@ -114,6 +114,12 @@ export function loadPrefs(): Prefs {
  * the option without this would leave their app with no icons at all and no
  * clue why.
  *
+ * The 3D lab was the third home screen, and it has been retired: its five
+ * floors are now twelve rooms of the campus, each rendered far better than
+ * the building ever was. An app that still has 'lab' saved would open on a
+ * screen that no longer exists, so it is moved to the campus - which is the
+ * same place, built properly.
+ *
  * The home screen is the other one. The campus outside is now the front door,
  * but a preference saved before it existed cannot have said so, so an app
  * that has been used for months would keep opening on the old screen and the
@@ -126,6 +132,7 @@ const MOVED = 'thesis-lab-home-moved-outside';
 function migrate(p: Prefs): Prefs {
   let out = p;
   if ((out.icons as string) === 'mono') out = { ...out, icons: 'line' };
+  if ((out.home as string) === 'lab') out = { ...out, home: 'outside' };
   try {
     if (!localStorage.getItem(MOVED)) {
       localStorage.setItem(MOVED, '1');

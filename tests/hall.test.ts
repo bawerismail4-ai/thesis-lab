@@ -123,10 +123,26 @@ describe('there is nobody in this app', () => {
     }
   });
 
-  it('ships no picture of a face', () => {
-    for (const f of ['public/lab/face-bawar.jpg', 'public/lab/face-huner.jpg']) {
-      expect(existsSync(f)).toBe(false);
-    }
+  it('ships no picture of a person, and no model of one', () => {
+    /*
+      The two drawn faces and the two walking figures were retired, and the
+      whole folder they lived in has gone with the old five-floor building.
+      This is the guard that stops any of it coming back: the repository is
+      public and served on the open web, so a committed picture of a person
+      is a permanent public URL - and one of those two faces belonged to
+      somebody who never agreed to that.
+
+      Checking the old filenames alone would miss a new one, so the whole
+      of public/ is swept for anything shaped like a person instead.
+    */
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
+      );
+    const people = walk('public').filter((f) =>
+      /face|portrait|person|people|bawar|huner|\.glb$/i.test(f),
+    );
+    expect(people, `public/ carries ${people.join(', ')}`).toEqual([]);
   });
 
   it('names the two doors by their job, not by anybody', () => {

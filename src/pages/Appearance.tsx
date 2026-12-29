@@ -106,11 +106,6 @@ const HOMES: { id: Prefs['home']; name: string; note: string }[] = [
     note: 'Arrive at the molecule. The whole site is the formula of your drug; touch a building to walk in.',
   },
   {
-    id: 'lab',
-    name: '3D lab',
-    note: 'A large laboratory you walk through. Every object in it opens one part of your notebook.',
-  },
-  {
     id: 'dashboard',
     name: 'Dashboard',
     note: 'One plain page: what is due, your progress and the latest results. Lighter on an older phone.',

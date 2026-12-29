@@ -17,6 +17,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.31.0',
+    date: '2026-12-29',
+    headline: 'The whole campus is open: all twelve rooms, and the old building retired.',
+    items: [
+      'Every wing is finished. Materials, Quality by design, UV calibration, Stability, DoE and Analysis have joined Preformulation and the pavilion, so all twelve rooms can be walked into from the campus.',
+      'The old five-floor 3D lab has gone. Each of its floors is now a room of the campus, rendered properly, and nothing in it was lost - the same screens open from the same places.',
+      'The app is much smaller to install: 7.8 MB instead of 21.6 MB, because 13.6 MB of that was the old building.',
+      'If the old lab was your home screen, the app now opens on the campus instead.',
+    ],
+  },
+  {
     version: '1.30.1',
     date: '2026-12-29',
     headline: 'The campus holds up when you zoom into it.',
