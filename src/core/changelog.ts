@@ -17,6 +17,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.1',
+    date: '2026-12-29',
+    headline: 'The campus holds up when you zoom into it.',
+    items: [
+      'A second copy of the campus at twice the width, for each of day, dusk and night. Zoomed in, the windows, railings and paving now have edges instead of dissolving into grey.',
+      'It is not part of the install. It is fetched the first time you zoom past about a third in, and kept from then on, so the app downloads no more than before unless you actually look closely.',
+    ],
+  },
+  {
     version: '1.30.0',
     date: '2026-12-29',
     headline: 'The campus moves, and the wings are named on it.',

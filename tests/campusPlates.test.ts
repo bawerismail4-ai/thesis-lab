@@ -40,21 +40,10 @@ describe('the campus pictures', () => {
     }
   });
 
-  /*
-    TEMPORARY, until the three detailed plates are rendered and committed:
-    a plate that is THERE must be 7680 across, but one that is missing is
-    not yet a failure. The app is already written to cope either way - it
-    asks for the detailed plate, and if nothing comes back the ordinary
-    one stays on the screen - so main is honest with the files absent.
-
-    When the pictures land, the `if` goes and this becomes what it is for:
-    a plate that goes missing, or gets re-rendered at the wrong size, has
-    no other symptom than a zoom that quietly stays soft.
-  */
   it('has a detailed plate for every sky, twice as wide', () => {
     for (const sky of SKIES) {
       const p = `public/campus/hi/aerial-${sky}.webp`;
-      if (!existsSync(p)) continue;
+      expect(existsSync(p), `${p} is missing: zooming in would stay soft`).toBe(true);
       expect(webpWidth(p), `${p} is not 7680 across`).toBe(7680);
     }
   });
