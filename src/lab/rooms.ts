@@ -236,9 +236,9 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The calibration bench',
     about: 'The standard curve, and the method that stands behind it.',
     stem: 'uv-bench',
-    built: false,
+    built: true,
     eye: [-0.11, 3.7, 1.62],
-    yaw0: -2,
+    yaw0: -88,
     spots: [
       { id: 'curve', at: on(UV_R, 1.3, 0.25, 1.25), label: 'The standard curve', to: '#/uv' },
       { id: 'method', at: on(UV_R, 1.92, 0.25, 1.25), label: 'The method', to: '#/s/uv' },
