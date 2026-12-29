@@ -97,7 +97,10 @@ await page.getByLabel('New passcode').fill(PASS);
 await page.getByLabel('Type it again').fill(PASS);
 await page.getByText('I understand that if I forget').click();
 await page.getByRole('button', { name: 'Create passcode' }).click();
-await page.waitForTimeout(400);
+// Making the passcode takes as long as the machine needs, and only then does
+// the app walk you into the hall. Moving on after a fixed pause meant the app
+// sometimes pulled this suite back out of the first room it had just entered.
+await page.waitForFunction(() => location.hash === '#/hall', null, { timeout: 60000 });
 check(true, 'the device is set up');
 
 // ---- the campus offers the rooms it has -----------------------------------
