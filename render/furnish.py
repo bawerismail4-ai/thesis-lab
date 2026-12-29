@@ -601,12 +601,28 @@ def lockers(p, r, a0, a1, h=2.05, d=0.52):
         x, y = _pt(r, a, d / 2 + 0.06)
         chord = 2 * (r - d / 2) * math.sin(abs(span / n) / 2) * 1.02
         lib.box('locker', x, y, h / 2, d, chord, h, p['case'], rz=a, bevel=0.008)
-        fx, fy = _pt(r, a, 0.10)
+        # The front is the side nearest the middle of the room, not the wall.
+        front = 0.06 + d
+        fx, fy = _pt(r, a, front + 0.004)
         lib.box('locker-line', fx, fy, h / 2, 0.02, 0.012, h - 0.12, p['dark'], rz=a, bevel=0.0)
-        lib.cyl('locker-handle', 0.008, 0.20,
-                (fx - 0.10 * math.sin(a), fy + 0.10 * math.cos(a), 1.22), p['steel'], verts_n=8)
-        lib.box('locker-label', fx - 0.10 * math.sin(a), fy + 0.10 * math.cos(a), 1.62,
-                0.012, 0.16, 0.10, p['paper'], rz=a, bevel=0.0)
+        # A pair of doors, so each side of the line has its handle and label.
+        for s in (-1, 1):
+            hx, hy = _pt(r, a, front + 0.025)
+            cx, cy = _pt(r, a, front + 0.010)
+            t = s * 0.06
+            lib.cyl('locker-handle', 0.010, 0.22,
+                    (hx - t * math.sin(a), hy + t * math.cos(a), 1.12), p['steel'], verts_n=12)
+            t = s * chord / 4
+            # Cream on cream cannot be seen, so the card sits in a dark holder.
+            lib.box('locker-holder', fx - t * math.sin(a), fy + t * math.cos(a), 1.62,
+                    0.012, 0.20, 0.13, p['dark'], rz=a, bevel=0.0)
+            lib.box('locker-label', cx - t * math.sin(a), cy + t * math.cos(a), 1.62,
+                    0.012, 0.16, 0.10, p['paper'], rz=a, bevel=0.0)
+        if i:
+            # Where one locker stops and the next begins.
+            e = a0 + span * i / n
+            ex, ey = _pt(r, e, front)
+            lib.box('locker-line', ex, ey, h / 2, 0.03, 0.012, h - 0.02, p['dark'], rz=e, bevel=0.0)
 
 
 def coffee_point(p, r, a, w=1.25):
