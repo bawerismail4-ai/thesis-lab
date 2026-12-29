@@ -273,7 +273,7 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The batching floor',
     about: 'Sixteen runs, each made the same way as the last.',
     stem: 'doe-batching',
-    built: false,
+    built: true,
     eye: [0, -3.35, 1.62],
     yaw0: 0,
     spots: [
@@ -292,9 +292,9 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The evaluation bench',
     about: 'Every run measured on every parameter the design asks for.',
     stem: 'doe-evaluation',
-    built: false,
+    built: true,
     eye: [-4.32, 0.84, 1.62],
-    yaw0: -79,
+    yaw0: -90,
     spots: [
       { id: 'params', at: on(DOE_R, 5.95, 0.3, 1.25), label: 'Evaluation parameters', to: '#/characterisation' },
       { id: 'solgel', at: on(DOE_R, 2.55, 0.25, 1.25), label: 'Gelation in nasal fluid', to: '#/s/eval-sol-gel' },
