@@ -15,7 +15,7 @@ import style as ST
 
 HEIGHT = 3.95
 TITLE = 'Tessera'
-EXPOSURE = 0.52
+EXPOSURE = 0.95   # measured: 0.52 gave mean 47, the island top read as a black slab
 AMBIENT = 0.009
 
 

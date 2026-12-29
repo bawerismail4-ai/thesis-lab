@@ -15,7 +15,7 @@
  * touching it opens the part of the notebook that records that work.
  */
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -84,12 +84,32 @@ const walkIns = await page.evaluate(() =>
 check(walkIns === 0, 'the campus shows no way in until you choose a building');
 
 // ---- each room ------------------------------------------------------------
-const ROOMS = [
-  { id: 'preform-bench', name: 'The wet bench', spot: 'The gellan ladder', to: '#/preformulation' },
-  { id: 'preform-instruments', name: 'The instrument room', spot: 'UV and calibration', to: '#/uv' },
-  { id: 'pavilion-library', name: 'The library', spot: 'The reference library', to: '#/library' },
-  { id: 'pavilion-supervision', name: 'The supervision table', spot: 'Supervision', to: '#/supervisor' },
-];
+// The rooms are read out of the registry, not listed here. Six wings are
+// being rendered at once by six people, and if each of them also had to add
+// a line to this file, this file would be the one thing they all fought
+// over. A wing's session changes `built: false` to `built: true` in
+// src/lab/rooms.ts and this suite picks the room up on the next run.
+//
+// For each room it takes the first thing you can touch that is not the way
+// back outside, and checks that touching it opens what the registry says it
+// opens - so a room is tested against its own description.
+const ROOMS = readFileSync('src/lab/rooms.ts', 'utf8')
+  .split(/\n  \{\n/)
+  .slice(1)
+  .map((block) => {
+    const one = (k) => (block.match(new RegExp(`\\b${k}: '([^']*)'`)) || [])[1];
+    const spots = [...block.matchAll(/label: '([^']*)', to: '([^']*)'/g)]
+      .map(([, label, to]) => ({ label: label.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))), to }))
+      .filter((x) => x.to !== '#/outside');
+    const id = one('id');
+    const name = one('name');
+    if (!id || !name || !spots.length) return null;
+    return { id, name, spot: spots[0].label, to: spots[0].to, built: /built: true/.test(block) };
+  })
+  .filter(Boolean);
+
+check(ROOMS.length === 12, `the registry describes every room (${ROOMS.length})`);
+console.log(`  ${ROOMS.filter((r) => r.built).length} of ${ROOMS.length} rooms are rendered`);
 
 for (const room of ROOMS) {
   await page.goto(`${URL0}#/room/${room.id}`);
@@ -157,8 +177,30 @@ for (const room of ROOMS) {
   if ((await btn.count()) === 0) {
     check(false, `${room.name}: "${room.spot}" is somewhere you can touch`);
   } else {
-    await btn.scrollIntoViewIfNeeded().catch(() => {});
-    await btn.click({ timeout: 10000, force: true });
+    // Touch it where a finger would land, not at its exact centre.
+    //
+    // Two things two metres apart on a curved wall can overlap on screen,
+    // and a click forced at the centre of the one underneath is delivered
+    // to the one on top - which is not what a person does. They put their
+    // finger on the words they can read. So this finds a point inside the
+    // label that really belongs to it, and presses there. If no such point
+    // exists the label is completely buried, and that is a fault worth
+    // failing for.
+    const spot = await btn.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      for (const fy of [0.5, 0.3, 0.7]) {
+        for (const fx of [0.5, 0.2, 0.8, 0.08, 0.92]) {
+          const x = r.left + r.width * fx;
+          const y = r.top + r.height * fy;
+          const top = document.elementFromPoint(x, y);
+          if (top && (top === el || el.contains(top))) return { x, y };
+        }
+      }
+      return null;
+    });
+    check(!!spot, `${room.name}: "${room.spot}" is not buried under something else`);
+    if (spot) await page.mouse.click(spot.x, spot.y);
+    else await btn.click({ timeout: 10000, force: true });
     await page.waitForTimeout(900);
     const where = await page.evaluate(() => location.hash);
     check(where.startsWith(room.to), `${room.name}: "${room.spot}" opens ${room.to} (went to ${where})`);
@@ -217,7 +259,7 @@ for (const room of ROOMS) {
 // app looked as though nothing had been built.
 await page.goto(`${URL0}#/outside`);
 await page.getByText('Rooms you can walk into').waitFor({ timeout: 40000 });
-for (const room of ROOMS) {
+for (const room of ROOMS.filter((r) => r.built)) {
   const by = page.locator('.outside-walk button', { hasText: room.name }).first();
   if ((await by.count()) === 0) {
     check(false, `${room.name}: named on the campus page`);

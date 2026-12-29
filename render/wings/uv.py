@@ -19,6 +19,11 @@ NAME = 'UV calibration'
 SUB = 'the standard curve, and the method behind it'
 CAM = {'loc': (-1.30, -4.75, 1.72), 'look': (0.50, 0.60, 1.30), 'lens': 25.0}
 
+EYES = {
+    # Square on to the two spectrophotometers.
+    'bench': (-0.11, 3.70, 1.62),
+}
+
 
 def furnish(p, r, h, style):
     # ---- the instrument bench -------------------------------------------

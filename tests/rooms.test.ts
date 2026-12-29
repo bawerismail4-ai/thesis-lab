@@ -51,10 +51,41 @@ describe('a room and the module that built it', () => {
     }
   });
 
+  it('stands you at every other wing\'s eye points too', () => {
+    // One table, so a wing that is still being rendered cannot quietly
+    // drift from the room the app already describes.
+    const eyes: Record<string, [string, string]> = {
+      'materials-store': ['materials', 'store'],
+      'qbd-table': ['qbd', 'table'],
+      'uv-bench': ['uv', 'bench'],
+      'stability-chambers': ['stability', 'chambers'],
+      'doe-batching': ['doe', 'batching'],
+      'doe-evaluation': ['doe', 'evaluation'],
+      'analysis-hplc': ['analysis', 'hplc'],
+      'analysis-desk': ['analysis', 'desk'],
+    };
+    for (const [id, [mod, key]] of Object.entries(eyes)) {
+      const at = tuple(py(mod), key);
+      const r = labRoom(id)!;
+      expect(r, `${id} is not in the registry`).toBeTruthy();
+      expect(r.eye[0], `${id} x`).toBeCloseTo(at[0], 2);
+      expect(r.eye[1], `${id} y`).toBeCloseTo(at[1], 2);
+      expect(r.eye[2], `${id} z`).toBeCloseTo(at[2], 2);
+    }
+  });
+
   it('uses the same drum radius as the module', () => {
     const radii: Record<string, string> = {
       'preform-bench': 'preform',
       'preform-instruments': 'preform_b',
+      'materials-store': 'materials',
+      'qbd-table': 'qbd',
+      'uv-bench': 'uv',
+      'stability-chambers': 'stability',
+      'doe-batching': 'doe',
+      'doe-evaluation': 'doe',
+      'analysis-hplc': 'analysis',
+      'analysis-desk': 'analysis',
     };
     for (const [id, mod] of Object.entries(radii)) {
       const m = py(mod).match(/^R = ([0-9.]+)/m);
@@ -113,6 +144,22 @@ describe('the registry itself', () => {
     for (const room of LAB_ROOMS) {
       for (const s of room.spots) {
         expect(s.to.startsWith('#/'), `${room.id}/${s.id} -> ${s.to}`).toBe(true);
+      }
+    }
+  });
+
+  it('opens a screen the app actually has', () => {
+    // A hotspot that points at a screen which does not exist does not fail
+    // loudly: the router falls through to the dashboard, so touching the
+    // rheometer quietly opened the home screen for a fortnight. The routes
+    // are the `case` labels in App.tsx, so that is what this reads.
+    const app = readFileSync('src/App.tsx', 'utf8');
+    const routes = new Set([...app.matchAll(/^\s*case '([a-z0-9-]+)':/gm)].map((m) => m[1]));
+    expect(routes.size).toBeGreaterThan(20);
+    for (const room of LAB_ROOMS) {
+      for (const s of room.spots) {
+        const head = s.to.replace(/^#\//, '').split('/')[0];
+        expect(routes.has(head), `${room.id}/${s.id} -> ${s.to} is not a screen`).toBe(true);
       }
     }
   });

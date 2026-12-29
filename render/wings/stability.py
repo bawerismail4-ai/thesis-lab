@@ -17,6 +17,12 @@ NAME = 'Stability study'
 SUB = 'the same batches, at four conditions, over a year'
 CAM = {'loc': (-1.45, -5.30, 1.76), 'look': (0.55, 0.70, 1.40), 'lens': 25.0}
 
+EYES = {
+    # Between the long-term bank and the accelerated one, where all four
+    # conditions are within one turn of the head.
+    'chambers': (-3.70, 1.53, 1.62),
+}
+
 
 def furnish(p, r, h, style):
     # ---- the conditions, each its own colour of set-point ---------------

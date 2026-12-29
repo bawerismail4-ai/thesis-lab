@@ -51,6 +51,7 @@ export const ROOMS: Room[] = [
     name: 'Reception, goods-in and the weighing room',
     about: 'The way in. The clock, the big screen, the materials store with its lots and certificates, and the balance.',
     to: '#/s/materials',
+    stand: 'materials-store',
   },
   {
     key: 'C3a',
@@ -58,6 +59,7 @@ export const ROOMS: Room[] = [
     name: 'The analytical tower',
     about: 'UV and the stability-indicating HPLC, and the validation suite that holds them to ICH Q2(R2).',
     to: '#/uv',
+    stand: 'uv-bench',
   },
   {
     key: 'C7a',
@@ -65,6 +67,7 @@ export const ROOMS: Room[] = [
     name: 'The data tower',
     about: 'Statistics, response surfaces and modelling. The top floor is the check room: the last door before the jetty.',
     to: '#/analysis',
+    stand: 'analysis-desk',
   },
   {
     key: 'C5',
@@ -87,6 +90,7 @@ export const ROOMS: Room[] = [
     name: 'Sol preparation',
     about: 'Hydration, drug loading and the controls: where a batch is actually made.',
     to: '#/s/batches',
+    stand: 'doe-batching',
   },
   {
     key: 'N1',
@@ -94,6 +98,7 @@ export const ROOMS: Room[] = [
     name: 'The atrium \u2014 design of experiments',
     about: 'The design table at the centre, the batches that passed around the gallery, and the three decision gates on the stair.',
     to: '#/doe',
+    stand: 'qbd-table',
   },
   {
     key: 'C2',
@@ -101,6 +106,7 @@ export const ROOMS: Room[] = [
     name: 'The gelation laboratory',
     about: 'The inversion test, the critical ionic concentration, the rheometer and gel strength.',
     to: '#/doe?tab=evaluation',
+    stand: 'doe-evaluation',
   },
   {
     key: 'C3',
@@ -108,6 +114,7 @@ export const ROOMS: Room[] = [
     name: 'Release and permeation',
     about: 'Franz cells, ex vivo permeation and mucoadhesion.',
     to: '#/doe?tab=evaluation',
+    stand: 'analysis-hplc',
   },
 
   /* ------------------------------------------------ the amine wing */
@@ -160,6 +167,7 @@ export const ROOMS: Room[] = [
     name: 'The stability chambers',
     about: 'Under ICH conditions, with the pulls booked in.',
     to: '#/s/eval-stability',
+    stand: 'stability-chambers',
   },
   {
     key: 'M3',

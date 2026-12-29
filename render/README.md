@@ -317,3 +317,40 @@ Two things follow.
    every side, so the browser never has to draw a wall it can barely see,
    and no picture is stretched to do it. That costs nothing extra at render
    time and should be done for the eight rooms still to come.
+
+## Proving a standing point before spending an hour on it
+
+A room at 1536 pixels and 110 samples is a little over an hour of processor.
+Finding out afterwards that the eye was a metre from a cupboard is an expensive
+way to learn it. So every new standing point is now rendered once at **560
+pixels, 40 samples, front face only** &mdash; two to four minutes &mdash; and looked at
+before the real render is started.
+
+That one face is enough to settle two things:
+
+- **Is there a room there at all?** A standing point inside a bench or against
+  a wall comes out black or filled by one grey slab, and no amount of turning
+  afterwards fixes it.
+- **Is it bright enough?** The front face's mean brightness is within a few
+  points of what the finished room measures, because the tonemap exposure is
+  the same.
+
+It settles nothing about the arrival angle, because the front face is the room's
+own +Y, not the angle the app arrives at. `yaw0` is chosen afterwards, in the
+browser, against `scripts/room-test.mjs`.
+
+Two exposures were raised because of this check, before any full render:
+
+| Style | was | now | why |
+|---|---|---|---|
+| `meridian` | 0.30 | 0.65 | Materials measured 56; the bench front read as a flat dark band |
+| `tessera` | 0.52 | 0.95 | DoE measured 47; the batching island top read as a black slab |
+
+Both had 0.00% clipped pixels before the change, so there was headroom. (If a
+surface is already clipping, exposure cannot save it &mdash; the light has to come
+down instead.)
+
+One standing point was moved: Materials was at radius 4.09 from the drum
+centre, which put the eye about 1.7 m from the bench face and filled the bottom
+half of the screen with worktop. At radius 2.97 the bench, the stools and the
+sweep of the wall are all in the frame.

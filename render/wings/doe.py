@@ -17,6 +17,13 @@ NAME = 'DoE formulation batches'
 SUB = 'the runs, made the same way every time'
 CAM = {'loc': (-1.55, -5.50, 1.76), 'look': (0.50, 0.60, 1.34), 'lens': 25.0}
 
+EYES = {
+    # At the batching island, looking across it.
+    'batching': (0.00, -3.35, 1.62),
+    # Across the drum, at the run where the batches are measured.
+    'evaluation': (-4.32, 0.84, 1.62),
+}
+
 
 def furnish(p, r, h, style):
     # ---- the batching island: four identical stations -------------------

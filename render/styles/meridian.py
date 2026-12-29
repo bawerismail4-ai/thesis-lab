@@ -16,7 +16,7 @@ import style as ST
 
 HEIGHT = 4.05
 TITLE = 'Meridian'
-EXPOSURE = 0.30
+EXPOSURE = 0.65   # measured: 0.30 gave mean 56, too dark to read the bench
 AMBIENT = 0.008
 
 

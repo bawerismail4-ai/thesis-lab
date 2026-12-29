@@ -17,6 +17,13 @@ NAME = 'Analysis'
 SUB = 'chromatography, statistics and the write-up'
 CAM = {'loc': (-1.50, -5.40, 1.76), 'look': (0.50, 0.65, 1.40), 'lens': 25.0}
 
+EYES = {
+    # In front of the two chromatographs.
+    'hplc': (0.30, 4.29, 1.62),
+    # At the desks, where it stops being a sample and becomes a result.
+    'desk': (2.77, -3.02, 1.62),
+}
+
 
 def furnish(p, r, h, style):
     # ---- the chromatography bench ---------------------------------------

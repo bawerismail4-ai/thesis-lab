@@ -16,6 +16,11 @@ NAME = 'Materials and inventory'
 SUB = 'what arrives, and what it is'
 CAM = {'loc': (-1.55, -5.35, 1.74), 'look': (0.60, 0.70, 1.45), 'lens': 25.0}
 
+EYES = {
+    # In the walkway facing goods-in, with the chamber bank on your right.
+    'store': (-0.45, 2.97, 1.62),
+}
+
 
 def furnish(p, r, h, style):
     # ---- goods-in: the desk a delivery is checked at --------------------

@@ -14,6 +14,12 @@ NAME = 'Quality by Design'
 SUB = 'risk, factors and the design space'
 CAM = {'loc': (-1.40, -4.90, 1.76), 'look': (0.55, 0.55, 1.50), 'lens': 25.0}
 
+EYES = {
+    # Two metres back from the table, so the table is in front of you and
+    # the three boards are on the wall beyond it.
+    'table': (0.64, -3.03, 1.62),
+}
+
 
 def furnish(p, r, h, style):
     # ---- the table you argue across -------------------------------------

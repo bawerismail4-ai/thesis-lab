@@ -72,6 +72,12 @@ const on = (r: number, a: number, inset: number, z: number): [number, number, nu
 ];
 
 const PRE_R = 6.8;
+const MAT_R = 6.6;
+const QBD_R = 6.0;
+const UV_R = 5.9;
+const STA_R = 6.5;
+const DOE_R = 6.7;
+const ANA_R = 6.6;
 const PRE_B_R = 6.4;
 const PAV_R = 6.3;
 
@@ -91,7 +97,7 @@ export const LAB_ROOMS: LabRoom[] = [
       { id: 'balance', at: on(PRE_R, 1.05, 0.83, 1.25), label: 'Gellan gum solutions', to: '#/s/pre-gellan' },
       { id: 'ph', at: on(PRE_R, 1.4, 0.85, 1.25), label: 'pH and osmolality', to: '#/s/pre-ph' },
       { id: 'bath', at: on(PRE_R, 3.26, 0.79, 1.22), label: 'Simulated nasal fluid', to: '#/s/pre-snf' },
-      { id: 'rheo', at: on(PRE_R, 4.3, 0.77, 1.22), label: 'Rheology', to: '#/rheology' },
+      { id: 'rheo', at: on(PRE_R, 4.3, 0.77, 1.22), label: 'Rheology', to: '#/s/eval-rheology' },
       { id: 'spray', at: on(PRE_R, 6.0, 2.1, 1.3), label: 'Spray performance', to: '#/s/pre-spray-perf' },
       { id: 'ladder', at: [0, 0, 1.05], label: 'The gellan ladder', to: '#/preformulation' },
       { id: 'out', at: on(PRE_R, 0.131, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
@@ -109,7 +115,7 @@ export const LAB_ROOMS: LabRoom[] = [
     spots: [
       { id: 'dsc', at: on(PRE_B_R, 2.62, 0.79, 1.25), label: 'Drug and excipient compatibility', to: '#/s/pre-compatibility' },
       { id: 'uv', at: on(PRE_B_R, 3.52, 0.79, 1.25), label: 'UV and calibration', to: '#/uv' },
-      { id: 'rheo', at: on(PRE_B_R, 4.85, 1.45, 1.1), label: 'Rheology', to: '#/rheology' },
+      { id: 'rheo', at: on(PRE_B_R, 4.85, 1.45, 1.1), label: 'Rheology', to: '#/s/eval-rheology' },
       { id: 'scope', at: on(PRE_B_R, 5.35, 0.81, 1.25), label: 'Photographs and figures', to: '#/figures' },
       { id: 'cold', at: on(PRE_B_R, 6.05, 0.4, 1.2), label: 'Materials and inventory', to: '#/s/materials' },
       { id: 'chambers', at: on(PRE_B_R, 0.0, 0.4, 1.4), label: 'Stability', to: '#/s/eval-stability' },
@@ -160,6 +166,171 @@ export const LAB_ROOMS: LabRoom[] = [
       { id: 'alcove', at: on(PAV_R, 0.22, 1.0, 0.95), label: 'The thesis', to: '#/thesis' },
       { id: 'molecule', at: [0, 0, 1.38], label: 'The campus', to: '#/outside' },
       { id: 'out', at: on(PAV_R, 4.35, 0.1, 1.25), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  // ---------------------------------------------------------------------
+  // The eight rooms still to be rendered.
+  //
+  // Every one of them is written out in full BEFORE its pictures exist, on
+  // purpose. The eye point, the way you face when you arrive and every
+  // thing you can touch are decisions about the room, not about the
+  // rendering, and writing them here first means the six wings can be
+  // rendered in any order, by anyone, without having to agree with each
+  // other about anything afterwards. `built: false` is the only thing that
+  // changes when a wing's pictures land: the app offers nothing until then.
+  //
+  // Each eye is also an entry in its module's EYES in render/wings, and
+  // tests/rooms.test.ts reads the Python and fails if the two disagree -
+  // because if they do, every hotspot in the room is wrong by the same
+  // amount and the pictures still look perfectly fine.
+  // ---------------------------------------------------------------------
+  {
+    id: 'materials-store',
+    wing: 'Materials',
+    name: 'The store',
+    about: 'What arrived, what it is, and the paperwork that says so.',
+    stem: 'materials-store',
+    built: false,
+    eye: [-0.45, 2.97, 1.62],
+    yaw0: -9,
+    spots: [
+      { id: 'arrived', at: on(MAT_R, 1.22, 0.25, 1.25), label: 'What arrived', to: '#/s/pre-materials' },
+      { id: 'gellan', at: on(MAT_R, 1.52, 0.25, 1.25), label: 'The gellan gum', to: '#/s/pre-gellan' },
+      { id: 'drug', at: on(MAT_R, 1.86, 0.25, 1.25), label: 'Sumatriptan succinate', to: '#/s/pre-drug' },
+      { id: 'coa', at: on(MAT_R, 2.14, 0.25, 1.25), label: 'Certificates and labels', to: '#/library' },
+      { id: 'cold', at: on(MAT_R, 3.3, 0.3, 1.3), label: 'Cold store', to: '#/s/pre-container' },
+      { id: 'weigh', at: [0.15, 0.25, 1.05], label: 'Weighing out', to: '#/calculators' },
+      { id: 'out', at: on(MAT_R, 4.058, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  {
+    id: 'qbd-table',
+    wing: 'Quality by Design',
+    name: 'The design table',
+    about: 'What matters, what drives it, and where the safe region is.',
+    stem: 'qbd-table',
+    built: false,
+    eye: [0.64, -3.03, 1.62],
+    yaw0: -12,
+    spots: [
+      { id: 'qtpp', at: on(QBD_R, 1.08, 0.3, 1.3), label: 'What matters', to: '#/qbd' },
+      { id: 'risk', at: on(QBD_R, 1.78, 0.3, 1.3), label: 'Risk and the Pareto', to: '#/qbd' },
+      { id: 'space', at: on(QBD_R, 2.48, 0.3, 1.3), label: 'The design space', to: '#/qbd' },
+      { id: 'refs', at: on(QBD_R, 3.9, 0.3, 1.2), label: 'The references behind it', to: '#/library' },
+      { id: 'gate', at: on(QBD_R, 0.654, 0.3, 1.25), label: 'The decision gate', to: '#/s/pre-gate' },
+      { id: 'table', at: [0, 0, 0.8], label: 'Into the design', to: '#/doe' },
+      { id: 'out', at: on(QBD_R, 6.152, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  {
+    id: 'uv-bench',
+    wing: 'UV and calibration',
+    name: 'The calibration bench',
+    about: 'The standard curve, and the method that stands behind it.',
+    stem: 'uv-bench',
+    built: false,
+    eye: [-0.11, 3.7, 1.62],
+    yaw0: -2,
+    spots: [
+      { id: 'curve', at: on(UV_R, 1.3, 0.25, 1.25), label: 'The standard curve', to: '#/uv' },
+      { id: 'method', at: on(UV_R, 1.92, 0.25, 1.25), label: 'The method', to: '#/s/uv' },
+      { id: 'weigh', at: on(UV_R, 2.32, 0.25, 1.25), label: 'Weighing the standard', to: '#/calculators' },
+      { id: 'content', at: on(UV_R, 3.98, 0.25, 1.25), label: 'Drug content', to: '#/s/eval-content' },
+      { id: 'refs', at: on(UV_R, 5.89, 0.3, 1.25), label: 'The references', to: '#/library' },
+      { id: 'out', at: on(UV_R, 4.581, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  {
+    id: 'stability-chambers',
+    wing: 'Stability',
+    name: 'The chamber room',
+    about: 'The same batches, at four conditions, over a year.',
+    stem: 'stability-chambers',
+    built: false,
+    eye: [-3.7, 1.53, 1.62],
+    yaw0: -68,
+    spots: [
+      { id: 'long', at: on(STA_R, 1.35, 0.3, 1.3), label: 'Long term, 25 \u00b0C', to: '#/s/eval-stability' },
+      { id: 'accel', at: on(STA_R, 2.75, 0.3, 1.3), label: 'Accelerated, 40 \u00b0C', to: '#/s/eval-stability' },
+      { id: 'stress', at: on(STA_R, 4.05, 0.3, 1.3), label: 'Stress testing', to: '#/s/pre-stress' },
+      { id: 'fridge', at: on(STA_R, 5.18, 0.3, 1.3), label: 'Refrigerated', to: '#/s/eval-stability' },
+      { id: 'pulls', at: on(STA_R, 4.058, 0.3, 1.2), label: 'What to pull today', to: '#/today' },
+      { id: 'bench', at: [0.1, 0.15, 1.05], label: 'Assay, pH and viscosity', to: '#/characterisation' },
+      { id: 'out', at: on(STA_R, 0.654, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  {
+    id: 'doe-batching',
+    wing: 'DoE',
+    name: 'The batching floor',
+    about: 'Sixteen runs, each made the same way as the last.',
+    stem: 'doe-batching',
+    built: false,
+    eye: [0, -3.35, 1.62],
+    yaw0: 0,
+    spots: [
+      { id: 'island', at: [0, 0, 0.95], label: 'The batches', to: '#/s/batches' },
+      { id: 'design', at: on(DOE_R, 5.95, 0.3, 1.25), label: 'The design', to: '#/doe' },
+      { id: 'gate', at: on(DOE_R, 0.529, 0.3, 1.25), label: 'What passed the gate', to: '#/s/pre-gate' },
+      { id: 'weigh', at: on(DOE_R, 1.42, 0.25, 1.25), label: 'Weighing and the formula', to: '#/calculators' },
+      { id: 'how', at: on(DOE_R, 3.24, 0.25, 1.25), label: 'How a batch is made', to: '#/procedures' },
+      { id: 'fill', at: on(DOE_R, 4.55, 0.25, 1.2), label: 'Filling and fill weight', to: '#/s/eval-content' },
+      { id: 'out', at: on(DOE_R, 0.131, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  {
+    id: 'doe-evaluation',
+    wing: 'DoE',
+    name: 'The evaluation bench',
+    about: 'Every run measured on every parameter the design asks for.',
+    stem: 'doe-evaluation',
+    built: false,
+    eye: [-4.32, 0.84, 1.62],
+    yaw0: -79,
+    spots: [
+      { id: 'params', at: on(DOE_R, 5.95, 0.3, 1.25), label: 'Evaluation parameters', to: '#/characterisation' },
+      { id: 'solgel', at: on(DOE_R, 2.55, 0.25, 1.25), label: 'Gelation in nasal fluid', to: '#/s/eval-sol-gel' },
+      { id: 'ph', at: on(DOE_R, 2.92, 0.25, 1.25), label: 'pH and osmolality', to: '#/s/eval-ph' },
+      { id: 'rheo', at: on(DOE_R, 3.24, 0.25, 1.25), label: 'Viscosity and rheology', to: '#/s/eval-rheology' },
+      { id: 'spray', at: on(DOE_R, 5.55, 0.3, 1.3), label: 'Spray performance', to: '#/s/eval-spray' },
+      { id: 'content', at: on(DOE_R, 1.42, 0.25, 1.25), label: 'Drug content', to: '#/s/eval-content' },
+      { id: 'out', at: on(DOE_R, 0.131, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  {
+    id: 'analysis-hplc',
+    wing: 'Analysis',
+    name: 'The chromatography bench',
+    about: 'Where a sample stops being a sample and becomes a number.',
+    stem: 'analysis-hplc',
+    built: false,
+    eye: [0.3, 4.29, 1.62],
+    yaw0: 4,
+    spots: [
+      { id: 'hplc', at: on(ANA_R, 1.15, 0.25, 1.25), label: 'The HPLC assay', to: '#/procedures' },
+      { id: 'content', at: on(ANA_R, 1.8, 0.25, 1.25), label: 'Drug content', to: '#/s/eval-content' },
+      { id: 'release', at: on(ANA_R, 2.22, 0.25, 1.25), label: 'Release and permeation', to: '#/s/eval-release' },
+      { id: 'perm', at: on(ANA_R, 3.26, 0.25, 1.25), label: 'Across the mucosa', to: '#/s/eval-permeation' },
+      { id: 'today', at: on(ANA_R, 0.3, 0.3, 1.25), label: "Today's samples", to: '#/today' },
+      { id: 'out', at: on(ANA_R, 0.654, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
+    ],
+  },
+  {
+    id: 'analysis-desk',
+    wing: 'Analysis',
+    name: 'The writing desks',
+    about: 'Statistics, figures and the chapter they end up in.',
+    stem: 'analysis-desk',
+    built: false,
+    eye: [2.77, -3.02, 1.62],
+    yaw0: 137,
+    spots: [
+      { id: 'stats', at: on(ANA_R, 5.15, 0.9, 1.15), label: 'The statistics', to: '#/analysis' },
+      { id: 'model', at: on(ANA_R, 5.75, 0.9, 1.15), label: 'Modelling', to: '#/modelling' },
+      { id: 'figs', at: on(ANA_R, 4.9, 0.3, 1.25), label: 'Figures', to: '#/figures' },
+      { id: 'charts', at: on(ANA_R, 5.45, 0.9, 1.1), label: 'Charts', to: '#/charts' },
+      { id: 'thesis', at: on(ANA_R, 6.027, 0.3, 1.25), label: 'The thesis', to: '#/thesis' },
+      { id: 'out', at: on(ANA_R, 0.654, 0.1, 1.2), label: 'Back outside', to: '#/outside' },
     ],
   },
 ];
