@@ -329,9 +329,9 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The writing desks',
     about: 'Statistics, figures and the chapter they end up in.',
     stem: 'analysis-desk',
-    built: false,
+    built: true,
     eye: [2.77, -3.02, 1.62],
-    yaw0: 137,
+    yaw0: 180,
     spots: [
       { id: 'stats', at: on(ANA_R, 5.15, 0.9, 1.15), label: 'The statistics', to: '#/analysis' },
       { id: 'model', at: on(ANA_R, 5.75, 0.9, 1.15), label: 'Modelling', to: '#/modelling' },
