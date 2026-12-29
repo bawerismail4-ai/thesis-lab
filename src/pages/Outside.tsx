@@ -25,6 +25,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mountCampus, type Campus, type CampusView } from '../lab/campus';
 import { CAMPUS_PINS } from '../lab/campusPins';
 import { ROOMS, roomFor, WINGS, wingRooms, type Room } from '../core/campusRooms';
+import { canStand } from '../lab/rooms';
 import { go } from '../ui/router';
 import { Icon } from '../ui/Icon';
 
@@ -352,7 +353,21 @@ export function OutsidePage() {
           <p className="muted" style={{ marginTop: 6 }}>
             {room.about}
           </p>
-          {room.to ? (
+          {canStand(room.stand) ? (
+            // Some buildings have been photographed from the inside. Where
+            // one has, walking in is the first offer and the records are
+            // the second, because the things in the room open them anyway.
+            <div className="row">
+              <button className="btn primary" onClick={() => go(`#/room/${room.stand}`)}>
+                Walk in
+              </button>
+              {room.to ? (
+                <button className="btn" onClick={() => go(room.to as string)}>
+                  Open the records
+                </button>
+              ) : null}
+            </div>
+          ) : room.to ? (
             <button className="btn primary" onClick={() => go(room.to as string)}>
               Open it
             </button>

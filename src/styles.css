@@ -2979,3 +2979,27 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   .arrive-card .muted { display: none; }
 }
 .arrive-wait { margin: -0.3rem 0 0.5rem; color: rgba(255, 255, 255, 0.72); }
+
+/* A room of a wing has more to touch than the entrance hall, and what it
+   says is longer: "Drug and excipient compatibility" is not "Supervision".
+   Six or seven of those at full size cover the room they are labelling, so
+   in a room they are smaller, tighter and allowed to wrap onto two lines
+   rather than run off the side of a phone. */
+.hall-room .hall-spot {
+  padding: 0.38rem 0.7rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.05em;
+  max-width: 10.5rem;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* The bar along the bottom of a room carries the way through to the next
+   room as well as the way out, so it wraps instead of pushing the buttons
+   off the edge on a phone. */
+.hall-room .hall-foot .row {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}

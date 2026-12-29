@@ -70,11 +70,27 @@ export default defineConfig({
         // notebook needs is kept on the device from the first visit; the
         // people are fetched when they are first shown and kept from then on,
         // so installing the app does not begin with a 34 MB download.
-        globIgnores: ['**/lab/people/**'],
+        // The wings are the same bargain as the people below: four rooms is
+        // about four megabytes of pictures, and none of it is needed to sign
+        // in, open the notebook or record a result. A room is fetched the
+        // first time you walk into it and kept from then on, so it is there
+        // offline afterwards without making the first install carry it.
+        globIgnores: ['**/lab/people/**', '**/wings/**'],
         maximumFileSizeToCacheInBytes: 14 * 1024 * 1024,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/lab\/people\//],
+        navigateFallbackDenylist: [/^\/lab\/people\//, /^\/wings\//],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/wings/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bawars-lab-wings',
+              // Six faces a room, and room enough for every wing of the
+              // campus once they are all built.
+              expiration: { maxEntries: 120 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/lab/people/'),
             handler: 'CacheFirst',

@@ -24,6 +24,15 @@ export interface Room {
   about: string;
   /** Where touching it goes. Empty for a building with no screen behind it. */
   to?: string;
+  /**
+   * The room of this building you can stand in, if one has been built.
+   *
+   * Only some buildings have been photographed from the inside - each one
+   * is six Cycles renders and about two hours - so this is set as the wings
+   * are finished rather than guessed in advance. The id is a room in
+   * src/lab/rooms.ts.
+   */
+  stand?: string;
 }
 
 export const WINGS: Record<Room['wing'], string> = {
@@ -63,6 +72,7 @@ export const ROOMS: Room[] = [
     name: 'Preformulation',
     about: 'Solubility at 5, 25 and 34 \u00b0C, osmolality, FTIR and DSC \u2014 the drug alone, before anything is mixed with it.',
     to: '#/preformulation',
+    stand: 'preform-bench',
   },
   {
     key: 'C6',
@@ -165,6 +175,7 @@ export const ROOMS: Room[] = [
     name: 'The library',
     about: 'Your references, A to Z, with the review bays from migraine and the triptans through to device guidance.',
     to: '#/library',
+    stand: 'pavilion-library',
   },
   {
     key: 'P1',
@@ -202,6 +213,7 @@ export const ROOMS: Room[] = [
     name: "The supervisor's office",
     about: 'The meeting room with the shared tasks, forms and messages, and the sign-off desk.',
     to: '#/supervisor',
+    stand: 'pavilion-supervision',
   },
   {
     key: 'P3',

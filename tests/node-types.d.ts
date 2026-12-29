@@ -11,5 +11,5 @@ declare module 'node:fs' {
   export function readdirSync(
     path: string,
     options: { withFileTypes: true },
-  ): { name: string; isDirectory(): boolean }[];
+  ): { name: string; isDirectory(): boolean; isFile(): boolean }[];
 }

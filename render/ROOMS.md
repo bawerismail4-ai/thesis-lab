@@ -26,6 +26,44 @@ updating to match before any room goes live.
 
 ---
 
+## What is actually being built: twelve rooms
+
+The list further down is the full programme — fifty-one rooms, which is
+what this laboratory would have if it were real. It is not the build list.
+A 360° standing point at 1536 px and 110 samples costs **about two hours**
+of this machine, measured, not guessed: one face of a furnished drum took
+17m 24s, and a room is six faces. Fifty-one rooms is a hundred hours and
+nobody would ever walk round most of them.
+
+So the campus is built as **twelve rooms**, two for each wing where the
+work is dense and one where it is not:
+
+| Wing | Style | Rooms |
+|---|---|---|
+| Preformulation | terrace | the wet bench · the instrument room |
+| DoE | tessera | batch preparation · evaluation |
+| Analysis | solstice | the statistics room · the check room |
+| Succinate pavilion | onyx | the library · the supervision table |
+| Materials | meridian | one room |
+| Quality by design | strata | one room |
+| UV and calibration | halo | one room |
+| Stability | oxide | one room |
+
+A "room" is a standing point, not a building. The pavilion is one grand
+drum and its two rooms are two places to stand in it, seven metres apart,
+which share almost nothing: from the library you look across the molecule
+at the writing alcove, from the table you look back at the shelves. The
+preformulation wing is two separate drums, because a wet bench and an
+instrument room are genuinely different rooms — and keeping powder and
+water away from a DSC is why they are, in a real building too.
+
+**Built so far:** `preform` (wet bench), `preform_b` (instruments),
+`pavilion` (library, supervision). Each is a module in `render/wings/`
+and an entry in `src/lab/rooms.ts`, and `tests/rooms.test.ts` reads both
+and fails if they disagree about where you are standing.
+
+---
+
 ## 1 · Succinate pavilion — *onyx*
 Theory, writing and supervision. Across the water from the bench, because
 no number crosses until it has been checked.

@@ -50,6 +50,7 @@ import { runAutoBackup } from './ui/autoBackup';
 import { SupervisionPage } from './pages/Supervision';
 import { OutsidePage } from './pages/Outside';
 import HallPage from './pages/Hall';
+import RoomPage from './pages/Room';
 import { GapsPage } from './pages/Gaps';
 import { SubmissionPage } from './pages/Submission';
 import { ReadinessPage } from './pages/Readiness';
@@ -165,6 +166,9 @@ function Shell() {
   // screen on its own, with no sidebar over it. Walking through a door is how
   // you leave it, and that is where the menu starts.
   if (route.path[0] === 'hall') return <HallPage />;
+  // A room of a wing is the same thing: you are standing in it, so it takes
+  // the whole screen. Its address carries which room, and nothing else.
+  if (route.path[0] === 'room' && route.path[1]) return <RoomPage id={route.path[1]} />;
   // The lab stays on screen while an object in it is opened and closed, so its
   // key leaves out the part of the address that says which one.
   const lab = isLabRoute(route.path, prefs.home);

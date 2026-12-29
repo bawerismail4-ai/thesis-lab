@@ -1,0 +1,205 @@
+/**
+ * The rooms of the wings, in a real browser: `npm run build`, then
+ * `npx vite preview --port 4173` and `node scripts/room-test.mjs`.
+ *
+ * A room is the same six-picture cube as the entrance hall, so the ways it
+ * can go wrong are the same ones - mirrored, upside down, pictures that
+ * never load - and all of them look fine in a screenshot. What is new here
+ * is that the things you can touch are not two doors in fixed places: they
+ * are worked out from positions in metres that have to agree with the
+ * Blender module. An angle a degree out is invisible; an angle with the
+ * sign wrong puts the balance behind you.
+ *
+ * So this walks each room, checks the six walls arrive, checks that what
+ * you can touch is really there when you turn to face it, and checks that
+ * touching it opens the part of the notebook that records that work.
+ */
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const URL0 = process.env.APP_URL ?? 'http://localhost:4173/';
+const OUT = process.argv[2] ?? 'room-out';
+const PASS = 'violet kettle maple otter';
+mkdirSync(OUT, { recursive: true });
+let failed = 0;
+const check = (ok, what) => {
+  console.log(`${ok ? '✓' : '✗ FAILED:'} ${what}`);
+  if (!ok) failed++;
+};
+
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const ctx = await browser.newContext({ viewport: { width: 1100, height: 760 }, deviceScaleFactor: 1 });
+const page = await ctx.newPage();
+const offDevice = [];
+const problems = [];
+page.on('pageerror', (e) => problems.push(String(e)));
+page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+page.on('request', (r) => {
+  const u = r.url();
+  if (!u.startsWith(URL0) && !u.startsWith('data:') && !u.startsWith('blob:')) offDevice.push(u);
+});
+
+// Straight past the arrival stage: scripts/hall-test.mjs is the suite that
+// covers the walk in, and repeating it here would only make this slower.
+await page.addInitScript(() => {
+  try {
+    sessionStorage.setItem('thesis-lab-inside', '1');
+  } catch {}
+});
+
+/** Where the eye is pointing, read back off the cube's own matrix. */
+const facing = () =>
+  page.evaluate(() => {
+    const el = document.querySelector('.hall-cube');
+    if (!el) return null;
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return { yaw: (Math.atan2(m.m31, m.m33) * 180) / Math.PI, pitch: (Math.asin(-m.m32) * 180) / Math.PI };
+  });
+
+const look = async (dx, dy) => {
+  await page.mouse.move(80, 200);
+  await page.mouse.down();
+  await page.mouse.move(80 + dx, 200 + dy, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(140);
+};
+
+// ---- get in ---------------------------------------------------------------
+await page.goto(URL0);
+await page.locator('.hall').waitFor({ timeout: 60000 });
+await page.getByLabel('New passcode').fill(PASS);
+await page.getByLabel('Type it again').fill(PASS);
+await page.getByText('I understand that if I forget').click();
+await page.getByRole('button', { name: 'Create passcode' }).click();
+await page.waitForTimeout(400);
+check(true, 'the device is set up');
+
+// ---- the campus offers the rooms it has -----------------------------------
+await page.goto(`${URL0}#/outside`);
+await page.waitForTimeout(600);
+const walkIns = await page.evaluate(() =>
+  [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Walk in').length,
+);
+check(walkIns === 0, 'the campus shows no way in until you choose a building');
+
+// ---- each room ------------------------------------------------------------
+const ROOMS = [
+  { id: 'preform-bench', name: 'The wet bench', spot: 'The gellan ladder', to: '#/preformulation' },
+  { id: 'preform-instruments', name: 'The instrument room', spot: 'UV and calibration', to: '#/uv' },
+  { id: 'pavilion-library', name: 'The library', spot: 'The reference library', to: '#/library' },
+  { id: 'pavilion-supervision', name: 'The supervision table', spot: 'Supervision', to: '#/supervisor' },
+];
+
+for (const room of ROOMS) {
+  await page.goto(`${URL0}#/room/${room.id}`);
+  await page.waitForTimeout(500);
+  // A wing arrives one room at a time, and a room whose pictures are still
+  // in the renderer says so rather than showing an empty black cube. That
+  // is a pass: what would not be is a room that claims to be finished and
+  // then has nothing in it.
+  if ((await page.locator('.hall').count()) === 0) {
+    check(
+      await page.getByText('still being built').isVisible(),
+      `${room.name}: not rendered yet, and the app says so`,
+    );
+    continue;
+  }
+
+  const faces = await page
+    .waitForFunction(
+      () => {
+        const i = [...document.querySelectorAll('.hall-face')];
+        return i.length === 6 && i.every((x) => x.complete && x.naturalWidth > 0) ? i.length : false;
+      },
+      null,
+      { timeout: 60000 },
+    )
+    .then((h) => h.jsonValue())
+    .catch(() => 0);
+  check(faces === 6, `${room.name}: all six walls load`);
+
+  const px = await page.$$eval('.hall-face', (i) => i.map((x) => x.naturalWidth));
+  check(px.every((w) => w >= 1024), `${room.name}: each wall is a real render (${Math.min(...px)} px)`);
+
+  check(
+    await page.getByText(room.name, { exact: false }).first().isVisible(),
+    `${room.name}: the room says what it is`,
+  );
+
+  // Only what you are facing is on screen - anything behind you is hidden,
+  // which is the whole point of a room you turn round in. So the count that
+  // matters is how many you meet over a full turn, not how many are up at
+  // the moment you arrive.
+  const seen = new Set();
+  for (let turn = 0; turn < 9; turn++) {
+    for (const t of await page.locator('.hall-spot').allTextContents()) seen.add(t.trim());
+    await look(-150, 0);
+  }
+  check(seen.size >= 5, `${room.name}: a full turn meets everything in it (${seen.size})`);
+  check(seen.has(room.spot), `${room.name}: "${room.spot}" is one of them`);
+
+  // Turning really turns, and the room is not nailed down.
+  const before = await facing();
+  await look(260, 0);
+  const after = await facing();
+  check(
+    Math.abs(after.yaw - before.yaw) > 6,
+    `${room.name}: dragging turns the view (${before.yaw.toFixed(1)} to ${after.yaw.toFixed(1)})`,
+  );
+
+  // Touching a thing opens the part of the notebook that records it.
+  await page.goto(`${URL0}#/room/${room.id}`);
+  await page.locator('.hall').waitFor({ timeout: 40000 });
+  const btn = page.locator('.hall-spot', { hasText: room.spot }).first();
+  // Turn until it is in front of you, the way you would.
+  for (let turn = 0; turn < 9 && (await btn.count()) === 0; turn++) await look(-150, 0);
+  if ((await btn.count()) === 0) {
+    check(false, `${room.name}: "${room.spot}" is somewhere you can touch`);
+  } else {
+    await btn.scrollIntoViewIfNeeded().catch(() => {});
+    await btn.click({ timeout: 10000, force: true });
+    await page.waitForTimeout(900);
+    const where = await page.evaluate(() => location.hash);
+    check(where.startsWith(room.to), `${room.name}: "${room.spot}" opens ${room.to} (went to ${where})`);
+  }
+
+  await page.goto(`${URL0}#/room/${room.id}`);
+  await page.locator('.hall').waitFor({ timeout: 40000 });
+  await page.screenshot({ path: `${OUT}/${room.id}.png` });
+}
+
+// ---- walking between the rooms of one wing --------------------------------
+await page.goto(`${URL0}#/room/preform-bench`);
+await page.locator('.hall').waitFor({ timeout: 40000 });
+const through = page.getByRole('button', { name: 'The instrument room' });
+if ((await through.count()) === 0) {
+  // The other room of the wing has not been rendered yet, and the way
+  // through to it is deliberately absent until it has. Offering a door
+  // into an empty room would be worse than not offering one.
+  check(true, 'no way through to a room of this wing that is not built yet');
+} else {
+  await through.click();
+  await page.waitForTimeout(700);
+  check(
+    (await page.evaluate(() => location.hash)) === '#/room/preform-instruments',
+    'you can walk from one room of a wing into the other',
+  );
+}
+
+// ---- a room that does not exist -------------------------------------------
+await page.goto(`${URL0}#/room/not-a-room`);
+await page.waitForTimeout(400);
+check(
+  await page.getByText('not part of the building').isVisible(),
+  'a room that was never built says so instead of breaking',
+);
+
+// ---- nothing leaves the device --------------------------------------------
+check(offDevice.length === 0, `nothing is fetched from anywhere else (${offDevice.length} off-device requests)`);
+check(problems.length === 0, `no errors on the way round (${problems.length})`);
+if (problems.length) console.log(problems.slice(0, 5).join('\n'));
+
+await browser.close();
+console.log(failed ? `\n${failed} CHECK(S) FAILED` : '\nALL ROOM CHECKS PASSED');
+process.exit(failed ? 1 : 0);

@@ -17,6 +17,20 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.29.0',
+    date: '2026-12-29',
+    headline: 'You can walk into the first rooms of the laboratory.',
+    items: [
+      'TWO WINGS ARE BUILT INSIDE. Preformulation has two rooms - the wet bench, where a batch is weighed, hydrated, gelled and sprayed, and the instrument room next door, where it is measured. The succinate pavilion has two places to stand: at the shelves in the library, and at the supervision table.',
+      'YOU WALK IN FROM THE CAMPUS. Touch a building on the site and, where the inside has been built, "Walk in" stands you in it. From one room of a wing you can walk straight through to the other.',
+      'THE THINGS IN THE ROOM OPEN THE WORK DONE ON THEM. Touch the water bath and the simulated nasal fluid records open; the rheometer opens rheology; the shelves open your references; the spray rig opens spray performance. Each one is written as a position in the room in metres, the same metres the room was built from, so what you touch is what is actually there.',
+      'IT IS NIGHT INSIDE, ALWAYS, WITH THE LIGHTS ON. However bright it is outside, a laboratory with daylight pouring through it is not the room you work in at two in the morning. Through the glass you now see the rest of the campus lit across the grounds, with the mountains dark behind it.',
+      'THE ROOMS ARE FURNISHED LIKE WORKING LABORATORIES, not showrooms: trolleys parked where they were last pushed, gas cylinders chained to the wall, a flammables cabinet, extraction arms over the benches, waste and glass and sharps bins, a step stool nobody put away.',
+      'THE PICTURES ARE NOT PART OF THE INSTALL. A room is about a megabyte of renders and none of it is needed to sign in or record a result, so it is fetched the first time you walk in and kept from then on - which means it still works offline afterwards without making the first install carry four megabytes it may never show you.',
+      'Thirteen new checks on the rooms, including one that reads the Blender files the rooms were built from and fails if the app thinks you are standing somewhere the camera was not, and a browser walk-through of all four.',
+    ],
+  },
+  {
     version: '1.28.0',
     date: '2026-12-28',
     headline: 'Your own pictures hang above the doors, and they stay on your device.',

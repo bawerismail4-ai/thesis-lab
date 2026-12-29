@@ -12,6 +12,7 @@ a timber terrace over a dark valley, a lit onyx chamber with no outside at
 all, or a floor of dark marble above a city.
 """
 import math
+import os
 import random
 
 import bpy
@@ -141,8 +142,18 @@ def onyx(name='onyx', warm=(0.62, 0.17, 0.035), pale=(1.0, 0.63, 0.26), strength
     return m
 
 
-def windows(name='citywin', lit=(1.0, 0.82, 0.55), dark=(0.03, 0.035, 0.05), strength=1.5):
-    """A tower's worth of windows in one material: some lit, most not."""
+def windows(name='citywin', lit=(1.0, 0.82, 0.55), dark=(0.03, 0.035, 0.05),
+            strength=1.5, lit_share=0.5):
+    """A tower's worth of windows in one material: some lit, most not.
+
+    `lit_share` is roughly the fraction of windows with a light on. Half is
+    right for a city seen from far off, where the towers are small on the
+    screen and the eye reads an average. A building a hundred metres away
+    fills a window of the room you are standing in, and at half lit it
+    stops being a building and becomes a glowing pillar - which is exactly
+    what the first version of the campus outside this lab looked like. Two
+    people work here at night; almost every window should be dark.
+    """
     m = _mat(name)
     nt = m.node_tree
     nt.nodes.clear()
@@ -160,9 +171,12 @@ def windows(name='citywin', lit=(1.0, 0.82, 0.55), dark=(0.03, 0.035, 0.05), str
     ramp = nt.nodes.new('ShaderNodeValToRGB')
     # Most windows dark, a scatter of them lit: that scatter is the whole
     # reason a night skyline reads as inhabited rather than as a wall.
-    ramp.color_ramp.elements[0].position = 0.46
+    # The noise runs about 0.5 either side; moving the step up the range
+    # turns lights off. 0.5 share sits at the middle, 0.12 well above it.
+    cut = 0.50 + (0.5 - min(max(lit_share, 0.02), 0.95)) * 0.78
+    ramp.color_ramp.elements[0].position = cut
     ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
-    ramp.color_ramp.elements[1].position = 0.52
+    ramp.color_ramp.elements[1].position = cut + 0.06
     ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
     mix = nt.nodes.new('ShaderNodeMixRGB')
     mix.blend_type = 'MULTIPLY'
@@ -397,6 +411,70 @@ def city(seed=9, inner=165.0, outer=620.0, n=240):
         lib.box(f'tower{int(x)}{int(y)}', x, y, h / 2 - 9, w, d, h, win, bevel=0.0)
 
 
+def campus_night(here=None, spread=95.0, seed=3):
+    """The rest of the site, lit, across the grounds at night.
+
+    Every wing of this laboratory stands in the plan of sumatriptan
+    succinate, so what you see out of one wing's glass is the others - not
+    an invented skyline. The towers are placed at the real atom positions
+    from molecule.json, scaled up until the molecule is a few hundred
+    metres across, and the wing you are standing in is dropped so that you
+    are not looking at your own building from inside it.
+
+    Lit windows only, no sun on them: at this distance a tower is a
+    silhouette with lights in it, and anything more is detail nobody will
+    ever be close enough to read.
+    """
+    import json as _json
+    rng = random.Random(seed)
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'molecule.json')
+    with open(path) as fh:
+        atoms = _json.load(fh)['atoms']
+
+    xs = [a['p'][0] for a in atoms.values()]
+    ys = [a['p'][1] for a in atoms.values()]
+    cx = (min(xs) + max(xs)) / 2.0
+    cy = (min(ys) + max(ys)) / 2.0
+
+    # Dim. A lit tower a hundred metres off is a dark mass with a scatter
+    # of warm windows in it; anything brighter reads as a glowing pillar,
+    # which is what the first attempt at this looked like.
+    win = windows('campuswin', lit=(1.0, 0.84, 0.60), strength=1.6, lit_share=0.12)
+    cap = lib.glow('campuscap', (0.95, 0.74, 0.50), 0.8)
+    for key, a in atoms.items():
+        if here and key == here:
+            continue                      # the building you are inside
+        x = (a['p'][0] - cx) * spread
+        y = (a['p'][1] - cy) * spread
+        d = math.hypot(x, y)
+        if d < 88.0:
+            continue                      # too close to read as scenery
+        # Succinate is a separate ion across the water, so its blocks sit
+        # lower and further out, the way they do on the real site.
+        ion = key[0] in 'KP'
+        r = rng.uniform(6.0, 10.0) * (0.80 if ion else 1.0)
+        h = rng.uniform(24.0, 46.0) * (0.62 if ion else 1.0)
+        lib.cyl(f'far-{key}', r, h, (x, y, h / 2 - 7.0), win, verts_n=20)
+        lib.cyl(f'far-{key}-c', r * 1.06, 0.5, (x, y, h - 7.0), cap, verts_n=20)
+
+
+def grounds(mountains_r=320.0, ridge=26, here=None, spread=58.0):
+    """Night outside the glass, once and the same for every wing.
+
+    The rule for this building is that inside is always night with the
+    lights on, whatever the hour. Daylight through glass is the hardest
+    thing here to get right and the most expensive to trace; a fixed night
+    rig is tuned once and every room matches without being matched by hand.
+    """
+    skydome(kind='night')
+    # Weak and cold. It is there so the ridge is not a flat cut-out, and
+    # weak enough that it changes nothing indoors.
+    moon(elevation=11.0, strength=0.17)
+    valley(level=-7.0, colour=(0.022, 0.028, 0.042))
+    mountains(radius=mountains_r, n=ridge)
+    campus_night(here=here, spread=spread)
+
+
 def skydome(radius=760.0, kind='night'):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=radius)
     ob = bpy.context.object
@@ -565,10 +643,10 @@ def envelope(style, p, r):
         arc('parapet-cap', r, 0, math.tau, 0.94, 1.00, p['accent'], thick=0.20)
 
     elif style == 'terrace':
-        skydome(kind='dusk')
-        moon(elevation=9.0, strength=1.1)
-        valley(level=-34.0, colour=(0.045, 0.050, 0.062))
-        mountains(radius=260.0, n=30)
+        # Night, with the rest of the site lit across the grounds. This
+        # building is never open to daylight: however bright it is outside,
+        # inside is night with the lights on.
+        grounds(mountains_r=300.0, ridge=28, here='C4')
         ceiling_disc(p, r, h, p['dark'])
         radial_fins(p, r, h, n=80)
         # Glazed through most of the drum, solid behind you, because a room

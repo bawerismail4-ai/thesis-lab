@@ -27,10 +27,15 @@ CAM = {'loc': (-1.58, -4.48, 1.76), 'look': (0.30, 0.30, 1.52), 'lens': 25.0}
 
 # Where you can stand. Each one costs six renders, so a room gets as many as
 # it earns: the door, the molecule, and the supervision table.
+# Two, and far apart. The first three all stood within a metre of the door
+# and showed the same half of the room three times, which is three rooms'
+# worth of rendering for one room's worth of view. These two are seven
+# metres apart and share almost nothing: from the library you look across
+# the molecule at the writing alcove, from the table you look back at the
+# shelves.
 EYES = {
-    'a': (-1.45, -4.10, 1.62),   # just inside the door
-    'b': (0.00, -3.75, 1.62),    # facing the dais, far enough back to see it
-    'c': (1.05, -3.95, 1.62),    # at the supervision table
+    'library': (-3.78, 0.94, 1.62),      # in the library arc, by the shelves
+    'supervision': (0.46, -2.20, 1.62),  # two metres back from the table
 }
 
 

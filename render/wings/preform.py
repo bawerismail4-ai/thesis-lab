@@ -90,3 +90,58 @@ def furnish(p, r, h, style):
     F.portal(p, r, 0.131, w=2.05, h=2.45)
     F.safety_station(p, r, 0.654)
     F.lockers(p, r, 6.027, 6.277)
+
+    # ---- the movable half -----------------------------------------------
+    # Everything above is fixed: benches, instruments, the things a fit-out
+    # drawing would show. What a drawing never shows is the half that makes
+    # a room look used - trolleys parked where they were last pushed, a
+    # cylinder chained to the wall, bins at the end of a run, a step stool
+    # nobody put away. The floor of a 13-metre drum is enormous, and with
+    # nothing standing on it the room reads as a showroom.
+    kit.trolley(p, *B.at(r, 1.30, 2.05), rz=1.30 + math.pi / 2, seed=21)
+    kit.trolley(p, *B.at(r, 3.05, 2.35), rz=3.05 - 0.4, seed=22)
+    kit.trolley(p, *B.at(r, 4.55, 2.20), rz=4.55 + math.pi / 2, seed=23, loaded=False)
+
+    # Nitrogen for the headspace work, argon for the enhancer, both where
+    # they belong: against a solid wall, near the fume bay, chained.
+    kit.cylinders(p, *B.at(r, 5.38, 0.42), rz=5.38 + math.pi / 2, n=3, gas='nitrogen')
+    kit.cylinders(p, *B.at(r, 5.98, 0.42), rz=5.98 + math.pi / 2, n=2, gas='argon')
+    kit.solvent_store(p, *B.at(r, 5.18, 0.46), rz=5.18 + math.pi / 2)
+
+    # Extraction over the hydration bench and over the spray rig: both
+    # steps put something in the air that should not stay there.
+    kit.extract_arm(p, *B.at(r, 3.10, 1.55), z=2.45, rz=3.10 + math.pi)
+    kit.extract_arm(p, *B.at(r, 6.00, 2.60), z=2.45, rz=6.00 + math.pi)
+
+    kit.bins(p, *B.at(r, 2.28, 0.62), rz=2.28 + math.pi / 2, seed=24)
+    kit.bins(p, *B.at(r, 3.90, 0.62), rz=3.90 + math.pi / 2, seed=25)
+    kit.step_stool(p, *B.at(r, 1.95, 2.45), rz=1.1)
+    kit.step_stool(p, *B.at(r, 4.90, 2.30), rz=3.6)
+
+    # Seats at the island, because the ladder is read sitting down. Pushed
+    # out to 2.6 m: at 2.1 they stood in the walk between the island and
+    # the benches, which is the one piece of floor that has to stay clear.
+    for a in (0.95, 2.90, 5.55):
+        kit.chair(p, 2.60 * math.cos(a), 2.60 * math.sin(a), rz=a + math.pi)
+
+    kit.spill_kit(p, *B.at(r, 2.32, 0.30), rz=2.32 + math.pi / 2)
+    kit.notice_board(p, *B.at(r, 4.46, 0.26), z=1.58, rz=4.46 + math.pi / 2)
+
+    # A second worktable off-centre, so the middle of the room is not one
+    # island marooned in open floor.
+    F.worktable(p, 2.95 * math.cos(5.05), 2.95 * math.sin(5.05), rz=5.05, w=2.10, d=0.90)
+    kit.glassware(p, 2.95 * math.cos(5.05) + 0.25, 2.95 * math.sin(5.05), z=0.75, n=5)
+    kit.chair(p, 3.70 * math.cos(5.05), 3.70 * math.sin(5.05), rz=5.05 + math.pi)
+
+    # The floor of a drum this size is thirteen metres of one colour, and
+    # it flattens the room however much is standing on it. A darker resin
+    # bay under the island, edged with a line, gives the middle an inside
+    # and an outside - which is what a real lab does with floor paint for
+    # exactly the same reason.
+    lib.cyl('bay', 2.42, 0.004, (0, 0, 0.006), p['dark'], verts_n=72)
+    lib.ring('bay-edge', 96, 2.42, 2.50, 0.004, 0.012, p['yellow'])
+    lib.ring('walk-edge', 96, 4.30, 4.36, 0.004, 0.010, p['dark'])
+
+    # Dress the two runs that had none, and shelves above the first.
+    B.dress(p, r, 5.20, 5.60, seed=26)
+    B.shelf_run(p, r, 0.90, 2.10, z=1.98, rows=1, seed=27)

@@ -18,6 +18,7 @@ Placement convention: x, y is the centre of the item on the floor plan, rz is
 its rotation, and things that stand on a bench take the bench top as z.
 """
 import math
+import random
 
 import bpy
 
@@ -411,3 +412,120 @@ def door(p, x, y, rz=0.0, w=0.95, h=2.10, vision=True, leaf=True):
     if leaf:
         lib.cyl('dr-h', 0.014, 0.26, at(w / 2 - 0.09, 0.045, 1.05), p['steel'], 14)
         bpy.context.object.rotation_euler = (math.pi / 2, 0, rz)
+
+
+# --------------------------------------------------------------------------
+# the things that make a room look worked in
+# --------------------------------------------------------------------------
+#
+# A laboratory rendered from its fixed furniture alone reads as a showroom:
+# benches round the wall, a clean floor, nobody has ever run anything. What
+# fills a real one is the movable half - trolleys parked where they were last
+# pushed, a cylinder strapped to the wall, bins at the end of the run, a step
+# stool nobody put away. None of it is architecture and all of it is what the
+# eye uses to decide whether a place is used.
+
+def trolley(p, x, y, rz=0.0, w=0.80, d=0.52, loaded=True, seed=3):
+    """A two-shelf stainless trolley, parked."""
+    rng = random.Random(seed)
+    for z in (0.28, 0.80):
+        lib.box('trol-shelf', x, y, z, w, d, 0.025, p['steel'], rz=rz, bevel=0.006)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px = x + (sx * (w / 2 - 0.05)) * math.cos(rz) - (sy * (d / 2 - 0.05)) * math.sin(rz)
+            py = y + (sx * (w / 2 - 0.05)) * math.sin(rz) + (sy * (d / 2 - 0.05)) * math.cos(rz)
+            lib.cyl('trol-leg', 0.012, 0.80, (px, py, 0.42), p['steel'], verts_n=8)
+            lib.cyl('trol-cast', 0.035, 0.030, (px, py, 0.030), p['dark'], verts_n=10)
+    lib.box('trol-push', x, y, 0.96, w, 0.025, 0.025, p['steel'], rz=rz, bevel=0.004)
+    if loaded:
+        for i in range(rng.randint(3, 5)):
+            u = rng.uniform(-w / 2 + 0.10, w / 2 - 0.10)
+            v = rng.uniform(-d / 2 + 0.09, d / 2 - 0.09)
+            bx = x + u * math.cos(rz) - v * math.sin(rz)
+            by = y + u * math.sin(rz) + v * math.cos(rz)
+            hh = rng.uniform(0.09, 0.17)
+            lib.cyl('trol-item', rng.uniform(0.035, 0.055), hh,
+                    (bx, by, 0.815 + hh / 2),
+                    p['amber'] if rng.random() < 0.45 else p['glass'], verts_n=16)
+
+
+def cylinders(p, x, y, rz=0.0, n=3, gas='nitrogen'):
+    """Gas cylinders, chained to the wall as they have to be."""
+    colour = {'nitrogen': 'dark', 'argon': 'cobalt', 'air': 'green'}.get(gas, 'dark')
+    for i in range(n):
+        u = (i - (n - 1) / 2) * 0.30
+        cx = x + u * math.cos(rz)
+        cy = y + u * math.sin(rz)
+        lib.cyl('gas', 0.115, 1.36, (cx, cy, 0.68), p[colour], verts_n=20)
+        lib.cyl('gas-neck', 0.045, 0.14, (cx, cy, 1.42), p['steel'], verts_n=12)
+        lib.cyl('gas-cap', 0.085, 0.12, (cx, cy, 1.54), p['yellow'], verts_n=14)
+    # The chain. Unglamorous, and the single detail that says this is a
+    # laboratory rather than a picture of one.
+    lib.box('gas-chain', x, y, 1.02, 0.30 * n + 0.12, 0.012, 0.012, p['steel'],
+            rz=rz, bevel=0.0)
+
+
+def solvent_store(p, x, y, rz=0.0, w=0.90, h=1.35, d=0.52):
+    """A ventilated flammables cabinet, yellow because they all are."""
+    lib.box('sol-body', x, y, h / 2, w, d, h, p['yellow'], rz=rz, bevel=0.012)
+    lib.box('sol-split', x, y, h / 2, w * 0.02, d + 0.01, h * 0.92, p['dark'], rz=rz, bevel=0.0)
+    for sx in (-1, 1):
+        hx = x + sx * (w * 0.30) * math.cos(rz) - (d / 2 + 0.012) * math.sin(rz)
+        hy = y + sx * (w * 0.30) * math.sin(rz) + (d / 2 + 0.012) * math.cos(rz)
+        lib.box('sol-handle', hx, hy, h * 0.52, 0.025, 0.030, 0.14, p['dark'], rz=rz, bevel=0.004)
+    lib.box('sol-label', x, y - 0.0, h * 0.80, w * 0.52, 0.006, 0.20, p['red'],
+            rz=rz, bevel=0.0)
+    lib.cyl('sol-vent', 0.045, 0.30, (x, y, h + 0.15), p['steel'], verts_n=12)
+
+
+def extract_arm(p, x, y, z=2.30, rz=0.0, reach=1.05):
+    """An articulated extraction arm, dropped over a bench."""
+    lib.cyl('arm-boss', 0.075, 0.12, (x, y, z), p['steel'], verts_n=16)
+    ex = x + reach * math.cos(rz)
+    ey = y + reach * math.sin(rz)
+    lib.cyl('arm-a', 0.048, reach, ((x + ex) / 2, (y + ey) / 2, z - 0.22), p['inst'], verts_n=14)
+    ob = bpy.data.objects.get('arm-a')
+    if ob is not None:
+        ob.rotation_euler = (math.pi / 2, 0, rz + math.pi / 2)
+    lib.cyl('arm-b', 0.052, 0.46, (ex, ey, z - 0.50), p['inst'], verts_n=14)
+    lib.cyl('arm-hood', 0.135, 0.13, (ex, ey, z - 0.76), p['glass'], verts_n=18)
+
+
+def bins(p, x, y, rz=0.0, seed=2):
+    """Waste, glass and sharps, in a row, which is how they end up."""
+    rng = random.Random(seed)
+    for i, (col, hh) in enumerate((('dark', 0.68), ('cobalt', 0.52), ('yellow', 0.34))):
+        u = (i - 1) * 0.40
+        bx = x + u * math.cos(rz)
+        by = y + u * math.sin(rz)
+        lib.box('bin', bx, by, hh / 2, 0.34, 0.34, hh, p[col], rz=rz, bevel=0.02)
+        lib.box('bin-lid', bx, by, hh + 0.02, 0.36, 0.36, 0.035, p['dark'], rz=rz, bevel=0.01)
+        if rng.random() < 0.5:
+            lib.box('bin-tag', bx, by, hh * 0.72, 0.16, 0.004, 0.10, p['paper'],
+                    rz=rz, bevel=0.0)
+
+
+def step_stool(p, x, y, rz=0.0):
+    """Two steps, kicked somewhere near where it was used."""
+    lib.box('step-a', x, y, 0.11, 0.42, 0.34, 0.22, p['case'], rz=rz, bevel=0.012)
+    lib.box('step-b', x - 0.16 * math.sin(rz), y + 0.16 * math.cos(rz), 0.30,
+            0.42, 0.30, 0.16, p['case'], rz=rz, bevel=0.012)
+
+
+def chair(p, x, y, rz=0.0):
+    """A lab chair with a back, as opposed to a stool."""
+    lib.cyl('ch-base', 0.26, 0.030, (x, y, 0.028), p['dark'], verts_n=20)
+    lib.cyl('ch-post', 0.035, 0.42, (x, y, 0.25), p['steel'], verts_n=12)
+    lib.box('ch-seat', x, y, 0.47, 0.44, 0.42, 0.065, p['cobalt'], rz=rz, bevel=0.02)
+    lib.box('ch-back', x - 0.19 * math.sin(rz), y + 0.19 * math.cos(rz), 0.72,
+            0.42, 0.055, 0.38, p['cobalt'], rz=rz, bevel=0.02)
+
+
+def spill_kit(p, x, y, rz=0.0):
+    """A wall-hung spill kit and a fire extinguisher under it."""
+    lib.box('spill', x, y, 1.18, 0.34, 0.20, 0.44, p['yellow'], rz=rz, bevel=0.014)
+    lib.box('spill-tag', x, y - 0.0, 1.18, 0.22, 0.006, 0.16, p['dark'], rz=rz, bevel=0.0)
+    lib.cyl('ext', 0.075, 0.52, (x + 0.26 * math.cos(rz), y + 0.26 * math.sin(rz), 0.30),
+            p['red'], verts_n=16)
+    lib.cyl('ext-top', 0.040, 0.10, (x + 0.26 * math.cos(rz), y + 0.26 * math.sin(rz), 0.61),
+            p['dark'], verts_n=10)

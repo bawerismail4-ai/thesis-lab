@@ -66,6 +66,7 @@ export function Hall360({
   yaw0 = 0,
   pitch0 = 0,
   look = null,
+  className = '',
   children,
 }: {
   /** Folder the six faces live in, under the app's base URL. */
@@ -80,6 +81,8 @@ export function Hall360({
   pitch0?: number;
   /** Turn the view to face this, when it changes. Choosing a door walks you up to it. */
   look?: { yaw: number; pitch: number } | null;
+  /** An extra class on the room, for screens that need their own sizing. */
+  className?: string;
   children?: React.ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -216,7 +219,7 @@ export function Hall360({
 
   return (
     <div
-      className="hall"
+      className={className ? `hall ${className}` : 'hall'}
       ref={box}
       onPointerDown={down}
       onPointerMove={move}
