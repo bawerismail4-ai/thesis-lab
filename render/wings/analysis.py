@@ -25,6 +25,31 @@ EYES = {
 }
 
 
+def _on_the_desk(p, r, a, inset=1.00, z=0.786):
+    """A cup, a pad, a pen and a plant, laid out in the desk's own directions.
+
+    furnish.clutter spreads its things along the world's x and y, which on a
+    desk turned to follow the wall puts them behind the screens or off the
+    edge. Here t runs along the desk and `out` runs towards the chair.
+    """
+    rz = a + math.pi / 2
+
+    def spot(t, out):
+        x, y = B.at(r, a, inset + out)
+        return x + t * math.cos(rz), y + t * math.sin(rz)
+
+    lib.cyl('cup', 0.042, 0.095, (*spot(-0.52, 0.22), z + 0.048), p['cream'], verts_n=20)
+    lib.box('pad', *spot(0.44, 0.24), z + 0.006, 0.26, 0.19, 0.012, p['paper'],
+            rz=rz + 0.2, bevel=0.003)
+    lib.box('pen', *spot(0.46, 0.21), z + 0.018, 0.13, 0.009, 0.009, p['dark'], rz=rz + 0.5)
+    px, py = spot(0.80, 0.02)
+    lib.cyl('pot-s', 0.055, 0.075, (px, py, z + 0.038), p['dark'], verts_n=16)
+    for dx, dy, dz, rad in ((-0.02, 0.01, 0.0, 0.060), (0.02, -0.02, 0.01, 0.055),
+                            (0.0, 0.02, 0.03, 0.050), (0.01, 0.0, 0.04, 0.045)):
+        lib.ball('sprig', rad, (px + dx, py + dy, z + 0.11 + dz), p['leaf'], subdiv=2,
+                 squash=0.8)
+
+
 def furnish(p, r, h, style):
     # ---- the chromatography bench ---------------------------------------
     B.run(p, r, 0.85, 2.45)
@@ -52,7 +77,7 @@ def furnish(p, r, h, style):
         F.lounge(p, *B.at(r, a, 1.95), rz=a)
     F.monitors(p, *B.at(r, 5.15, 1.00), z=0.79, rz=5.15 + math.pi / 2, n=2, w=0.58, h=0.34)
     F.monitors(p, *B.at(r, 5.75, 1.00), z=0.79, rz=5.75 + math.pi / 2, n=1, w=0.64, h=0.38)
-    F.clutter(p, *B.at(r, 5.45, 1.05), 0.78, rz=5.45)
+    _on_the_desk(p, r, 5.15)
 
     # ---- the middle: a bench to lay a run out on ------------------------
     B.island(p, 0.05, 0.20, rad=1.55)
