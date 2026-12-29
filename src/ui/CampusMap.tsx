@@ -50,6 +50,26 @@ const IH = 2160;
 const MAXZ = 5;
 
 const src = (sky: Sky) => `${import.meta.env.BASE_URL}campus/aerial-${sky}.webp`;
+/*
+  The same campus, rendered at twice the width.
+
+  The picture everyone gets is 3840 across. That is sharp while the whole
+  site is on the screen, but an iPad is 2048 device pixels wide, so past
+  about 1.9 times in the browser is inventing pixels and the glass starts
+  to smear. The detailed plate is 7680 across - four times the pixels,
+  about two megabytes - so it is NOT part of the app's first download.
+  Nobody who only ever looks at the campus pays for it.
+
+  It is fetched the first time someone zooms past FINE, in the background,
+  with the ordinary picture still on the screen; when it arrives it takes
+  over, and the service worker keeps it from then on, offline included.
+  If it never arrives - a flaky connection, an older install that has not
+  got the file - nothing happens at all except that the picture stays as
+  it was. That is why this is a second <img> on top rather than a change
+  of src on the first: a src that fails leaves you with a broken image.
+*/
+const hiSrc = (sky: Sky) => `${import.meta.env.BASE_URL}campus/hi/aerial-${sky}.webp`;
+const FINE = 1.3;
 
 /**
  * Whether the wing names are on, remembered between visits.
@@ -162,6 +182,26 @@ export function CampusMap({
   const minZ = fill && box.pw ? Math.min(1, Math.min(box.sw / box.pw, box.sh / box.ph)) : 1;
   const minRef = useRef(1);
   minRef.current = minZ;
+
+  /*
+    Ask for the detailed plate once, and only once someone has gone in
+    far enough to want it. It is loaded into an Image() of its own first:
+    only when that has finished does the second <img> go on the page, so
+    the swap is instant and a failed fetch is invisible.
+  */
+  const [fine, setFine] = useState(false);
+  const want = useRef(false);
+  useEffect(() => {
+    setFine(false);
+    want.current = false;
+  }, [sky]);
+  useEffect(() => {
+    if (fine || want.current || zoom < FINE) return;
+    want.current = true;
+    const img = new Image();
+    img.onload = () => setFine(true);
+    img.src = hiSrc(sky);
+  }, [zoom, sky, fine]);
   // Shown until the first time the picture is moved, and then never again
   // in this visit. It is there for the person who does not know the
   // picture moves; once they know, it is in the way.
@@ -359,6 +399,7 @@ export function CampusMap({
           draggable={false}
           onLoad={onReady}
         />
+        {fine && <img className="campus-shot fine" src={hiSrc(sky)} alt="" draggable={false} />}
         {wings &&
           WING_TAGS.map((t) => (
             <button

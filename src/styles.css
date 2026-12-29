@@ -3274,3 +3274,11 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
     bottom: auto;
   }
 }
+/* The detailed campus lies exactly over the ordinary one. It is only on
+   the page once it has finished loading, so there is no blank moment and
+   no half-drawn picture; if it never loads, what is underneath is still
+   the campus. */
+.campus-shot.fine {
+  position: absolute;
+  inset: 0;
+}

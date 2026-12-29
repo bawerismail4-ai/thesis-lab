@@ -75,10 +75,13 @@ export default defineConfig({
         // in, open the notebook or record a result. A room is fetched the
         // first time you walk into it and kept from then on, so it is there
         // offline afterwards without making the first install carry it.
-        globIgnores: ['**/lab/people/**', '**/wings/**'],
+        // The detailed campus is the same bargain again: four pictures of
+        // about two megabytes, none of which is needed unless somebody
+        // zooms in. Fetched on the first zoom, kept from then on.
+        globIgnores: ['**/lab/people/**', '**/wings/**', '**/campus/hi/**'],
         maximumFileSizeToCacheInBytes: 14 * 1024 * 1024,
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/lab\/people\//, /^\/wings\//],
+        navigateFallbackDenylist: [/^\/lab\/people\//, /^\/wings\//, /^\/campus\/hi\//],
         runtimeCaching: [
           {
             urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/wings/'),
@@ -88,6 +91,15 @@ export default defineConfig({
               // Six faces a room, and room enough for every wing of the
               // campus once they are all built.
               expiration: { maxEntries: 120 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: ({ url }: { url: URL }) => url.pathname.includes('/campus/hi/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bawars-lab-campus',
+              expiration: { maxEntries: 8 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },
