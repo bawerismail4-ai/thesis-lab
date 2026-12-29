@@ -217,7 +217,7 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The design table',
     about: 'What matters, what drives it, and where the safe region is.',
     stem: 'qbd-table',
-    built: false,
+    built: true,
     eye: [0.64, -3.03, 1.62],
     yaw0: -12,
     spots: [
