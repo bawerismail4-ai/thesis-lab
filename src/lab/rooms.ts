@@ -303,9 +303,9 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The chromatography bench',
     about: 'Where a sample stops being a sample and becomes a number.',
     stem: 'analysis-hplc',
-    built: false,
+    built: true,
     eye: [0.3, 4.29, 1.62],
-    yaw0: 4,
+    yaw0: -90,
     spots: [
       { id: 'hplc', at: on(ANA_R, 1.15, 0.25, 1.25), label: 'The HPLC assay', to: '#/procedures' },
       { id: 'content', at: on(ANA_R, 1.8, 0.25, 1.25), label: 'Drug content', to: '#/s/eval-content' },
