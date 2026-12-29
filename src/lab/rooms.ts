@@ -143,9 +143,16 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The supervision table',
     about: 'Where the work is shown to somebody else.',
     stem: 'pavilion-supervision',
-    built: false,
+    built: true,
     eye: [0.46, -2.2, 1.62],
-    yaw0: 168,
+    // Looking ACROSS the pavilion, not at the table. The table stands
+    // against the drum wall, so facing it means facing four metres of
+    // bronze fluting with the table edge-on across the bottom of the
+    // screen - which is what arriving here looked like at first. From the
+    // same spot, turned the other way, you get the molecule on its dais
+    // with the library behind it, and the table is at your back where you
+    // would expect it when you sit down.
+    yaw0: 12,
     spots: [
       { id: 'table', at: on(PAV_R, 4.92, 2.05, 0.95), label: 'Supervision', to: '#/supervisor' },
       { id: 'notice', at: on(PAV_R, 3.83, 0.3, 1.5), label: 'Chapter readiness', to: '#/readiness' },

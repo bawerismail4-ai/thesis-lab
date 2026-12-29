@@ -166,7 +166,47 @@ for (const room of ROOMS) {
 
   await page.goto(`${URL0}#/room/${room.id}`);
   await page.locator('.hall').waitFor({ timeout: 40000 });
-  await page.screenshot({ path: `${OUT}/${room.id}.png` });
+  await page.waitForTimeout(700);
+  const shot = await page.screenshot({ path: `${OUT}/${room.id}.png` });
+
+  // No hole in the view you arrive at.
+  //
+  // Six flat pictures are stood up as the six walls of a box with you in
+  // the middle. At most angles the browser draws all of them; at a few it
+  // quietly drops the one you are only catching the edge of, and that
+  // leaves a band of pure black down the side of the screen. In the
+  // entrance hall nobody could see it, because the wall behind it is black
+  // anyway. In a lit room it is glaring, and the only cure is to arrive
+  // facing an angle where it does not happen - so every room is checked
+  // for it here, and the arrival angle moved until the check passes.
+  //
+  // The test is the colour of the page behind the room: a rendered picture
+  // of a lit room almost never repeats one exact colour, so a screen with
+  // more than a little of the backdrop in it is showing a hole. A good
+  // arrival measures under one per cent; the fault measures six to fifty.
+  const black = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const back = getComputedStyle(document.querySelector('.hall')).backgroundColor;
+    const m = back.match(/\d+/g) || ['0', '0', '0'];
+    const [br, bg, bb] = m.map(Number);
+    // The bottom fifth is the foot bar and its shadow, which is meant to
+    // be dark, so the count stops above it.
+    const h = Math.floor(c.height * 0.8);
+    const d = g.getImageData(0, 0, c.width, h).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] === br && d[i + 1] === bg && d[i + 2] === bb) n++;
+    }
+    return n / (c.width * h);
+  }, shot.toString('base64'));
+  check(black < 0.025, `${room.name}: no hole in the view you arrive at (${(black * 100).toFixed(1)}%)`);
 }
 
 // ---- walking between the rooms of one wing --------------------------------

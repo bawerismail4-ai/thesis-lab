@@ -277,3 +277,43 @@ into a committed render is the same permanent public address that a face is.
 `tests/hall.test.ts` enforces all of it — no person helpers, no module that
 calls one, and exactly one `bpy.data.images.load` in the whole stack, the one
 inside `tonemap` that reads back its own EXR.
+
+## The hole in the view, and why every room is checked for it
+
+Six flat pictures are stood up as the six walls of a box with the viewer in
+the middle. At most angles the browser draws all six. At a few it quietly
+drops the wall that is only caught at its edge, and the page behind shows
+through as a band down the side of the screen.
+
+Measured in Chromium at 1100 x 760, looking at the supervision room:
+
+| view angle | what happens |
+|---|---|
+| -8 to +50, 100, 130, 170, 200, 250 | whole screen is the room |
+| -12 | 64 px band down the left |
+| -20 | 150 px band |
+| -45 | the left half of the screen is empty |
+| 280 | 129 px band down the right |
+
+It is not the pictures: every face is 1536 px and none has a dark edge.
+Hiding each wall in turn at -12 shows that only the front wall is being
+drawn at all. Nothing in CSS fixed it - not `backface-visibility`, not
+`will-change`, not promoting the faces to their own layers. Making the
+faces 6 % larger halved the band, which is the giveaway: the wall is there,
+the browser is not drawing it.
+
+Two things follow.
+
+1. **Every room is checked.** `npm run test:rooms` counts how much of the
+   arrival screen is the page's own background colour. A rendered picture
+   of a lit room almost never repeats one exact colour: a good arrival
+   measures about 1 %, the fault 6 % to 48 %. The check fails above 2.5 %.
+   If a new room fails it, move `yaw0` in `src/lab/rooms.ts` - no re-render
+   is needed, because the pictures are fine.
+
+2. **The cure for good is overlap in the pictures themselves.** Render each
+   face with a 94 degree camera instead of 90, and give `.hall-face` a
+   matching `scale(1.072)`. Each wall then carries two spare degrees on
+   every side, so the browser never has to draw a wall it can barely see,
+   and no picture is stretched to do it. That costs nothing extra at render
+   time and should be done for the eight rooms still to come.
