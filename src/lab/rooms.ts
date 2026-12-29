@@ -254,9 +254,9 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The chamber room',
     about: 'The same batches, at four conditions, over a year.',
     stem: 'stability-chambers',
-    built: false,
+    built: true,
     eye: [-3.7, 1.53, 1.62],
-    yaw0: -68,
+    yaw0: 0,
     spots: [
       { id: 'long', at: on(STA_R, 1.35, 0.3, 1.3), label: 'Long term, 25 \u00b0C', to: '#/s/eval-stability' },
       { id: 'accel', at: on(STA_R, 2.75, 0.3, 1.3), label: 'Accelerated, 40 \u00b0C', to: '#/s/eval-stability' },
