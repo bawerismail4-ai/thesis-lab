@@ -123,7 +123,7 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The library',
     about: 'What has been read, and what it was used for.',
     stem: 'pavilion-library',
-    built: false,
+    built: true,
     eye: [-3.78, 0.94, 1.62],
     // Facing the molecule on its dais, which is what the room is arranged
     // around and the thing worth arriving in front of.

@@ -363,23 +363,49 @@ def curved_shelves(p, r, a0, a1, h=2.10, z0=0.40, rows=5, lit=True, seed=5):
             if lit and i < rows:
                 lib.box('shelf-led', (r - 0.06) * math.cos(a), (r - 0.06) * math.sin(a),
                         z + 0.048, 0.015, chord * 0.94, 0.013, strip, rz=a, bevel=0.0)
+    # Fill the shelves with books, spine by spine.
+    #
+    # The first version scattered `span * 2.6` objects along each row -
+    # about three - and over eight metres of shelving that is not a library,
+    # it is three ornaments on a bare wall. A shelf is read by its RUN: a
+    # block of spines of slightly different heights and thicknesses, then a
+    # gap, then another block. So this walks the arc placing one book at a
+    # time, in runs, with the gaps that make the runs visible.
     for i in range(rows):
         z = z0 + h * i / rows
-        for _ in range(int(abs(span) * 2.6)):
-            a = rng.uniform(a0 + 0.04, a1 - 0.04)
-            cr = r - 0.26
+        a = a0 + 0.05
+        cr = r - 0.26
+        end = a1 - 0.05
+        while a < end:
+            if rng.random() < 0.13:
+                # A gap: a few centimetres of nothing, or something that is
+                # not a book standing where the books stop.
+                gap = rng.uniform(0.07, 0.22)
+                if rng.random() < 0.45:
+                    ox, oy = cr * math.cos(a + gap / (2 * cr)), cr * math.sin(a + gap / (2 * cr))
+                    mat = rng.choice([p['accent'], p['dark'], p['cream']])
+                    if rng.random() < 0.5:
+                        rr = rng.uniform(0.05, 0.085)
+                        lib.ball('bowl', rr, (ox, oy, z + rr * 0.75 + 0.02), mat,
+                                 subdiv=2, squash=0.72)
+                    else:
+                        lib.box('objet', ox, oy, z + 0.08, 0.13, 0.11, 0.13, mat,
+                                rz=a, bevel=0.03)
+                a += gap / cr
+                continue
+            t = rng.uniform(0.028, 0.062)          # how thick this one is
+            bh = rng.uniform(0.17, 0.27)           # and how tall
             ox, oy = cr * math.cos(a), cr * math.sin(a)
-            kind = rng.random()
-            mat = rng.choice([p['cream'], p['paper'], p['accent'], p['dark'], p['amber']])
-            if kind < 0.55:
-                bh = rng.uniform(0.17, 0.26)
-                lib.box('book', ox, oy, z + bh / 2 + 0.02, 0.16, rng.uniform(0.05, 0.12), bh,
-                        mat, rz=a, bevel=0.005)
-            elif kind < 0.8:
-                rr = rng.uniform(0.055, 0.10)
-                lib.ball('bowl', rr, (ox, oy, z + rr * 0.75 + 0.02), mat, subdiv=2, squash=0.72)
-            else:
-                lib.box('objet', ox, oy, z + 0.09, 0.14, 0.13, 0.14, mat, rz=a, bevel=0.03)
+            mat = rng.choice([p['cream'], p['paper'], p['accent'], p['dark'],
+                              p['amber'], p['cream'], p['paper']])
+            ob = lib.box('book', ox, oy, z + bh / 2 + 0.02, rng.uniform(0.15, 0.19), t, bh,
+                         mat, rz=a, bevel=0.004)
+            # One in twenty leans, which is what stops a shelf looking
+            # machined. It leans along the shelf, not out of it.
+            if ob is not None and rng.random() < 0.05:
+                ob.rotation_euler = (0.0, rng.uniform(0.13, 0.22) * rng.choice((-1, 1)), a)
+                ob.location[2] = z + bh / 2 * 0.97 + 0.02
+            a += (t + 0.004) / cr
 
 
 def plinth(p, cx, cy, r=1.55, h=0.30, lit=True):
