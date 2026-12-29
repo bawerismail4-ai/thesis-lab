@@ -103,7 +103,7 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The instrument room',
     about: 'Where a sample is measured, not made.',
     stem: 'preform-instruments',
-    built: false,
+    built: true,
     eye: [-1.05, -3.7, 1.58],
     yaw0: 18,
     spots: [
