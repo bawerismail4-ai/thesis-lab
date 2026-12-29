@@ -26,8 +26,9 @@ def furnish(p, r, h, style):
     F.plinth(p, 0, 0, r=1.95, h=0.09, lit=False)
     F.worktable(p, 0, 0, rz=0.0, w=3.00, d=1.40, h=0.74)
     for t, a in ((-0.85, 0), (0.0, 0), (0.85, 0)):
-        F.lounge(p, t, -1.15, rz=0.0)
-        F.lounge(p, t, 1.15, rz=math.pi)
+        # Both rows look at the table in the middle, not out at the walls.
+        F.lounge(p, t, -1.15, rz=F.facing(t, -1.15, t, 0.0))
+        F.lounge(p, t, 1.15, rz=F.facing(t, 1.15, t, 0.0))
     F.clutter(p, -0.55, 0.05, 0.77, rz=0.1)
     F.clutter(p, 0.80, -0.10, 0.77, rz=-0.4, seed=5)
 

@@ -45,13 +45,22 @@ def at(a, inset):
 
 def furnish(p, r, h, style):
     # ---- the middle: the molecule, lit, on a dais ------------------------
-    F.plinth(p, 0, 0, r=1.70, h=0.28)
-    F.molecule_sculpture(p, 0, 0, 1.38, span=3.15, lift=0.46, base_z=0.32)
+    # Low enough to see over, and small enough to walk round.
+    #
+    # It was built 3.15 m across with its atoms centred at 1.38 m, which is
+    # eye height: standing two metres from it you saw nothing of the room
+    # but the molecule. A thing in the middle of a round room is seen from
+    # every seat in it, so it has to sit below the eye line - the top atom
+    # is now at about 1.40 m, and you look over it at whoever is opposite.
+    F.plinth(p, 0, 0, r=1.38, h=0.28)
+    F.molecule_sculpture(p, 0, 0, 1.00, span=2.20, lift=0.28, base_z=0.32)
 
     # ---- 0 to 45 deg: the writing alcove, facing out ---------------------
     for a in (0.22, 0.74):
-        F.worktable(p, *at(a, 1.00), rz=a + math.pi / 2, w=1.75, d=0.80)
-        F.lounge(p, *at(a, 1.92), rz=a)
+        dx, dy = at(a, 1.00)
+        cx, cy = at(a, 1.92)
+        F.worktable(p, dx, dy, rz=a + math.pi / 2, w=1.75, d=0.80)
+        F.lounge(p, cx, cy, rz=F.facing(cx, cy, dx, dy))
     F.monitors(p, *at(0.22, 1.00), z=0.79, rz=0.22 + math.pi / 2, n=1, w=0.66, h=0.38)
     F.clutter(p, *at(0.74, 1.02), 0.79, rz=0.74)
     F.wall_art(p, r, 0.48, z=1.74, w=1.30, h=0.92)
@@ -69,7 +78,10 @@ def furnish(p, r, h, style):
 
     # ---- 126 to 226 deg: the library -------------------------------------
     F.curved_shelves(p, r, 2.32, 3.72, h=2.00, z0=0.46, rows=5)
-    F.lounge(p, *at(2.72, 1.55), rz=2.72 + math.pi)
+    # The reading chair by the shelves looks back into the room, at the
+    # lit molecule on its dais, which is the thing worth looking at.
+    _rx, _ry = at(2.72, 1.55)
+    F.lounge(p, _rx, _ry, rz=F.facing(_rx, _ry, 0.0, 0.0))
     F.floor_lamp(p, *at(2.52, 1.15))
     F.coffee_point(p, r, 3.95)
 
@@ -84,8 +96,11 @@ def furnish(p, r, h, style):
     for t in (-0.62, 0.62):
         ox, oy = t * math.cos(SUP + math.pi / 2), t * math.sin(SUP + math.pi / 2)
         nx, ny = 0.82 * math.cos(SUP), 0.82 * math.sin(SUP)
-        F.lounge(p, sx + ox - nx, sy + oy - ny, rz=SUP)
-        F.lounge(p, sx + ox + nx, sy + oy + ny, rz=SUP + math.pi)
+        # Two people across a table, each looking at the other.
+        F.lounge(p, sx + ox - nx, sy + oy - ny,
+                 rz=F.facing(sx + ox - nx, sy + oy - ny, sx + ox, sy + oy))
+        F.lounge(p, sx + ox + nx, sy + oy + ny,
+                 rz=F.facing(sx + ox + nx, sy + oy + ny, sx + ox, sy + oy))
     F.clutter(p, sx, sy, 0.78, rz=SUP)
     F.wall_art(p, r, SUP + 0.26, z=1.78, w=1.45, h=1.00)
 

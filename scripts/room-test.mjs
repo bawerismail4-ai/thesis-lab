@@ -283,6 +283,77 @@ for (const room of ROOMS.filter((r) => r.built)) {
   await page.getByText('Rooms you can walk into').waitFor({ timeout: 40000 });
 }
 
+// ---- looking closer -------------------------------------------------------
+//
+// A room is six flat pictures on the inside of a cube, so "closer" can only
+// mean a narrower lens. The labels are placed through the same number, so if
+// zoom works at all they stay on the things they name - and if it is wired
+// up wrongly they drift off, which is why one is measured here rather than
+// just reading the lens.
+//
+// The buttons are tested, not only the pinch. The campus taught that lesson:
+// a gesture nobody has been told about is the same as no gesture at all, and
+// on a laptop there is no second finger to pinch with.
+await page.goto(`${URL0}#/room/qbd-table`);
+await page.locator('.hall').waitFor({ timeout: 40000 });
+await page.locator('.hall-wait').waitFor({ state: 'detached', timeout: 60000 });
+await page.waitForTimeout(400);
+const lens = () => page.locator('.hall').evaluate((e) => parseFloat(getComputedStyle(e).perspective));
+const firstLabel = async () => {
+  const l = page.locator('.hall-spot').first();
+  return (await l.count()) ? l.boundingBox() : null;
+};
+const lensWide = await lens();
+const labelWide = await firstLabel();
+await page.getByRole('button', { name: 'Look closer' }).click();
+await page.waitForTimeout(250);
+await page.getByRole('button', { name: 'Look closer' }).click();
+await page.waitForTimeout(350);
+const lensClose = await lens();
+const labelClose = await firstLabel();
+check(lensClose > lensWide * 1.4, `"Look closer" looks closer (${Math.round(lensWide)} to ${Math.round(lensClose)} px)`);
+check(
+  !!labelWide && !!labelClose && Math.abs(labelClose.x - labelWide.x) > 20,
+  'and the labels move with the things they name, instead of sitting still',
+);
+await page.getByRole('button', { name: 'Look wider' }).click();
+await page.getByRole('button', { name: 'Look wider' }).click();
+await page.waitForTimeout(350);
+check(Math.abs((await lens()) - lensWide) < 1, 'and "Look wider" puts the room back as it was');
+// A label is still a way through, zoomed or not.
+await page.locator('.hall-spot').first().click();
+await page.waitForTimeout(900);
+check(
+  (await page.evaluate(() => location.hash)) !== '#/room/qbd-table',
+  'and touching one still opens its screen',
+);
+
+// ---- a room that is still arriving ----------------------------------------
+//
+// Six walls are 300 to 600 KB each. On a first visit over a real connection
+// they come in one at a time, and before this check existed the screen was
+// black - or black with one lit strip down the side - for several seconds,
+// which is indistinguishable from an app that has crashed. It was reported
+// as one.
+await page.route(/wings\/.*\.webp/, async (r) => {
+  await new Promise((k) => setTimeout(k, 2500));
+  await r.continue();
+});
+await page.goto(`${URL0}#/room/analysis-hplc`);
+await page.locator('.hall').waitFor({ timeout: 40000 });
+const cover = page.locator('.hall-wait');
+const covered = (await cover.count()) > 0;
+check(covered, 'a room that is still loading says so, instead of showing black');
+if (covered) {
+  check(
+    /walls/.test(await cover.innerText()),
+    `and it counts the walls in (${(await cover.innerText()).replace(/\n/g, ' ')})`,
+  );
+}
+await cover.waitFor({ state: 'detached', timeout: 90000 });
+check(true, 'and it gets out of the way once the room is there');
+await page.unroute(/wings\/.*\.webp/);
+
 // ---- walking between the rooms of one wing --------------------------------
 await page.goto(`${URL0}#/room/preform-bench`);
 await page.locator('.hall').waitFor({ timeout: 40000 });

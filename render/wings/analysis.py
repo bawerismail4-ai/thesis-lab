@@ -73,8 +73,11 @@ def furnish(p, r, h, style):
 
     # ---- the desks: where it stops being a sample and becomes a result --
     for a in (5.15, 5.75):
-        F.worktable(p, *B.at(r, a, 1.00), rz=a + math.pi / 2, w=1.90, d=0.85)
-        F.lounge(p, *B.at(r, a, 1.95), rz=a)
+        dx, dy = B.at(r, a, 1.00)
+        cx, cy = B.at(r, a, 1.95)
+        F.worktable(p, dx, dy, rz=a + math.pi / 2, w=1.90, d=0.85)
+        # Drawn up to the desk, looking at it, not sideways past it.
+        F.lounge(p, cx, cy, rz=F.facing(cx, cy, dx, dy))
     F.monitors(p, *B.at(r, 5.15, 1.00), z=0.79, rz=5.15 + math.pi / 2, n=2, w=0.58, h=0.34)
     F.monitors(p, *B.at(r, 5.75, 1.00), z=0.79, rz=5.75 + math.pi / 2, n=1, w=0.64, h=0.38)
     _on_the_desk(p, r, 5.15)

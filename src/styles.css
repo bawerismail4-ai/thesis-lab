@@ -3272,3 +3272,47 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   position: absolute;
   inset: 0;
 }
+
+/*
+  Standing in a room: looking closer, and waiting for the walls.
+*/
+.hall-zoom {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 0.6rem);
+  right: 0.6rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.hall-zoom .btn {
+  min-width: 2.4rem;
+  padding: 0.35rem 0;
+  font-size: 1.1rem;
+  line-height: 1;
+  background: #0d1420e8;
+  color: #eef4fb;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(6px);
+}
+.hall-zoom .btn:disabled {
+  opacity: 0.45;
+}
+/* The cover that stands in for a room that has not finished loading. It is
+   opaque on purpose: half a room is more alarming than none. */
+.hall-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  background: #0b1018;
+  color: #eef4fb;
+  text-align: center;
+}
+.hall-wait p {
+  margin: 0;
+}

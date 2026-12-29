@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.32.0',
+    date: '2026-12-29',
+    headline: 'Look closer inside a room, and no more black screen while one opens.',
+    items: [
+      'Inside a room you can now look closer: pinch with two fingers, or use the + and \u2212 buttons at the top right. The labels stay on the things they name.',
+      'A room that is still loading says so and counts the walls in, instead of showing black. Six walls at about half a megabyte each take a moment on a phone.',
+      'The campus map stays smoother while you pinch it, and the sharp picture is now decoded out of the way rather than on the screen you are moving.',
+      'Every chair in every room faces the table or desk it belongs to. Several rooms had them turned away.',
+      'The sumatriptan succinate model in the pavilion is lower and smaller, so you can see the room over it instead of only it.',
+    ],
+  },
+  {
     version: '1.31.0',
     date: '2026-12-29',
     headline: 'The whole campus is open: all twelve rooms, and the old building retired.',

@@ -62,6 +62,21 @@ def sofa(p, x, y, w=2.60, rz=0.0, back=True):
         lib.box('sofa-back', bx, by, 0.60, w, 0.26, 0.54, p['uph'], rz=rz, bevel=0.10)
 
 
+def facing(x, y, tx, ty):
+    """The rotation that turns a chair at (x, y) to look at (tx, ty).
+
+    A chair's rotation says where its BACK is, not where it looks, and that
+    is the whole trap: writing the angle of the table puts the backrest
+    between the person and the table. A room of six chairs went out with
+    their backs to the table that way, and the same slip had every chair
+    beside a wall desk sitting sideways to it.
+
+    So no room writes a chair's angle by hand any more. It says what the
+    chair looks at, and this works out the rest.
+    """
+    return math.atan2(tx - x, -(ty - y))
+
+
 def lounge(p, x, y, rz=0.0, swivel=True):
     """A swivel tub chair on a disc foot, as in every one of the references."""
     lib.cyl('chair-foot', 0.26, 0.035, (x, y, 0.018), p['accent'], verts_n=36)

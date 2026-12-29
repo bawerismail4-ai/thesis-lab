@@ -56,6 +56,8 @@ const lensFor = (w: number, h: number) => Math.max(1, Math.min(0.95 * h, 0.9 * w
 
 /** Pitch is clamped: there is a ceiling and a floor, and no reason to roll. */
 const PITCH_MAX = 42;
+/** As close as the 1536-pixel walls can be looked at without going soft. */
+const ZOOM_MAX = 2.6;
 
 export function Hall360({
   base,
@@ -89,7 +91,25 @@ export function Hall360({
   const [view, setView] = useState({ yaw: yaw0, pitch: pitch0 });
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [ready, setReady] = useState(0);
+  /*
+    How far in you are looking.
+
+    A room is six flat pictures on the inside of a cube, so there is nothing
+    to walk towards: "closer" can only mean a narrower field of view, the
+    way a lens works. That is exactly what the perspective distance does, so
+    zooming is one multiplication on it - and because the hotspots are
+    placed through the same number, every label stays on the thing it names
+    without a line of extra work.
+
+    It stops at 2.6. Each wall is 1536 pixels across about a quarter-turn,
+    so past roughly that the screen is showing pixels the render never had,
+    and a blurred bench is not worth the disappointment.
+  */
+  const [zoom, setZoom] = useState(1);
   const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
+  const pinch = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const span0 = useRef(0);
+  const zoom0 = useRef(1);
 
   useEffect(() => {
     const el = box.current;
@@ -158,14 +178,37 @@ export function Hall360({
 
   const down = useCallback(
     (e: React.PointerEvent) => {
-      if ((e.target as HTMLElement).closest('.hall-spot, .hall-over')) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
+      // A press that lands on something pressable belongs to it. Taking
+      // the pointer for a turn here swallows the click whole: that is what
+      // kept the zoom buttons from doing anything the first time they were
+      // added, and it is the same fault that had frozen the campus.
+      if ((e.target as HTMLElement).closest('.hall-spot, .hall-over, .hall-zoom')) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pinch.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch.current.size === 2) {
+        // Two fingers down: stop turning and start zooming, from whatever
+        // the gap between them is now.
+        drag.current = null;
+        const [a, b] = [...pinch.current.values()];
+        span0.current = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        zoom0.current = zoom;
+        return;
+      }
       drag.current = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch };
     },
-    [view],
+    [view, zoom],
   );
   const move = useCallback(
     (e: React.PointerEvent) => {
+      if (pinch.current.has(e.pointerId)) {
+        pinch.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (pinch.current.size === 2) {
+        const [a, b] = [...pinch.current.values()];
+        const span = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        setZoom(Math.min(ZOOM_MAX, Math.max(1, (zoom0.current * span) / span0.current)));
+        return;
+      }
       const d = drag.current;
       if (!d) return;
       const k = 0.18;
@@ -177,6 +220,7 @@ export function Hall360({
     [],
   );
   const up = useCallback((e: React.PointerEvent) => {
+    pinch.current.delete(e.pointerId);
     drag.current = null;
     // A browser releases the capture itself when a real pointer lifts, but
     // not for an event that was dispatched by hand; left held, every later
@@ -191,7 +235,7 @@ export function Hall360({
   // and each face is nudged a hair outwards; without that the browser leaves
   // a hairline of background where two faces meet.
   const S = Math.max(size.w, size.h) || 1;
-  const f = lensFor(size.w || 1, size.h || 1);
+  const f = lensFor(size.w || 1, size.h || 1) * zoom;
 
   // The box the walls and the pictures share: a square centred on the view.
   const square = {
@@ -319,6 +363,53 @@ export function Hall360({
             );
           })}
       </div>
+      {/*
+        The buttons that say the room can be looked into.
+
+        The same lesson the campus taught: pinching worked there for weeks
+        and still read as a picture that would not move, because nothing on
+        the screen said otherwise. A room is worse, because there is no
+        scroll bar and no second finger on a laptop at all.
+      */}
+      <div className="hall-zoom">
+        <button
+          type="button"
+          className="btn small"
+          aria-label="Look closer"
+          onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z * 1.35))}
+          disabled={zoom >= ZOOM_MAX - 0.001}
+        >
+          +
+        </button>
+        <button
+          type="button"
+          className="btn small"
+          aria-label="Look wider"
+          onClick={() => setZoom((z) => Math.max(1, z / 1.35))}
+          disabled={zoom <= 1.001}
+        >
+          &minus;
+        </button>
+      </div>
+
+      {/*
+        What you see while the six walls are still arriving.
+
+        Before this, a room opened on black. On a first visit each wall is
+        300 to 600 KB and they come in one at a time, so for several seconds
+        the screen was either entirely black or black with one lit strip
+        down the side - which looks exactly like an app that has crashed,
+        and was reported as one. Now the room says what it is and counts its
+        walls in, and the pictures are only uncovered once all six are here.
+      */}
+      {ready < FACES.length && (
+        <div className="hall-wait">
+          <p className="muted small">Opening the room&hellip;</p>
+          <p className="small">
+            {ready} of {FACES.length} walls
+          </p>
+        </div>
+      )}
       <div className="hall-over">{children}</div>
     </div>
   );

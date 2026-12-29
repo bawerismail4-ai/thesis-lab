@@ -191,6 +191,21 @@ export function CampusMap({
   */
   const [fine, setFine] = useState(false);
   const want = useRef(false);
+  /*
+    Whether a finger is on the glass right now.
+
+    The detailed plate is 7680 by 4320. That is a sharp picture and about
+    130 MB once a browser has decoded it, and the browser redraws it at
+    every new scale - so on an iPad a pinch that has to carry it stutters,
+    while the same pinch on a laptop does not. The sharpness is only wanted
+    when you have STOPPED and are looking; during the gesture itself the
+    ordinary plate underneath is what you are watching move.
+
+    So the detailed layer steps out of the way while fingers are down and
+    comes back when they lift. Nothing is re-fetched: it is still in the
+    page, just not being drawn.
+  */
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     setFine(false);
     want.current = false;
@@ -199,8 +214,14 @@ export function CampusMap({
     if (fine || want.current || zoom < FINE) return;
     want.current = true;
     const img = new Image();
-    img.onload = () => setFine(true);
+    img.decoding = 'async';
     img.src = hiSrc(sky);
+    // decode() does the expensive part off the main thread, so putting the
+    // picture on the page does not freeze the app for the length of a
+    // 33-megapixel decode. Browsers without it fall back to the load event.
+    const show = () => setFine(true);
+    if (img.decode) img.decode().then(show, () => undefined);
+    else img.onload = show;
   }, [zoom, sky, fine]);
   // Shown until the first time the picture is moved, and then never again
   // in this visit. It is there for the person who does not know the
@@ -348,6 +369,7 @@ export function CampusMap({
         // first build of this did, and no building could be opened once you
         // had zoomed in.
         if ((e.target as HTMLElement).closest('button')) return;
+        setBusy(true);
         const r = e.currentTarget.getBoundingClientRect();
         touch.current.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
         if (touch.current.size === 1) {
@@ -376,10 +398,12 @@ export function CampusMap({
       onPointerUp={(e) => {
         touch.current.delete(e.pointerId);
         drag.current = null;
+        if (touch.current.size === 0) setBusy(false);
       }}
       onPointerCancel={(e) => {
         touch.current.delete(e.pointerId);
         drag.current = null;
+        if (touch.current.size === 0) setBusy(false);
       }}
     >
       <div
@@ -390,6 +414,12 @@ export function CampusMap({
           width: box.pw || undefined,
           height: box.ph || undefined,
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+          // Every pin and every wing name has to be scaled back DOWN by the
+          // same amount, or they grow with the picture. Writing it once
+          // here, as a custom property the stylesheet reads, means a pinch
+          // changes one inline style rather than one for each of thirty-odd
+          // labels - which is what the browser has to recompute per frame.
+          ['--z' as string]: zoom,
         }}
       >
         <img
@@ -399,7 +429,16 @@ export function CampusMap({
           draggable={false}
           onLoad={onReady}
         />
-        {fine && <img className="campus-shot fine" src={hiSrc(sky)} alt="" draggable={false} />}
+        {fine && (
+          <img
+            className="campus-shot fine"
+            src={hiSrc(sky)}
+            alt=""
+            draggable={false}
+            decoding="async"
+            style={busy ? { visibility: 'hidden' } : undefined}
+          />
+        )}
         {wings &&
           WING_TAGS.map((t) => (
             <button
@@ -409,7 +448,7 @@ export function CampusMap({
               style={{
                 left: `${t.x * 100}%`,
                 top: `${t.y * 100}%`,
-                transform: `translate(-50%, -50%) scale(${1 / zoom})`,
+                transform: 'translate(-50%, -50%) scale(calc(1 / var(--z)))',
               }}
               onClick={() => onWing?.(t.wing)}
               disabled={!onWing}
@@ -435,7 +474,7 @@ export function CampusMap({
                 style={{
                   left: `${p.x * 100}%`,
                   top: `${p.y * 100}%`,
-                  transform: `translate(-50%, -50%) scale(${1 / zoom})`,
+                  transform: 'translate(-50%, -50%) scale(calc(1 / var(--z)))',
                 }}
                 title={r.name}
                 aria-label={r.name}
