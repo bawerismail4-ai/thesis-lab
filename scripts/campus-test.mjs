@@ -67,7 +67,7 @@ await page.getByText('Outside: the molecule').first().waitFor({ timeout: 180000 
 // which is what every other suite uses to start on the dashboard instead.
 await page.waitForTimeout(2500);
 check((page.url().split('#')[1] ?? '') === '', `a new app opens on "#/", the home screen (got "${page.url().split('#')[1] ?? ''}")`);
-check(await page.locator('.outside-shot').isVisible(), 'and the home screen is the campus itself');
+check(await page.locator('.campus-shot').isVisible(), 'and the home screen is the campus itself');
 const heading = await page.locator('header').first().innerText().catch(() => '');
 check(/Outside: the molecule/.test(heading), `and it is titled as the campus (${heading.split('\n')[0]})`);
 
@@ -99,14 +99,14 @@ check(
 await old.close();
 
 await page.goto(URL0 + '#/outside');
-await page.locator('.outside-shot').waitFor({ timeout: 30000 });
+await page.locator('.campus-shot').waitFor({ timeout: 30000 });
 
 for (const sky of ['day', 'dusk', 'night']) {
   await page.getByRole('button', { name: sky[0].toUpperCase() + sky.slice(1), exact: true }).click();
   const ok = await page
     .waitForFunction(
       (s) => {
-        const i = document.querySelector('.outside-shot');
+        const i = document.querySelector('.campus-shot');
         return !!i && i.complete && i.naturalWidth > 1000 && i.currentSrc.includes(s);
       },
       sky,
@@ -114,30 +114,30 @@ for (const sky of ['day', 'dusk', 'night']) {
     )
     .then(() => true)
     .catch(() => false);
-  const size = await page.locator('.outside-shot').evaluate((i) => i.naturalWidth);
+  const size = await page.locator('.campus-shot').evaluate((i) => i.naturalWidth);
   check(ok, `${sky} loads, ${size} px wide`);
   check(size >= 1920, `${sky} is big enough to zoom into (${size} px)`);
-  await page.locator('.outside-stage').screenshot({ path: `${OUT}/campus-${sky}.png` });
+  await page.locator('.campus-stage').screenshot({ path: `${OUT}/campus-${sky}.png` });
 }
 
-const pins = await page.locator('.outside-pin').count();
+const pins = await page.locator('.campus-pin').count();
 check(pins === 28, `all 28 buildings carry a pin (found ${pins})`);
 
 // every pin is inside the picture, and none sits on top of another
-const spots = await page.locator('.outside-pin').evaluateAll((els) =>
+const spots = await page.locator('.campus-pin').evaluateAll((els) =>
   els.map((e) => {
     const b = e.getBoundingClientRect();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2, name: e.getAttribute('aria-label') };
   }),
 );
-const stage = await page.locator('.outside-stage').boundingBox();
+const stage = await page.locator('.campus-stage').boundingBox();
 const outside = spots.filter(
   (s) => s.x < stage.x || s.x > stage.x + stage.width || s.y < stage.y || s.y > stage.y + stage.height,
 );
 check(outside.length === 0, `no pin falls outside the picture (${outside.map((s) => s.name).join(', ') || 'none'})`);
 
 // a pin opens its building
-await page.locator('.outside-pin').first().click();
+await page.locator('.campus-pin').first().click();
 const name = await page.locator('.outside-room h3').innerText().catch(() => '');
 check(!!name, `pressing a building opens it (${name || 'nothing opened'})`);
 await page.getByRole('button', { name: 'Close' }).click();
@@ -148,31 +148,85 @@ await page.getByRole('button', { name: 'Close' }).click();
 // page below it grows as rooms are added to the campus, and a wheel turned
 // at coordinates that are past the bottom of the window scrolls the page
 // instead of zooming the picture, which reads as "zoom is broken".
-await page.locator('.outside-stage').scrollIntoViewIfNeeded();
+await page.locator('.campus-stage').scrollIntoViewIfNeeded();
 await page.waitForTimeout(200);
-const box = await page.locator('.outside-stage').boundingBox();
+const box = await page.locator('.campus-stage').boundingBox();
 for (let i = 0; i < 7; i++) {
   await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.35);
   await page.mouse.wheel(0, -200);
   await page.waitForTimeout(80);
 }
-const z = await page.locator('.outside-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+const z = await page.locator('.campus-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
 check(z > 2.5, `the wheel zooms in (${z.toFixed(2)} times)`);
-await page.locator('.outside-stage').screenshot({ path: `${OUT}/campus-zoomed.png` });
+await page.locator('.campus-stage').screenshot({ path: `${OUT}/campus-zoomed.png` });
 
-await page.locator('.outside-pin').nth(3).click();
+await page.locator('.campus-pin').nth(3).click();
 const zoomedName = await page.locator('.outside-room h3').innerText().catch(() => '');
 check(!!zoomedName, `a building still opens once zoomed in (${zoomedName || 'nothing opened'})`);
 await page.getByRole('button', { name: 'Close' }).click();
 
-await page.getByRole('button', { name: 'Fit the whole campus' }).click();
-const z2 = await page.locator('.outside-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
-check(Math.abs(z2 - 1) < 0.01, `"Fit the whole campus" puts it back (${z2.toFixed(2)})`);
+await page.getByRole('button', { name: 'Fit' }).click();
+const z2 = await page.locator('.campus-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+check(Math.abs(z2 - 1) < 0.01, `"Fit" puts it back (${z2.toFixed(2)})`);
+
+// The buttons that say the picture moves at all.
+//
+// Pinching worked long before this check existed, and the person whose app
+// this is still reported that the campus could not be zoomed - because
+// nothing on the screen said it was anything but a photograph. So the
+// buttons are part of the feature, and they are tested like one.
+// "Fit" switches itself off once the picture is already fitted, so it is
+// only pressed when there is something to undo.
+const refit = async () => {
+  const b = page.getByRole('button', { name: 'Fit' });
+  if (await b.isEnabled()) await b.click();
+  await page.waitForTimeout(200);
+};
+await page.getByRole('button', { name: 'Zoom in' }).click();
+await page.waitForTimeout(250);
+const zIn = await page.locator('.campus-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+check(zIn > 1.3, `the + button zooms in (${zIn.toFixed(2)} times)`);
+check((await page.locator('.campus-z').innerText()).includes('%'), 'and it says how far in you are');
+await page.getByRole('button', { name: 'Zoom out' }).click();
+await page.waitForTimeout(250);
+const zOut = await page.locator('.campus-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+check(zOut < zIn - 0.1, `the - button zooms back out (${zOut.toFixed(2)} times)`);
+await refit();
+
+// Dragging moves the picture, and does not scroll the page under it.
+await page.locator('.campus-stage').scrollIntoViewIfNeeded();
+const b2 = await page.locator('.campus-stage').boundingBox();
+for (let i = 0; i < 5; i++) {
+  await page.mouse.move(b2.x + b2.width * 0.5, b2.y + b2.height * 0.5);
+  await page.mouse.wheel(0, -200);
+  await page.waitForTimeout(60);
+}
+const before = await page.locator('.campus-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f);
+await page.mouse.move(b2.x + b2.width * 0.6, b2.y + b2.height * 0.6);
+await page.mouse.down();
+await page.mouse.move(b2.x + b2.width * 0.3, b2.y + b2.height * 0.35, { steps: 10 });
+await page.mouse.up();
+await page.waitForTimeout(250);
+const after = await page.locator('.campus-plate').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f);
+check(Math.abs(after - before) > 20, `dragging moves the picture (${Math.round(before)} to ${Math.round(after)})`);
+await refit();
 
 // the names, and the plan in words
 await page.getByRole('button', { name: 'Name the wings' }).click();
-const wings = await page.locator('.outside-wing').count();
+const wings = await page.locator('.campus-wing').count();
 check(wings >= 4, `naming the wings writes ${wings} names, not twenty-eight`);
+check(
+  (await page.locator('.campus-wing').first().innerText()).includes('built'),
+  'and each name says how much of that wing you can walk into',
+);
+// A wing name is a way in, not a caption.
+await page.locator('.campus-wing').first().click();
+await page.waitForTimeout(300);
+check(
+  await page.locator('.outside-room h3').isVisible(),
+  'touching a wing name opens what is in that wing',
+);
+await page.getByRole('button', { name: 'Close' }).first().click();
 await page.getByRole('button', { name: 'The plan in words' }).click();
 check(await page.getByText('The campus, wing by wing').isVisible(), 'the plan in words still opens');
 

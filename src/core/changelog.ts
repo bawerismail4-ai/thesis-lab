@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.0',
+    date: '2026-12-29',
+    headline: 'The campus moves, and the wings are named on it.',
+    items: [
+      'The campus you arrive at can be pinched, dragged and zoomed. It could not before: the dark sheet laid over the foot of the picture, which keeps the words readable, was taking every touch before it reached the campus.',
+      'Zoom buttons, on both campus screens. Pinching worked on the Outside page already and still read as a photograph that would not move, because nothing on it said otherwise.',
+      '"Fit" now shows the whole campus, not just the part that fills the screen - which on a phone held upright is most of it.',
+      'Naming the wings works before you go in, says how many rooms of each wing you can walk into, and opens that wing when you touch it.',
+      'The Materials store is finished: you can walk into it from the campus.',
+    ],
+  },
+  {
     version: '1.29.1',
     date: '2026-12-29',
     headline: 'The finished rooms are named on the campus page, not hidden in the picture.',

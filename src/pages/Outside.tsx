@@ -22,8 +22,8 @@
 // What each building is for is in core/campusRooms.ts.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CampusMap, readWingLabels, writeWingLabels } from '../ui/CampusMap';
 import { mountCampus, type Campus, type CampusView } from '../lab/campus';
-import { CAMPUS_PINS } from '../lab/campusPins';
 import { ROOMS, roomFor, WINGS, wingRooms, type Room } from '../core/campusRooms';
 import { canStand, LAB_ROOMS } from '../lab/rooms';
 import { go } from '../ui/router';
@@ -37,29 +37,6 @@ const SKIES: { id: 'day' | 'dusk' | 'night'; name: string }[] = [
 
 const shot = (sky: string) => `${import.meta.env.BASE_URL}campus/aerial-${sky}.webp`;
 
-/** Where to write each wing's name: the middle of its own buildings.
- *
- * Naming all twenty-eight buildings at once was unreadable - the labels
- * covered the campus and each other. The button says "name the wings", so
- * it names the wings: five labels, each at the centre of the buildings
- * that belong to it. A single building still names itself on hover, and
- * touching one opens its card, which carries the name anyway. */
-const WING_TAGS = (() => {
-  const by = new Map<Room['wing'], { x: number; y: number; n: number }>();
-  for (const p of CAMPUS_PINS) {
-    const r = roomFor(p.key);
-    if (!r) continue;
-    const at = by.get(r.wing) ?? { x: 0, y: 0, n: 0 };
-    by.set(r.wing, { x: at.x + p.x, y: at.y + p.y, n: at.n + 1 });
-  }
-  return [...by.entries()].map(([wing, a]) => ({
-    wing,
-    name: WINGS[wing],
-    x: a.x / a.n,
-    y: a.y / a.n,
-  }));
-})();
-
 export function OutsidePage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
@@ -67,80 +44,15 @@ export function OutsidePage() {
   const [views, setViews] = useState<CampusView[]>([]);
   const [sky, setSky] = useState('day');
   const [view, setView] = useState('aerial');
-  const [labels, setLabels] = useState(false);
+  const [labels, setLabels] = useState(readWingLabels);
+  const [wing, setWing] = useState<Room['wing'] | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [plan, setPlan] = useState(false);
   const [live, setLive] = useState(false);
   const [failed, setFailed] = useState('');
 
-  // Zooming into the picture.
-  //
-  // The campus is rendered at 3840 x 2160, which is four times the pixels
-  // a 1080p frame has, so there is real detail to find: the mullions on a
-  // curtain wall, the plant on a roof, the lamps along the canal. None of
-  // that is reachable unless the picture can be zoomed, so it can.
-  //
-  // The whole plate is transformed, picture and pins together, which is
-  // why the pins stay on their buildings at any zoom - they are placed as
-  // a fraction of the plate, not of the screen. They are counter-scaled so
-  // the dots themselves stay the same size and stay easy to hit.
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
-  // The listener below is added once, so it cannot close over `zoom`.
-  const zoomRef = useRef(1);
-  zoomRef.current = zoom;
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
-  const pinch = useRef(new Map<number, { x: number; y: number }>());
-  // Past four, a 3840 px picture is being upscaled more than it is worth
-  // on a 2x screen, and detail turns to mush rather than appearing.
-  const MAXZ = 4;
-
-  const clamp = useCallback((z: number, x: number, y: number) => {
-    const r = stageRef.current?.getBoundingClientRect();
-    const w = r?.width ?? 0;
-    const h = r?.height ?? 0;
-    return { x: Math.min(0, Math.max(w * (1 - z), x)), y: Math.min(0, Math.max(h * (1 - z), y)) };
-  }, []);
-
-  /** Zoom about a point, so what is under the finger stays under it. */
-  const zoomAt = useCallback(
-    (next: number, cx: number, cy: number) => {
-      setZoom((z) => {
-        const n = Math.min(MAXZ, Math.max(1, next));
-        setPan((p) => clamp(n, cx - ((cx - p.x) * n) / z, cy - ((cy - p.y) * n) / z));
-        return n;
-      });
-    },
-    [clamp],
-  );
-
-  const reset = useCallback(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  }, []);
-
-  // The wheel over the picture zooms the picture, and does not scroll the page.
-  //
-  // React gives onWheel to a listener it adds once, at the root, and marks
-  // PASSIVE - a handler there cannot stop the page scrolling underneath. It
-  // did not matter while the campus page was short enough to fit: there was
-  // nothing to scroll, so the wheel could only zoom. As soon as the page grew
-  // past one screen, the same wheel scrolled the page out from under the
-  // picture and the zoom looked broken. So the listener is added here by
-  // hand, with passive off, and takes the event.
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      zoomAt(zoomRef.current * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.clientX - r.left, e.clientY - r.top);
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [zoomAt, live]);
-
+  // Moving about in the picture now lives in one place, ui/CampusMap,
+  // because the arrival screen shows the same campus and had none of it.
   const pick = useCallback((key: string) => {
     const r = roomFor(key);
     if (r) setRoom(r);
@@ -199,101 +111,16 @@ export function OutsidePage() {
           <div ref={labelRef} className="outside-tags" hidden />
         </div>
       ) : (
-        <div
-          className="outside-stage shot"
-          ref={stageRef}
-          onDoubleClick={reset}
-          onPointerDown={(e) => {
-            // A press that starts on a pin, or on the reset button, belongs
-            // to that button. Capturing the pointer for a pan here would
-            // swallow its click entirely: the first build of this did, and
-            // no building could be opened once you had zoomed in.
-            if ((e.target as HTMLElement).closest('.outside-pin, .outside-reset')) return;
-            const r = e.currentTarget.getBoundingClientRect();
-            pinch.current.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
-            if (pinch.current.size === 1 && zoom > 1) {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
-            }
+        <CampusMap
+          sky={sky as 'day' | 'dusk' | 'night'}
+          pins
+          wings={labels}
+          onPick={setRoom}
+          onWing={(w) => {
+            setWing(w);
+            setRoom(null);
           }}
-          onPointerMove={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            const here = { x: e.clientX - r.left, y: e.clientY - r.top };
-            const was = pinch.current.get(e.pointerId);
-            if (pinch.current.size === 2 && was) {
-              const other = [...pinch.current].find(([id]) => id !== e.pointerId)?.[1];
-              if (other) {
-                const before = Math.hypot(was.x - other.x, was.y - other.y) || 1;
-                const after = Math.hypot(here.x - other.x, here.y - other.y) || 1;
-                zoomAt(zoom * (after / before), (here.x + other.x) / 2, (here.y + other.y) / 2);
-              }
-            } else if (drag.current) {
-              const d = drag.current;
-              setPan(clamp(zoom, d.px + (e.clientX - d.x), d.py + (e.clientY - d.y)));
-            }
-            if (was) pinch.current.set(e.pointerId, here);
-          }}
-          onPointerUp={(e) => {
-            pinch.current.delete(e.pointerId);
-            drag.current = null;
-          }}
-          onPointerCancel={(e) => {
-            pinch.current.delete(e.pointerId);
-            drag.current = null;
-          }}
-        >
-          <div
-            className="outside-plate"
-            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-          >
-          <img
-            className="outside-shot"
-            src={shot(sky)}
-            alt={`The campus from the air, at ${sky}`}
-            draggable={false}
-          />
-          {labels &&
-            WING_TAGS.map((t) => (
-              <span
-                key={t.wing}
-                className="outside-wing"
-                style={{
-                  left: `${t.x * 100}%`,
-                  top: `${t.y * 100}%`,
-                  transform: `translate(-50%, -50%) scale(${1 / zoom})`,
-                }}
-              >
-                {t.name}
-              </span>
-            ))}
-          {CAMPUS_PINS.map((p) => {
-            const r = roomFor(p.key);
-            if (!r) return null;
-            return (
-              <button
-                key={p.key}
-                className="outside-pin"
-                style={{
-                  left: `${p.x * 100}%`,
-                  top: `${p.y * 100}%`,
-                  transform: `translate(-50%, -50%) scale(${1 / zoom})`,
-                }}
-                title={r.name}
-                aria-label={r.name}
-                onClick={() => setRoom(r)}
-              >
-                <i aria-hidden="true" />
-                <span>{r.name}</span>
-              </button>
-            );
-          })}
-          </div>
-          {zoom > 1 && (
-            <button className="btn small outside-reset" onClick={reset}>
-              Fit the whole campus
-            </button>
-          )}
-        </div>
+        />
       )}
 
       {/*
@@ -363,10 +190,12 @@ export function OutsidePage() {
             aria-pressed={labels}
             onClick={() => {
               setLabels(!labels);
+              writeWingLabels(!labels);
               campus.current?.setLabels(!labels);
+              if (labels) setWing(null);
             }}
           >
-            Name the wings
+            {labels ? 'Hide the names' : 'Name the wings'}
           </button>
           <button
             className={'btn' + (live ? ' primary' : '')}
@@ -389,6 +218,45 @@ export function OutsidePage() {
           </p>
         )}
       </div>
+
+      {/*
+        A wing, opened by its name on the picture.
+
+        The names were decoration before this: five words floating over the
+        buildings. Touching one now tells you what the wing is for, which
+        of its buildings are drawings and which are rooms you can stand in,
+        and takes you straight into any of them.
+      */}
+      {wing && (
+        <div className="card outside-room">
+          <div className="spread">
+            <h3 style={{ margin: 0 }}>{WINGS[wing]}</h3>
+            <button className="btn small" onClick={() => setWing(null)}>
+              Close
+            </button>
+          </div>
+          <div className="list" style={{ marginTop: 8 }}>
+            {wingRooms(wing).map((r) => (
+              <div key={r.key} className="kv" style={{ padding: '6px 0' }}>
+                <strong>{r.name}</strong>
+                <span className="small muted"> {r.about}</span>
+                <div className="row" style={{ marginTop: 4 }}>
+                  {canStand(r.stand) && (
+                    <button className="btn small primary" onClick={() => go(`#/room/${r.stand}`)}>
+                      Walk in
+                    </button>
+                  )}
+                  {r.to && (
+                    <button className="btn small" onClick={() => go(r.to as string)}>
+                      Open the records
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {room && (
         <div className="card outside-room">

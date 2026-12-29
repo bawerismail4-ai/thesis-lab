@@ -6357,7 +6357,7 @@ step = 'outside: the campus is the molecule';
   // That view is now the Cycles render, which is taken from the air for
   // exactly this reason. The live scene is behind "Move around", and when
   // you go there it still starts from the air too.
-  const img = pg.locator('.outside-shot');
+  const img = pg.locator('.campus-shot');
   check(await img.isVisible(), 'and opens on the rendered campus, taken from the air where the shape reads');
   await pg.getByRole('button', { name: 'Move around' }).click();
   await pg.waitForTimeout(1500);

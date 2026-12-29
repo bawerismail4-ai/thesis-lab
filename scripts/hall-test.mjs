@@ -73,27 +73,27 @@ const walkIn = async (pg, load = true) => {
   // In a tab that has already come in, a refresh leaves you where you
   // were: you did not go back out to the lawn, so the app does not put
   // you there. Both ways end in the hall, which is what this waits for.
-  if ((await pg.locator('.arrive-shot').count()) > 0) {
+  if ((await pg.locator('.campus-stage.fill .campus-shot').count()) > 0) {
     await pg.getByRole('button', { name: 'Go in' }).click({ timeout: 40000 });
   }
   await pg.locator('.hall').waitFor({ timeout: 40000 });
 };
 
 await page.goto(URL0);
-await page.locator('.arrive-shot').waitFor({ timeout: 40000 });
+await page.locator('.campus-stage.fill .campus-shot').waitFor({ timeout: 40000 });
 // Wait for the picture itself, not just its box: over a real connection
 // half a megabyte takes a moment, and the element is on the page before
 // any of it has arrived.
 await page.waitForFunction(
   () => {
-    const i = document.querySelector('.arrive-shot');
+    const i = document.querySelector('.campus-stage.fill .campus-shot');
     return !!i && i.complete && i.naturalWidth > 0;
   },
   null,
   { timeout: 60000 },
 );
 const outside = await page.evaluate(() => {
-  const i = document.querySelector('.arrive-shot');
+  const i = document.querySelector('.campus-stage.fill .campus-shot');
   const r = i.getBoundingClientRect();
   return { w: r.width, h: r.height, vw: innerWidth, vh: innerHeight, loaded: i.complete && i.naturalWidth > 0 };
 });
@@ -103,6 +103,62 @@ check(
   `and the campus fills the whole screen (${Math.round(outside.w)}x${Math.round(outside.h)} of ${outside.vw}x${outside.vh})`,
 );
 check((await page.locator('.hall').count()) === 0, 'you are not in the entrance yet');
+
+/*
+  The campus you arrive at MOVES.
+
+  It did not. For weeks the first thing the app ever showed was a single
+  photograph nailed to the screen, with nothing on it to say otherwise,
+  and the gradient laid over it to darken the foot took every touch before
+  it could reach the picture. On an iPad that is indistinguishable from an
+  app that has frozen - which is exactly how it was reported.
+
+  So the three ways in are all checked here: the buttons, which are the
+  part that announces itself; the drag; and that the overlay is a tint and
+  not a lid.
+*/
+const plate = () =>
+  page.locator('.campus-stage.fill .campus-plate').evaluate((e) => {
+    const m = new DOMMatrix(getComputedStyle(e).transform);
+    return { z: +m.a.toFixed(3), x: Math.round(m.e), y: Math.round(m.f) };
+  });
+const atRest = await plate();
+check(atRest.z === 1, `the campus starts filling the screen (${atRest.z})`);
+
+await page.getByRole('button', { name: 'Zoom in' }).click();
+await page.waitForTimeout(250);
+const zoomed = await plate();
+check(zoomed.z > 1.3, `the + button zooms the campus in (${zoomed.z})`);
+
+const stage = await page.locator('.campus-stage.fill').boundingBox();
+await page.mouse.move(stage.x + stage.width * 0.6, stage.y + stage.height * 0.4);
+await page.mouse.down();
+await page.mouse.move(stage.x + stage.width * 0.3, stage.y + stage.height * 0.25, { steps: 10 });
+await page.mouse.up();
+await page.waitForTimeout(250);
+const moved = await plate();
+check(
+  Math.abs(moved.x - zoomed.x) > 20 || Math.abs(moved.y - zoomed.y) > 20,
+  `and dragging moves it (${zoomed.x},${zoomed.y} to ${moved.x},${moved.y})`,
+);
+
+await page.getByRole('button', { name: 'Fit' }).click();
+await page.waitForTimeout(250);
+const fitted = await plate();
+check(fitted.z <= 1.001, `"Fit" shows the whole campus again (${fitted.z})`);
+
+// Naming the wings, from the doorstep, before anything is unlocked.
+await page.getByRole('button', { name: 'Name the wings' }).click();
+await page.waitForTimeout(300);
+const named = await page.locator('.campus-wing').count();
+check(named >= 4, `the wings can be named before you go in (${named})`);
+check(
+  (await page.locator('.campus-wing').first().innerText()).length > 3,
+  'and each name says which arm of the molecule it is',
+);
+await page.getByRole('button', { name: 'Hide the names' }).click();
+await page.waitForTimeout(200);
+check((await page.locator('.campus-wing').count()) === 0, 'and they can be put away again');
 
 await page.getByRole('button', { name: 'Go in' }).click();
 await page.locator('.hall').waitFor({ timeout: 40000 });
@@ -185,7 +241,7 @@ check(went, 'and your own door opens onto the campus');
 // and then the doors say who you are.
 await page.reload();
 await walkIn(page, false);
-check((await page.locator('.arrive-shot').count()) === 0, 'a refresh does not put you back outside');
+check((await page.locator('.campus-stage.fill .campus-shot').count()) === 0, 'a refresh does not put you back outside');
 await page.locator('.hall-spot').first().waitFor({ timeout: 40000 });
 const names = await page.locator('.hall-spot').allInnerTexts();
 check(names.length === 2, 'locked, there are two doors to sign in by');

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Hall360, type HallSpot } from '../ui/Hall360';
+import { CampusMap, readWingLabels, writeWingLabels } from '../ui/CampusMap';
 import { usePictures, usePortraits } from '../ui/usePortraits';
 import { usePrefs } from '../ui/store';
 import { go } from '../ui/router';
@@ -224,6 +225,7 @@ function keepInside() {
 function Arrive({ onIn }: { onIn: () => void }) {
   const [sky, setSky] = useState<'day' | 'dusk' | 'night'>('dusk');
   const [ready, setReady] = useState(false);
+  const [wings, setWings] = useState(readWingLabels);
 
   const walkIn = () => {
     keepInside();
@@ -232,13 +234,38 @@ function Arrive({ onIn }: { onIn: () => void }) {
 
   return (
     <div className="arrive">
-      <img
-        className="arrive-shot"
-        src={`${import.meta.env.BASE_URL}campus/aerial-${sky}.webp`}
-        alt="The campus from the air: the buildings are laid out as the structural formula of sumatriptan succinate."
-        onLoad={() => setReady(true)}
-        draggable={false}
-      />
+      {/*
+        The campus you can actually move in.
+
+        This used to be one <img>, nailed to the screen. It is the first
+        thing the app ever shows, full width, and it did not move - which
+        on an iPad is indistinguishable from an app that has frozen. It is
+        the same component the Outside page uses now, so pinching, dragging
+        and the zoom buttons all work here, before anything is unlocked.
+
+        No pins: there is nothing to open until you are in. The wing names
+        are offered, because knowing which arm of the molecule is which is
+        the one thing worth reading from the doorstep.
+      */}
+      <CampusMap
+        sky={sky}
+        fill
+        wings={wings}
+        onReady={() => setReady(true)}
+        label="The campus from the air, before you go in. Drag to move, pinch or use the buttons to zoom."
+      >
+        <button
+          type="button"
+          className={`btn small arrive-names${wings ? ' primary' : ''}`}
+          aria-pressed={wings}
+          onClick={() => {
+            setWings(!wings);
+            writeWingLabels(!wings);
+          }}
+        >
+          {wings ? 'Hide the names' : 'Name the wings'}
+        </button>
+      </CampusMap>
       <div className="arrive-over">
         <div className="arrive-card">
           <h1>Bawar&rsquo;s Lab</h1>

@@ -35,6 +35,17 @@ export interface Room {
   stand?: string;
 }
 
+/** The name to write across a wing on the picture, where there is room for
+ *  four or five words and no more. WINGS below is the long form, for a
+ *  heading; this is the one that goes on the map. */
+export const WING_SHORT: Record<Room['wing'], string> = {
+  bench: 'The main building',
+  amine: 'The amine wing',
+  sulfonamide: 'The sulfonamide wing',
+  pavilion: 'The succinate pavilion',
+  grounds: 'The grounds',
+};
+
 export const WINGS: Record<Room['wing'], string> = {
   bench: 'The main building \u2014 sumatriptan',
   amine: 'The amine wing, east',
