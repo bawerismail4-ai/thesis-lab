@@ -3003,3 +3003,20 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
   justify-content: center;
   gap: 0.5rem;
 }
+
+/* The list of finished rooms, on the campus page and in the old building. */
+.outside-walk {
+  margin: 0.9rem 0;
+}
+.outside-walk h3 {
+  margin: 0 0 0.3rem;
+}
+.lab-moved {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+}
+.lab-moved h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}

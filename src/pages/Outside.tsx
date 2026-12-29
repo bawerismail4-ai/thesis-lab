@@ -25,7 +25,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mountCampus, type Campus, type CampusView } from '../lab/campus';
 import { CAMPUS_PINS } from '../lab/campusPins';
 import { ROOMS, roomFor, WINGS, wingRooms, type Room } from '../core/campusRooms';
-import { canStand } from '../lab/rooms';
+import { canStand, LAB_ROOMS } from '../lab/rooms';
 import { go } from '../ui/router';
 import { Icon } from '../ui/Icon';
 
@@ -86,6 +86,9 @@ export function OutsidePage() {
   // the dots themselves stay the same size and stay easy to hit.
   const stageRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
+  // The listener below is added once, so it cannot close over `zoom`.
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
   const pinch = useRef(new Map<number, { x: number; y: number }>());
@@ -116,6 +119,27 @@ export function OutsidePage() {
     setZoom(1);
     setPan({ x: 0, y: 0 });
   }, []);
+
+  // The wheel over the picture zooms the picture, and does not scroll the page.
+  //
+  // React gives onWheel to a listener it adds once, at the root, and marks
+  // PASSIVE - a handler there cannot stop the page scrolling underneath. It
+  // did not matter while the campus page was short enough to fit: there was
+  // nothing to scroll, so the wheel could only zoom. As soon as the page grew
+  // past one screen, the same wheel scrolled the page out from under the
+  // picture and the zoom looked broken. So the listener is added here by
+  // hand, with passive off, and takes the event.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      zoomAt(zoomRef.current * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.clientX - r.left, e.clientY - r.top);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt, live]);
 
   const pick = useCallback((key: string) => {
     const r = roomFor(key);
@@ -178,10 +202,6 @@ export function OutsidePage() {
         <div
           className="outside-stage shot"
           ref={stageRef}
-          onWheel={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            zoomAt(zoom * (e.deltaY < 0 ? 1.18 : 1 / 1.18), e.clientX - r.left, e.clientY - r.top);
-          }}
           onDoubleClick={reset}
           onPointerDown={(e) => {
             // A press that starts on a pin, or on the reset button, belongs
@@ -273,6 +293,34 @@ export function OutsidePage() {
               Fit the whole campus
             </button>
           )}
+        </div>
+      )}
+
+      {/*
+        The rooms you can walk into, named, in one place.
+
+        They were reachable before this: touch the right building among two
+        dozen on the aerial view, then "Walk in". On an iPad that is a small
+        dot among many, and it is easy to look at the picture and conclude
+        that nothing was built. A finished room is the most interesting
+        thing in the app and it should not be hidden behind a game of
+        find-the-dot - so every room that has been rendered is listed here
+        by name, and the list grows by itself as the others arrive.
+      */}
+      {LAB_ROOMS.some((r) => r.built) && (
+        <div className="card outside-walk">
+          <h3>Rooms you can walk into</h3>
+          <p className="muted small">
+            These are built and you are standing inside them. Drag to look around; touch
+            anything to open the part of your notebook that records it.
+          </p>
+          <div className="row tabs">
+            {LAB_ROOMS.filter((r) => r.built).map((r) => (
+              <button key={r.id} className="btn primary" onClick={() => go(`#/room/${r.id}`)}>
+                {r.wing} &mdash; {r.name}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

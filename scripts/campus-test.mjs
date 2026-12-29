@@ -143,6 +143,13 @@ check(!!name, `pressing a building opens it (${name || 'nothing opened'})`);
 await page.getByRole('button', { name: 'Close' }).click();
 
 // zoom in, and check a pin can STILL be pressed
+//
+// The picture has to be ON SCREEN before the wheel is turned over it: the
+// page below it grows as rooms are added to the campus, and a wheel turned
+// at coordinates that are past the bottom of the window scrolls the page
+// instead of zooming the picture, which reads as "zoom is broken".
+await page.locator('.outside-stage').scrollIntoViewIfNeeded();
+await page.waitForTimeout(200);
 const box = await page.locator('.outside-stage').boundingBox();
 for (let i = 0; i < 7; i++) {
   await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.35);

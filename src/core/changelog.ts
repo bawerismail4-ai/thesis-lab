@@ -17,6 +17,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.29.1',
+    date: '2026-12-29',
+    headline: 'The finished rooms are named on the campus page, not hidden in the picture.',
+    items: [
+      'EVERY FINISHED ROOM IS NOW A BUTTON WITH ITS NAME ON IT, on the campus page under the picture. Before this the only way in was to touch the right building among two dozen on an aerial view: on a tablet that is a small dot among many, and the laboratory looked as though it had not been built at all.',
+      'THE OLD FIVE-FLOOR BUILDING SAYS WHERE THE LABORATORY WENT. It is still in the menu, so it is still where you look first - its floor list now tells you the laboratory is being rebuilt outside, and offers the rooms that are finished.',
+      'A ROOM NO LONGER ARRIVES WITH A BLACK BAND DOWN THE SIDE. At a few viewing angles the browser quietly refuses to draw a wall it is only catching the edge of. The entrance hall hid it, because the wall behind it is black anyway; a lit room does not. Each room now arrives at an angle checked to be whole, and every room is measured on arrival from now on.',
+    ],
+  },
+  {
     version: '1.29.0',
     date: '2026-12-29',
     headline: 'You can walk into the first rooms of the laboratory.',

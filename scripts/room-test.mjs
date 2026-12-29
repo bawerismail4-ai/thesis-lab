@@ -209,6 +209,28 @@ for (const room of ROOMS) {
   check(black < 0.025, `${room.name}: no hole in the view you arrive at (${(black * 100).toFixed(1)}%)`);
 }
 
+// ---- finding the rooms without hunting for a dot --------------------------
+//
+// Every finished room has to be reachable from the campus page by its name.
+// It was not: you had to touch the right building among two dozen on an
+// aerial photograph, which on a tablet is a game of find-the-dot, and the
+// app looked as though nothing had been built.
+await page.goto(`${URL0}#/outside`);
+await page.getByText('Rooms you can walk into').waitFor({ timeout: 40000 });
+for (const room of ROOMS) {
+  const by = page.locator('.outside-walk button', { hasText: room.name }).first();
+  if ((await by.count()) === 0) {
+    check(false, `${room.name}: named on the campus page`);
+    continue;
+  }
+  await by.click();
+  await page.waitForTimeout(800);
+  const where = await page.evaluate(() => location.hash);
+  check(where === `#/room/${room.id}`, `${room.name}: named on the campus page, and opens it`);
+  await page.goto(`${URL0}#/outside`);
+  await page.getByText('Rooms you can walk into').waitFor({ timeout: 40000 });
+}
+
 // ---- walking between the rooms of one wing --------------------------------
 await page.goto(`${URL0}#/room/preform-bench`);
 await page.locator('.hall').waitFor({ timeout: 40000 });

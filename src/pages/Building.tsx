@@ -21,6 +21,7 @@ import { useBackupStatus } from '../ui/protection';
 import { useChatEnabled } from '../ui/useAdvanced';
 import { allTimers } from '../ui/timers';
 import { timeAgo } from '../ui/components';
+import { LAB_ROOMS } from '../lab/rooms';
 import { BackupBar } from '../ui/BackupBar';
 import { SelfCheckBar } from '../ui/SelfCheckBar';
 import { RecoveryBar } from '../ui/RecoveryBar';
@@ -551,6 +552,34 @@ function LiftPanel({
           );
         })}
       </ul>
+      {/*
+        This building is the old one, and it is the one in the menu, so it
+        is where you end up looking for the laboratory. The real rooms are
+        now out on the campus, one wing at a time - so the floor list says
+        so and offers them, instead of leaving you to find out that the
+        building you are standing in has been superseded.
+      */}
+      {LAB_ROOMS.some((r) => r.built) && (
+        <div className="lab-moved">
+          <h3>The laboratory has moved outside</h3>
+          <p className="small">
+            These floors are the first building. The laboratory is being rebuilt as the
+            sumatriptan succinate campus, one wing at a time, and these rooms are finished:
+          </p>
+          <ul className="lab-list">
+            {LAB_ROOMS.filter((r) => r.built).map((r) => (
+              <li key={r.id}>
+                <button type="button" onClick={() => go(`#/room/${r.id}`)}>
+                  <b>
+                    {r.wing} &mdash; {r.name}
+                  </b>
+                  <small>{r.about}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </aside>
   );
 }
