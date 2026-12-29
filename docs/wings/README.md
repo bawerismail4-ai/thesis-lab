@@ -26,7 +26,7 @@ to `true`.
 | Preformulation | The instrument room | &mdash; | **done** |
 | Succinate pavilion | The library | &mdash; | **done** |
 | Succinate pavilion | The supervision table | &mdash; | **done** |
-| Materials | The store | `01-materials.md` | to render |
+| Materials | The store | `01-materials.md` | **done** |
 | Quality by Design | The design table | `02-qbd.md` | to render |
 | UV and calibration | The calibration bench | `03-uv.md` | to render |
 | Stability | The chamber room | `04-stability.md` | to render |
@@ -41,8 +41,9 @@ pavilion off to one side for the reading and the supervision.
 
 ## How to use these
 
-Start six sessions. Give each one the contents of one document, and nothing
-else. They do not need this README and they do not need each other.
+Start one session per unfinished wing. Give each the contents of one document,
+and nothing else. (Materials is already built, so `01-materials.md` is now a
+record of how it was done rather than a job to hand out.) They do not need this README and they do not need each other.
 
 `05-doe.md` and `06-analysis.md` each cover two rooms in the same wing,
 because the two rooms are two standing points inside one circular drum: the

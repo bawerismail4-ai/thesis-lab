@@ -1,3 +1,7 @@
+> **This wing is built.** It was rendered on 29 December 2026 and is live.
+> What follows is the record of how, kept because the next person to change
+> this room will want it. The measured results are at the end.
+
 # Build the Materials wing
 
 **You are rendering one room of the Bawar Thesis Lab and putting it into the app.**
@@ -373,3 +377,49 @@ The version number, the changelog, the campus page, the entrance hall, the other
 five wings, and the old five-floor building. All of those are either already
 done or belong to whoever finishes last. Render your rooms, prove them, push
 them, and stop.
+
+---
+
+## 13. What actually happened
+
+Rendered on 29 December 2026 at 1536 px and 110 samples. Six faces took **58
+minutes**, not the 1 h 10 to 1 h 45 estimated here &mdash; the estimate came from a
+denser wing.
+
+| Face | mean | clipped | size |
+|---|---|---|---|
+| f | 64.1 | 0.03% | 61,790 B |
+| r | 54.3 | 0.00% | 52,132 B |
+| b | 58.2 | 0.14% | 106,576 B |
+| l | 60.2 | 0.01% | 55,878 B |
+| u | 52.8 | 0.00% | 16,352 B |
+| d | 42.9 | 0.00% | 13,224 B |
+
+305,952 bytes for the room &mdash; about half what the preformulation rooms weigh,
+because this wing has large plain surfaces that compress well, not because
+anything is missing.
+
+**The arrival angle was changed, and it mattered more than expected.** At the
+angle first chosen (`yaw0: -9`) you arrived facing the goods-in bench: four
+metres of empty worktop with a cupboard filling one corner, and a thin dark
+band down the left edge measuring 1.5%. A sweep of the whole circle gave:
+
+| `yaw0` | hole |
+|---|---|
+| -9 | 1.5% |
+| 38 | 0.3% |
+| 85 | 0.0% |
+| 131 | 0.3% |
+| **178** | **0.0%** |
+| -135 | 0.3% |
+| -88 | 0.0% |
+| -41 | **43.9%** |
+
+`-41` is the failure this check exists to catch: close to -45, and half the
+screen is the page showing through. `178` was chosen: no hole at all, and it
+faces the island with the reagent wall lit behind it and the pendant overhead,
+which is worth arriving to. The four bench labels are one drag away, and the
+line under the picture tells you to drag.
+
+No re-render was needed for any of this. The angle is a line in
+`src/lab/rooms.ts`.

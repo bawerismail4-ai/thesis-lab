@@ -190,9 +190,17 @@ export const LAB_ROOMS: LabRoom[] = [
     name: 'The store',
     about: 'What arrived, what it is, and the paperwork that says so.',
     stem: 'materials-store',
-    built: false,
+    built: true,
     eye: [-0.45, 2.97, 1.62],
-    yaw0: -9,
+    // Turned to face the island and the reagent wall, not the goods-in
+    // bench. Facing the bench you arrive looking at four metres of empty
+    // worktop with a cupboard filling one corner; turned round, the same
+    // spot gives you the island with the bottles on it, the lit shelving
+    // sweeping the whole way round behind it, and the pendant overhead.
+    // Everything on the bench is one drag away, and the room says so.
+    // Measured: this angle leaves no hole at all (0.0%), -9 left 1.5%,
+    // and -41 collapses to 43.9% - half the screen is the page behind.
+    yaw0: 178,
     spots: [
       { id: 'arrived', at: on(MAT_R, 1.22, 0.25, 1.25), label: 'What arrived', to: '#/s/pre-materials' },
       { id: 'gellan', at: on(MAT_R, 1.52, 0.25, 1.25), label: 'The gellan gum', to: '#/s/pre-gellan' },
