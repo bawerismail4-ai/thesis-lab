@@ -132,20 +132,41 @@ def chamber_bank(p, r, a0, a1, n=4, w=0.95, h=2.00, depth=0.78, lit=(0.35, 0.85,
     """
     span = a1 - a0
     glassdoor = lib.glazing('chamber-glass', (0.70, 0.78, 0.80), 0.04)
+    # Tone mapping washes a bright colour towards white, so start deeper.
+    deep = tuple(c ** 2.2 for c in lit)
     for i in range(n):
         a = a0 + span * (i + 0.5) / n
-        x, y = at(r - depth / 2 - 0.08, a)
-        lib.box('chamber', x, y, h / 2, depth, w, h, p['inst'], rz=a, bevel=0.012)
-        dx, dy = at(r - 0.10, a)
-        lib.box('chamber-door', dx, dy, h / 2 + 0.06, 0.05, w - 0.12, h - 0.46,
+        # Built as an open carcass, so the shelves show through the door.
+        mid = r - depth / 2 - 0.08
+        x, y = at(mid, a)
+        bx, by = at(r - 0.10, a)
+        lib.box('chamber', bx, by, h / 2, 0.04, w, h, p['inst'], rz=a, bevel=0.0)
+        for s in (-1, 1):
+            t = s * (w / 2 - 0.02)
+            lib.box('chamber', x - t * math.sin(a), y + t * math.cos(a), h / 2,
+                    depth, 0.04, h, p['inst'], rz=a, bevel=0.006)
+        lib.box('chamber', x, y, 0.09, depth, w, 0.18, p['inst'], rz=a, bevel=0.006)
+        lib.box('chamber', x, y, h - 0.14, depth, w, 0.28, p['inst'], rz=a, bevel=0.006)
+        # The front is the side nearest the middle of the room.
+        front = r - 0.08 - depth
+        dx, dy = at(front - 0.005, a)
+        lo, hi = 0.18, h - 0.28
+        lib.box('chamber-door', dx, dy, (lo + hi) / 2, 0.012, w - 0.12, hi - lo,
                 glassdoor, rz=a, bevel=0.0)
-        lib.box('chamber-frame', dx, dy, h / 2 + 0.06, 0.055, w - 0.09, h - 0.42,
-                p['steel'], rz=a, bevel=0.006)
-        # The set-point panel: the thing you read from across the room.
-        lib.box('chamber-panel', dx, dy, h - 0.14, 0.04, w - 0.26, 0.20,
+        for s in (-1, 1):
+            t = s * (w / 2 - 0.045)
+            lib.box('chamber-frame', dx - t * math.sin(a), dy + t * math.cos(a),
+                    (lo + hi) / 2, 0.04, 0.05, hi - lo, p['steel'], rz=a, bevel=0.004)
+        lib.box('chamber-panel', dx, dy, h - 0.14, 0.03, w - 0.26, 0.20,
                 p['dark'], rz=a, bevel=0.006)
-        lib.box('chamber-set', dx, dy, h - 0.14, 0.015, w - 0.42, 0.075,
-                lib.glow('setpoint', lit, 2.4), rz=a, bevel=0.0)
+        sx, sy = at(front - 0.025, a)
+        lib.box('chamber-set', sx, sy, h - 0.14, 0.015, w - 0.42, 0.075,
+                lib.glow('setpoint', deep, 1.5), rz=a, bevel=0.0)
+        # A strip in the roof of the cabinet, so the samples are lit in the
+        # colour of the condition they are standing in.
+        lx, ly = at(front + 0.10, a)
+        lib.box('chamber-lamp', lx, ly, hi - 0.015, 0.05, w - 0.16, 0.02,
+                lib.glow('chamberlamp', deep, 7.0), rz=a, bevel=0.0)
         # Shelves of samples behind the glass.
         for k in range(4):
             sx, sy = at(r - depth / 2 - 0.10, a)
