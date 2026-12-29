@@ -11,6 +11,8 @@ import math
 import os
 import random
 
+from mathutils import Matrix, Vector
+
 import lib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -403,8 +405,15 @@ def curved_shelves(p, r, a0, a1, h=2.10, z0=0.40, rows=5, lit=True, seed=5):
             # One in twenty leans, which is what stops a shelf looking
             # machined. It leans along the shelf, not out of it.
             if ob is not None and rng.random() < 0.05:
-                ob.rotation_euler = (0.0, rng.uniform(0.13, 0.22) * rng.choice((-1, 1)), a)
-                ob.location[2] = z + bh / 2 * 0.97 + 0.02
+                # lib.box puts the corners at their place in the room and leaves
+                # the object's origin at the middle of the floor, so setting a
+                # rotation here swings the book across the room. Turn it about
+                # its own centre instead.
+                lean = rng.uniform(0.13, 0.22) * rng.choice((-1, 1))
+                c = Vector((ox, oy, z + bh / 2 + 0.02))
+                ob.matrix_world = (Matrix.Translation(c)
+                                   @ Matrix.Rotation(lean, 4, Vector((math.cos(a), math.sin(a), 0.0)))
+                                   @ Matrix.Translation(-c))
             a += (t + 0.004) / cr
 
 
