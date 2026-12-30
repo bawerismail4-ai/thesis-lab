@@ -236,8 +236,68 @@ async function addLibrarySection(pg, name) {
   await pg.waitForTimeout(400);
 }
 
+// EVERY CLICK CENTRES ITS TARGET FIRST
+//
+// The app has a bar pinned to the top of every screen, and, while a timer is
+// running, a second one pinned to the bottom. Between them they cover about
+// 170px of a 664px phone screen.
+//
+// Playwright's "scroll into view if needed" does nothing when an element is
+// already partly on screen, so a button that happened to sit in the covered
+// strip stayed there, and every click landed on the bar instead - the suite
+// then failed with "the timer bar intercepts pointer events" on whichever
+// button the layout had put there. Which button that is changes whenever a
+// font or a margin changes, which makes it a trap rather than a finding: the
+// app is fine, and a person simply scrolls.
+//
+// So this centres the target before pressing it, for every click in the
+// suite. It is deliberately forgiving: if the element is not there yet, it
+// scrolls nothing and leaves click() to do its own waiting and to report
+// whatever is really wrong.
+function centreBeforeClicking(page) {
+  const Locator = page.locator('html').constructor;
+  if (Locator.prototype.__centres) return;
+  Locator.prototype.__centres = true;
+  const realClick = Locator.prototype.click;
+  Locator.prototype.click = async function centred(...args) {
+    try {
+      if (await this.count()) {
+        await this.first().evaluate((el) => {
+          // Never scroll to something that is pinned to the screen.
+          //
+          // A sticky or fixed element is already in view by definition, and
+          // where it sits depends on the scroll - so scrolling "to" it moves
+          // it, the press lands at one place and lifts at another, and the
+          // browser fires no click at all. That is what happened to the
+          // message composer, which is sticky: the suite pressed its button
+          // and nothing was added to the conversation.
+          for (let n = el; n; n = n.parentElement) {
+            const how = getComputedStyle(n).position;
+            if (how === 'sticky' || how === 'fixed') return;
+          }
+          // Then scroll the WINDOW, by the exact amount that moves this
+          // element into the clear strip between the two bars. scrollIntoView
+          // was tried first and is not enough: it centres the element in its
+          // nearest scrolling box, which is not always the window, so an
+          // element could be "centred" and still be under a bar.
+          const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+          const foot = document.querySelector('.timer-bar')?.getBoundingClientRect().top ?? innerHeight;
+          const r = el.getBoundingClientRect();
+          const mid = (r.top + r.bottom) / 2;
+          if (mid > top + 8 && mid < foot - 8) return; // already in the clear
+          scrollBy({ top: mid - (top + foot) / 2, behavior: 'instant' });
+        });
+      }
+    } catch {
+      // Not there, not attached, or not one element: click() says so better.
+    }
+    return realClick.apply(this, args);
+  };
+}
+
 async function newPage(ctx) {
   const page = await ctx.newPage();
+  centreBeforeClicking(page);
   // Going to the address the page is already at means "stay here" when you tap
   // a link, and Chromium's goto() does nothing in that case. WebKit instead
   // reloads, which locks the app, because the key only ever lives in memory.

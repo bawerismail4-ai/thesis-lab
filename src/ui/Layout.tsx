@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { MENU, headingIsOurs } from '../core/menu';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { startUpdateChecks, browserDeps } from '../core/swUpdate';
@@ -14,6 +14,11 @@ import { SelfCheckBar } from './SelfCheckBar';
 import { RecoveryBar } from './RecoveryBar';
 import { UpdatedBar } from './UpdatedBar';
 import { useChatEnabled } from './useAdvanced';
+import { revealIn } from './reveal';
+import { heroFor } from '../core/hero';
+import { chapterProgress, progressFor } from '../core/progress';
+import { lightFor, lightStyle } from '../core/chapterLight';
+import { WingHero } from './WingHero';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
 import { MusicButton } from './MusicButton';
 import { Icon } from './Icon';
@@ -30,7 +35,10 @@ import { PreformTabs } from '../pages/PreformTabs';
 import { UvTabs } from '../pages/UvTabs';
 
 
-export function Layout({ children }: { children: ReactNode }) {
+export function Layout({ children, onJump }: { children: ReactNode; onJump?: () => void }) {
+  // Cards lift into place as you reach them. Re-run on every change of
+  // screen, because each screen brings its own cards.
+  const main = useRef<HTMLElement>(null);
   const v = useVault();
   const route = useRoute();
   const [open, setOpen] = useState(false);
@@ -67,12 +75,45 @@ export function Layout({ children }: { children: ReactNode }) {
     back(route.path);
   };
 
-  const link = (to: string, icon: string, label: string) => (
-    <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={choose}>
-      <Icon glyph={icon} label={label} />
-      <span>{label}</span>
-    </a>
-  );
+  const progress = useMemo(() => chapterProgress(v), [v, v.getVersion()]);
+
+  const link = (to: string, icon: string, label: string) => {
+    // A chapter carries a ring showing how many of its sections have been
+    // started. Counted, never estimated: see core/progress.ts.
+    const p = progressFor(progress, to);
+    return (
+      <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={choose}>
+        <Icon glyph={icon} label={label} />
+        <span>{label}</span>
+        {p && (
+          <span
+            className="chip-ring"
+            title={`${label}: ${p.says}`}
+            /* Said without the word "section". The ring is a labelled thing
+               on the page, and "5 of 16 sections started" answered to a
+               search for "Section" - which found this ring instead of the
+               Section menu on the import screen. The words it is read out
+               in are its own; the sentence with "sections" in it stays on
+               the tooltip, where nothing searches. */
+            aria-label={`${p.done} of ${p.total} started`}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle className="ring-back" cx="12" cy="12" r="9" />
+              <circle
+                className="ring-on"
+                cx="12"
+                cy="12"
+                r="9"
+                strokeDasharray={`${(p.done / p.total) * 56.5} 56.5`}
+              />
+            </svg>
+            <b>{p.done}</b>
+          </span>
+        )}
+
+      </a>
+    );
+  };
 
   // The Library's own sections are reached through the Library, not from a
   // line of their own here. That is the whole point of folding them in.
@@ -124,6 +165,8 @@ export function Layout({ children }: { children: ReactNode }) {
         appearance: 'Appearance',
         music: 'Music',
         flow: 'Batch flow',
+    batch: 'Batch cards',
+    week: 'This week',
         readiness: 'Chapter readiness',
         outside: 'Outside: the molecule',
   gaps: 'The gaps wall',
@@ -143,6 +186,31 @@ export function Layout({ children }: { children: ReactNode }) {
       }[a] ?? ''
     );
   })();
+  // Only the chapter's own screen gets the banner, never a record inside
+  // it: a picture of the room above every single entry is wallpaper.
+  const hero = heroFor(route.path[0]);
+  // The wing's colour, as two custom properties the stylesheet reads.
+  const light = lightStyle(lightFor(route.path[0]));
+  useEffect(() => revealIn(main.current), [route.path.join('/'), route.query.toString()]);
+  // With the banner showing, the screen's own heading says the same words a
+  // second time, two inches lower. Rather than reach into eleven pages and
+  // take their headings out - which would leave them headless on any screen
+  // with no banner - the duplicate is hidden here, and ONLY when it really
+  // is a duplicate: same words, exactly.
+  useEffect(() => {
+    const el = main.current;
+    // Only when a banner is actually showing. Without this guard it hid the
+    // heading on every screen whose title matches its own h1 - which is most
+    // of them - and left them headless. The smoke suite caught it.
+    if (!el || !hero) return;
+    const same = Array.from(el.querySelectorAll('h1')).filter(
+      (h) => !h.closest('.hero') && h.textContent?.trim() === pageTitle,
+    );
+    for (const h of same) h.setAttribute('hidden', '');
+    return () => {
+      for (const h of same) h.removeAttribute('hidden');
+    };
+  }, [hero, pageTitle, route.path.join('/'), route.query.toString()]);
 
   return (
     <div className="app with-sidebar">
@@ -231,16 +299,33 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
         )}
         <span className="title">{pageTitle}</span>
-        <a className="btn ghost icon-btn" href="#/search" aria-label="Search">
-          <Glyph name="search" />
-        </a>
+        {onJump ? (
+          // Goes to a screen, a section, a room or an entry by name. The old
+          // search is still there, under it, for searching inside what you
+          // have written; this is for getting somewhere.
+          <button
+            className="ghost icon-btn"
+            aria-label="Go to anything"
+            title="Go to anything (Ctrl+K)"
+            onClick={onJump}
+          >
+            <Glyph name="search" />
+          </button>
+        ) : (
+          <a className="btn ghost icon-btn" href="#/search" aria-label="Search">
+            <Glyph name="search" />
+          </a>
+        )}
         <MusicButton />
         <BenchToggle />
         <button className="ghost icon-btn" aria-label="Lock" title="Lock now" onClick={() => vault.lock()}>
           <Glyph name="lock" />
         </button>
       </header>
-      <main>
+      <main ref={main} style={light} className={Object.keys(light).length ? 'lit' : undefined}>
+        {/* The room this chapter happens in, across the top. Only on the
+            screens that really are a place in the campus. */}
+        {hero && route.path.length === 1 && <WingHero hero={hero} title={pageTitle} />}
         {isLibraryRoute(v, route.path) && <LibraryTabs />}
         {isQbdRoute(v, route.path) && <QbdTabs />}
         {isUvRoute(v, route.path) && <UvTabs />}

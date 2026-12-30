@@ -17,6 +17,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.33.0',
+    date: '2026-12-29',
+    headline: 'A new typeface, a live molecule, and the room each chapter happens in across the top of it.',
+    items: [
+      'The app has its own typeface now. The menu, the buttons, the headings and the labels are set in Manrope, a modern face made for screens, instead of following whatever you had chosen for reading - which is what made the app look like a printed journal. Every reading font is still there to choose from under Settings, Appearance.',
+      'Sumatriptan succinate is drawn live on the dashboard, turning gently. Put a finger on it and turn it yourself. It is drawn from the same atoms the campus is laid out on; carbon dark, nitrogen blue, oxygen red, sulfur amber.',
+      'Each chapter screen opens with the room it happens in - the front wall of the real render - with a way straight into that room from the corner of it.',
+      'Cards lift into place as you reach them instead of all being there at once. If your device is set to reduce motion, nothing moves.',
+    ],
+  },
+  {
     version: '1.32.0',
     date: '2026-12-29',
     headline: 'Look closer inside a room, and no more black screen while one opens.',

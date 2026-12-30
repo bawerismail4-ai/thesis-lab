@@ -364,6 +364,15 @@
   --radius: 12px;
   --sidebar: 248px;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* The interface's own voice, separate from what you read in.
+   *
+   * It used to be that whatever you chose for reading was also used for the
+   * menu, the buttons and the headings - so choosing a book face turned the
+   * whole app into a printed page, which is not what an app should look
+   * like. The chrome now keeps its own modern face whatever you read in, and
+   * only the long passages follow your choice. Manrope is bundled; nothing
+   * is ever fetched from a font service. */
+  --font-ui: 'Manrope', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'Tinos', 'Times New Roman', Times, Georgia, serif;
   --font-body: var(--font-serif);
   --font-size-base: 1.0625rem;
@@ -736,8 +745,23 @@ body {
   font-feature-settings: 'cv05' 1, 'ss01' 1;
 }
 a { color: var(--primary-strong); }
-h1, h2, h3 { line-height: 1.25; margin: 0 0 0.5rem; }
-h1 { font-size: 1.5rem; }
+/* ---- the interface's own face -----------------------------------------
+ *
+ * Everything you press, read a label on, or navigate by. Set here in one
+ * place so that changing the reading font cannot turn the menu into a book.
+ */
+h1, h2, h3, h4, h5, h6,
+.topbar, .sidebar, .tabs, .btn, button, .chip, .lbl, label, legend,
+input, select, textarea, th, .small, .muted, .kv, .hall-foot, .outside-bar,
+.jump, .report-head, .fig, .hero-ink {
+  font-family: var(--font-ui);
+}
+/* Numbers line up in columns when they are all the same width. */
+.data, .table-wrap td, .fig b, .ring-mid { font-variant-numeric: tabular-nums; }
+
+h1, h2, h3 { line-height: 1.2; margin: 0 0 0.5rem; letter-spacing: -0.018em; }
+h1 { font-size: 1.55rem; font-weight: 700; }
+h2 { letter-spacing: -0.014em; }
 h2 { font-size: 1.15rem; }
 h3 { font-size: 1rem; }
 p { margin: 0 0 0.75rem; }
@@ -1031,7 +1055,15 @@ label.check.tall input { margin-top: 0.2rem; }
 .progress > span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
 
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-bottom: 1rem; }
-.quick a { flex-direction: column; padding: 0.8rem 0.4rem; text-align: center; font-size: 0.85rem; font-weight: 600; min-height: 4.5rem; }
+/* The label wraps onto a second line rather than running off the screen.
+ * Buttons do not wrap by default, so at the largest text size "Add
+ * reference" pushed 18px past the edge of a 320px phone. min-width: 0 lets
+ * the three equal columns actually be equal when one of them is narrow. */
+.quick a {
+  flex-direction: column; padding: 0.8rem 0.4rem; text-align: center;
+  font-size: 0.85rem; font-weight: 600; min-height: 4.5rem;
+  white-space: normal; overflow-wrap: anywhere; min-width: 0; height: auto;
+}
 .quick a .ico { font-size: 1.4rem; }
 
 table.data { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -1509,7 +1541,11 @@ table.merge-diff td:first-child {
 
 /* ---------- bench timers ---------- */
 /* Room under the page for the fixed timer bar, so nothing is hidden by it. */
-body.has-timer-bar main { padding-bottom: 7rem; }
+/* Room for the running-timer bar, which floats over the bottom of the page.
+ * Measured: the bar is 110px tall, so 7rem left almost nothing to spare and
+ * a button near the end of a page could not be scrolled out from under it.
+ * 9rem leaves a comfortable margin. */
+body.has-timer-bar main { padding-bottom: 9rem; }
 .timer-bar {
   position: fixed;
   left: 0;
@@ -1527,7 +1563,11 @@ body.has-timer-bar main { padding-bottom: 7rem; }
 }
 @media (min-width: 900px) {
   /* Room under the page for the fixed timer bar, so nothing is hidden by it. */
-body.has-timer-bar main { padding-bottom: 7rem; }
+/* Room for the running-timer bar, which floats over the bottom of the page.
+ * Measured: the bar is 110px tall, so 7rem left almost nothing to spare and
+ * a button near the end of a page could not be scrolled out from under it.
+ * 9rem leaves a comfortable margin. */
+body.has-timer-bar main { padding-bottom: 9rem; }
 .timer-bar { left: var(--sidebar); }
 }
 .timer-bar.ringing {
@@ -2542,7 +2582,10 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 
 /* who is opening the lab */
 .who { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0 0.5rem; }
-.who-card { display: grid; justify-items: center; gap: 0.15rem; padding: 0.9rem 0.5rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); text-align: center; }
+/* min-width: 0 so a long label wraps instead of setting the card's width.
+ * Without it, "Above your supervisor's door" held the card open and pushed
+ * the row 10px past the edge of a 320px screen at the largest text size. */
+.who-card { min-width: 0; overflow-wrap: anywhere; display: grid; justify-items: center; gap: 0.15rem; padding: 0.9rem 0.5rem; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); text-align: center; }
 /* The picture above your door, on the card that asks who you are.
 
    Nothing is drawn here. There was a face once, then a door standing in for
@@ -3315,4 +3358,512 @@ h3 > .line-ico { color: var(--primary); vertical-align: -0.12em; }
 }
 .hall-wait p {
   margin: 0;
+}
+
+/* ---- the standing report ---------------------------------------------
+ *
+ * The band at the top of the dashboard. It takes its colours from whichever
+ * theme is on, so burgundy stays burgundy: nothing here names a colour of
+ * its own except through the variables.
+ */
+.report {
+  background: linear-gradient(140deg, var(--primary-soft), var(--surface) 58%);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 6px);
+  padding: 1.1rem 1.15rem 0.9rem;
+  margin-bottom: 1.1rem;
+  box-shadow: var(--shadow);
+}
+.report-say h2 { margin: 0 0 0.2rem; font-size: 1.45rem; }
+.report-head { margin: 0 0 0.9rem; color: var(--muted); }
+.report-figs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 0.85rem;
+}
+.fig { display: flex; flex-direction: column; min-width: 5.5rem; }
+.fig strong {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The ring. The track is the same ink as a border so an unfilled ring never
+ * looks like a failure - it looks like a measure with room left in it. */
+.ring { position: relative; display: grid; place-items: center; }
+.ring-track { stroke: var(--border); }
+.ring-fill {
+  stroke: var(--primary);
+  transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ring-mid { position: absolute; text-align: center; line-height: 1.15; }
+.ring-mid strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.ring-mid span { display: block; max-width: 6rem; }
+
+/* The pulse. Each bar is a button, because on an iPad there is no hover and
+ * a chart you cannot interrogate is a picture. */
+.pulse-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 54px;
+  margin-bottom: 0.3rem;
+}
+.pulse-bar {
+  flex: 1;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  /* Set explicitly, not left to the app's general button styling: a bar
+   * that picks up a button background fills its whole column with pale
+   * colour and reads as a value, which is the one thing a chart must not
+   * do by accident. */
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 4px;
+  display: flex;
+  align-items: flex-end;
+  cursor: pointer;
+  min-width: 0;
+}
+.pulse-bar span {
+  display: block;
+  width: 100%;
+  height: var(--h, 0%);
+  min-height: 3px;
+  border-radius: 4px;
+  background: var(--primary);
+  opacity: 0.78;
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms;
+}
+.pulse-bar.quiet span { background: var(--border); opacity: 1; }
+.pulse-bar:hover span, .pulse-bar.on span { opacity: 1; }
+/* The week you are reading about, marked on the column itself. */
+.pulse-bar.on { background: var(--primary-soft); }
+.pulse-bar:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pulse-say { margin: 0; min-height: 1.3em; }
+
+/* The formulations, and how far each got. */
+.funnel { display: flex; flex-direction: column; gap: 0.3rem; }
+.funnel-row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+.funnel-row:hover .funnel-name { text-decoration: underline; }
+.funnel-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.funnel-track {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.funnel-ok { background: var(--ok); }
+.funnel-no { background: var(--danger); }
+.funnel-n { white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .report-figs { gap: 1rem; }
+  .fig strong { font-size: 1.55rem; }
+  .funnel-row { grid-template-columns: 1fr; gap: 0.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-fill, .pulse-bar span { transition: none; }
+}
+
+/* ---- the box that goes anywhere --------------------------------------- */
+.jump-over {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(10 16 26 / 48%);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10vh 1rem 1rem;
+}
+.jump {
+  width: min(44rem, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: 0 18px 60px rgb(10 20 40 / 28%);
+  overflow: hidden;
+}
+.jump-in {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0.95rem 1.05rem;
+  font-size: 1.1rem;
+  background: none;
+  color: var(--text);
+}
+.jump-in:focus { outline: none; }
+.jump-list { list-style: none; margin: 0; padding: 0.3rem; max-height: 52vh; overflow-y: auto; }
+.jump-hit {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  color: inherit;
+  cursor: pointer;
+}
+.jump-hit.on { background: var(--primary-soft); }
+.jump-icon { text-align: center; opacity: 0.75; }
+.jump-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump-kind { white-space: nowrap; }
+.jump-none, .jump-feet { margin: 0; padding: 0.8rem 1.05rem; }
+.jump-feet { border-top: 1px solid var(--border); background: var(--surface-2); }
+@media (max-width: 560px) { .jump-over { padding-top: 4vh; } }
+
+/* ---- the molecule, live ------------------------------------------------
+ *
+ * Sumatriptan succinate, drawn from the same atoms the campus is laid out
+ * on. It is a drawing that turns, not a conformer.
+ */
+.molecule {
+  width: 176px;
+  max-width: 40vw;
+  touch-action: none;
+  cursor: grab;
+  flex: none;
+}
+.molecule.held { cursor: grabbing; }
+
+/* ---- cards arriving as you reach them ---------------------------------
+ *
+ * Applied only by ui/reveal.ts, and only where it can undo it, so nothing
+ * can be left invisible by a browser that does not run the observer.
+ */
+.reveal { opacity: 0; }
+.reveal.revealed {
+  opacity: 1;
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--wait, 0ms);
+}
+
+/* NOTHING MOVES
+ *
+ * The cards first rose 14px as they arrived, which looked better and was
+ * wrong. A card that is sliding is in a different place when a finger
+ * comes down and when it lifts, and a browser fires no tap at all when
+ * those two places differ - so a link in a card you had just scrolled to
+ * could be pressed and do nothing. A transform also makes the card a
+ * containing block, which quietly moved anything positioned inside it.
+ *
+ * So they fade and stay still. The arrival is still there, in the fade and
+ * in the stagger between neighbours, and every card can be pressed from
+ * the first moment it exists. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal.revealed { opacity: 1; transform: none; transition: none; }
+}
+@media print {
+  .reveal, .reveal.revealed { opacity: 1; transform: none; }
+}
+
+/* ---- the chapter banner -----------------------------------------------
+ *
+ * The front wall of the room this screen belongs to, with the title over
+ * it. Short on purpose: a banner, not a front page you have to scroll past
+ * every time you open the screen.
+ */
+.hero {
+  position: relative;
+  border-radius: calc(var(--radius) + 6px);
+  overflow: hidden;
+  margin-bottom: 1.1rem;
+  /* Tall enough that the words have dark picture under them rather than
+   * whatever the room happens to put there. At 132px the wing name landed
+   * on a lit wall in the Quality by Design room and could barely be read. */
+  min-height: 180px;
+  display: flex;
+  align-items: flex-end;
+  background: var(--surface-2);
+}
+.hero-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The render is a lit night interior; the type has to sit on it without
+   * a box drawn round it, so the picture is dimmed where the words go. */
+  filter: saturate(0.92);
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(8 12 20 / 92%) 4%, rgb(8 12 20 / 62%) 42%, rgb(8 12 20 / 10%));
+}
+.hero-ink { position: relative; z-index: 1; padding: 1.4rem 1.15rem 1rem; color: #fff; }
+.hero-ink h1 { margin: 0; color: #fff; font-size: 1.6rem; line-height: 1.15; }
+.hero-wing {
+  margin: 0 0 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  /* Nearly white, not a faded grey. It sits on a photograph, and a
+   * photograph is never a reliable background: anything less than this
+   * disappeared into the lit wall behind it. */
+  opacity: 0.95;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
+}
+.hero-ink h1 { text-shadow: 0 1px 6px rgb(0 0 0 / 45%); }
+.hero-in {
+  position: absolute;
+  z-index: 2;
+  right: 0.8rem;
+  bottom: 0.9rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  border: 1px solid rgb(255 255 255 / 30%);
+  color: #fff;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+  font-size: 0.9rem;
+}
+.hero-in:hover { background: rgb(255 255 255 / 24%); }
+@media (max-width: 560px) {
+  /* Still tall enough to read on. At 108px the wing name sat halfway up
+   * the picture, where the gradient has barely begun, and on a lit wall it
+   * disappeared. The room link moves to the top corner rather than being
+   * dropped: standing in the room is the point of the banner. */
+  .hero { min-height: 150px; }
+  .hero-ink h1 { font-size: 1.3rem; }
+  .hero-in { top: 0.6rem; bottom: auto; right: 0.6rem; font-size: 0.78rem; padding: 0.3rem 0.65rem; }
+}
+
+/* The top bar floats over the page, so anything scrolled to by the browser -
+ * a link, a focused field, a search hit - has to stop short of it. Without
+ * this, "scroll to it" can put the very thing you went to underneath the
+ * bar, where it cannot even be pressed. */
+/* Words that only a screen reader hears. Kept in the layout rather than
+ * display:none, because display:none is not read out at all. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- the ring beside a chapter ----------------------------------------
+ *
+ * How many of that chapter's sections have been started. The number is
+ * inside the ring, because a ring with no number is a shape, not a fact.
+ */
+.chip-ring {
+  margin-left: auto;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.chip-ring svg { position: absolute; inset: 0; width: 24px; height: 24px; transform: rotate(-90deg); }
+.chip-ring circle { fill: none; stroke-width: 2.5; }
+.chip-ring .ring-back { stroke: var(--border); }
+.chip-ring .ring-on { stroke: var(--primary); stroke-linecap: round; transition: stroke-dasharray 600ms ease; }
+.chip-ring b { font-size: 0.68rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sidebar a.active .chip-ring b { color: var(--primary-strong); }
+@media (prefers-reduced-motion: reduce) { .chip-ring .ring-on { transition: none; } }
+
+/* ---- printing ---------------------------------------------------------
+ *
+ * Printing a screen used to print the app: the menu down the side, the top
+ * bar, every button. What should come out is the work - so the furniture
+ * goes, the page gets proper margins, and the reading font comes back,
+ * because on paper a serif is the right choice even though on a screen it
+ * is not.
+ */
+@media print {
+  :root { --bg: #fff; --surface: #fff; --surface-2: #fff; --shadow: none; }
+  body { background: #fff; }
+  .sidebar, .topbar, .scrim, .timer-bar, .toaster, .jump-over, .hero-in,
+  .backdrop, .tabs, .btn, button, .chip-ring, .music-bar, .pulse, .report-figs {
+    display: none !important;
+  }
+  main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .card {
+    break-inside: avoid;
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+  /* On paper, read in the face you chose for reading. */
+  body, p, li, td, th { font-family: var(--font-body); color: #000; }
+  h1, h2, h3 { font-family: var(--font-ui); color: #000; break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  /* A link whose address matters is worth printing in full; a navigation
+   * link is not, and "#/doe" on paper helps nobody. */
+  a[href^='http']::after { content: ' (' attr(href) ')'; font-size: 0.85em; }
+  .hero { min-height: 0; }
+  .hero-shot { filter: grayscale(1) contrast(0.9); }
+  @page { margin: 18mm 16mm; }
+}
+
+/* ---- a chapter's own colour -------------------------------------------
+ *
+ * core/chapterLight.ts sets --chapter-h and --chapter-s on <main>. Nothing
+ * you read takes its colour from here: the text, the rules and the controls
+ * are untouched, so every chapter is exactly as legible as every other.
+ * What changes is the top of the page and a breath of colour behind it.
+ */
+main.lit .hero::after {
+  background: linear-gradient(
+    to top,
+    hsl(var(--chapter-h) var(--chapter-s) 7% / 94%) 4%,
+    hsl(var(--chapter-h) var(--chapter-s) 10% / 66%) 44%,
+    hsl(var(--chapter-h) var(--chapter-s) 14% / 12%)
+  );
+}
+main.lit .hero { box-shadow: 0 10px 30px -14px hsl(var(--chapter-h) var(--chapter-s) 40% / 55%); }
+main.lit > .tabs { border-bottom-color: hsl(var(--chapter-h) var(--chapter-s) 62% / 42%); }
+main.lit h2 { border-left: 3px solid hsl(var(--chapter-h) var(--chapter-s) 58% / 55%); padding-left: 0.55rem; }
+/* The chapter's own colour, but near the top of the lightness scale: it is
+ * read on a photograph, and 86% of a pale hue was not enough against a lit
+ * wall. The shadow on .hero-wing carries the rest. */
+main.lit .hero-wing { color: hsl(var(--chapter-h) calc(var(--chapter-s) + 24%) 93%); }
+@media print { main.lit h2 { border-left: 0; padding-left: 0; } }
+
+/* ---- the stage dial ---------------------------------------------------
+ *
+ * Seven arcs, one for each stage of the plan, each filled by how many of
+ * that stage's sections have been started. Counted, not estimated.
+ */
+.dial { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; }
+.dial svg { width: min(150px, 42vw); height: auto; aspect-ratio: 1; flex: none; }
+.dial path { fill: none; stroke-width: 9; stroke-linecap: round; }
+.dial-back { stroke: var(--border); }
+.dial-on { stroke: var(--primary); }
+main.lit .dial-on { stroke: hsl(var(--chapter-h) calc(var(--chapter-s) + 18%) 52%); }
+.dial-big { font: 700 1.9rem var(--font-ui); fill: var(--text); }
+.dial-small { font: 400 0.62rem var(--font-ui); fill: var(--muted); }
+/* min-width: 0, not 12rem. A minimum width in rem grows with the text
+ * size, so at the largest setting the list alone demanded more than a
+ * 320px phone has, and the card stuck out 9px. It wraps under the dial on
+ * a narrow screen and takes the full width there. */
+.dial-key { list-style: none; margin: 0; padding: 0; flex: 1 1 13rem; min-width: 0; }
+.dial-key li { margin: 0; }
+.dial-key a {
+  display: flex; align-items: baseline; gap: 0.5rem;
+  padding: 0.22rem 0.3rem; border-radius: 7px; text-decoration: none; color: var(--text);
+}
+.dial-key a:hover { background: var(--surface-2); }
+.dial-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); flex: none; }
+.dial-label { flex: 1; }
+
+/* ---- the campus tile --------------------------------------------------
+ *
+ * One rendered aerial, drifting very slowly inside its frame, picked to
+ * match the hour. The drift only runs while the tile is on screen and the
+ * tab is in front; ui/CampusTile.tsx adds and removes the class.
+ */
+.campus-tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: calc(var(--radius) + 4px);
+  min-height: 190px;
+  background: var(--surface-2);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+/* The picture fills the frame exactly, and the DRIFT MOVES THE CROP, not
+ * the picture. It was first done by making the image larger than its frame
+ * and sliding it, which looked the same and was not: the image's box then
+ * stuck out past the edge of a narrow phone screen, clipped out of sight
+ * but still 18px wider than the page. Moving object-position instead keeps
+ * the box exactly the size of the frame, whatever the picture is doing
+ * inside it. */
+.campus-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.campus-tile img.in { opacity: 1; }
+.campus-tile.drifting img { animation: drift 64s ease-in-out infinite alternate; }
+@keyframes drift {
+  from { object-position: 44% 42%; }
+  to { object-position: 56% 58%; }
+}
+.campus-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(6 10 18 / 78%), rgb(6 10 18 / 10%) 55%);
+}
+.campus-tile-ink { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.85rem 0.95rem; color: #fff; }
+.campus-tile-ink p { margin: 0; opacity: 0.82; }
+.campus-tile-ink strong { font-size: 1.15rem; }
+.dash-top { align-items: stretch; margin-bottom: 1rem; }
+@media (prefers-reduced-motion: reduce) {
+  .campus-tile.drifting img, .campus-tile img { animation: none; transition: none; opacity: 1; }
+}
+
+/* ---- the certificate-style batch card and the weekly page -------------- */
+.coa-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.coa-kind { text-transform: uppercase; letter-spacing: 0.12em; margin: 0 0 0.1rem; }
+.coa-head h1 { margin: 0; }
+.coa-dates { display: flex; gap: 1rem; flex-wrap: wrap; margin: 0.35rem 0 0.9rem; }
+.coa-table { width: 100%; border-collapse: collapse; }
+.coa-table th[scope='row'] { text-align: left; font-weight: 500; color: var(--muted); width: 42%; }
+.coa-table td, .coa-table th { padding: 0.32rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.coa-foot { margin-top: 1.1rem; border-top: 1px solid var(--border); padding-top: 0.6rem; }
+.coa-foot p { margin: 0 0 0.4rem; }
+.week-head h1 { margin: 0.1rem 0 0.2rem; }
+.week-say { font-size: 1.05rem; margin: 0 0 0.8rem; }
+.week-bars { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.3rem; }
+.week-bars li { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 2.2rem; gap: 0.6rem; align-items: center; }
+.week-track { height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.week-fill { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.week-n { text-align: right; font-variant-numeric: tabular-nums; }
+.week-list li { margin-bottom: 0.3rem; }
+@media print { .no-print { display: none !important; } }
+
+/* The top bar floats over the page and the running-timer bar floats over
+ * the bottom of it, so anything the browser scrolls to has to stop short of
+ * both - otherwise "go to it" can leave the very thing you went to pinned
+ * under a bar, where it cannot be pressed.
+ *
+ * This is deliberately narrow. The same rule as scroll-padding on the page
+ * itself was tried first and had to come out: it moved where EVERY scroll
+ * landed, including the sticky message composer, and a press on its button
+ * then landed on one place and lifted from another, so the browser fired no
+ * click and messages were silently not sent. Links and headings are what
+ * anything actually scrolls to; they are the only things that need it.
+ */
+main a, main h1, main h2, main h3, main summary {
+  scroll-margin-top: 4.5rem;
+  scroll-margin-bottom: 5.5rem;
 }

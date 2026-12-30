@@ -81,7 +81,7 @@ export interface Prefs {
 }
 
 const KEY = 'thesis-lab-prefs';
-export const DEFAULTS: Prefs = { theme: 'system', font: 'serif', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'outside', arrive: 'hall', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
+export const DEFAULTS: Prefs = { theme: 'system', font: 'manrope', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'outside', arrive: 'hall', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
 
 export function loadPrefs(): Prefs {
   try {
@@ -128,6 +128,7 @@ export function loadPrefs(): Prefs {
  * the move is never overridden: change it in Appearance and it stays changed.
  */
 const MOVED = 'thesis-lab-home-moved-outside';
+const FONT_MOVED = 'thesis-lab-font-2';
 
 function migrate(p: Prefs): Prefs {
   let out = p;
@@ -137,6 +138,15 @@ function migrate(p: Prefs): Prefs {
     if (!localStorage.getItem(MOVED)) {
       localStorage.setItem(MOVED, '1');
       out = { ...out, home: 'outside' };
+    }
+    // The reading font used to default to Tinos, a Times. It reads well on
+    // paper and made the app look like a printed journal on a screen. Anyone
+    // still sitting on that old default is moved across once, and once only:
+    // the flag below means that choosing Tinos deliberately, afterwards,
+    // sticks for good.
+    if (!localStorage.getItem(FONT_MOVED)) {
+      localStorage.setItem(FONT_MOVED, '1');
+      if ((out.font as string) === 'serif') out = { ...out, font: 'manrope' };
     }
   } catch {
     // private mode: the new default applies, and nothing is remembered

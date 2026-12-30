@@ -14,6 +14,11 @@ import { allTimers } from '../ui/timers';
 import { formDue, parseFormDate } from '../calc/supervision';
 import { latestForm } from '../core/supervisionDraft';
 import { Icon } from '../ui/Icon';
+import { buildReport } from '../core/report';
+import { FunnelBars, ReportBand } from '../ui/Report';
+import { CampusTile } from '../ui/CampusTile';
+import { StageDial, arcsFrom } from '../ui/StageDial';
+import { chapterProgress } from '../core/progress';
 
 export function Dashboard() {
   const v = useVault();
@@ -66,12 +71,48 @@ export function Dashboard() {
     .slice(0, 5);
 
   const st = v.settings();
+  // Counted fresh whenever anything in the notebook changes. getVersion() is
+  // what makes that true: the vault is one object, so without it this screen
+  // would keep showing the figures from whenever it first opened.
+  const report = useMemo(() => buildReport(v), [v, v.getVersion()]);
+  // The dial's order is the plan you wrote: materials, QbD, calibration,
+  // preformulation, the design batches, stability, analysis.
+  const arcs = useMemo(
+    () => arcsFrom(chapterProgress(v), ['qbd', 'uv', 'preformulation', 'doe', 'analysis']),
+    [v, v.getVersion()],
+  );
+  // The first name only. A greeting that reads out somebody's full legal
+  // name is not a greeting, it is a summons.
+  const firstName = (st.author || '').trim().split(/\s+/)[0] || undefined;
   return (
     <div>
       <p className="small muted" style={{ marginBottom: '0.25rem' }}>
         {st.author ? `${st.author} · ` : ''}Master’s thesis
       </p>
       <h1 style={{ marginBottom: '1rem' }}>{st.thesisTitle || 'My thesis'}</h1>
+
+      <ReportBand report={report} name={firstName} />
+      <div className="grid two dash-top">
+        {arcs.length > 0 && (
+          <div className="card">
+            <h2>The thesis, stage by stage</h2>
+            <StageDial arcs={arcs} />
+          </div>
+        )}
+        <CampusTile />
+      </div>
+
+      {report.funnel && (
+        <div className="card">
+          <h3>The formulations, and how far each has got</h3>
+          <FunnelBars report={report} />
+          <p className="small muted" style={{ marginTop: '0.5rem' }}>
+            Green is what passed a criterion that has a source behind it. Red is what a criterion
+            stopped. <a href={href('flow')}>Open the board</a> to see which criterion, and why.
+          </p>
+        </div>
+      )}
+
       {backup.overdue && (
         <div className="banner warn">
           <div>

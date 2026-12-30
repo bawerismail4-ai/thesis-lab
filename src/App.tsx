@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Layout, UpdateBanner } from './ui/Layout';
+import { JumpBox, useJumpKey } from './ui/JumpBox';
 import { Toaster } from './ui/components';
 import { useRoute } from './ui/router';
 import { PrefsContext, usePrefs, usePrefsState, useVault, vault } from './ui/store';
@@ -33,6 +34,8 @@ import { ThesisPage } from './pages/Thesis';
 import { WritingPage } from './pages/Writing';
 import { FiguresPage } from './pages/Figures';
 import { FlowPage } from './pages/Flow';
+import { BatchCardPage } from './pages/BatchCard';
+import { WeekPage } from './pages/Week';
 import { AppearancePage } from './pages/Appearance';
 import { CharacterisationBench } from './pages/Characterisation';
 import { DoePage } from './pages/Doe';
@@ -84,6 +87,15 @@ function Shell() {
   const route = useRoute();
   const { prefs } = usePrefs();
   useAutoLock();
+  // The box that goes anywhere. It lives here rather than on one screen so
+  // the same key works from a room, a section or the campus - and it is shut
+  // the moment the app locks, since it can see the names of every entry.
+  const [jumping, setJumping] = useState(false);
+  const openJump = useCallback(() => setJumping(true), []);
+  useJumpKey(openJump);
+  useEffect(() => {
+    if (!v.unlocked) setJumping(false);
+  }, [v.unlocked]);
   useEffect(() => {
     // Ask the browser not to clean up our storage (helps on Android/desktop).
     if (v.unlocked) navigator.storage?.persist?.().catch(() => undefined);
@@ -154,16 +166,31 @@ function Shell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.unlocked]);
   if (!v.unlocked) return <LockScreen />;
+  // Drawn over whatever you are standing in, room or page alike.
+  const jump = jumping ? <JumpBox onClose={() => setJumping(false)} /> : null;
   // The entrance hall is a room you are standing in, not a page: it fills the
   // screen on its own, with no sidebar over it. Walking through a door is how
   // you leave it, and that is where the menu starts.
-  if (route.path[0] === 'hall') return <HallPage />;
+  if (route.path[0] === 'hall')
+    return (
+      <>
+        <HallPage />
+        {jump}
+      </>
+    );
   // A room of a wing is the same thing: you are standing in it, so it takes
   // the whole screen. Its address carries which room, and nothing else.
-  if (route.path[0] === 'room' && route.path[1]) return <RoomPage id={route.path[1]} />;
+  if (route.path[0] === 'room' && route.path[1])
+    return (
+      <>
+        <RoomPage id={route.path[1]} />
+        {jump}
+      </>
+    );
   return (
-    <Layout>
+    <Layout onJump={openJump}>
       <Page key={route.path.join('/') + '?' + route.query.toString()} />
+      {jump}
     </Layout>
   );
 }
@@ -215,6 +242,10 @@ function Page() {
       return <MusicPage />;
     case 'flow':
       return <FlowPage />;
+    case 'batch':
+      return <BatchCardPage />;
+    case 'week':
+      return <WeekPage />;
     case 'supervision':
       return <SupervisionPage />;
     case 'readiness':
