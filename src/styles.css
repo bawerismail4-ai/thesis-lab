@@ -941,10 +941,15 @@ button:active { transform: scale(0.97); }
 .nav .group { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0.9rem 0.7rem 0.3rem; }
 main { padding: 1rem 0.85rem calc(5rem + env(safe-area-inset-bottom)); max-width: 1100px; margin: 0 auto; }
 
+/* THE MENU IS NEVER DOCKED, AT ANY WIDTH.
+   It used to sit open down the left of every wide screen, which meant an
+   iPad and a laptop got a column of links beside the page instead of the
+   page. The app is one scroll now; a permanent rail beside it is the old
+   shape showing through. So the menu opens over the page from the button,
+   on a phone, an iPad and a laptop alike, and the scroll has the full width
+   everywhere. It is wider on a big screen because there is room for it. */
 @media (min-width: 900px) {
-  .sidebar { transform: none; }
-  .scrim, .menu-btn { display: none; }
-  .with-sidebar { padding-left: var(--sidebar); }
+  .sidebar { width: min(26rem, 32vw); }
   main { padding: 1.5rem 2rem 4rem; }
 }
 
@@ -3895,16 +3900,33 @@ main a, main h1, main h2, main h3, main summary {
   width: 100%; height: 124%; margin-top: -12%;
   object-fit: cover; display: block; will-change: transform;
 }
-.pv h1, .pv h2, .pv h3 { color: #fff; }
+/* Words take the page's own colour by default. Only the panels that have a
+   night render behind them force white, because only there is the backing
+   dark whatever theme the person has chosen. This is what makes the band
+   work in light and dark alike instead of assuming one of them. */
+.pv h1, .pv h2, .pv h3 { color: var(--text); }
+.pv-hero, .pv-hero h1, .pv-hero p, .pv-hero .pv-eyebrow,
+.pv-stage, .pv-stage-ink h3, .pv-stage-ink p, .pv-stage-n, .pv-stage-c,
+.pv-deep, .pv-deep-ink h2, .pv-deep-ink .pv-note,
+.reel-block.shot, .reel-block.shot h2, .reel-block.shot .reel-blurb,
+.reel-block.shot .reel-n, .reel-block.shot .reel-count,
+.reel-block.shot .reel-row, .reel-block.shot .reel-row-name,
+.reel-block.shot .reel-row-n, .reel-block.shot .reel-row-when { color: #fff; }
+.reel-block.shot .reel-row { border-top-color: rgba(255,255,255,.22); }
+.reel-block.shot .reel-row:last-child { border-bottom-color: rgba(255,255,255,.22); }
+.reel-block.shot .reel-blurb, .reel-block.shot .reel-count,
+.reel-block.shot .reel-n, .reel-block.shot .reel-row-n,
+.reel-block.shot .reel-row-when { opacity: .78; }
 
 /* 1 - the descent */
 .pv-hero {
+  background: #101214;
   position: relative; min-height: 88vh; display: flex; flex-direction: column;
   justify-content: flex-end; overflow: hidden; isolation: isolate;
 }
 .pv-hero::after {
   content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(to top, var(--bg) 2%, color-mix(in srgb, var(--bg) 42%, transparent) 40%, transparent 78%);
+  background: linear-gradient(to top, rgb(16,18,20) 2%, rgba(16,18,20,.42) 40%, transparent 78%);
 }
 .pv-over { position: relative; z-index: 2; padding: 0 1.4rem 4.4rem; }
 .pv-eyebrow { font-size: .62rem; letter-spacing: .22em; opacity: .62; font-weight: 700; }
@@ -3932,14 +3954,16 @@ main a, main h1, main h2, main h3, main summary {
 
 /* 3 - the depth sandwich: picture, then words, then molecule in front */
 .pv-sand {
+  background: #101214; color: #fff;
   position: relative; min-height: 94vh; overflow: hidden; isolation: isolate;
   display: flex; align-items: center; justify-content: center;
 }
 .pv-sand::after {
   content: ''; position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 35%, transparent) 45%, var(--bg));
+  background: linear-gradient(to bottom, rgba(16,18,20,.62), rgba(16,18,20,.35) 45%, rgb(16,18,20));
 }
 .pv-sand-word {
+  color: #fff;
   position: relative; z-index: 2; font-size: clamp(2.6rem, 13vw, 5rem); font-weight: 700;
   letter-spacing: -.05em; line-height: .96; text-align: center; color: #fff;
   will-change: transform; pointer-events: none;
@@ -3960,13 +3984,14 @@ main a, main h1, main h2, main h3, main summary {
   padding: 2.5rem 1.4rem 1.2rem; text-transform: uppercase;
 }
 .pv-stage {
+  background: #101214;
   position: relative; display: flex; align-items: flex-end; min-height: 62vh;
   overflow: hidden; isolation: isolate; text-decoration: none; color: #fff;
   border-top: 1px solid rgba(255,255,255,.1);
 }
 .pv-stage::after {
   content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 92%, transparent) 4%, color-mix(in srgb, var(--bg) 38%, transparent) 52%, transparent);
+  background: linear-gradient(to top, rgba(16,18,20,.92) 4%, rgba(16,18,20,.38) 52%, transparent);
 }
 .pv-stage-ink { position: relative; z-index: 2; padding: 1.6rem 1.4rem 1.9rem; width: 100%; }
 .pv-stage-n { font-size: .62rem; letter-spacing: .2em; opacity: .5; font-weight: 700; }
@@ -3994,6 +4019,7 @@ main a, main h1, main h2, main h3, main summary {
 
 /* 6 - the standing */
 .pv-deep {
+  background: #101214;
   position: relative; min-height: 92vh; overflow: hidden; isolation: isolate;
   display: flex; align-items: center;
 }
@@ -4027,7 +4053,7 @@ main a, main h1, main h2, main h3, main summary {
    cut off by a white slab. It returns to normal the moment you scroll past
    the band - handled by the band itself setting body.cinema-top. */
 body.cinema-top .topbar {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), transparent);
+  background: linear-gradient(to bottom, rgba(16,18,20,.85), transparent);
   border-bottom-color: transparent;
   color: #fff;
   backdrop-filter: blur(10px);
@@ -4063,13 +4089,13 @@ body.cinema-page main { padding-left: 0; padding-right: 0; }
   position: relative; overflow: hidden; isolation: isolate;
   border-top: 1px solid var(--border); padding: 2.6rem 0 2.2rem;
 }
-.reel-block.shot { min-height: 72vh; display: flex; align-items: flex-end; padding-top: 7rem; }
+.reel-block.shot { background: #101214; min-height: 72vh; display: flex; align-items: flex-end; padding-top: 7rem; }
 .reel-block.shot::after {
   content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(
     to top,
-    var(--bg) 2%,
-    color-mix(in srgb, var(--bg) 55%, transparent) 38%,
+    rgb(16,18,20) 2%,
+    rgba(16,18,20,.55) 38%,
     transparent 72%);
 }
 .reel-ink { position: relative; z-index: 2; padding: 0 1.4rem; width: 100%; }

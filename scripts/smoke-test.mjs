@@ -6394,6 +6394,19 @@ step = 'outside: the campus is the molecule';
   // the top now, and this is the check that keeps it there.
   await pg.goto(URL0 + '#/dashboard');
   await pg.waitForTimeout(800);
+  // The menu is a drawer at every width now - it is never docked down the
+  // side of a wide screen, because the app is one scroll and a permanent
+  // rail beside it was the old shape showing through. So open it first.
+  // Guard: the rail must not come back. A wide screen gets the full width
+  // for the scroll, with the menu closed until it is asked for.
+  const railed = await pg.evaluate(() => {
+    const el = document.querySelector('.sidebar');
+    return !!el && el.getBoundingClientRect().right > 8;
+  });
+  check(!railed, 'the menu is closed until opened, even on a wide screen');
+  const mb = pg.getByRole('button', { name: 'Open menu' });
+  check(await mb.isVisible(), 'and the menu button is there to open it');
+  if (await mb.isVisible()) { await mb.click(); await pg.waitForTimeout(400); }
   const pin = pg.locator('nav a', { hasText: 'Outside: the molecule' }).first();
   check(await pin.isVisible(), 'the campus is a pinned link, not buried in a group');
   const nav = (await pg.locator('nav a').allInnerTexts()).map((t) => t.trim()).filter(Boolean);

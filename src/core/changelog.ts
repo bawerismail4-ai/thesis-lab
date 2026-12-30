@@ -17,6 +17,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.36.0',
+    date: '2026-12-30',
+    headline: 'The menu no longer sits open down the side.',
+    items: [
+      'On an iPad or a laptop the menu used to stay open beside every screen, so you got a column of links next to the page instead of the page. It opens from the button now, over the page, at every size - the scroll has the full width everywhere.',
+      'The scrolling look now works in the light theme as well as the dark one. It was forcing white text onto a light page, which is why your notebook looked wrong while a new one looked right: words take the page colour now, and only the panels with a night picture behind them stay white.',
+      'Each panel with a room behind it keeps its own dark floor, so a render never washes out on a light page.',
+    ],
+  },
+  {
     version: '1.35.0',
     date: '2026-12-30',
     headline: 'One app, one design, one scroll.',
