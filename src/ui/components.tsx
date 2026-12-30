@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { MoleculeMark } from './MoleculeMark';
 import { onToast, toast, vault, type Toast } from './store';
 
 export function Toaster() {
@@ -74,6 +75,8 @@ export function Sparkline({ values, width = 120, height = 36 }: { values: number
     <svg className="spark" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
       {v.length > 1 && (
         <polyline
+          className="draw-in"
+          pathLength={1}
           points={pts.map((p) => p.join(',')).join(' ')}
           fill="none"
           stroke="var(--primary)"
@@ -82,13 +85,31 @@ export function Sparkline({ values, width = 120, height = 36 }: { values: number
           strokeLinecap="round"
         />
       )}
-      <circle cx={last[0]} cy={last[1]} r="3" fill="var(--primary-strong)" />
+      <circle className="dot-in" cx={last[0]} cy={last[1]} r="3" fill="var(--primary-strong)" />
     </svg>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>;
+/**
+ * A screen with nothing on it yet.
+ *
+ * It used to be a line of grey text in the middle of a white space, which
+ * reads like something failed to load rather than like a page waiting to be
+ * filled. Now the molecule stands behind the words: the same structure as
+ * the campus and the page heads, drawn from the same 28 atoms, so an empty
+ * section still looks like part of this app and not like a gap in it.
+ *
+ * `plain` turns the drawing off where an empty state sits inside something
+ * small - a tab, a card, a panel - and the mark would be bigger than the
+ * box it is in.
+ */
+export function Empty({ children, plain }: { children: ReactNode; plain?: boolean }) {
+  return (
+    <div className={plain ? 'empty' : 'empty empty-marked'}>
+      {!plain && <MoleculeMark className="empty-mark" />}
+      <div className="empty-words">{children}</div>
+    </div>
+  );
 }
 
 export function timeAgo(t: number, now = Date.now()): string {

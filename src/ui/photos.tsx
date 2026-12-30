@@ -5,6 +5,8 @@
 
 import { useEffect, useState } from 'react';
 import type { FileRef } from '../core/types';
+import { savedScales } from '../core/photos';
+import { Lightbox } from './Lightbox';
 import { explainError } from './components';
 import { nameForMime, pickFile, shrinkImage, thumbnailOf } from './files';
 import { loadPrefs } from '../core/prefs';
@@ -37,34 +39,25 @@ export function thumbRef(f: FileRef): FileRef {
  * only decrypted when it is opened, which is what keeps a notebook of five
  * hundred photographs light enough for a phone.
  */
-function Thumb({ fileRef, onRemove }: { fileRef: FileRef; onRemove?: () => void }) {
+function Thumb({ fileRef, onRemove, onOpen }: { fileRef: FileRef; onRemove?: () => void; onOpen?: () => void }) {
   const small = thumbRef(fileRef);
   const url = useFileUrl(small);
-  const [opening, setOpening] = useState(false);
-  const open = async () => {
-    setOpening(true);
-    try {
-      const full = await vault.fileUrl(fileRef);
-      if (full) window.open(full, '_blank', 'noreferrer');
-    } catch (err) {
-      toast(explainError(err, 'open the photo'), { kind: 'error' });
-    } finally {
-      setOpening(false);
-    }
-  };
   return (
     <div className="ph">
       {url ? (
         <button
           type="button"
           className="ph-open"
-          onClick={open}
-          title={opening ? 'Opening…' : 'Open the full-size photo'}
-          aria-label={`Open the full-size photo: ${fileRef.name}`}
+          onClick={onOpen}
+          title="Look at this photograph"
+          aria-label={`Look at the photograph: ${fileRef.name}`}
         >
           <img src={url} alt={fileRef.name} loading="lazy" decoding="async" />
         </button>
-      ) : null}
+      ) : (
+        // Something, rather than a hole, while the small copy is decrypted.
+        <span className="ph-wait shimmer-block" aria-hidden="true" />
+      )}
       {onRemove && (
         <button type="button" aria-label={`Remove ${fileRef.name}`} onClick={onRemove}>
           ✕
@@ -74,8 +67,22 @@ function Thumb({ fileRef, onRemove }: { fileRef: FileRef; onRemove?: () => void 
   );
 }
 
-export function Photos({ value, onChange, editable }: { value: FileRef[]; onChange?: (v: FileRef[]) => void; editable?: boolean }) {
+export function Photos({
+  value,
+  onChange,
+  editable,
+  where,
+}: {
+  value: FileRef[];
+  onChange?: (v: FileRef[]) => void;
+  editable?: boolean;
+  /** Which entry these belong to, so a calibrated photograph can show its scale bar. */
+  where?: { col: string; recId: string };
+}) {
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<number | null>(null);
+  const rec = where ? vault.get(where.recId) : undefined;
+  const scales = rec ? savedScales(rec) : undefined;
   const add = async () => {
     const files = await pickFile('image/*', true);
     if (!files.length) return;
@@ -114,7 +121,12 @@ export function Photos({ value, onChange, editable }: { value: FileRef[]; onChan
       {value.length > 0 && (
         <div className="photos" style={{ marginBottom: '0.5rem' }}>
           {value.map((f, i) => (
-            <Thumb key={f.fileId} fileRef={f} onRemove={editable ? () => onChange?.(value.filter((_, j) => j !== i)) : undefined} />
+            <Thumb
+              key={f.fileId}
+              fileRef={f}
+              onOpen={() => setOpen(i)}
+              onRemove={editable ? () => onChange?.(value.filter((_, j) => j !== i)) : undefined}
+            />
           ))}
         </div>
       )}
@@ -122,6 +134,9 @@ export function Photos({ value, onChange, editable }: { value: FileRef[]; onChan
         <button type="button" onClick={add} disabled={busy}>
           {busy ? 'Adding…' : 'Add photos'}
         </button>
+      )}
+      {open !== null && value[open] && (
+        <Lightbox photos={value} start={open} scales={scales} onClose={() => setOpen(null)} />
       )}
     </div>
   );

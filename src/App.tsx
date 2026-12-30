@@ -17,6 +17,7 @@ import { WhatsNewPage } from './pages/WhatsNew';
 import { ImportDataPage } from './pages/ImportData';
 import { TimersPage } from './ui/timers';
 import { TodayPage } from './pages/Today';
+import { Wall } from './pages/Wall';
 import { CrossCheckPage } from './pages/CrossCheck';
 import { SignOffPage } from './pages/SignOff';
 import { VerificationPage } from './pages/Verification';
@@ -281,6 +282,8 @@ function Page() {
       return <TimersPage />;
     case 'today':
       return <TodayPage />;
+    case 'wall':
+      return <Wall />;
     case 'verification':
       return <VerificationPage />;
     case 'crosscheck':

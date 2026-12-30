@@ -1,6 +1,7 @@
 // The banner across the top of a chapter's screen: the room it happens in.
 
 import type { Hero } from '../core/hero';
+import { MoleculeMark } from './MoleculeMark';
 
 export function WingHero({ hero, title }: { hero: Hero; title: string }) {
   const src = `${import.meta.env.BASE_URL}wings/${hero.stem}-f.webp`;
@@ -45,6 +46,10 @@ export function WingHero({ hero, title }: { hero: Hero; title: string }) {
 export function PageHead({ title }: { title: string }) {
   return (
     <header className="page-head">
+      {/* The molecule the thesis is about, flat and faint, behind the title.
+          Only here: the twelve screens that open with a render of their own
+          room do not need it and would only be cluttered by it. */}
+      <MoleculeMark />
       <div className="hero-ink">
         <h1>{title}</h1>
       </div>

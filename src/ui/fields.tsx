@@ -651,7 +651,9 @@ export function FieldDisplay({
   if (isEmpty(value)) return <span className="muted">—</span>;
   switch (field.type) {
     case 'photos':
-      return <Photos value={value as FileRef[]} />;
+      // `where` carries the entry, so a calibrated photograph can draw its
+      // scale bar in the lightbox.
+      return <Photos value={value as FileRef[]} where={where} />;
     case 'files':
       return <Files value={value as FileRef[]} />;
     case 'url': {

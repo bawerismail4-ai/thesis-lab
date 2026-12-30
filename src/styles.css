@@ -4339,3 +4339,289 @@ body.cinema-page .page-wrap > :not(.dash) { padding-left: 1rem; padding-right: 1
    button padding that suits a bare glyph. */
 .home-btn { padding: 0.25rem; }
 .home-btn .brand-mark { width: 30px; height: 30px; }
+
+/* ---------------------------------------------------------------------------
+   THE LIGHTBOX: a photograph looked at properly, inside the app.
+
+   Dark, and always dark, whatever the theme. A photograph is judged against
+   what is around it: a white surround makes a gel look darker than it is, and
+   two photographs on a white page look different from each other for no
+   reason but the page. Every microscope and every imaging suite shows a
+   picture on black for the same reason.
+
+   The scale bar sits under the picture rather than on it, so it can never be
+   mistaken for part of the photograph, and so it cannot hide the thing being
+   measured.
+--------------------------------------------------------------------------- */
+
+.lb {
+  position: fixed; inset: 0; z-index: 95;
+  display: grid; grid-template-rows: auto 1fr auto;
+  background: #07090c;
+  color: #e9eef4;
+  transition: opacity 120ms linear;
+}
+.lb-bar {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  background: rgb(255 255 255 / 4%);
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+}
+.lb-name {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 600;
+}
+.lb-count { color: #9fb0c0; white-space: nowrap; }
+.lb-tools { display: flex; gap: 0.3rem; }
+.lb-tools button {
+  min-height: 2.2rem; min-width: 2.2rem; padding: 0 0.6rem;
+  background: rgb(255 255 255 / 8%); color: #e9eef4;
+  border: 1px solid rgb(255 255 255 / 14%); border-radius: 8px;
+}
+.lb-tools button:hover:not(:disabled) { background: rgb(255 255 255 / 16%); }
+.lb-tools button:disabled { opacity: 0.4; }
+.lb-tools .lb-shut { background: rgb(255 255 255 / 14%); }
+
+.lb-stage {
+  position: relative; overflow: hidden;
+  display: grid; place-items: center;
+  min-height: 0;
+}
+/* The picture is placed absolutely inside the stage rather than laid out in
+   it. A percentage height inside a 1fr grid row is not reliably resolved -
+   on a wide screen the picture grew past the stage and its top and bottom
+   were quietly clipped. Against a positioned ancestor the percentages always
+   resolve, so the whole photograph is always on screen, whatever the shape
+   of the window. */
+.lb-stage img {
+  position: absolute; inset: 0; margin: auto;
+  max-width: 100%; max-height: 100%;
+  width: auto; height: auto;
+  display: block;
+  transform-origin: center center;
+  will-change: transform;
+  user-select: none; -webkit-user-drag: none;
+}
+.lb-note { color: #9fb0c0; padding: 2rem; text-align: center; }
+.lb-note.shimmer-block { width: min(70%, 420px); height: 50%; border-radius: 12px; }
+
+.lb-step {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 2.8rem; height: 4.4rem; min-height: 0; padding: 0;
+  font-size: 1.8rem; line-height: 1;
+  background: rgb(0 0 0 / 45%); color: #e9eef4;
+  border: 1px solid rgb(255 255 255 / 14%); border-radius: 10px;
+}
+.lb-step:hover { background: rgb(0 0 0 / 70%); }
+.lb-prev { left: 0.5rem; }
+.lb-next { right: 0.5rem; }
+
+.lb-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgb(255 255 255 / 8%);
+  background: rgb(255 255 255 / 4%);
+}
+.lb-scale { display: flex; align-items: center; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.lb-rule {
+  display: block; height: 10px;
+  border: 2px solid #e9eef4; border-top: 0;
+  /* An open-ended bar with two legs, the way a scale bar is drawn on a
+     micrograph: the legs mark exactly where the length begins and ends. */
+}
+.lb-uncal { color: #e0a84a; }
+.lb-mag { color: #9fb0c0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 480px) {
+  .lb-step { width: 2.2rem; height: 3.4rem; font-size: 1.4rem; }
+  .lb-uncal { font-size: 0.75rem; }
+}
+
+/* ---------------------------------------------------------------------------
+   SHIMMER: something, rather than a hole, while the device decrypts.
+
+   Every picture in this app is encrypted, so opening one is real work on a
+   phone. An empty square reads as a fault; a square that is plainly busy
+   reads as a wait. It stops the moment the content arrives, and anyone who
+   has asked for less movement gets a plain block instead.
+--------------------------------------------------------------------------- */
+
+.shimmer-block {
+  display: block;
+  background:
+    linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 9%) 50%, transparent 100%),
+    var(--surface-2, rgb(255 255 255 / 6%));
+  background-size: 180% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.25s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { background-position: -80% 0, 0 0; }
+  to { background-position: 180% 0, 0 0; }
+}
+.ph-wait { width: 100%; height: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-block { animation: none; }
+  .lb { transition: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   LINES THAT DRAW THEMSELVES IN
+
+   One dash as long as the whole line, slid into place. `pathLength="1"` on
+   the element normalises every curve to a length of one, so a six-point
+   sparkline and a sixty-point release curve use the same animation and take
+   the same time. It runs on the compositor: no work per frame here, and no
+   layout is touched, so it cannot make a page scroll badly.
+
+   It runs ONCE, when the chart is first drawn. A chart that redraws itself
+   every time you scroll past is a chart you wait for.
+--------------------------------------------------------------------------- */
+
+.draw-in {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-line 820ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+
+.dot-in {
+  opacity: 0;
+  animation: dot-arrive 260ms ease-out forwards;
+}
+@keyframes dot-arrive { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* The finished line, straight away. */
+  .draw-in { stroke-dashoffset: 0; animation: none; }
+  .dot-in { opacity: 1; animation: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   MICRO-INTERACTIONS: the app answering the finger.
+
+   A press with no response reads as a press that did not register, and the
+   second press is what actually causes the double entry. Every pressable
+   thing gives way slightly, and springs back. Nothing moves far enough to
+   shift the layout - these are transforms, so a press cannot reflow a list.
+--------------------------------------------------------------------------- */
+
+button:not(:disabled):active,
+.reel-row:active,
+.ph-open:active,
+a.card:active {
+  transform: scale(0.978);
+}
+button, .reel-row, .ph-open, a.card {
+  transition: transform 110ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
+}
+/* A link that leads somewhere lifts very slightly under the pointer, which is
+   how you tell it apart from a heading that happens to be bold. */
+@media (hover: hover) {
+  a.card:hover, .reel-row:hover { transform: translateY(-1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active, .reel-row:active, .ph-open:active, a.card:active,
+  a.card:hover, .reel-row:hover { transform: none; }
+  button, .reel-row, .ph-open, a.card { transition: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   THE WATERMARK behind the title of a screen that has no render of its own.
+
+   Faint enough that the title is never fighting it - the contrast measured
+   across all fourteen palettes has to stay where it is, and a watermark that
+   costs a tenth of a contrast ratio is a watermark that has to go. It sits to
+   the right, where a title does not reach, and is clipped by the band.
+--------------------------------------------------------------------------- */
+
+.page-head { position: relative; overflow: hidden; }
+.page-head .head-mark {
+  position: absolute;
+  top: 50%; right: -2.5rem;
+  width: 12rem; height: 86%;
+  max-height: 12rem;
+  transform: translateY(-50%) rotate(-8deg);
+  color: #fff;
+  opacity: 0.07;
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  /* Never taller than the band it sits in: a structure cut off by an edge
+     reads as a mistake rather than as a watermark. */
+  .page-head .head-mark { width: min(16rem, 86%); height: 86%; right: 2.5rem; }
+}
+@media (max-width: 560px) {
+  /* On a phone the title uses the whole width, so the watermark moves behind
+     it and gets fainter still rather than crowding it. */
+  .page-head .head-mark { right: -4rem; opacity: 0.05; }
+}
+@media print { .page-head .head-mark { display: none; } }
+
+/* ---------------------------------------------------------------------------
+   THE RESULTS WALL
+
+   Small charts, close together, so a drift is seen rather than read. The
+   tiles are a fixed minimum width and wrap: on a phone they stack, on a
+   laptop four or five sit across, and the eye can run along a row of them.
+--------------------------------------------------------------------------- */
+
+.wall-filter { flex-wrap: wrap; margin-bottom: 0.75rem; }
+.wall-filter button[aria-pressed='true'] {
+  background: var(--primary); color: var(--on-primary, #0b1220); border-color: var(--primary);
+}
+.wall-group { margin-bottom: 1rem; }
+.wall-group h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
+.wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: 0.6rem;
+}
+.wall-tile {
+  display: flex; flex-direction: column; gap: 0.2rem;
+  padding: 0.7rem 0.8rem;
+  text-decoration: none; color: inherit;
+}
+.wall-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.4rem; }
+.wall-label { font-weight: 600; font-size: 0.9rem; line-height: 1.25; }
+.wall-now {
+  font-size: 1.45rem; font-weight: 650; line-height: 1.1;
+  color: var(--primary-strong);
+  font-variant-numeric: tabular-nums;
+}
+.wall-unit { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.wall-sum { font-variant-numeric: tabular-nums; }
+.wall-tile .spark { margin: 0.1rem 0; }
+.wall-trend { font-size: 0.95rem; line-height: 1; }
+.wall-up { color: var(--ok); }
+.wall-down { color: var(--danger); }
+.wall-flat { color: var(--muted); }
+/* Said in the tile's own words, not only by the absence of a spread. */
+.wall-once { color: var(--warn, #9a6b00); }
+
+/* ---------------------------------------------------------------------------
+   AN EMPTY SCREEN, waiting rather than broken.
+
+   The molecule sits behind the words at a tenth of full strength: enough to
+   fill the space, never enough to be read instead of the sentence that says
+   what to do next. The words sit above it in the stacking order and keep
+   their full contrast, so this costs nothing on any of the fourteen palettes.
+--------------------------------------------------------------------------- */
+
+.empty-marked { position: relative; padding: 2.6rem 1rem 2.4rem; }
+.empty-mark {
+  position: absolute; left: 50%; top: 50%;
+  width: 11rem; height: 11rem;
+  transform: translate(-50%, -50%);
+  color: var(--text);
+  opacity: 0.07;
+  pointer-events: none;
+}
+.empty-words { position: relative; }
+.empty-words p { margin: 0 0 0.4rem; }
+.empty-words p:last-child { margin-bottom: 0; }
+@media (max-width: 480px) { .empty-mark { width: 8.5rem; height: 8.5rem; } }
+@media print { .empty-mark { display: none; } }

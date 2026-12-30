@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.39.0',
+    date: '2026-12-30',
+    headline: 'Photographs you can actually look at, and a wall with every number on it.',
+    items: [
+      'Opening a photograph used to hand it to the browser in a new tab, which on a phone means the app disappears and the picture arrives with no scale. It now opens inside the app: pinch, double-tap or the wheel to get close, drag to move about, swipe sideways for the next photograph, swipe down or press Escape to come back. Where the photograph has been calibrated against something of a known size, the bar underneath is worked out afresh at every magnification, so reading a gel diameter off it is a real measurement.',
+      'The results wall: every number in the notebook on one screen, grouped by section, each with a small chart of every reading of it, the mean and spread, the range, and which way it has moved. It can be narrowed to the things measured more than once, or to the things measured only once - which is the list worth looking at before writing up, because a number reported without a spread, where a spread was possible, is one a reader will ask about.',
+      'The wall says plainly when it cannot know what order some readings were taken in - several entries written in the same instant, with no date, which is what bringing in a spreadsheet does. The readings are kept and the mean and spread are given, because those do not depend on the order; no arrow is drawn, because that would.',
+      'Curves and small charts now draw themselves in from left to right, as the experiment ran. A screen with nothing on it yet shows the molecule behind the words rather than reading like something failed to load. Screens with no room of their own carry the structure faintly behind their title. Pressing anything gives way slightly, so a press that registered looks different from one that did not.',
+      'All of it stops moving for anyone whose device asks for less movement, and the contrast of every one of the fourteen palettes is unchanged.',
+    ],
+  },
+  {
     version: '1.38.0',
     date: '2026-12-30',
     headline: 'Audited against outside tools, and the spell checker now speaks British English.',

@@ -121,6 +121,40 @@ export function scaleText(scale: Scale): string {
   )} pixels`;
 }
 
+/**
+ * The scale bar for a photograph being looked at on screen, at whatever
+ * magnification it is at right now.
+ *
+ * The calibration is in millimetres per pixel OF THE PICTURE. What a person
+ * sees is the picture drawn smaller or larger than its own pixels, and then
+ * zoomed. So the bar has to be worked back through both: how much the picture
+ * was shrunk to fit the screen, and how far it has since been zoomed in.
+ *
+ * Getting this wrong in either direction would put a bar under a photograph
+ * that says 10 mm when it is 3 mm, which is worse than no bar at all - so the
+ * sum is kept here, next to the rest of the calibration, and tested.
+ *
+ *   natW   the picture's own width in pixels
+ *   drawnW how wide it is drawn on screen before any zoom
+ *   zoom   1 when fitted, 2 when twice as close, and so on
+ */
+export function barForView(
+  scale: Scale,
+  natW: number,
+  drawnW: number,
+  zoom: number,
+  targetPx = 130,
+): { px: number; mm: number; text: string } | null {
+  const mmpp = mmPerPixel(scale);
+  if (!mmpp || !(natW > 0) || !(drawnW > 0) || !(zoom > 0)) return null;
+  const mmPerScreenPx = (mmpp * natW) / (drawnW * zoom);
+  if (!Number.isFinite(mmPerScreenPx) || mmPerScreenPx <= 0) return null;
+  const mm = niceBarLength(targetPx * mmPerScreenPx);
+  const px = mm / mmPerScreenPx;
+  if (!Number.isFinite(px) || px < 8 || px > 2000) return null;
+  return { px, mm, text: formatLength(mm) };
+}
+
 const NICE = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 
 /** A round length for the bar: the largest nice number that is not too wide. */

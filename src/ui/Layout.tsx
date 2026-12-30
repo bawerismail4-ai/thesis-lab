@@ -105,6 +105,7 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
       uv: 'UV and calibration',
         timers: 'Timers',
         today: 'Today',
+        wall: 'The results wall',
         verification: 'Checked against the source',
         crosscheck: 'Checked in another program',
         signoff: 'Supervisor sign-off',

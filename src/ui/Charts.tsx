@@ -1,5 +1,14 @@
 // A small line chart for the modelling page: several curves on one pair of
 // axes, with an optional log scale and markers for measured points.
+//
+// THE CURVES DRAW THEMSELVES IN
+// A release curve that appears all at once is a picture. One that draws from
+// left to right is the experiment: time passing, the drug coming out. It
+// costs nothing - the line is dashed with a single dash as long as itself,
+// and the dash is slid into place by the browser's own compositor, with no
+// work per frame on our side. `pathLength="1"` makes one animation fit every
+// curve whatever its real length. Anyone who has asked for less movement
+// gets the finished line immediately.
 
 import { fmt } from '../calc/stats';
 
@@ -79,19 +88,44 @@ export function LineChart({
           return (
             <g key={s.name}>
               {pts.map((p, j) => (
-                <circle key={j} cx={sx(p.x)} cy={sy(p.y)} r="2.6" fill={colour} />
+                <circle
+                  key={j}
+                  className="dot-in"
+                  cx={sx(p.x)}
+                  cy={sy(p.y)}
+                  r="2.6"
+                  fill={colour}
+                  style={{ animationDelay: `${300 + j * 45}ms` }}
+                />
               ))}
             </g>
+          );
+        }
+        if (s.dashed) {
+          // A dashed line cannot also be drawn in: the two want the same
+          // property. Dashed means "modelled, not measured", which matters
+          // more than the flourish, so it keeps its dashes.
+          return (
+            <polyline
+              key={s.name}
+              points={pts.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ')}
+              fill="none"
+              stroke={colour}
+              strokeWidth="1.6"
+              strokeDasharray="4 3"
+            />
           );
         }
         return (
           <polyline
             key={s.name}
+            className="draw-in"
+            pathLength={1}
             points={pts.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ')}
             fill="none"
             stroke={colour}
             strokeWidth="1.6"
-            strokeDasharray={s.dashed ? '4 3' : undefined}
+            style={{ animationDelay: `${i * 160}ms` }}
           />
         );
       })}

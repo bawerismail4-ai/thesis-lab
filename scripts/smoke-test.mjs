@@ -407,11 +407,15 @@ check(true, 'photo added and shown (decrypted)');
   });
   check(sizes.length >= 2, `the photograph is stored with a small copy beside it (${sizes.length} files)`);
   check(sizes[0] < sizes[sizes.length - 1], 'and the small copy really is smaller than the picture');
-  // Opening the picture is a deliberate act, not something a list does by itself.
+  // Opening the picture is a deliberate act, not something a list does by
+  // itself, and the thing you press has to say which photograph it opens.
+  // The wording changed when the lightbox replaced opening a new tab; what
+  // is being held to is the behaviour, not the sentence.
   const opener = page.locator('.photos .ph button.ph-open').first();
+  const label = (await opener.getAttribute('aria-label')) ?? '';
   check(
-    (await opener.getAttribute('aria-label'))?.includes('full-size') === true,
-    'the full-size picture is opened on demand, by a button a screen reader can name',
+    label.length > 0 && /photograph/i.test(label),
+    `the picture is opened on demand, by a button a screen reader can name ("${label}")`,
   );
 }
 await page.getByRole('button', { name: 'Save' }).click();

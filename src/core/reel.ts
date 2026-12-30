@@ -163,12 +163,13 @@ export function reelBlocks(v: Vault, chatOn: boolean): ReelBlock[] {
   out.push({
     key: 'h-start-here',
     title: 'Start here',
-    blurb: 'The campus, the day in front of you, and everything you have written.',
+    blurb: 'The campus, the day in front of you, every number you have measured, and everything you have written.',
     shot: `${BASE}campus/aerial-night.webp`,
     items: [
       { to: '#/outside', label: 'Outside: the molecule' },
       { to: '#/hall', label: 'The entrance hall' },
       { to: '#/today', label: 'Today' },
+      { to: '#/wall', label: 'The results wall' },
       { to: '#/search', label: 'Search' },
       { to: '#/sections', label: 'Add / edit sections' },
     ],
