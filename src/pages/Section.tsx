@@ -573,9 +573,9 @@ function RecordEditor({ schema, rec, preset }: { schema: SectionSchema; rec?: Re
           <div>Unsaved changes from earlier were put back. Press <strong>Save</strong> to keep them.</div>
         </div>
       )}
-      <h1>
+      <h2>
         {rec ? 'Edit' : 'New'} · {schema.name}
-      </h1>
+      </h2>
       <div className="card">
         {schema.fields.map((f) => (
           <FieldInput

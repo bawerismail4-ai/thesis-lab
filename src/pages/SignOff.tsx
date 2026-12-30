@@ -26,7 +26,6 @@ import { Empty } from '../ui/components';
 import { pickFile, saveFile } from '../ui/files';
 import { href } from '../ui/router';
 import { toast, useVault } from '../ui/store';
-import { Icon } from '../ui/Icon';
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -34,7 +33,6 @@ export function SignOffPage() {
   const [tab, setTab] = useState<'mine' | 'supervisor' | 'keys'>('mine');
   return (
     <div>
-      <h1><Icon glyph={"\u270d\ufe0f"} label="Supervisor sign-off" /> Supervisor sign-off</h1>
       <p className="muted">
         A signature your supervisor makes on their own device, carried across on a file. Nothing goes over the internet,
         and nothing can be signed in your supervisor&rsquo;s name but by their own copy of this app.

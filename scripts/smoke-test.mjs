@@ -615,7 +615,7 @@ await page.goto(URL0 + '#/device-check');
 step = 'the preformulation stages, added in one tap';
 await page.goto(URL0 + '#/preformulation');
 {
-  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  await page.getByRole('heading', { name: /^Preformulation/ }).first().waitFor({ timeout: 15000 });
   const main = page.locator('main');
   const before = await main.innerText();
   check(/None of the preformulation sections are in your notebook yet/.test(before), 'it starts by saying none of the stages are there yet');
@@ -635,7 +635,7 @@ await page.goto(URL0 + '#/preformulation');
   await page.getByRole('button', { name: /Add all \d+ to my notebook/ }).click();
   await page.getByText('sections added').waitFor({ timeout: 15000 });
   await page.goto(URL0 + '#/preformulation');
-  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  await page.getByRole('heading', { name: /^Preformulation/ }).first().waitFor({ timeout: 15000 });
   const after = await main.innerText();
   check(!/Add all \d+ to my notebook/.test(after), 'once added, it stops asking');
   check(/Gellan solutions: the ladder/.test(after) && /Materials as received/.test(after), 'and shows the stages as a map you can walk');
@@ -711,7 +711,7 @@ step = 'the screen survives being saved and reopened';
   // list of these read as a list of samples rather than a list of dates.
   await page.getByRole('heading', { name: 'Gellan ladder against simulated nasal fluid' }).waitFor({ timeout: 15000 });
   await page.goto(URL0 + '#/preformulation');
-  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  await page.getByRole('heading', { name: /^Preformulation/ }).first().waitFor({ timeout: 15000 });
   const bench = await page.locator('main').innerText();
   check(/0.4 % w\/v to 1 % w\/v passes the rule/.test(bench), 'the workbench reads back the window without opening the entry');
   check(/Still alive: 0.4 % w\/v/.test(bench), 'and lists what is still alive');
@@ -735,7 +735,7 @@ step = 'the design space the screening earned, carried into the design';
   await page.getByRole('heading', { name: 'Gellan ladder against simulated nasal fluid' }).waitFor({ timeout: 15000 });
   check(true, 'and it opens the table the range came from');
   await page.goto(URL0 + '#/preformulation');
-  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  await page.getByRole('heading', { name: /^Preformulation/ }).first().waitFor({ timeout: 15000 });
 }
 
 step = 'a photograph of the tube, kept against the row it belongs to';
@@ -762,7 +762,7 @@ step = 'a photograph of the tube, kept against the row it belongs to';
   const after = await page.locator('main').innerText();
   check(/The tubes themselves/.test(after), 'and it is still there, under the row it belongs to, after saving');
   await page.goto(URL0 + '#/preformulation');
-  await page.getByRole('heading', { name: /Preformulation and screening/ }).waitFor({ timeout: 15000 });
+  await page.getByRole('heading', { name: /^Preformulation/ }).first().waitFor({ timeout: 15000 });
 }
 
 step = 'the same test, on a sample that is not a gellan rung';

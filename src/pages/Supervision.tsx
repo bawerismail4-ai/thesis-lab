@@ -87,7 +87,7 @@ export function SupervisionPage() {
 
   return (
     <>
-      <h1 className="no-print">Supervision forms</h1>
+      <h2 className="no-print">Supervision forms</h2>
 
       {tab === 'forms' && (
       <div className={`banner ${due.due ? 'warn' : 'info'} no-print`}>

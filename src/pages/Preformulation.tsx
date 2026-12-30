@@ -118,7 +118,6 @@ function PreformPlan() {
 
   return (
     <div className="page">
-      <h1><Icon glyph={"\u2697\ufe0f"} label="Preformulation and screening" /> Preformulation and screening</h1>
       <p className="small muted">
         The work that comes before the formulation batches: each material on its own, then each with each, then whether
         the sol gels when it meets nasal fluid and whether it can be sprayed at all. Every ladder and matrix you have

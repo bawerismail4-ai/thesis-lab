@@ -447,7 +447,7 @@ function SchemaEditor({ id }: { id: string }) {
       <p className="small">
         <a href="#/sections">← All sections</a> · <a href={href('s', id)}>Open {original.name}</a>
       </p>
-      <h1>Edit section</h1>
+      <h2>Edit section</h2>
       <div className="card">
         <div className="row" style={{ alignItems: 'flex-end' }}>
           <label className="field" style={{ width: '5rem' }}>

@@ -30,7 +30,6 @@ import { formatDate } from '../core/records';
 import { Empty } from '../ui/components';
 import { go, href, useRoute } from '../ui/router';
 import { toast, useVault, vault } from '../ui/store';
-import { Icon } from '../ui/Icon';
 
 export function CrossCheckPage() {
   const v = useVault();
@@ -44,7 +43,6 @@ export function CrossCheckPage() {
   const s = summary(v);
   return (
     <div>
-      <h1><Icon glyph={"\u1f501"} label="Checked in another program" /> Checked in another program</h1>
       <p className="muted">
         Every number in a thesis that came out of a program should have come out of two. This app works its statistics
         out with its own arithmetic; R and Minitab work them out with theirs. If the two agree, the number is almost
