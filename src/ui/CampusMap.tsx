@@ -525,7 +525,7 @@ export function CampusMap({
         </button>
       </div>
 
-      {hint && <p className="campus-hint">Drag to move &middot; pinch or &plus; to zoom</p>}
+      {hint && <p className="campus-hint">Drag to move &middot; pinch or + to zoom</p>}
     </div>
   );
 }

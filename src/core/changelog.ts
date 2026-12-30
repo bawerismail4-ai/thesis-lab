@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.34.0',
+    date: '2026-12-30',
+    headline: 'The dashboard became a film you scroll through.',
+    items: [
+      'The dashboard now opens with the campus coming down to meet you, and the seven stages of the thesis run as full-screen rows over the room each one happens in.',
+      'The molecule holds still while its story moves past it, and the figures count up as they arrive - all of them counted from entries that exist, none estimated.',
+      'Five scroll effects run from a single listener, so a phone stays smooth: the descent, parallax, the depth sandwich where the writing passes behind the molecule, the pinned story, and the counting figures.',
+      'Anyone who has asked their device to reduce motion gets the finished page with no movement at all.',
+      'Fixed the campus hint printing "&plus;" where a plus sign belonged.',
+    ],
+  },
+ {
     version: '1.33.0',
     date: '2026-12-29',
     headline: 'A new typeface, a live molecule, and the room each chapter happens in across the top of it.',

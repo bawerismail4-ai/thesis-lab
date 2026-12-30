@@ -35,6 +35,7 @@ import { WritingPage } from './pages/Writing';
 import { FiguresPage } from './pages/Figures';
 import { FlowPage } from './pages/Flow';
 import { BatchCardPage } from './pages/BatchCard';
+import { PreviewPage } from './pages/Preview';
 import { WeekPage } from './pages/Week';
 import { AppearancePage } from './pages/Appearance';
 import { CharacterisationBench } from './pages/Characterisation';
@@ -246,6 +247,8 @@ function Page() {
       return <BatchCardPage />;
     case 'week':
       return <WeekPage />;
+    case 'preview':
+      return <PreviewPage />;
     case 'supervision':
       return <SupervisionPage />;
     case 'readiness':

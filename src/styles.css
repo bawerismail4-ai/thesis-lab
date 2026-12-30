@@ -3867,3 +3867,181 @@ main a, main h1, main h2, main h3, main summary {
   scroll-margin-top: 4.5rem;
   scroll-margin-bottom: 5.5rem;
 }
+
+/* ---------------------------------------------------------------------------
+   THE NEW LOOK, ON TRIAL (#/preview)
+
+   Five effects, from the five films, each doing a job the thesis needs:
+     descent   the campus grows as you scroll - the camera coming down
+     wordmark  one word the width of the screen, drifting as you pass it
+     sandwich  background, then words, then molecule: the writing passes
+               BEHIND the thing in front of it, which is the whole trick in
+               the "scroll effect" clip
+     spine     seven giant rows, one per thesis stage, each over its own room
+     pinned    the molecule held still while its story moves past
+     standing  a lit plate with the live figures counting up over it
+
+   Dark, because every interior was lit as night with the lights on. A white
+   page around a night render makes the render look like a hole in the page.
+
+   EVERY FRAME IS overflow:hidden WITH THE PICTURE LARGER THAN THE FRAME.
+   A parallax moves the picture inside its box; if the box is the picture's
+   size you get a bare strip at one end.
+--------------------------------------------------------------------------- */
+
+.pv { background: #07090D; color: #F2F3F5; }
+.pv-frame { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
+.pv-frame img {
+  width: 100%; height: 124%; margin-top: -12%;
+  object-fit: cover; display: block; will-change: transform;
+}
+.pv h1, .pv h2, .pv h3 { color: #fff; }
+
+/* 1 - the descent */
+.pv-hero {
+  position: relative; min-height: 88vh; display: flex; flex-direction: column;
+  justify-content: flex-end; overflow: hidden; isolation: isolate;
+}
+.pv-hero::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, #07090D 3%, rgba(7,9,13,.5) 44%, rgba(7,9,13,.3) 100%);
+}
+.pv-over { position: relative; z-index: 2; padding: 0 1.4rem 4.4rem; }
+.pv-eyebrow { font-size: .62rem; letter-spacing: .22em; opacity: .62; font-weight: 700; }
+.pv-over h1 {
+  font-size: clamp(2.3rem, 11.5vw, 3.6rem); line-height: 1; letter-spacing: -.045em;
+  margin: .75rem 0 .75rem;
+}
+.pv-over p { font-size: .95rem; opacity: .62; }
+.pv-scroll {
+  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: 1.1rem;
+  font-size: .58rem; letter-spacing: .32em; text-transform: uppercase; opacity: .45;
+}
+
+/* 2 - the wordmark */
+.pv-mark { padding: 5rem 0 4.5rem; overflow: hidden; }
+.pv-mark-word {
+  font-size: clamp(3.4rem, 19vw, 9rem); font-weight: 700; letter-spacing: -.06em;
+  line-height: .88; white-space: nowrap; color: #fff; opacity: .1;
+  padding-left: 1.4rem; will-change: transform;
+}
+.pv-mark-say {
+  padding: 1.6rem 1.4rem 0; font-size: 1.1rem; line-height: 1.5;
+  letter-spacing: -.02em; max-width: 34ch; opacity: .8;
+}
+
+/* 3 - the depth sandwich: picture, then words, then molecule in front */
+.pv-sand {
+  position: relative; min-height: 94vh; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; justify-content: center;
+}
+.pv-sand::after {
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(to bottom, rgba(7,9,13,.82), rgba(7,9,13,.5) 45%, #07090D);
+}
+.pv-sand-word {
+  position: relative; z-index: 2; font-size: clamp(2.6rem, 13vw, 5rem); font-weight: 700;
+  letter-spacing: -.05em; line-height: .96; text-align: center; color: #fff;
+  will-change: transform; pointer-events: none;
+}
+/* The molecule sits in front of the words and moves at page speed, so the
+   writing passes behind it. */
+.pv-sand-front {
+  position: absolute; z-index: 3; left: 50%; top: 50%;
+  transform: translate(-50%, -38%); pointer-events: none; width: min(340px, 86vw);
+}
+/* The same words, for anyone who cannot see the layered pair. */
+.pv-sand-real { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* 4 - the spine: seven giant rows */
+.pv-spine { padding: 1rem 0 0; }
+.pv-spine-head {
+  font-size: .62rem; letter-spacing: .22em; opacity: .45; font-weight: 700;
+  padding: 2.5rem 1.4rem 1.2rem; text-transform: uppercase;
+}
+.pv-stage {
+  position: relative; display: flex; align-items: flex-end; min-height: 62vh;
+  overflow: hidden; isolation: isolate; text-decoration: none; color: #fff;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.pv-stage::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(7,9,13,.95) 6%, rgba(7,9,13,.45) 60%, rgba(7,9,13,.55));
+}
+.pv-stage-ink { position: relative; z-index: 2; padding: 1.6rem 1.4rem 1.9rem; width: 100%; }
+.pv-stage-n { font-size: .62rem; letter-spacing: .2em; opacity: .5; font-weight: 700; }
+.pv-stage-ink h3 {
+  font-size: clamp(2rem, 9.5vw, 3.1rem); letter-spacing: -.045em; line-height: 1;
+  margin: .5rem 0 .55rem;
+}
+.pv-stage-ink p { font-size: .9rem; line-height: 1.45; opacity: .66; max-width: 36ch; }
+.pv-stage-c {
+  display: inline-block; margin-top: .9rem; font-size: .66rem; letter-spacing: .1em;
+  text-transform: uppercase; opacity: .5;
+}
+
+/* 5 - the pinned story */
+.pv-story { position: relative; height: 420vh; }
+.pv-pin {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1rem; padding: 0 1.4rem;
+}
+.pv-step { max-width: 34ch; text-align: center; min-height: 10rem; }
+.pv-n { font-size: .64rem; letter-spacing: .22em; opacity: .45; font-weight: 700; }
+.pv-n i { font-style: normal; opacity: .5; }
+.pv-step h2 { font-size: 1.8rem; letter-spacing: -.035em; margin: .5rem 0; }
+.pv-step p { font-size: .93rem; line-height: 1.5; opacity: .64; }
+
+/* 6 - the standing */
+.pv-deep {
+  position: relative; min-height: 92vh; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center;
+}
+.pv-deep::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(to right, rgba(7,9,13,.94), rgba(7,9,13,.68));
+}
+.pv-deep-ink { position: relative; z-index: 2; padding: 2.6rem 1.4rem; width: 100%; }
+.pv-deep-ink h2 { font-size: 1.7rem; letter-spacing: -.035em; margin-bottom: 1.5rem; }
+.pv-figs { display: flex; gap: 1.6rem; flex-wrap: wrap; }
+.pv-fig b { display: block; font-size: 2.7rem; letter-spacing: -.055em; line-height: 1; font-weight: 700; }
+.pv-fig b span { font-size: 1.1rem; opacity: .38; letter-spacing: -.01em; }
+.pv-lab { display: block; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; opacity: .48; margin-top: .4rem; }
+.pv-note { margin-top: 1.5rem; font-size: .74rem; opacity: .45; line-height: 1.45; max-width: 38ch; }
+.pv-go {
+  display: inline-block; margin-top: 1.5rem; border-radius: 999px; padding: .8rem 1.5rem;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.24);
+  backdrop-filter: blur(14px); color: #fff; font-weight: 700; font-size: .92rem; text-decoration: none;
+}
+
+@media (min-width: 760px) {
+  .pv-pin { flex-direction: row; gap: 3rem; }
+  .pv-step { text-align: left; }
+  .pv-deep-ink { max-width: 36rem; padding-left: 3rem; }
+  .pv-stage-ink { padding: 2.4rem 3rem 2.6rem; }
+  .pv-mark-word, .pv-mark-say, .pv-spine-head { padding-left: 3rem; }
+}
+@media print { .pv { display: none; } }
+
+/* The top bar goes dark over the cinematic band, so the opening shot is not
+   cut off by a white slab. It returns to normal the moment you scroll past
+   the band - handled by the band itself setting body.cinema-top. */
+body.cinema-top .topbar {
+  background: linear-gradient(to bottom, rgba(7,9,13,.85), rgba(7,9,13,0));
+  border-bottom-color: transparent;
+  color: #fff;
+  backdrop-filter: blur(10px);
+}
+body.cinema-top .topbar a,
+body.cinema-top .topbar button,
+body.cinema-top .topbar h1 { color: #fff; }
+body.cinema-top .topbar svg { stroke: #fff; }
+/* The band is edge to edge. Rather than pull it out with a negative margin -
+   which never matches the page padding exactly, and put the page 2px over the
+   edge of a 320px phone - the padding is taken off the page while the band is
+   on it, and given back to everything that is not the band. */
+.pv { position: relative; z-index: 1; }
+body.cinema-page main { padding-left: 0; padding-right: 0; }
+.dash > :not(.pv) { padding-left: 1rem; padding-right: 1rem; }
+/* The hero's own title can be long, so it may wrap to three lines. */
+.pv-over h1 { font-size: clamp(1.8rem, 7.5vw, 2.8rem); line-height: 1.06; }

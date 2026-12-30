@@ -166,6 +166,7 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
         music: 'Music',
         flow: 'Batch flow',
     batch: 'Batch cards',
+    preview: 'New look',
     week: 'This week',
         readiness: 'Chapter readiness',
         outside: 'Outside: the molecule',

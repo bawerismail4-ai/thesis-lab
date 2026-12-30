@@ -19,6 +19,7 @@ import { FunnelBars, ReportBand } from '../ui/Report';
 import { CampusTile } from '../ui/CampusTile';
 import { StageDial, arcsFrom } from '../ui/StageDial';
 import { chapterProgress } from '../core/progress';
+import { Cinema } from '../ui/Cinema';
 
 export function Dashboard() {
   const v = useVault();
@@ -85,12 +86,9 @@ export function Dashboard() {
   // name is not a greeting, it is a summons.
   const firstName = (st.author || '').trim().split(/\s+/)[0] || undefined;
   return (
-    <div>
-      <p className="small muted" style={{ marginBottom: '0.25rem' }}>
-        {st.author ? `${st.author} · ` : ''}Master’s thesis
-      </p>
-      <h1 style={{ marginBottom: '1rem' }}>{st.thesisTitle || 'My thesis'}</h1>
-
+    <div className="dash">
+      {/* The opening shot carries the thesis title, so it is not said twice. */}
+      <Cinema title={st.thesisTitle || 'My thesis'} who={st.author || ''} />
       <ReportBand report={report} name={firstName} />
       <div className="grid two dash-top">
         {arcs.length > 0 && (
