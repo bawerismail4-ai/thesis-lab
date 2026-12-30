@@ -22,6 +22,16 @@ function Block({ block, n }: { block: ReelBlock; n: number }) {
   const shot = useRef<HTMLImageElement>(null);
   const ink = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  // A WALL IS STILL A WALL, EVEN IN A SCROLL.
+  // Preformulation has sixteen stages. Listing all sixteen makes one block
+  // taller than three screens, and a block that long stops reading as a
+  // chapter and starts reading as the flat list this design replaced. So a
+  // long block shows the first eight and opens the rest in place - nothing
+  // is hidden behind a different screen, and nothing is dropped.
+  const [all, setAll] = useState(false);
+  const SHOWN = 8;
+  const long = block.items.length > SHOWN + 2;
+  const rows = long && !all ? block.items.slice(0, SHOWN) : block.items;
 
   useEffect(() => {
     const el = box.current;
@@ -69,7 +79,7 @@ function Block({ block, n }: { block: ReelBlock; n: number }) {
           </p>
         )}
         <div className="reel-list">
-          {block.items.map((i) => (
+          {rows.map((i) => (
             <a className="reel-row" key={i.to} href={i.to}>
               <span className="reel-row-name">{i.label}</span>
               {i.count !== undefined && (
@@ -80,6 +90,11 @@ function Block({ block, n }: { block: ReelBlock; n: number }) {
               {i.last ? <span className="reel-row-when">{timeAgo(i.last)}</span> : null}
             </a>
           ))}
+          {long && !all && (
+            <button type="button" className="reel-more" onClick={() => setAll(true)}>
+              Show all {block.items.length}
+            </button>
+          )}
         </div>
       </div>
     </section>
@@ -87,11 +102,16 @@ function Block({ block, n }: { block: ReelBlock; n: number }) {
 }
 
 export function Reel({ blocks }: { blocks: ReelBlock[] }) {
+  // MARKED AS NAVIGATION, BECAUSE THAT IS WHAT IT IS.
+  // With the menu gone this scroll is the only way around the app, so it
+  // has to carry the navigation landmark the menu used to. Without it a
+  // screen reader offers no way to jump to the list of places at all - the
+  // app would be harder to use without sight than it was before.
   return (
-    <div className="reel">
+    <nav className="reel" aria-label="Everything in the notebook">
       {blocks.map((b, i) => (
         <Block block={b} n={i + 1} key={b.key} />
       ))}
-    </div>
+    </nav>
   );
 }

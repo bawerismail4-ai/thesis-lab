@@ -28,6 +28,8 @@ import type { SectionSchema } from './types';
 import type { Vault } from './vault';
 import { MENU } from './menu';
 
+const BASE = import.meta.env.BASE_URL;
+
 export interface ReelItem {
   /** Where it goes, as a route with its hash. */
   to: string;
@@ -131,14 +133,61 @@ export function reelBlocks(v: Vault, chatOn: boolean): ReelBlock[] {
     else byHeading.set(h, [s]);
   }
 
+  // A CHAPTER MUST BE NAMED ONCE.
+  // A chapter shows up twice over if nothing is done: as the block its own
+  // sections make, and again as a line in the Chapters group, because the
+  // chapter's hub screen is a MENU item with the same name. Two lines
+  // saying "Preformulation" in one scroll is the crowding this design was
+  // meant to end. So the hub is folded into the block it belongs to, as the
+  // way into the chapter itself, and is not listed again below.
+  const hubFor = new Map<string, string>();
+  for (const g of MENU) {
+    for (const i of g.items) {
+      const key = i.label.trim().toLowerCase();
+      if (byHeading.has(i.label.trim()) || [...byHeading.keys()].some((h) => h.toLowerCase() === key)) {
+        hubFor.set(key, i.to);
+      }
+    }
+  }
+
   const out: ReelBlock[] = [];
+
+  // THE WAYS IN THAT BELONGED TO THE MENU AND TO NOTHING ELSE.
+  // Six routes were only ever reachable by opening the menu: they are in no
+  // MENU group and they are not sections, so building the reel from sections
+  // plus MENU left them out. Taking the menu away without these would have
+  // quietly removed the front door (the campus), the day planner, the search
+  // screen and - worst - the screen where sections are added and renamed,
+  // which is the whole promise that the notebook can be changed without
+  // code. They go first, because they are where a day starts.
+  out.push({
+    key: 'h-start-here',
+    title: 'Start here',
+    blurb: 'The campus, the day in front of you, and everything you have written.',
+    shot: `${BASE}campus/aerial-night.webp`,
+    items: [
+      { to: '#/outside', label: 'Outside: the molecule' },
+      { to: '#/hall', label: 'The entrance hall' },
+      { to: '#/today', label: 'Today' },
+      { to: '#/search', label: 'Search' },
+      { to: '#/sections', label: 'Add / edit sections' },
+    ],
+    entries: 0,
+    started: 0,
+    total: 0,
+  });
+
   for (const [heading, schemas] of byHeading) {
     const items: ReelItem[] = schemas.map((s) => ({
-      to: `#/s/${s.id}`,
+      to: s.id === 'supervision' ? '#/supervision' : `#/s/${s.id}`,
       label: s.name,
       count: counts.get(s.id) ?? 0,
       last: last.get(s.id) ?? null,
     }));
+    // The chapter's own screen, at the head of its block. Named for what it
+    // does rather than repeating the title directly above it.
+    const hub = hubFor.get(heading.trim().toLowerCase());
+    if (hub) items.unshift({ to: hub, label: 'Overview' });
     out.push({
       key: `h-${heading.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
       title: titleOf(heading),
@@ -147,15 +196,21 @@ export function reelBlocks(v: Vault, chatOn: boolean): ReelBlock[] {
       items,
       entries: items.reduce((n, i) => n + (i.count ?? 0), 0),
       started: items.filter((i) => (i.count ?? 0) > 0).length,
-      total: items.length,
+      // Counted from the sections, not from the rows: the Overview row is a
+      // way into the chapter, not a section with entries in it, and counting
+      // it made "3 of 3 started" out of two sections that were both empty.
+      total: schemas.length,
     });
   }
 
   // Then the app's own screens, in the order the menu already puts them,
   // so nothing in the app is missing from the scroll.
+  const taken = new Set([...hubFor.values()]);
   for (const g of MENU) {
     const items = g.items
       .filter((i) => !i.chatOnly || chatOn)
+      // Already standing at the head of its own block, above.
+      .filter((i) => !taken.has(i.to))
       .map((i) => ({ to: i.to, label: i.label }));
     if (!items.length) continue;
     out.push({

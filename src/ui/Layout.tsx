@@ -149,8 +149,27 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
           in the bar goes back to the scroll; the back arrow goes back one
           step. Every route still works if it is typed or linked. */}
       <header className="topbar">
+        {/* The app's own mark, which used to sit at the head of the menu and
+            would have gone with it. It is the way home now: the one fixed
+            point in a scrolling app, and it still takes the colour of
+            whichever palette is chosen rather than staying blue. */}
         <a className="ghost icon-btn home-btn" aria-label="Home" title="Home" href="#/dashboard">
-          <Glyph name="home" />
+          <span className="brand-mark" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M9.5 3v6.4L5.3 17.6A2 2 0 0 0 7.1 20.6h9.8a2 2 0 0 0 1.8-3L14.5 9.4V3" />
+              <path d="M8.3 3h7.4" />
+              <path d="M7.6 14.4h8.8" />
+            </svg>
+          </span>
         </a>
         {showBack && (
           <button
@@ -198,7 +217,11 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
             uses - the room it happens in where there is one, the title in
             the same large type where there is not - and the work follows
             underneath it. */}
-        {route.path[0] === 'dashboard' ? null : hero ? (
+        {/* The home scroll opens with its own hero, so it must not be given a
+            second head. It is reached both as #/dashboard and as a bare #/
+            when the campus is not the chosen landing place - checking only
+            the first spelling left the bare one with two titles stacked. */}
+        {!route.path[0] || route.path[0] === 'dashboard' ? null : hero ? (
           <WingHero hero={hero} title={pageTitle} />
         ) : (
           <PageHead title={pageTitle} />

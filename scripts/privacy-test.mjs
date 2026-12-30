@@ -55,7 +55,9 @@ await page.getByText('Thesis progress').waitFor({ timeout: 30000 });
 check(true, 'the app sets itself up');
 
 step = 'the conversation is not even offered';
-const navLines = (await page.locator('nav').innerText()).split('\n').map((l) => l.trim());
+await page.goto(URL0 + '#/dashboard');
+await page.waitForTimeout(1000);
+const navLines = (await page.locator('.reel-row-name').allInnerTexts()).map((l) => l.trim());
 check(!navLines.includes('Supervisor'), 'there is no "Supervisor" entry in the menu');
 check(navLines.includes('Supervisor sign-off'), 'but the offline sign-off is still there');
 await page.goto(URL0 + '#/supervisor');
@@ -120,9 +122,13 @@ await page.waitForTimeout(2500);
 await page.goto(URL0 + '#/supervisor');
 await page.waitForTimeout(3000);
 const after = asked.slice(before).filter((u) => !u.startsWith(ORIGIN));
+// Read the scroll where the scroll is: the home screen. Counting the
+// off-site requests first, so going there cannot affect the count.
+await page.goto(URL0 + '#/dashboard');
+await page.waitForTimeout(1200);
 check(
-  (await page.locator('nav').innerText()).split('\n').map((l) => l.trim()).includes('Supervisor'),
-  'the menu entry appears once it is switched on',
+  (await page.locator('.reel-row-name').allInnerTexts()).some((t) => t.trim() === 'Supervisor'),
+  'it appears in the scroll once it is switched on',
 );
 check(after.length === 0, `and still nothing is sent anywhere until a link is made (${after.length} off-site requests)`);
 check(sockets.length === 0, 'and no live connection has been opened');
@@ -134,9 +140,11 @@ await page.getByRole('button', { name: 'Switch it off and hide it' }).click();
 await page.waitForTimeout(1200);
 await page.goto(URL0 + '#/supervisor');
 await page.getByText('The supervisor conversation is switched off').waitFor({ timeout: 15000 });
+await page.goto(URL0 + '#/dashboard');
+await page.waitForTimeout(1200);
 check(
-  !(await page.locator('nav').innerText()).split('\n').map((l) => l.trim()).includes('Supervisor'),
-  'the menu entry goes away again',
+  !(await page.locator('.reel-row-name').allInnerTexts()).some((t) => t.trim() === 'Supervisor'),
+  'it goes out of the scroll again',
 );
 
 step = 'music asks nobody anything';

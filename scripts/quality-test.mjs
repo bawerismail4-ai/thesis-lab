@@ -278,28 +278,29 @@ if (ENGINE !== 'chromium') {
   const cdp = await phCtx.newCDPSession(ph);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 
+  // WHAT THIS USED TO MEASURE, AND WHAT IT MEASURES NOW.
+  // It used to time how fast the menu got out of the way after a tap, back
+  // when a drawer stood between you and the screen you asked for. There is
+  // no menu any more: the home scroll is the way around, so the promise
+  // that has to be kept is that tapping a block in the scroll opens it at
+  // once. Same promise, measured where it now lives.
   const runs = [];
   for (let i = 0; i < 5; i++) {
-    await ph.goto(URL0 + '#/');
-    await ph.waitForTimeout(700);
-    await ph.getByRole('button', { name: 'Open menu' }).click();
-    await ph.locator('.sidebar.open').waitFor();
-    await ph.waitForTimeout(350);
+    await ph.goto(URL0 + '#/dashboard');
+    await ph.waitForTimeout(900);
     const ms = await ph.evaluate(
       () =>
         new Promise((done) => {
-          const nav = document.querySelector('.sidebar');
-          const a = [...document.querySelectorAll('.sidebar a')].find(
-            (e) => e.textContent.trim() === 'Analysis',
+          const a = [...document.querySelectorAll('.reel-row')].find(
+            (e) => e.textContent.includes('Analysis') || e.textContent.includes('Backup'),
           );
           if (!a) return done(-1);
+          const was = location.hash;
           const t0 = performance.now();
           a.click();
           const tick = () => {
-            const r = nav.getBoundingClientRect();
-            if (r.right <= 1 || getComputedStyle(nav).visibility === 'hidden') {
-              done(performance.now() - t0);
-            } else if (performance.now() - t0 > 3000) done(performance.now() - t0);
+            if (location.hash !== was) done(performance.now() - t0);
+            else if (performance.now() - t0 > 3000) done(performance.now() - t0);
             else requestAnimationFrame(tick);
           };
           requestAnimationFrame(tick);
@@ -311,22 +312,19 @@ if (ENGINE !== 'chromium') {
   const median = runs[2];
   check(median >= 0 && median < 90,
     median < 0
-      ? 'could not find the Analysis link to measure'
-      : `tapping a tool clears the menu in ${Math.round(median)} ms on a slowed phone (was 181 ms)`);
+      ? 'could not find a block in the scroll to measure'
+      : `tapping a block in the scroll opens it in ${Math.round(median)} ms on a slowed phone`);
 
-  // And dismissing it WITHOUT choosing still slides, because there the
-  // movement is the answer: it puts the menu back and leaves you put.
-  await ph.goto(URL0 + '#/');
-  await ph.waitForTimeout(500);
-  await ph.getByRole('button', { name: 'Open menu' }).click();
-  await ph.locator('.sidebar.open').waitFor();
-  await ph.waitForTimeout(350);
-  await ph.locator('.scrim').click({ position: { x: 380, y: 400 } });
-  const slides = await ph.evaluate(() => {
-    const nav = document.querySelector('.sidebar');
-    return !nav.classList.contains('leaving') && getComputedStyle(nav).transitionDuration !== '0s';
-  });
-  check(slides, 'while dismissing the menu without choosing still slides it away');
+  // And there is no menu left to get in the way of any of it.
+  await ph.goto(URL0 + '#/dashboard');
+  await ph.waitForTimeout(600);
+  const noMenu = await ph.evaluate(() => ({
+    drawer: !!document.querySelector('.sidebar'),
+    button: !!document.querySelector('.menu-btn'),
+    home: !!document.querySelector('.home-btn'),
+  }));
+  check(!noMenu.drawer && !noMenu.button, 'and there is no menu anywhere to get in the way');
+  check(noMenu.home, 'while the home button goes back to the scroll');
   await phCtx.close();
 }
 

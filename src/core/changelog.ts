@@ -17,6 +17,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.37.0',
+    date: '2026-12-30',
+    headline: 'No menu. The app is the scroll.',
+    items: [
+      'There is no menu any more - no button, no drawer, no list of names. The home screen is everything the app holds, in the order the work happens, and you scroll to what you want. The mark at the top left always takes you back to it.',
+      'Nothing was lost. Five ways in lived in the menu alone - the campus, the entrance hall, Today, Search, and Add / edit sections - and they are now the first block of the scroll. There is a test that fails if any screen is ever left out of it again.',
+      'Every screen opens the same way: full width, with the room it happens in across the top and its title on the picture, then your work underneath.',
+      'A chapter is named once. It used to appear both as its own block and as a line under Chapters; its own screen is now the Overview line at the head of its block.',
+      'A long chapter shows its first eight and opens the rest where it stands, so a block stays a chapter instead of becoming the list this replaced.',
+      'The scroll is marked as the app\u2019s navigation for screen readers, which is what the menu used to be.',
+    ],
+  },
+  {
     version: '1.36.0',
     date: '2026-12-30',
     headline: 'The menu no longer sits open down the side.',

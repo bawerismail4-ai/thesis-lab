@@ -129,7 +129,8 @@ describe('the reel', () => {
       false,
     );
     const pre = blocks.find((b) => b.title === 'Preformulation');
-    expect(pre?.items.map((i) => i.label)).toEqual(['Gellan ladders']);
+    // The chapter's own screen leads its block, then its sections.
+    expect(pre?.items.map((i) => i.label)).toEqual(['Overview', 'Gellan ladders']);
     expect(pre?.shot).toContain('preform');
   });
 
@@ -149,7 +150,9 @@ describe('the reel', () => {
     expect(pre.entries).toBe(2);
     expect(pre.started).toBe(1);
     expect(pre.total).toBe(2);
-    expect(pre.items[0]!.last).toBe(30);
+    // items[0] is the chapter's Overview row, so the section is items[1].
+    const gellan = pre.items.find((i) => i.label === 'Gellan ladders')!;
+    expect(gellan.last).toBe(30);
   });
 
   it('gives every block a different anchor, so the menu can jump to one', () => {

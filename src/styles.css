@@ -4324,3 +4324,18 @@ main { padding-left: 0; padding-right: 0; padding-top: 0; }
    padding that every other screen uses would frame them like cards. */
 body.cinema-page .page-wrap { padding-left: 0; padding-right: 0; max-width: none; }
 body.cinema-page .page-wrap > :not(.dash) { padding-left: 1rem; padding-right: 1rem; }
+
+/* The way to the rest of a long block, in the block's own language. */
+.reel-more {
+  display: block; width: 100%; margin-top: 0.3rem;
+  background: none; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.22);
+  color: inherit; opacity: 0.78; text-align: left;
+  padding: 0.7rem 0.1rem; font: inherit; font-size: 0.95rem; cursor: pointer;
+}
+.reel-block:not(.shot) .reel-more { border-top-color: var(--border); }
+.reel-more:hover { opacity: 1; }
+
+/* The mark is the home button now, so it must not be squeezed by the
+   button padding that suits a bare glyph. */
+.home-btn { padding: 0.25rem; }
+.home-btn .brand-mark { width: 30px; height: 30px; }

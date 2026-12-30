@@ -798,32 +798,67 @@ step = 'the same test, on a sample that is not a gellan rung';
   check(!/^[0-9a-z]{16}$/m.test(both), 'listed by the sample each is about, never by an identifier');
 }
 
-step = 'the menu reads as a list, not as a wall';
+/**
+ * Every name the scroll shows: block titles and the rows inside them.
+ *
+ * It uses the page it is given and puts it back where it was. An earlier
+ * version opened a second page in the same context, which does not work:
+ * the notebook is unlocked in the memory of one page, so a fresh page comes
+ * up locked and the scroll is not there to read at all.
+ */
+async function scrollNames(page, URL0) {
+  const was = page.url();
+  await page.goto(URL0 + '#/dashboard');
+  await page.waitForTimeout(1100);
+  // Open any block showing only its first few, so counting a name cannot
+  // miss one that is simply not unfolded yet.
+  for (const b of await page.locator('.reel-more').all()) {
+    await b.click().catch(() => {});
+  }
+  await page.waitForTimeout(250);
+  const heads = (await page.locator('.reel-block h2').allInnerTexts()).map((t) => t.trim());
+  const rows = (await page.locator('.reel-row-name').allInnerTexts()).map((t) => t.trim());
+  if (was && was !== page.url()) {
+    await page.goto(was);
+    await page.waitForTimeout(500);
+  }
+  return { heads, rows, all: [...heads, ...rows] };
+}
+
+step = 'the scroll reads as chapters, not as a wall';
 {
-  await page.goto(URL0 + '#/');
-  await page.getByText('Thesis progress').waitFor({ timeout: 20000 });
-  const nav = await page.locator('nav').first().innerText();
-  const lines = nav.split('\n').map((l) => l.trim()).filter(Boolean);
-  // Headings are drawn in capitals by the stylesheet, so they are read off
-  // the markup rather than guessed from the text.
-  const heads = (await page.locator('nav .group').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+  // WHAT THIS GUARDS, BEFORE AND AFTER.
+  // It was written when the menu was one flat column of thirty-odd links
+  // with no shape to it. There is no menu now, but the fault it guards
+  // against moved rather than vanished: the home scroll could just as
+  // easily become one long undifferentiated list. So the same rule is
+  // applied where the list now lives - every part of the app sits under a
+  // named block, and no block holds a wall.
+  await page.goto(URL0 + '#/dashboard');
+  await page.waitForTimeout(1200);
+  const heads = (await page.locator('.reel-block h2').allInnerTexts()).map((t) => t.trim());
   for (const h of ['Chapters', 'At the bench', 'Checking', 'Writing up', 'Your notebook', 'How it looks']) {
-    check(heads.some((x) => x.toLowerCase() === h.toLowerCase()), `the menu has a “${h}” heading`);
+    check(heads.some((x) => x.toLowerCase() === h.toLowerCase()), `the scroll has a “${h}” block`);
   }
   check(!heads.some((x) => /^tools$/i.test(x)), 'and the single “Tools” heading that held everything is gone');
-  // No heading may stand over a wall again. The longest run of plain links
-  // between two headings is what this measures.
-  const headSet = new Set(heads.map((h) => h.toLowerCase()));
-  let run = 0;
+
+  // The longest list inside any one block is what says whether it is a
+  // block or a wall.
   let worst = 0;
-  for (const l of lines) {
-    if (headSet.has(l.toLowerCase())) run = 0;
-    else worst = Math.max(worst, ++run);
+  let worstName = '';
+  const blocks = await page.locator('.reel-block').all();
+  for (const b of blocks) {
+    const n = await b.locator('.reel-row').count();
+    if (n > worst) { worst = n; worstName = (await b.locator('h2').first().innerText()).trim(); }
   }
-  check(worst <= 8, `no heading has more than a handful of lines under it (longest run ${worst})`);
-  // Every line still goes somewhere: the chapters are reachable from here.
+  check(worst <= 12, `no block holds a wall of entries (longest is ${worstName} with ${worst})`);
+
+  // Every one of these still has somewhere to be reached from. A chapter may
+  // be a block of its own or a line under Chapters depending on whether it
+  // has sections yet, so both are looked at.
+  const named = await scrollNames(page, URL0);
   for (const label of ['Preformulation', 'DoE', 'Quality by Design', 'Backup', 'Timers']) {
-    check(lines.includes(label), `“${label}” is still in the menu`);
+    check(named.all.some((l) => l === label), `“${label}” is still in the scroll`);
   }
 }
 
@@ -2492,9 +2527,11 @@ await page.goto(URL0 + '#/settings?advanced=1');
 await page.getByRole('button', { name: /Show advanced settings/ }).click().catch(() => {});
 await page.getByRole('button', { name: 'Switch it on' }).click();
 await page.waitForTimeout(500);
+await page.goto(URL0 + '#/dashboard');
+await page.waitForTimeout(1100);
 check(
-  (await page.locator('nav').innerText()).split('\n').map((l) => l.trim()).includes('Supervisor'),
-  'and appears in the menu once it is',
+  (await page.locator('.reel-row-name').allInnerTexts()).some((t) => t.trim() === 'Supervisor'),
+  'and appears in the scroll once it is',
 );
 await page.goto(URL0 + '#/sections');
 await page.getByRole('button', { name: '+ Add a ready-made section' }).click();
@@ -3765,19 +3802,29 @@ step = 'how the app looks';
   // Icons: drawn ones instead of emoji, and then none at all.
   await page.getByRole('button', { name: /^Drawn icons/ }).click();
   await page.waitForTimeout(500);
-  check((await page.locator('.sidebar .line-ico svg').count()) > 5,
-    'the menu can show drawn icons in place of emoji');
+  await page.goto(URL0 + '#/preformulation');
+  await page.waitForTimeout(700);
+  check((await page.locator('main .line-ico svg').count()) > 5,
+    'the app can show drawn icons in place of emoji');
   // Not all the same one: a mapping that falls through to the document mark
   // everywhere passes a count but says nothing in a menu.
-  const drawn = new Set(await page.locator('.sidebar .line-ico').evaluateAll(
+  const drawn = new Set(await page.locator('main .line-ico').evaluateAll(
     (els) => els.map((e) => e.getAttribute('data-icon'))));
   check(drawn.size >= 7, 'and they are not all the same icon');
-  const menuText = await page.locator('.sidebar').innerText();
-  check(!/\p{Extended_Pictographic}/u.test(menuText), 'and then there is no emoji left in the menu');
+  const pageText = await page.locator('main').innerText();
+  check(!/\p{Extended_Pictographic}/u.test(pageText), 'and then there is no emoji left on the page');
 
+  // Back to Appearance: the setting is changed there, the effect is seen on
+  // a page that actually draws icons.
+  await page.goto(URL0 + '#/appearance');
+  await page.waitForTimeout(600);
   await page.getByRole('button', { name: /^None/ }).click();
   await page.waitForTimeout(500);
-  check((await page.locator('.sidebar .ico').count()) === 0, 'or no icons at all');
+  await page.goto(URL0 + '#/preformulation');
+  await page.waitForTimeout(700);
+  check((await page.locator('main .ico').count()) === 0, 'or no icons at all');
+  await page.goto(URL0 + '#/appearance');
+  await page.waitForTimeout(600);
 
   // Whatever is chosen, the app's own buttons keep their drawn icons - a
   // button with neither icon nor label is a blank square.
@@ -4382,13 +4429,9 @@ step = 'going back';
   // another to check something, and you want to come back without walking
   // through the whole menu again.
   // The menu is a drawer on a narrow screen, so open it when it is hidden.
-  const openMenu = async () => {
-    const b = page.getByRole('button', { name: 'Open menu' });
-    if (await b.isVisible()) {
-      await b.click();
-      await page.waitForTimeout(300);
-    }
-  };
+  // There is no menu. Kept as a no-op so the surrounding steps read the
+  // same; reaching a section is the scroll's job now, below.
+  const openMenu = async () => {};
   // A section is reached from the menu, unless it belongs to a chapter hub -
   // Library, Quality by Design, UV, Preformulation, DoE - in which case the
   // menu holds the chapter and the section is a tab under it. Both are real
@@ -4412,8 +4455,11 @@ step = 'going back';
       if (await inStrip.count()) {
         await inStrip.click();
       } else {
-        await openMenu();
-        await page.locator('.sidebar').getByRole('link', { name }).first().click();
+        await page.goto(URL0 + '#/dashboard');
+        await page.waitForTimeout(500);
+        const row = page.locator('.reel-row').filter({ hasText: name }).first();
+        await row.scrollIntoViewIfNeeded();
+        await row.click();
       }
     }
     await page.waitForTimeout(600);
@@ -4840,10 +4886,12 @@ step = 'the Library, and the seven screens folded into it';
   // The crowding this was built to fix: the menu was one flat list of
   // thirty-odd entries, seven of which were the written side of the thesis
   // seen from different angles.
-  const nav = (await pl.locator('nav.sidebar a').allInnerTexts()).map((t) =>
+  await pl.goto(URL0 + '#/dashboard');
+  await pl.waitForTimeout(900);
+  const nav = (await pl.locator('.reel-row, .reel-block h2').allInnerTexts()).map((t) =>
     t.replace(/\s+/g, ' ').trim(),
   );
-  check(nav.includes('Library'), 'there is one Library entry in the menu');
+  check(nav.includes('Library'), 'there is one Library entry in the scroll');
   for (const gone of [
     'Citations',
     'Import references',
@@ -5202,10 +5250,10 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   await pg.waitForTimeout(600);
 
   // The duplication the whole hub exists to fix.
-  const sidebar = await pg.locator('nav').first().innerText();
+  const preNames = await scrollNames(pg, URL0);
   check(
-    (sidebar.match(/Preformulation/g) || []).length === 1,
-    'Preformulation appears once in the menu, not twice',
+    preNames.all.filter((x) => /^Preformulation$/i.test(x)).length === 1,
+    'Preformulation is named once in the scroll, not twice',
   );
   const gStrip = pg.locator('nav[aria-label="Preformulation"]');
   check((await gStrip.count()) === 1, 'and it has one strip of tabs');
@@ -5931,8 +5979,9 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     /Formulation batches/.test(doe),
     'the DoE chapter opens on the batches, which is where the chapter starts',
   );
-  const doeNav = await pg.locator('nav').first().innerText();
-  check(/\bDOE\b/i.test(doeNav), 'and it has one menu entry of its own');
+  const doeNames = await scrollNames(pg, URL0);
+  check(doeNames.all.filter((h) => /^DoE$/i.test(h)).length === 1,
+    'and it is named once in the scroll, not twice');
   const strip = await pg.locator('.subtabs').first().innerText();
   const parts = strip.split('\n').map((x) => x.trim()).filter(Boolean);
   check(
@@ -6112,12 +6161,15 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
   const looseAfter = await pg.locator('main').innerText();
   check(!/sit outside every heading/.test(looseAfter), 'pressing it files them, and the notice goes');
 
-  // The menu renders a heading in capitals, and innerText gives back what CSS
-  // made of it. Matching the capitalised form is what tells a HEADING from a
-  // section whose name merely starts the same way: "Supervision" on its own
-  // would also be found inside "Supervision forms".
-  const nav = await pg.locator('nav').first().innerText();
-  check(/\bSUPERVISION\b/.test(nav), 'the menu has a "SUPERVISION" heading of its own');
+  // A heading has to read as a heading rather than as one more line. The
+  // menu made that difference with capitals; the scroll makes it by being a
+  // block of its own, which is a stronger test: "Supervision" as a block
+  // title cannot be confused with a row called "Supervision forms".
+  await pg.goto(URL0 + '#/dashboard');
+  await pg.waitForTimeout(1000);
+  const sup = await scrollNames(pg, URL0);
+  check(sup.heads.some((h) => /^Supervision$/i.test(h)),
+    'the scroll has a "Supervision" block of its own');
 
   // A heading somebody chose themselves must survive the tidy untouched.
   await pg.goto(URL0 + '#/sections/meetings');
@@ -6133,10 +6185,11 @@ step = 'Preformulation: one menu entry, and the gellan ladder written out';
     !/sit outside every heading/.test(kept),
     'a heading you chose yourself is not treated as a section needing filing',
   );
-  await pg.goto(URL0 + '#/');
-  await pg.waitForTimeout(900);
-  const nav2 = await pg.locator('nav').first().innerText();
-  check(/\bMY OWN HEADING\b/.test(nav2), 'and it stands in the menu as its own heading');
+  await pg.goto(URL0 + '#/dashboard');
+  await pg.waitForTimeout(1100);
+  const mine = await scrollNames(pg, URL0);
+  check(mine.heads.some((h) => /^My own heading$/i.test(h)),
+    'and it stands in the scroll as its own block');
 
   await ctxA.close();
 }
@@ -6394,28 +6447,23 @@ step = 'outside: the campus is the molecule';
   // the top now, and this is the check that keeps it there.
   await pg.goto(URL0 + '#/dashboard');
   await pg.waitForTimeout(800);
-  // The menu is a drawer at every width now - it is never docked down the
-  // side of a wide screen, because the app is one scroll and a permanent
-  // rail beside it was the old shape showing through. So open it first.
-  // Guard: the rail must not come back. A wide screen gets the full width
-  // for the scroll, with the menu closed until it is asked for.
-  const railed = await pg.evaluate(() => {
-    const el = document.querySelector('.sidebar');
-    if (!el) return false;
-    // The menu covers the whole screen now, so being on screen is no longer
-    // what tells you it is open - it is always there and transparent until
-    // asked for. What matters is whether it is showing and can be touched.
-    const cs = getComputedStyle(el);
-    return cs.opacity !== '0' || cs.pointerEvents !== 'none';
-  });
-  check(!railed, 'the menu is closed until opened, even on a wide screen');
-  const mb = pg.getByRole('button', { name: 'Open menu' });
-  check(await mb.isVisible(), 'and the menu button is there to open it');
-  if (await mb.isVisible()) { await mb.click(); await pg.waitForTimeout(400); }
-  const pin = pg.locator('nav a', { hasText: 'Outside: the molecule' }).first();
-  check(await pin.isVisible(), 'the campus is a pinned link, not buried in a group');
-  const nav = (await pg.locator('nav a').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-  check(nav.indexOf('Outside: the molecule') <= 1, `and it is at the top of the menu (position ${nav.indexOf('Outside: the molecule') + 1})`);
+  // Guard: the menu must not come back. The scroll is the only way around,
+  // so a drawer or a hamburger reappearing would be the old shape returning.
+  const menuBack = await pg.evaluate(() => ({
+    drawer: !!document.querySelector('.sidebar'),
+    button: !!document.querySelector('.menu-btn'),
+  }));
+  check(!menuBack.drawer, 'there is no menu drawer anywhere in the app');
+  check(!menuBack.button, 'and no button that opens one');
+  // Findable, not just reachable. The campus is the front door of the whole
+  // app, and it was the route most at risk when the menu went: it is in no
+  // menu group and it is not a section, so it had to be put into the scroll
+  // deliberately. It is in the first block, which is where a day starts.
+  const pin = pg.locator('.reel-row').filter({ hasText: 'Outside: the molecule' }).first();
+  await pin.scrollIntoViewIfNeeded();
+  check(await pin.isVisible(), 'the campus is in the scroll, not lost with the menu');
+  const firstBlock = (await pg.locator('.reel-block').first().innerText()).replace(/\s+/g, ' ');
+  check(/Outside: the molecule/.test(firstBlock), 'and it is in the first block of the scroll');
   await pin.click();
   await pg.waitForTimeout(2500);
   check(/#\/outside/.test(pg.url()), 'and clicking it opens the campus');
