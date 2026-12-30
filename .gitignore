@@ -33,3 +33,6 @@ campus-out/
 backup-proof-out/
 hall-out/
 room-out
+
+# the audit report, kept off the public repository
+Thesis-Lab-audit.pdf
