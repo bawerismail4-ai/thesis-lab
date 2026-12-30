@@ -17,6 +17,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.35.0',
+    date: '2026-12-30',
+    headline: 'One app, one design, one scroll.',
+    items: [
+      'The app is now a single page you scroll: the campus comes down to meet you, then every part of the work goes past in order, each with the room it happens in behind it and a live count of what it holds.',
+      'The blocks are built from the sections that exist and the menu the app already has, so a section you add appears in the scroll without anything being edited, and nothing can go missing by being forgotten.',
+      'The whole app is dark now, on a lifted charcoal rather than black, and the night renders are lifted to match - a white page around a night render made the render look like a hole, and a black one made it disappear.',
+      'Fixed links in the new scroll being encoded twice, which made every one of them go nowhere.',
+    ],
+  },
+  {
     version: '1.34.0',
     date: '2026-12-30',
     headline: 'The dashboard became a film you scroll through.',

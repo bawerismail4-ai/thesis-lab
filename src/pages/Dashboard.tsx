@@ -20,6 +20,9 @@ import { CampusTile } from '../ui/CampusTile';
 import { StageDial, arcsFrom } from '../ui/StageDial';
 import { chapterProgress } from '../core/progress';
 import { Cinema } from '../ui/Cinema';
+import { Reel } from '../ui/Reel';
+import { useChatEnabled } from '../ui/useAdvanced';
+import { reelBlocks } from '../core/reel';
 
 export function Dashboard() {
   const v = useVault();
@@ -78,6 +81,11 @@ export function Dashboard() {
   const report = useMemo(() => buildReport(v), [v, v.getVersion()]);
   // The dial's order is the plan you wrote: materials, QbD, calibration,
   // preformulation, the design batches, stability, analysis.
+  const chatOn = useChatEnabled() === true;
+  // The whole app, as blocks to scroll through: sections first, in the order
+  // they already have, then the app's own screens.
+  const blocks = useMemo(() => reelBlocks(v, chatOn), [v, v.getVersion(), chatOn]);
+
   const arcs = useMemo(
     () => arcsFrom(chapterProgress(v), ['qbd', 'uv', 'preformulation', 'doe', 'analysis']),
     [v, v.getVersion()],
@@ -89,6 +97,8 @@ export function Dashboard() {
     <div className="dash">
       {/* The opening shot carries the thesis title, so it is not said twice. */}
       <Cinema title={st.thesisTitle || 'My thesis'} who={st.author || ''} />
+      {/* Everything else the app has, in order, so the page runs on. */}
+      <Reel blocks={blocks} />
       <ReportBand report={report} name={firstName} />
       <div className="grid two dash-top">
         {arcs.length > 0 && (

@@ -81,7 +81,7 @@ export interface Prefs {
 }
 
 const KEY = 'thesis-lab-prefs';
-export const DEFAULTS: Prefs = { theme: 'system', font: 'manrope', palette: 'lab', dark: 'midnight', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'outside', arrive: 'hall', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
+export const DEFAULTS: Prefs = { theme: 'dark', font: 'manrope', palette: 'lab', dark: 'carbon', icons: 'line', fontScale: 1, autoLockMinutes: 5, backupReminderDays: 7, expiryWarnDays: 30, autocorrect: true, autoBackup: false, keepBackups: 5, bench: false, benchNoLock: false, privacyBlur: true, panicLock: false, lockWhenHidden: false, keepOriginals: false, balanceReadability: 0.1, balanceRepeatability: null, home: 'outside', arrive: 'hall', backdrop: 'gellan', backdropStrength: 'soft', music: false, musicVolume: 0.65, musicTrack: 'junction', musicShuffle: false };
 
 export function loadPrefs(): Prefs {
   try {
@@ -129,6 +129,7 @@ export function loadPrefs(): Prefs {
  */
 const MOVED = 'thesis-lab-home-moved-outside';
 const FONT_MOVED = 'thesis-lab-font-2';
+const DARK_MOVED = 'thesis-lab-dark-1';
 
 function migrate(p: Prefs): Prefs {
   let out = p;
@@ -147,6 +148,15 @@ function migrate(p: Prefs): Prefs {
     if (!localStorage.getItem(FONT_MOVED)) {
       localStorage.setItem(FONT_MOVED, '1');
       if ((out.font as string) === 'serif') out = { ...out, font: 'manrope' };
+    }
+    // The app used to follow the phone's light or dark setting. Every room
+    // and every aerial in it is a night render, lit from inside, and a white
+    // page around a night picture makes the picture look like a hole cut in
+    // the page. So the app is dark now, once: anyone who then chooses light
+    // in Appearance keeps light for good.
+    if (!localStorage.getItem(DARK_MOVED)) {
+      localStorage.setItem(DARK_MOVED, '1');
+      if ((out.theme as string) === 'system') out = { ...out, theme: 'dark', dark: 'carbon' };
     }
   } catch {
     // private mode: the new default applies, and nothing is remembered

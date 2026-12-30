@@ -85,3 +85,83 @@ describe('settle', () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------- reel
+// The reel's routes are stored ready to use, with their hash already on them,
+// because that is how the menu stores them and the two are built from the
+// same place. Passing one through href() a second time encodes the hash into
+// %23%2F and the link goes nowhere - which is exactly what happened, and what
+// this guards.
+
+import { reelBlocks } from '../src/core/reel';
+import type { Vault } from '../src/core/vault';
+import type { SectionSchema, Rec } from '../src/core/types';
+
+function fakeVault(schemas: SectionSchema[], recs: Rec[] = []): Vault {
+  return {
+    schemas: () => schemas,
+    allUserRecords: () => recs,
+  } as unknown as Vault;
+}
+
+function section(id: string, name: string, group: string, order = 0): SectionSchema {
+  return { id, name, icon: '', group, fields: [], titleField: 'x', order };
+}
+
+describe('the reel', () => {
+  it('gives every route a usable address, never a doubly-encoded one', () => {
+    const blocks = reelBlocks(fakeVault([section('gellan', 'Gellan ladders', 'Preformulation')]), false);
+    for (const b of blocks) {
+      for (const i of b.items) {
+        expect(i.to.startsWith('#/')).toBe(true);
+        expect(i.to).not.toContain('%2F');
+        expect(i.to).not.toContain('%23');
+      }
+    }
+  });
+
+  it('puts a section under the heading it already carries', () => {
+    const blocks = reelBlocks(
+      fakeVault([
+        section('gellan', 'Gellan ladders', 'Preformulation', 1),
+        section('qbd1', 'Target profile', 'Quality by Design', 2),
+      ]),
+      false,
+    );
+    const pre = blocks.find((b) => b.title === 'Preformulation');
+    expect(pre?.items.map((i) => i.label)).toEqual(['Gellan ladders']);
+    expect(pre?.shot).toContain('preform');
+  });
+
+  it('counts entries per section and says how many are started', () => {
+    const recs = [
+      { id: 'a', col: 'gellan', createdAt: 10, updatedAt: 20, data: {} },
+      { id: 'b', col: 'gellan', createdAt: 11, updatedAt: 30, data: {} },
+    ] as Rec[];
+    const blocks = reelBlocks(
+      fakeVault(
+        [section('gellan', 'Gellan ladders', 'Preformulation', 1), section('snf', 'SNF', 'Preformulation', 2)],
+        recs,
+      ),
+      false,
+    );
+    const pre = blocks.find((b) => b.title === 'Preformulation')!;
+    expect(pre.entries).toBe(2);
+    expect(pre.started).toBe(1);
+    expect(pre.total).toBe(2);
+    expect(pre.items[0]!.last).toBe(30);
+  });
+
+  it('gives every block a different anchor, so the menu can jump to one', () => {
+    const blocks = reelBlocks(fakeVault([section('a', 'A', 'Preformulation')]), false);
+    const keys = blocks.map((b) => b.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('includes the app\u2019s own screens, so nothing is missing from the scroll', () => {
+    const blocks = reelBlocks(fakeVault([]), false);
+    const every = blocks.flatMap((b) => b.items.map((i) => i.to));
+    expect(every).toContain('#/backup');
+    expect(every).toContain('#/appearance');
+  });
+});
