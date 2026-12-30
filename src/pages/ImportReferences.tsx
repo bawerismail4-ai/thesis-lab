@@ -221,7 +221,6 @@ export function ImportReferencesPage() {
   if (!schema) {
     return (
       <div>
-        <h1>Import references</h1>
         <p className="muted">
           There is no section that holds references yet. Add one with author, title, journal and DOI fields in{' '}
           <a href={href('sections')}>Add / edit sections</a>, then come back.
@@ -239,7 +238,6 @@ export function ImportReferencesPage() {
 
   return (
     <div>
-      <h1>Import references</h1>
       <p className="muted">
         Export your references from Zotero, Mendeley, EndNote or PubMed and open the file here. Nothing goes online and
         nothing is saved until you press Import.

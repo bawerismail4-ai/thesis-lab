@@ -51,7 +51,6 @@ export function ExportPage() {
 
   return (
     <div>
-      <h1>Export PDF report</h1>
       <div className="card">
         <h2>What to include</h2>
         {rec && (

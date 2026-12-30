@@ -105,7 +105,6 @@ export function FiguresPage() {
 
   return (
     <div>
-      <h1>Figures</h1>
       <p className="muted">
         Every figure your recorded readings can make, drawn from the readings themselves. Change a measurement and the
         figure changes with it — which is the point: a chart drawn once in a spreadsheet and never redrawn is how a

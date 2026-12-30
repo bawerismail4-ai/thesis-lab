@@ -41,7 +41,6 @@ export function GapsPage() {
   if (!gaps.length && !objectives.length) {
     return (
       <div>
-        <h1>The gaps wall</h1>
         <Empty>
           Nothing here yet. The wall joins three things: the studies you have read, the gaps they
           leave, and the objectives that close them.
@@ -56,7 +55,6 @@ export function GapsPage() {
 
   return (
     <div>
-      <h1>The gaps wall</h1>
       <p className="muted" style={{ marginTop: -6 }}>{line}</p>
 
       <div className="tabs" role="tablist">

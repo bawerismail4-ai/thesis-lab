@@ -47,7 +47,6 @@ export function ReadinessPage() {
 
   return (
     <div>
-      <h1>Chapter readiness</h1>
       <p className="muted">
         Worked out from what is actually recorded. Nothing here is a guess about your writing; it
         is a list of things with nothing behind them yet.

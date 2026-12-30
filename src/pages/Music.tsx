@@ -125,7 +125,6 @@ export function MusicPage() {
 
   return (
     <div className="page">
-      <h1>Music</h1>
       <p className="small muted">
         Something to work to. It never starts by itself, it stops when the app locks, and nothing
         about what you play leaves this device &mdash; there is no cover art to fetch and nothing

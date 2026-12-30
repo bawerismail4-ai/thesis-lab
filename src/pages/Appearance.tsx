@@ -335,7 +335,6 @@ export function AppearancePage() {
 
   return (
     <div>
-      <h1>Appearance</h1>
       <p className="muted">
         Every sample below is drawn in the thing it offers, so you can see it rather than guess at it. Tap one and the
         whole app changes at once; nothing here touches your data, and you can change your mind as often as you like.

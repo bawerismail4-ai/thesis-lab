@@ -35,7 +35,6 @@ export function FlowPage() {
   if (!stages.length || !batches.length) {
     return (
       <div>
-        <h1>Batch flow</h1>
         <div className="card">
           <h2>Nothing to follow yet</h2>
           <p>
@@ -62,7 +61,6 @@ export function FlowPage() {
 
   return (
     <div>
-      <h1>Batch flow</h1>
       <p className="muted">
         Where every batch has got to, worked out from your own entries. A batch that fails a test is stopped: it is not
         offered to the tests after it, and the reason travels with it to the write-up.

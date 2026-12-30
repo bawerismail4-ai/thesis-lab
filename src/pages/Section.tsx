@@ -118,9 +118,7 @@ function SectionList({ schema }: { schema: SectionSchema }) {
   return (
     <div>
       <div className="spread" style={{ marginBottom: '0.5rem' }}>
-        <h1>
-          <Icon glyph={schema.icon} label={schema.name} /> {schema.name}
-        </h1>
+        <span className="sr-only">{schema.name}</span>
         <div className="row">
           {isReferences && (
             <a className="btn" href="#/citations" title="Build a reference list from these entries">

@@ -17,6 +17,7 @@
 
 export type GlyphName =
   | 'menu'
+  | 'home'
   | 'back'
   | 'search'
   | 'lock'
@@ -86,6 +87,12 @@ const PATHS: Record<GlyphName, React.ReactNode> = {
   shield: (
     <>
       <path d="M12 3.3l7 2.6v5.5c0 4.3-2.9 7.6-7 9.3-4.1-1.7-7-5-7-9.3V5.9z" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="M4 10.5L12 4l8 6.5" />
+      <path d="M6.5 9.5V20h11V9.5" />
     </>
   ),
   close: (

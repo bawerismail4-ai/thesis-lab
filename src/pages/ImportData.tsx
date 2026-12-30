@@ -238,7 +238,6 @@ export function ImportDataPage() {
   if (done && schema) {
     return (
       <div>
-        <h1>Import measurements</h1>
         <div className="card">
           <div className="banner info">
             <div>{done}</div>
@@ -264,7 +263,6 @@ export function ImportDataPage() {
 
   return (
     <div>
-      <h1>Import measurements</h1>
       <p className="muted">
         Open the Excel workbook or the file your instrument wrote, or paste a block of cells. The
         app shows you where every column will land before anything is saved, and remembers the

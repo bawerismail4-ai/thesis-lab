@@ -88,7 +88,6 @@ export function ModellingPage() {
   });
   return (
     <div>
-      <h1>In-silico modelling</h1>
       <p className="muted">
         All of this is worked out on this device with ordinary maths — no internet, no AI. Treat every number here as a
         prediction to be checked against measurement, and say in the thesis which parameters you put in.

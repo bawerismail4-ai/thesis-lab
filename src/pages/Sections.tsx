@@ -114,7 +114,6 @@ function SectionsList() {
   };
   return (
     <div>
-      <h1>Sections &amp; fields</h1>
       <p className="muted">
         Every section is a template you control: rename it, change its fields, add new sections or remove ones you don’t
         need. Every change can be undone.

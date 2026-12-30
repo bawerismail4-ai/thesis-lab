@@ -63,7 +63,6 @@ export function UvPage() {
   const view = useUvView();
   return (
     <div>
-      <h1>UV and calibration</h1>
       <p className="muted">
         The assay underneath every number in the thesis. What the literature can tell you, what only your own scan
         can, the standards worked out rather than guessed, and the curves you have built so far.

@@ -454,7 +454,6 @@ export function BackupPage() {
 
   return (
     <div>
-      <h1>Backup</h1>
       <ProtectionCard />
       {s.overdue && (
         <div className="banner warn">

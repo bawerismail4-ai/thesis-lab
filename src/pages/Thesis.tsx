@@ -136,7 +136,6 @@ export function ThesisPage() {
 
   return (
     <div>
-      <h1>Thesis builder (Word)</h1>
       <p className="small muted">
         Turns your chapters into one <strong>.docx</strong> you can open in Word: numbered figures and tables, your
         citations put in the text, and the reference list at the end. The file is made on this device.

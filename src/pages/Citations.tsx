@@ -102,7 +102,6 @@ export function CitationsPage() {
 
   return (
     <div>
-      <h1>Citations</h1>
       <p className="muted">
         Builds a reference list from the Library, on this device. Nothing is looked up online, so what you typed in is
         what comes out – check the details before handing in.

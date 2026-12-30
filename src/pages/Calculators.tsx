@@ -73,7 +73,6 @@ export function CalculatorsPage() {
   });
   return (
     <div>
-      <h1>Calculators</h1>
       <p className="muted">Everything is worked out on this device as you type. Nothing is saved unless you copy it into an entry.</p>
       <div className="row tabs" style={{ flexWrap: 'wrap' }}>
         {GROUPS.map((g) => (

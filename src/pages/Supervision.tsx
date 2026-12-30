@@ -73,7 +73,6 @@ export function SupervisionPage() {
   if (!schema) {
     return (
       <>
-        <h1>Supervision forms</h1>
         <Empty>
           This section is not in your notebook yet. Add it in Settings &rarr; Sections &amp; fields,
           or with &ldquo;+ Add a ready-made section&rdquo;.

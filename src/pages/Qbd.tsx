@@ -65,7 +65,6 @@ export function QbdPage() {
   const view = useQbdView();
   return (
     <div>
-      <h1>Quality by Design</h1>
       <p className="muted">
         The chapter, written out for this formulation, with the source beside every line &mdash; then the two tools that
         work on your own results: the targets they are judged against, and the risk scores. Everything is worked out on

@@ -182,7 +182,6 @@ export function ProceduresPage() {
 
   return (
     <div>
-      <h1>Ready-made procedures</h1>
       <p className="muted">
         Full working drafts of the laboratory work for an intranasal in situ gel: what you need, what to do, what must
         be controlled, what a good result looks like, and what to do when it goes wrong. Add the ones you want to your

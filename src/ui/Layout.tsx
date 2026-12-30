@@ -1,33 +1,28 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { MENU, headingIsOurs } from '../core/menu';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { startUpdateChecks, browserDeps } from '../core/swUpdate';
-import { back, href, useCanGoBack, useRoute } from './router';
+import { back, useCanGoBack, useRoute } from './router';
 import { usePrefs, useVault, vault } from './store';
-import { homeLinks, isOutsideRoute } from '../core/home';
+import { isOutsideRoute } from '../core/home';
 import { useUnsavedWork, useWorkWorthKeeping } from './editing';
-import { useBackupStatus } from '../pages/Backup';
 import { TimerBar } from './timers';
 import { BenchBanner, BenchToggle } from './bench';
 import { BackupBar } from './BackupBar';
 import { SelfCheckBar } from './SelfCheckBar';
 import { RecoveryBar } from './RecoveryBar';
 import { UpdatedBar } from './UpdatedBar';
-import { useChatEnabled } from './useAdvanced';
 import { revealIn } from './reveal';
 import { heroFor } from '../core/hero';
-import { chapterProgress, progressFor } from '../core/progress';
 import { lightFor, lightStyle } from '../core/chapterLight';
-import { WingHero } from './WingHero';
+import { WingHero, PageHead } from './WingHero';
 import { PanicButton, PrivacyCover } from './PrivacyCover';
 import { MusicButton } from './MusicButton';
-import { Icon } from './Icon';
 import { Glyph } from './Glyph';
-import { inLibrary, isLibraryRoute } from '../core/library';
-import { inQbd, isQbdRoute } from '../core/qbd-hub';
-import { inPreform, isPreformRoute } from '../core/preform-hub';
-import { inDoe, isDoeRoute } from '../core/doe-hub';
-import { inUv, isUvRoute } from '../core/uv-hub';
+import { isLibraryRoute } from '../core/library';
+import { isQbdRoute } from '../core/qbd-hub';
+import { isPreformRoute } from '../core/preform-hub';
+import { isDoeRoute } from '../core/doe-hub';
+import { isUvRoute } from '../core/uv-hub';
 import { LibraryTabs } from '../pages/Library';
 import { QbdTabs } from '../pages/QbdTabs';
 import { DoeTabs } from '../pages/DoeTabs';
@@ -41,22 +36,10 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
   const main = useRef<HTMLElement>(null);
   const v = useVault();
   const route = useRoute();
-  const [open, setOpen] = useState(false);
   // Whether the menu is on its way out because a link was tapped, rather than
-  // because it was dismissed. See .sidebar.leaving in the stylesheet: a menu
-  // you have finished with should not stand between you and the screen you
-  // asked for.
-  const [leaving, setLeaving] = useState(false);
-  const choose = () => { setLeaving(true); setOpen(false); };
-  const dismiss = () => { setLeaving(false); setOpen(false); };
-  const reveal = () => { setLeaving(false); setOpen(true); };
   const { prefs } = usePrefs();
   const outside = isOutsideRoute(route.path, prefs.home);
-  const homes = homeLinks(prefs.home);
   const cur = '#/' + route.path.join('/');
-  const isActive = (h: string) => (h === '#/' ? cur === '#/' : cur === h || cur.startsWith(h + '/'));
-  const backup = useBackupStatus();
-  const chatOn = useChatEnabled() === true;
   const canBack = useCanGoBack();
   const unsaved = useWorkWorthKeeping();
   // Shown everywhere except the dashboard: either there is history to step
@@ -71,70 +54,11 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
     ) {
       return;
     }
-    dismiss();
     back(route.path);
   };
 
-  const progress = useMemo(() => chapterProgress(v), [v, v.getVersion()]);
 
-  const link = (to: string, icon: string, label: string) => {
-    // A chapter carries a ring showing how many of its sections have been
-    // started. Counted, never estimated: see core/progress.ts.
-    const p = progressFor(progress, to);
-    return (
-      <a key={to} href={to} className={isActive(to) ? 'active' : ''} onClick={choose}>
-        <Icon glyph={icon} label={label} />
-        <span>{label}</span>
-        {p && (
-          <span
-            className="chip-ring"
-            title={`${label}: ${p.says}`}
-            /* Said without the word "section". The ring is a labelled thing
-               on the page, and "5 of 16 sections started" answered to a
-               search for "Section" - which found this ring instead of the
-               Section menu on the import screen. The words it is read out
-               in are its own; the sentence with "sections" in it stays on
-               the tooltip, where nothing searches. */
-            aria-label={`${p.done} of ${p.total} started`}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle className="ring-back" cx="12" cy="12" r="9" />
-              <circle
-                className="ring-on"
-                cx="12"
-                cy="12"
-                r="9"
-                strokeDasharray={`${(p.done / p.total) * 56.5} 56.5`}
-              />
-            </svg>
-            <b>{p.done}</b>
-          </span>
-        )}
 
-      </a>
-    );
-  };
-
-  // The Library's own sections are reached through the Library, not from a
-  // line of their own here. That is the whole point of folding them in.
-  const schemas = v
-    .schemas()
-    .filter((s) => !inLibrary(s) && !inQbd(s) && !inUv(s) && !inPreform(s) && !inDoe(s));
-  // Sections with the same "menu heading" are shown together.
-  const groups: [string, typeof schemas][] = [];
-  for (const s of schemas) {
-    const g = s.group?.trim() || 'Sections';
-    const found = groups.find(([name]) => name === g);
-    if (found) found[1].push(s);
-    else groups.push([g, [s]]);
-  }
-  // A heading the APP invented, with one section under it, is dropped: the
-  // section shows as a plain line. A heading the PERSON typed is kept however
-  // few sections are under it, because it is how they have chosen to think
-  // about their own work.
-  const alone = ([name, list]: (typeof groups)[number]) => list.length === 1 && headingIsOurs(name);
-  const loneSections = groups.filter(alone).map(([, list]) => list[0]);
-  const grouped = groups.filter((g) => !alone(g));
 
   const pageTitle = (() => {
     const [a, b] = route.path;
@@ -215,80 +139,19 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
 
   return (
     <div className="app with-sidebar">
-      <nav
-        className={`sidebar nav ${open ? 'open' : ''} ${leaving && !open ? 'leaving' : ''}`}
-        aria-label="Main"
-      >
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M9.5 3v6.4L5.3 17.6A2 2 0 0 0 7.1 20.6h9.8a2 2 0 0 0 1.8-3L14.5 9.4V3" />
-              <path d="M8.3 3h7.4" />
-              <path d="M7.6 14.4h8.8" />
-            </svg>
-          </span>
-          Thesis Lab
-        </div>
-        {/* Outside and inside, in that order, pinned above everything else.
-            This lived at the foot of the menu under HOW IT LOOKS, below five
-            groups, and could not be found: the whole building is the molecule,
-            which is not a preference about appearance, it is the front door. */}
-        {link(homes.outside, '🏛️', 'Outside: the molecule')}
-        {link(homes.dashboard, '🏠', 'Dashboard')}
-        {link('#/today', '', 'Today')}
-        {link('#/search', '\u{1F50E}', 'Search')}
-        {link('#/library', '📚', 'Library')}
-        {/* A section that is the only one under its heading is shown without
-            one. A heading over a single line is not a group, it is a label
-            with a label above it, and the name is still on the section in
-            Add / edit sections. As soon as a second section joins that group
-            the heading comes back by itself. */}
-        {loneSections.map((sec) =>
-          link(sec.id === 'supervision' ? '#/supervision' : href('s', sec.id), sec.icon || '📁', sec.name),
-        )}
-        {grouped.map(([group, list]) => (
-          <div key={group}>
-            <div className="group">{group}</div>
-            {list.map((s) =>
-              // The supervision section has a screen of its own - the weekly
-              // question, the drafting and the printable form live there, and
-              // a second row pointing at the plain list would be a worse
-              // version of the same thing.
-              link(s.id === 'supervision' ? '#/supervision' : href('s', s.id), s.icon || '📁', s.name),
-            )}
-          </div>
-        ))}
-        {link('#/sections', '', 'Add / edit sections')}
-        {MENU.map((g) => (
-          <div key={g.heading}>
-            <div className="group">{g.heading}</div>
-            {g.items
-              .filter((i) => !i.chatOnly || chatOn)
-              .map((i) =>
-                link(i.to, i.to === '#/backup' && backup.overdue ? '⚠' : i.icon, i.label),
-              )}
-          </div>
-        ))}
-        <div className="group" />
-        <a href="#/" onClick={(e) => { e.preventDefault(); vault.lock(); }}>
-          <Glyph name="lock" />
-          <span>Lock now</span>
-        </a>
-      </nav>
-      {open && <div className="scrim" onClick={dismiss} />}
+      {/* THERE IS NO MENU.
+          The app is one scroll. Everything it holds - every section, every
+          screen - is a block on the home page, in the order the work
+          happens, so finding something is scrolling to it rather than
+          opening a list of names and reading it. A menu beside that is a
+          second way to get everywhere, in a second visual language, and it
+          was the last piece of the old app still showing. The home button
+          in the bar goes back to the scroll; the back arrow goes back one
+          step. Every route still works if it is typed or linked. */}
       <header className="topbar">
-        <button className="ghost icon-btn menu-btn" aria-label="Open menu" onClick={reveal}>
-          <Glyph name="menu" />
-        </button>
+        <a className="ghost icon-btn home-btn" aria-label="Home" title="Home" href="#/dashboard">
+          <Glyph name="home" />
+        </a>
         {showBack && (
           <button
             className="ghost icon-btn back-btn"
@@ -326,7 +189,21 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
       <main ref={main} style={light} className={Object.keys(light).length ? 'lit' : undefined}>
         {/* The room this chapter happens in, across the top. Only on the
             screens that really are a place in the campus. */}
-        {hero && route.path.length === 1 && <WingHero hero={hero} title={pageTitle} />}
+        {/* EVERY SCREEN OPENS THE SAME WAY.
+            The app is one scroll, so a screen reached from it cannot arrive
+            as a different kind of thing: a plain white page under a title
+            bar was the old app showing through, and it is what made this
+            read as two or three apps rather than one. So each screen now
+            opens on its own full-width head, in the language the scroll
+            uses - the room it happens in where there is one, the title in
+            the same large type where there is not - and the work follows
+            underneath it. */}
+        {route.path[0] === 'dashboard' ? null : hero ? (
+          <WingHero hero={hero} title={pageTitle} />
+        ) : (
+          <PageHead title={pageTitle} />
+        )}
+        <div className="page-wrap">
         {isLibraryRoute(v, route.path) && <LibraryTabs />}
         {isQbdRoute(v, route.path) && <QbdTabs />}
         {isUvRoute(v, route.path) && <UvTabs />}
@@ -342,6 +219,7 @@ export function Layout({ children, onJump }: { children: ReactNode; onJump?: () 
           </>
         )}
         {children}
+        </div>
       </main>
       <TimerBar />
       <PanicButton />

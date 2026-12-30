@@ -70,7 +70,6 @@ export function WritingPage() {
 
   return (
     <div>
-      <h1>Figures and tables</h1>
       <p className="muted">
         Numbered automatically from the figure and table lines in your chapters. Numbering you typed yourself is
         ignored, so the list stays right when you move things around.

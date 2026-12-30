@@ -22,7 +22,6 @@ export function SettingsPage() {
   const { prefs, setPrefs } = usePrefs();
   return (
     <div>
-      <h1>Settings</h1>
 
       <ThesisDetails />
 

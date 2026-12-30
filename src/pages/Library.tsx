@@ -17,7 +17,6 @@ export function LibraryPage() {
 
   return (
     <>
-      <h1>Library</h1>
       <p className="muted">
         The references, the materials, the notebook and the writing &mdash; and the screens that
         work on them. Everything here used to be a separate line in the menu.

@@ -44,7 +44,6 @@ export function SubmissionPage() {
   if (!rec) {
     return (
       <div>
-        <h1>Submissions desk</h1>
         <Empty>
           Nothing recorded yet. Open <a href={href('s', SUBMISSION_ID, 'new')}>Submission and format</a>{' '}
           and make one record — your deadline, your handbook, and your page limit.
@@ -63,7 +62,6 @@ export function SubmissionPage() {
 
   return (
     <div>
-      <h1>Submissions desk</h1>
       <p className="muted" style={{ marginTop: -6 }}>
         {line} · <a href={href('s', SUBMISSION_ID, rec.id)}>edit the record</a>
       </p>

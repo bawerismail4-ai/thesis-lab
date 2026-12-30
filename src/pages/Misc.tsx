@@ -32,7 +32,6 @@ export function SearchPage() {
 
   return (
     <div>
-      <h1>Search</h1>
       <input type="search" autoFocus aria-label="Search everything" placeholder="Search everything (e.g. gellan, F3, viscosity)…" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="card" style={{ marginTop: '1rem' }}>
         {!q.trim() ? (
@@ -72,7 +71,6 @@ export function HistoryPage() {
   };
   return (
     <div>
-      <h1>Changes &amp; undo</h1>
       <p className="muted">
         Every change is remembered. “Undo” reverses the most recent one; press it again to go further back. To bring back
         an older version of a single item, open it and press “Versions”.

@@ -53,7 +53,6 @@ export function AnalysisPage() {
   });
   return (
     <div>
-      <h1>Analysis</h1>
       <p className="muted">
         Everything here is worked out on this device with ordinary maths: straight-line fits and least squares. No AI, no
         internet.

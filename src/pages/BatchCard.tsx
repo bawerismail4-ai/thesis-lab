@@ -23,7 +23,6 @@ export function BatchCardPage() {
   if (!id) {
     return (
       <div>
-        <h1>Batch cards</h1>
         <p className="muted">
           One page per batch: what went into it, what came out, and what each result was judged against. Open one and
           print it, or save it as a PDF to send on.

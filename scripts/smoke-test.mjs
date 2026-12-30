@@ -6401,7 +6401,12 @@ step = 'outside: the campus is the molecule';
   // for the scroll, with the menu closed until it is asked for.
   const railed = await pg.evaluate(() => {
     const el = document.querySelector('.sidebar');
-    return !!el && el.getBoundingClientRect().right > 8;
+    if (!el) return false;
+    // The menu covers the whole screen now, so being on screen is no longer
+    // what tells you it is open - it is always there and transparent until
+    // asked for. What matters is whether it is showing and can be touched.
+    const cs = getComputedStyle(el);
+    return cs.opacity !== '0' || cs.pointerEvents !== 'none';
   });
   check(!railed, 'the menu is closed until opened, even on a wide screen');
   const mb = pg.getByRole('button', { name: 'Open menu' });
