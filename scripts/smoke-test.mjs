@@ -1934,6 +1934,17 @@ await page.goto(URL0 + '#/s/library');
 // the Library's subsection strip. Either would do; name the button.
 await page.locator('main').getByRole('link', { name: '\u{1F4DA} Citations' }).click();
 await page.getByRole('heading', { name: 'Citations', exact: true }).waitFor();
+// The screen now opens on the style this university asks for: surnames with
+// initials and no full stops, the year in brackets, a semicolon after the
+// journal and a colon after the volume, and no numbering.
+const hmu = await page.getByLabel('Reference list').inputValue();
+check(
+  /^Smith J, Patel R, Chen L \(2021\)\. Thermoresponsive polymers for nasal drug delivery\. Int J Pharm; 602 ?\(1\): ?120-131/.test(hmu),
+  `university reference built: ${hmu.slice(0, 80)}…`,
+);
+// And the other styles still work, so nothing was lost by changing which one
+// it opens on.
+await page.getByLabel('Style').selectOption('vancouver');
 const vanc = await page.getByLabel('Reference list').inputValue();
 check(/^1\. Smith J, Patel R, Chen L\. Thermoresponsive polymers for nasal drug delivery\. Int J Pharm\. 2021;602\(1\):120-131\. doi:10\.1016/.test(vanc), `Vancouver reference built: ${vanc.slice(0, 70)}…`);
 await page.getByLabel('Style').selectOption('apa');
@@ -2073,6 +2084,8 @@ check((await page.locator('main').innerText()).includes('sorted by title'), 'the
 await shot(page, '15c-sorting');
 await page.goto(URL0 + '#/citations');
 await page.getByRole('heading', { name: 'Citations', exact: true }).waitFor();
+// Numbering is a Vancouver feature, so this check is about Vancouver.
+await page.getByLabel('Style').selectOption('vancouver');
 await page.getByLabel('Sort references by').selectOption('title');
 await page.waitForTimeout(200);
 const sortedList = await page.getByLabel('Reference list').inputValue();
@@ -3537,7 +3550,10 @@ await page.getByRole('button', { name: 'See it first' }).click();
 const look = await page.locator('.modal').innerText();
 check(/Chapter 4\. Results and discussion/.test(look), 'the preview shows the chapter heading Word will have');
 check(/Viscosity rose with gellan concentration Figure 4\.1/.test(look), 'the figure marker became a figure number');
-check(/\[1\]/.test(look) && /Okafor/.test(look), 'the citation became a number and the reference is listed');
+// The university's style is author-date, so the marker becomes a surname and
+// a year - with "et al" carrying no full stop, which is its own rule.
+check(/\(Okafor[^)]*, ?\d{4}\)/.test(look) && /Okafor/.test(look), `the citation became author and date: ${(look.match(/\(Okafor[^)]*\)/) || ['none'])[0]}`);
+check(!/et al\./.test(look), 'and "et al" carries no full stop');
 await shot(page, '48-thesis-preview');
 await page.locator('.modal').getByRole('button', { name: 'Close' }).click();
 

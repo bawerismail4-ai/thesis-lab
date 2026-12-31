@@ -189,7 +189,12 @@ export function formatReference(ref: Reference, style: CitationStyle): string {
     // output would not pass.
     const bits: string[] = [];
     const a = authorsHmu(authors);
-    if (a) bits.push(a);
+    // Clause 15.2.7: a work with no named author is Anon. Leaving the slot
+    // empty produced a list entry beginning "(2006).", which sorts and reads
+    // as though the author had been forgotten rather than never existed -
+    // and guidelines, pharmacopoeias and standards, which a formulation
+    // thesis leans on heavily, are exactly the works with no named author.
+    bits.push(a || 'Anon.');
     bits.push(`(${year || 'no date'}).`);
     if (title) bits.push(endDot(sentenceCaseTitle(title)));
     if (journal) {

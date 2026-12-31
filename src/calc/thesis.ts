@@ -20,6 +20,7 @@
 // Everything else is an ordinary paragraph. A blank line starts a new one.
 
 import { formatReference, parseAuthors, sortReferences, type CitationStyle, type Reference } from './citations';
+import { authorTag } from '../thesis/harvard';
 import { listItems, stripLabel, type ChapterLines } from './lists';
 
 export interface Run {
@@ -152,6 +153,13 @@ export function describe(r: Reference): string {
 /** How a citation reads in the text, in each style. */
 export function inTextCitation(r: Reference, style: CitationStyle, number: number): string {
   if (style === 'vancouver') return `[${number}]`;
+  if (style === 'hmu') {
+    // The university's own rules differ from ordinary Harvard in two places
+    // a reader notices: no full stop after "et al", and no comma before the
+    // year is wrong too - it IS a comma (clause 15.2.2). Built from the same
+    // function the writing desk uses, so the two can never drift apart.
+    return `(${authorTag(parseAuthors(r.authors), r.title ?? '')}, ${r.year || 'no date'})`;
+  }
   const a = parseAuthors(r.authors);
   const year = r.year ?? 'n.d.';
   const sep = style === 'apa' ? ', ' : ' ';

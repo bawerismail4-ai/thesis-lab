@@ -122,10 +122,10 @@ describe('the results wall', () => {
     expect((await run([5, 7, 3, 5])).trend).toBe('flat');
   });
 
-  it('claims no direction for readings it cannot put in order', async () => {
-    // Three entries written in the same instant - what a spreadsheet import
-    // does. The readings are kept; the arrow is not drawn, because which came
-    // first is not recorded anywhere.
+  it('keeps the order of readings written in the same instant', async () => {
+    // Three entries written in one instant - what importing a spreadsheet
+    // does. Their creation stamps are identical, so the order used to be
+    // lost; identifiers now carry the moment they were made, so it is not.
     await Promise.all([
       v.create('rheo', { title: 'i1', visc: 1 }),
       v.create('rheo', { title: 'i2', visc: 5 }),
@@ -133,12 +133,17 @@ describe('the results wall', () => {
     ]);
     const visc = resultWall(v).groups[0].results.find((r) => r.fieldId === 'visc')!;
     expect(visc.n).toBe(3);
-    expect(visc.values.slice().sort((a, b) => a - b)).toEqual([1, 5, 9]);
-    if (!visc.ordered) expect(visc.trend).toBeUndefined();
-    // The mean and spread do not depend on the order, so they are still given.
+    expect(visc.values).toEqual([1, 5, 9]);
+    expect(visc.ordered).toBe(true);
+    expect(visc.trend).toBe('up');
     expect(visc.mean).toBeCloseTo(5, 12);
-    expect(visc.sd).toBeGreaterThan(0);
   });
+
+  // The other side of this - readings whose order genuinely is not
+  // recoverable - can only arise from entries written before identifiers
+  // carried a time. Those cannot be made through the vault any more, so the
+  // mechanism behind the fallback is tested where it lives, in tests/id.test.ts
+  // ("an identifier from before this scheme carries no time").
 
   it('skips a field of the right type that nobody has filled in', async () => {
     await v.create('rheo', { title: 'F1', visc: 0.2 });

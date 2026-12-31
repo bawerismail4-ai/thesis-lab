@@ -120,3 +120,22 @@ describe('the HMU reference list format (modified Harvard)', () => {
     expect(formatReference(ref, 'hmu')).not.toBe(formatReference(ref, 'harvard'));
   });
 });
+
+describe('works with no named author', () => {
+  it('are Anon., not a blank where the author should be', () => {
+    // Clause 15.2.7. A pharmacopoeial monograph or a regulatory guideline has
+    // no named author, and a formulation thesis cites many of them.
+    const out = formatReference(
+      {
+        id: 'g1',
+        authors: '',
+        year: '2006',
+        title: 'Guideline on the pharmaceutical quality of inhalation and nasal products',
+        journal: 'European Medicines Agency',
+      } as Reference,
+      'hmu',
+    );
+    expect(out.startsWith('Anon. (2006).')).toBe(true);
+    expect(out.startsWith('(2006)')).toBe(false);
+  });
+});

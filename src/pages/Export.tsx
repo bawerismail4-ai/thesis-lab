@@ -25,7 +25,7 @@ export function ExportPage() {
   const [xcheck, setXcheck] = useState(true);
   const [signed, setSigned] = useState(true);
   const [argument, setArgument] = useState(true);
-  const [refStyle, setRefStyle] = useState<CitationStyle | 'none'>('vancouver');
+  const [refStyle, setRefStyle] = useState<CitationStyle | 'none'>('hmu');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ blob: Blob; name: string; url: string } | null>(null);
 

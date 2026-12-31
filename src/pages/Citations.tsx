@@ -32,7 +32,7 @@ function toReference(rec: Rec, schema: SectionSchema): Reference {
 export function CitationsPage() {
   const v = useVault();
   const sections = referenceSections(v);
-  const [style, setStyle] = useState<CitationStyle>('vancouver');
+  const [style, setStyle] = useState<CitationStyle>('hmu');
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [onlyRead, setOnlyRead] = useRemembered('citations.onlyRead', false, {
     valid: (k) => typeof k === 'boolean',
@@ -125,7 +125,9 @@ export function CitationsPage() {
             <span className="help">
               {style === 'vancouver'
                 ? 'Numbered in the order of the list below, so the sort you choose is the numbering you get.'
-                : 'The finished list is sorted by the first author’s surname, whatever order you pick below.'}
+                : style === 'hmu'
+                  ? 'What your own university asks for, which is not quite ordinary Harvard: surnames with initials and no full stops, a semicolon after the journal title, a colon after the volume, and no numbering. Sorted by the first author’s surname, whatever order you pick below.'
+                  : 'The finished list is sorted by the first author’s surname, whatever order you pick below.'}
             </span>
           </label>
           <div>

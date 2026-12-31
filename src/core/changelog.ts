@@ -17,6 +17,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.40.1',
+    date: '2026-12-31',
+    headline: 'The order you recorded things in is no longer lost.',
+    items: [
+      'Entries saved in the same instant - which is what bringing in a spreadsheet, or a quick run of readings, does - used to have nothing left to tell them apart by, so the results wall could draw a rising set of readings as falling. Each entry now carries the moment it was made, so the order you wrote them in is kept, the small charts draw the right way round, and the direction arrow is shown rather than withheld. Entries made before this keep being treated as unordered, which is honest rather than guessed.',
+      'The reference style now starts on the one your own university asks for, in the citations screen, the thesis builder and the report export, rather than on a numbered style you would have had to change every time.',
+    ],
+  },
+  {
     version: '1.40.0',
     date: '2026-12-31',
     headline: 'The thesis writes itself as you finish each piece of work.',

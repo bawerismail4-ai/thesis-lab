@@ -25,6 +25,7 @@
 // at its last time point) - which is exactly what the dashboard already
 // treats as a number, so the two can never disagree.
 
+import { idTime } from './id';
 import { numericValue } from './records';
 import { mean, sd } from '../calc/stats';
 import type { FieldDef, Rec, SectionSchema } from './types';
@@ -112,8 +113,13 @@ function byTime(recs: Rec[], s: SectionSchema): Rec[] {
     (a, b) =>
       when(a).localeCompare(when(b), undefined, { numeric: true }) ||
       a.createdAt - b.createdAt ||
-      // Never ties, so the same notebook always draws the same line - even
-      // where the line's order is a guess, which `ordered` then declares.
+      // Identifiers carry the moment they were made, so entries saved
+      // within the same millisecond still come out in the order they were
+      // written. Never ties, so the same notebook always draws the same
+      // line - and where the order is genuinely a guess, which happens only
+      // for entries written before identifiers carried a time, `ordered`
+      // declares it.
+      (idTime(a.id) ?? 0) - (idTime(b.id) ?? 0) ||
       a.id.localeCompare(b.id),
   );
 }
@@ -126,8 +132,22 @@ function byTime(recs: Rec[], s: SectionSchema): Rec[] {
  * in a fixed order, but a fixed order is not a true one, and an arrow saying
  * a result is rising when the readings might be the other way round is the
  * sort of thing that ends up in a thesis.
+ *
+ * Identifiers now carry the moment they were made, and a counter that
+ * separates the ones made within a single millisecond, so sorting them
+ * sorts by the order they were written. Where every entry in the set has
+ * such an identifier the order is real, and only entries written before
+ * that - whose identifiers are random - fall back to being unordered.
+ *
+ * One honest limit: the counter runs per device. Two entries made on two
+ * devices inside the same millisecond, later brought together by a backup,
+ * are put in a fixed order that is not necessarily the true one. That is a
+ * far narrower case than the one this replaced, where a whole imported
+ * spreadsheet lost its order.
  */
 function knowable(recs: Rec[], s: SectionSchema): boolean {
+  if (recs.every((r) => idTime(r.id) !== null)) return true;
+
   const key = (r: Rec) => `${s.dateField ? String(r.data[s.dateField] ?? '') : ''}|${r.createdAt}`;
   const seen = new Set<string>();
   for (const r of recs) {

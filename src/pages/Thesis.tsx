@@ -32,7 +32,7 @@ export function ThesisPage() {
   const charts = useMemo(() => figureSources(v), [v, v.getVersion()]);
   const tables = useMemo(() => tableChoices(v), [v, v.getVersion()]);
 
-  const [style, setStyle] = useState<CitationStyle>('vancouver');
+  const [style, setStyle] = useState<CitationStyle>('hmu');
   const [font, setFont] = useState(DEFAULT_FONT);
   const [size, setSize] = useState(12);
   const [spacing, setSpacing] = useState<Spacing>('double');
