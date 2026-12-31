@@ -221,8 +221,9 @@ export const ROOMS: Room[] = [
     key: 'K3',
     wing: 'pavilion',
     name: 'Writing room two',
-    about: 'Chapter Three as it is assembled, with the figures and tables studio beside it.',
-    to: '#/thesis',
+    about:
+      'The writing desk: finished work turns into thesis paragraphs on its own, numbered and cited to the university guideline, with a question waiting wherever the records do not say enough.',
+    to: '#/write',
   },
   {
     key: 'K4',

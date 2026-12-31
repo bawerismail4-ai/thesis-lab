@@ -1,7 +1,7 @@
 {
   "name": "thesis-lab",
   "private": true,
-  "version": "1.39.0",
+  "version": "1.40.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,7 +21,8 @@
     "test:campus": "node scripts/campus-test.mjs",
     "test:hall": "node scripts/hall-test.mjs",
     "test:rooms": "node scripts/room-test.mjs",
-    "test:photo": "node scripts/photo-test.mjs"
+    "test:photo": "node scripts/photo-test.mjs",
+    "test:writing": "node scripts/writing-test.mjs"
   },
   "dependencies": {
     "@noble/curves": "^2.5.0",

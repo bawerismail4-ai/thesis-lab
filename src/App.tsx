@@ -33,6 +33,7 @@ import { ProceduresPage } from './pages/Procedures';
 import { ComparePage } from './pages/Compare';
 import { ThesisPage } from './pages/Thesis';
 import { WritingPage } from './pages/Writing';
+import { WritingDesk } from './pages/WritingDesk';
 import { FiguresPage } from './pages/Figures';
 import { FlowPage } from './pages/Flow';
 import { BatchCardPage } from './pages/BatchCard';
@@ -284,6 +285,8 @@ function Page() {
       return <TodayPage />;
     case 'wall':
       return <Wall />;
+    case 'write':
+      return <WritingDesk />;
     case 'verification':
       return <VerificationPage />;
     case 'crosscheck':

@@ -4625,3 +4625,178 @@ button, .reel-row, .ph-open, a.card {
 .empty-words p:last-child { margin-bottom: 0; }
 @media (max-width: 480px) { .empty-mark { width: 8.5rem; height: 8.5rem; } }
 @media print { .empty-mark { display: none; } }
+
+/* ---------------------------------------------------------------- the writing desk */
+/* Set like a thesis page, because the point is to see what it will look like:
+   serif body, 1.5 line spacing, paragraphs flush left with space between
+   rather than indented - which is what clause 2.11 asks for. */
+.wr-chapter {
+  padding-bottom: 1.4rem;
+}
+.wr-chtitle {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 1.05rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+}
+.wr-passage {
+  margin: 0 0 1.8rem;
+}
+.wr-head {
+  font-size: 1rem;
+  margin: 0 0 0.6rem;
+}
+.wr-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  margin-right: 0.45rem;
+}
+.wr-para {
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1.5;
+  text-align: justify;
+  margin: 0 0 0.5rem;
+}
+.wr-hole {
+  background: color-mix(in srgb, var(--warn, #c08a00) 22%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 0.2em;
+  font-family: inherit;
+  font-style: italic;
+}
+.wr-exhibit {
+  margin: 0.9rem 0 1.1rem;
+}
+.wr-cap {
+  font-size: 0.86rem;
+  margin-bottom: 0.4rem;
+  line-height: 1.4;
+}
+.wr-tablewrap {
+  overflow-x: auto;
+}
+/* Clause 14.4.10: no internal horizontal or vertical rules. Only the
+   lines above and below the head, and one closing the table. */
+.wr-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+}
+.wr-table th,
+.wr-table td {
+  border: 0;
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  white-space: nowrap;
+}
+.wr-table thead th {
+  border-top: 1px solid var(--text);
+  border-bottom: 1px solid var(--text);
+  font-weight: 600;
+}
+.wr-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--text);
+}
+.wr-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+.wr-q {
+  margin: 0.7rem 0;
+  border-left: 3px solid var(--accent);
+}
+.wr-qtext {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+.wr-why {
+  opacity: 0.8;
+  margin: 0 0 0.5rem;
+}
+.wr-qrow {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.wr-qrow input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.wr-open {
+  color: var(--accent);
+}
+.wr-states {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.wr-state {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.wr-why2 {
+  grid-column: 1 / -1;
+  opacity: 0.75;
+}
+.wr-badge {
+  font-size: 0.74rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  align-self: start;
+}
+.wr-written .wr-badge,
+.wr-ready .wr-badge {
+  border-color: var(--ok, #2e7d32);
+  color: var(--ok, #2e7d32);
+}
+.wr-stale .wr-badge,
+.wr-waiting .wr-badge {
+  border-color: var(--warn, #c08a00);
+  color: var(--warn, #c08a00);
+}
+.wr-refs {
+  white-space: pre-wrap;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  /* Clause 15.3.9: a hanging indent. */
+  padding-left: 2.2em;
+  text-indent: -2.2em;
+  background: none;
+  border: 0;
+}
+.wr-checks {
+  list-style: none;
+  padding: 0;
+}
+.wr-checks li {
+  padding: 0.45rem 0 0.45rem 1.3rem;
+  position: relative;
+}
+.wr-checks li::before {
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+}
+.wr-ok::before {
+  content: '\2713';
+  color: var(--ok, #2e7d32);
+}
+.wr-not::before {
+  content: '\2022';
+  color: var(--warn, #c08a00);
+}
+.wr-missing {
+  opacity: 0.85;
+}

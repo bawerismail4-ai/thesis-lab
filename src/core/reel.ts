@@ -170,6 +170,7 @@ export function reelBlocks(v: Vault, chatOn: boolean): ReelBlock[] {
       { to: '#/hall', label: 'The entrance hall' },
       { to: '#/today', label: 'Today' },
       { to: '#/wall', label: 'The results wall' },
+      { to: '#/write', label: 'The writing desk' },
       { to: '#/search', label: 'Search' },
       { to: '#/sections', label: 'Add / edit sections' },
     ],

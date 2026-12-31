@@ -17,6 +17,21 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.40.0',
+    date: '2026-12-31',
+    headline: 'The thesis writes itself as you finish each piece of work.',
+    items: [
+      'A writing desk, in Writing room two of the succinate pavilion. Finish one piece of work - not a whole stage, one experiment - and its paragraphs appear there, in the past tense, in the chapter and under the number your university guideline gives them. Nothing is written until the work behind it is finished, and nothing is written about work that is not there.',
+      'It is laid out to the Hawler Medical University guideline of June 2023, read in full and stored in the app so it can be corrected if the university changes it. Two things in it are worth knowing: the methods chapter is Chapter Two and results is Chapter Three, which is not the numbering most pharmaceutics theses use, and the referencing it asks for is a modified Harvard that differs from ordinary Harvard in several small ways. The app now follows both, and its reference formatter was checked against the worked examples printed in the guideline itself.',
+      'Where the thesis needs something your notebook does not hold - which instrument, how many replicates, at what temperature, in what medium - the sentence stops and shows a marked gap, and the question appears at the top of the desk. Answer it and the sentence completes itself, there and in every other sentence that needed the same thing. Nothing is ever guessed or filled in on your behalf.',
+      'Which kind of paragraph gets written is decided by the shape of what you recorded, not by the name of the section. A ladder or a matrix is written up as a screening series, with its grading scale set out and its go/no-go rule stated as fixed beforehand. A calibration curve is written up with its equation, correlation, confidence intervals, limits of detection and quantification and the worst back-calculated standard. A decision gate is written up whichever way it went, because a formulation that failed its gate is a result. Everything else is written from its measurements. A section you add next year gets a paragraph without anything being added to a list.',
+      'A measurement is only summarised when it was recorded for every entry. One recorded for some entries is left out and named, because the mean of four batches out of seven, written as the mean, is the kind of mistake that survives into a printed thesis because nothing about it looks wrong.',
+      'Tables are numbered by chapter, titled above, and drawn without the internal rules the guideline forbids. Numerals one to nine are written out in text as it asks, while quantities, decimals and anything that names a table, a grade or a pH keep their numerals.',
+      'The reference list holds only the works actually cited in what has been written. Sources your procedures relied on that are not yet in your library are listed separately and are not cited, because a citation with no entry in the list is the error an examiner always finds.',
+      'If you change a reading after a passage was written, the desk says that passage is out of date rather than letting the thesis and the notebook quietly disagree.',
+    ],
+  },
+  {
     version: '1.39.0',
     date: '2026-12-30',
     headline: 'Photographs you can actually look at, and a wall with every number on it.',

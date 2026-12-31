@@ -7,6 +7,8 @@ export interface Reference {
   title?: string;
   journal?: string;
   volume?: string;
+  /** Some libraries keep the issue apart from the volume; most fold it in. */
+  issue?: string;
   pages?: string;
   doi?: string;
   url?: string;
@@ -18,12 +20,13 @@ export interface Author {
   initials: string;
 }
 
-export type CitationStyle = 'vancouver' | 'apa' | 'harvard';
+export type CitationStyle = 'vancouver' | 'apa' | 'harvard' | 'hmu';
 
 export const STYLE_NAMES: Record<CitationStyle, string> = {
   vancouver: 'Vancouver (numbered)',
   apa: 'APA 7th',
   harvard: 'Harvard',
+  hmu: 'Hawler Medical University (modified Harvard)',
 };
 
 const initialsOf = (given: string) =>
@@ -50,6 +53,25 @@ export function parseAuthors(input?: string): Author[] {
   const prepared = input.replace(/\s+(?:and|&)\s+/gi, input.includes(';') ? '; ' : ', ');
   let parts = prepared.includes(';') ? prepared.split(';') : prepared.split(',');
   if (!prepared.includes(';')) {
+    // One author written "Surname, Given Names" - the comma belongs to the
+    // name. Splitting it would invent a second author called William and
+    // put them in the reference list, which is the sort of error nobody
+    // notices until a viva. It is only this shape when there are exactly
+    // two pieces, the first is a single word, and the second is made of
+    // whole given names rather than initials: "Smith J, Patel R" has two
+    // words in its first piece and stays two people.
+    const two = parts.length === 2;
+    const firstIsOneWord = two && parts[0]!.trim().split(/\s+/).length === 1;
+    const secondIsNames =
+      two &&
+      !looksLikeInitials(parts[1]!) &&
+      parts[1]!
+        .trim()
+        .split(/\s+/)
+        .every((w) => /^\p{Lu}\p{Ll}{2,}$/u.test(w));
+    if (firstIsOneWord && secondIsNames) {
+      parts = [`${parts[0]!.trim()}, ${parts[1]!.trim()}`];
+    }
     const merged: string[] = [];
     for (const piece of parts) {
       if (merged.length && looksLikeInitials(piece) && !looksLikeInitials(merged[merged.length - 1])) {
@@ -155,6 +177,42 @@ export function formatReference(ref: Reference, style: CitationStyle): string {
     return bits.join(' ').trim();
   }
 
+  if (style === 'hmu') {
+    // Hawler Medical University, modified Harvard (15.3, 15.4).
+    //
+    //   Halpern SD, Ubel PA, Caplan AL (2002). Solid organ transplantation
+    //   in HIV-infected patients. New Engl J Med; 347 (4): 284-7.
+    //
+    // A semicolon follows the journal title and a colon follows the volume
+    // (issue) - which is what makes this Vancouver's punctuation wearing
+    // Harvard's author-date arrangement, and why the app's ordinary Harvard
+    // output would not pass.
+    const bits: string[] = [];
+    const a = authorsHmu(authors);
+    if (a) bits.push(a);
+    bits.push(`(${year || 'no date'}).`);
+    if (title) bits.push(endDot(sentenceCaseTitle(title)));
+    if (journal) {
+      let where = journal;
+      if (volume) {
+        // A volume written as "347(4)" already carries its issue; one with
+        // the issue in a field of its own gets it added.
+        const issue = clean(ref.issue);
+        const hasIssue = /[(]/.test(volume);
+        where += `; ${volume}${issue && !hasIssue ? ` (${issue})` : ''}`;
+        if (pages) where += `: ${pages}`;
+      } else if (pages) {
+        where += `; ${pages}`;
+      }
+      bits.push(endDot(where));
+    } else if (pages) {
+      bits.push(endDot(`P. ${pages}`));
+    }
+    if (doi) bits.push(`DOI: ${doi}`);
+    else if (url) bits.push(`Available from: ${url}`);
+    return bits.join(' ').replace(/\s+([,.;:])/g, '$1').trim();
+  }
+
   // Harvard
   const bits: string[] = [];
   const a = authorsHarvard(authors);
@@ -167,6 +225,31 @@ export function formatReference(ref: Reference, style: CitationStyle): string {
   if (doi) bits.push(`doi: ${doi}.`);
   else if (url) bits.push(`Available at: ${url}.`);
   return bits.join(' ').replace(/\s+([,.])/g, '$1').trim();
+}
+
+/**
+ * Up to six authors are listed; beyond six, the first six and then "et al"
+ * (HMU 15.1.13). Surname then INITIALS, no full stops, at most two initials,
+ * separated by a comma and a space.
+ */
+function authorsHmu(authors: Author[]): string {
+  if (!authors.length) return '';
+  const name = (a: Author) => `${a.surname}${a.initials ? ' ' + a.initials.replace(/[.\s]/g, '').slice(0, 2).toUpperCase() : ''}`;
+  if (authors.length > 6) return `${authors.slice(0, 6).map(name).join(', ')}, et al`;
+  return authors.map(name).join(', ');
+}
+
+/**
+ * Only the first word of a title takes a capital, and words that would
+ * normally carry one (HMU 15.1.13). Nothing already capitalised in the
+ * middle of the title is touched, because those are the proper nouns and
+ * the abbreviations - lower-casing "HPLC" or "Iraq" would be worse than
+ * leaving a title as its author wrote it.
+ */
+function sentenceCaseTitle(title: string): string {
+  const t = title.trim();
+  if (!t) return '';
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 /** Sorted the way the style expects: Vancouver keeps your order, the others sort by author. */
