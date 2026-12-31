@@ -17,6 +17,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.41.0',
+    date: '2026-12-31',
+    headline: 'Work you did before the app existed can come in as one file.',
+    items: [
+      'A new screen takes a whole set of finished entries from a file and puts them in your notebook at once, across several sections, grids included. It shows you exactly what it would add before it adds anything, names every field it cannot find a home for rather than quietly dropping it, and only ever adds: nothing already in your notebook is changed or removed, and one press of Undo takes the whole file back out. You will find it beside Import measurements.',
+      'Where two entries in the same file belong together - a gellan rung and the gelation test run on it - the link between them is filled in as they are added, so they arrive already joined up rather than needing to be paired by hand afterwards.',
+      'Gelation in simulated nasal fluid now asks for the pH you measured on the day, how old the sol was, whether you tilted the tube to ninety degrees or turned it right over, and how long you held it. These are the things that decide whether two runs can be compared at all, and without them a pair of runs that disagree cannot be explained.',
+      'Spray performance now has somewhere for the density you measured, the volume you put in the bottle, the actuation that first produced liquid, the bottle weight after each shot, and the end of the bottle in full: first incomplete spray, first empty actuation, confirmed cessation and what was left over. It also asks whether that leftover was measured or estimated, and whether the density was good enough to use at all - so a rejected density can be recorded as rejected instead of being quoted as though it were sound.',
+    ],
+  },
+  {
     version: '1.40.1',
     date: '2026-12-31',
     headline: 'The order you recorded things in is no longer lost.',

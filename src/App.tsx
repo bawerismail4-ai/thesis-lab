@@ -15,6 +15,7 @@ import { RecoveryPage } from './pages/Recovery';
 import { DeviceCheckPage } from './pages/DeviceCheck';
 import { WhatsNewPage } from './pages/WhatsNew';
 import { ImportDataPage } from './pages/ImportData';
+import { ImportRecordsPage } from './pages/ImportRecords';
 import { TimersPage } from './ui/timers';
 import { TodayPage } from './pages/Today';
 import { Wall } from './pages/Wall';
@@ -279,6 +280,8 @@ function Page() {
       return <HistoryPage />;
     case 'import-data':
       return <ImportDataPage />;
+    case 'import-records':
+      return <ImportRecordsPage />;
     case 'timers':
       return <TimersPage />;
     case 'today':

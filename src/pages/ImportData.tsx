@@ -268,6 +268,11 @@ export function ImportDataPage() {
         app shows you where every column will land before anything is saved, and remembers the
         arrangement for next time.
       </p>
+      <p className="muted">
+        Bringing in a whole set of finished entries at once &mdash; across several sections, grids
+        included &mdash; rather than one table of columns?{' '}
+        <a href={href('import-records')}>Bring in a record file</a> instead.
+      </p>
 
       <div className="card">
         <h2>1. Where should the numbers go?</h2>

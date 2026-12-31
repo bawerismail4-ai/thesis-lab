@@ -100,7 +100,7 @@ export const SNF_SECTION: SectionSchema = {
   icon: '\u1F4A7',
   group: 'Preformulation',
   description:
-    'Does it gel when it meets nasal fluid, how fast, how strongly, and does the gel hold? Run it on a rung of the gellan ladder, on a combination matrix, or on a design batch \u2014 you choose the sample on each record, so the results sit side by side and can be compared. One record is one sample tested once, and the grid inside covers every time point out to an hour, so nothing is entered twice.',
+    'Does it gel when it meets nasal fluid, how fast, how strongly, and does the gel hold? Run it on a rung of the gellan ladder, on a combination matrix, or on a design batch — you choose the sample on each record, so the results sit side by side and can be compared. One record is one sample tested once, and the grid inside covers every time point out to an hour, so nothing is entered twice.',
   titleField: 'sample',
   dateField: 'date',
   showInProgress: true,
@@ -125,6 +125,23 @@ export const SNF_SECTION: SectionSchema = {
     { id: 'snf', label: 'Simulated nasal fluid recipe and date made', type: 'text', help: 'The common recipe is 8.77 mg/mL NaCl, 2.98 mg/mL KCl, 0.59 mg/mL CaCl₂. Everything below depends on it.' },
     { id: 'snfTemp', label: 'Temperature', type: 'number', unit: '°C', help: '34 °C is the nasal cavity; Galgatte used 34 °C at pH 6.4' },
     { id: 'ratio', label: 'Sol to nasal fluid ratio', type: 'text', help: 'e.g. 1:1. The nose holds very little fluid, so a formulation that only gels at 1:1 is a laboratory artefact.' },
+    { id: 'snfPh', label: 'Measured pH of the nasal fluid', type: 'number', help: 'The pH you actually read that day, not the recipe value. Gellan is ion-triggered, and a fluid that has sat about drifts.' },
+    { id: 'stockAge', label: 'Age of the sol when tested', type: 'number', unit: 'h', help: 'Hours between making the sol and testing it. Gellan keeps hydrating, so a run at 24 h and a run at 48 h are not the same experiment — record it or you cannot explain a difference later.' },
+    {
+      id: 'assessMethod',
+      label: 'How gelation was judged',
+      type: 'select',
+      options: ['90° tube tilting', 'Complete tube inversion', 'Other — say so in the notes'],
+      help: 'Tilting to 90° and turning the tube right over are not the same test: inversion asks more of the gel, so the same sample can score lower. If two runs disagree, this is the first field to look at.',
+    },
+    { id: 'assessSeconds', label: 'How long the tube was held', type: 'number', unit: 's', help: 'A gel that holds for 10 s and one that holds for 30 s are different findings. Write the time you used.' },
+    {
+      id: 'initialState',
+      label: 'The sol before nasal fluid was added',
+      type: 'select',
+      options: ['Water-like liquid', 'Slightly viscous liquid', 'Moderately viscous liquid', 'Highly viscous liquid', 'Already gelled'],
+      help: 'Judged by eye. It matters because an already-thick sol can read as gelled on inversion without any ion-triggered gelation having happened.',
+    },
 
     // -------------------------------------- what happened, against time
     {
@@ -187,7 +204,7 @@ export const SPRAY_SECTION: SectionSchema = {
   icon: '\u1F4A8',
   group: 'Preformulation',
   description:
-    'Everything about getting the formulation out of the bottle, following the FDA nasal spray guidance: actuations to prime and when repriming is needed, weight per actuation at the start and near the end of the bottle, spray pattern and ovality, coverage area, plume angle, droplet size, and shot weight to container exhaustion \u2014 which is what justifies the fill weight. Pick the sample on each record: a rung of the ladder, a combination matrix, or a design batch.',
+    'Everything about getting the formulation out of the bottle, following the FDA nasal spray guidance: actuations to prime and when repriming is needed, weight per actuation at the start and near the end of the bottle, spray pattern and ovality, coverage area, plume angle, droplet size, and shot weight to container exhaustion — which is what justifies the fill weight. Pick the sample on each record: a rung of the ladder, a combination matrix, or a design batch.',
   titleField: 'sample',
   dateField: 'date',
   showInProgress: true,
@@ -208,14 +225,45 @@ export const SPRAY_SECTION: SectionSchema = {
     },
     { id: 'date', label: 'Date tested', type: 'date' },
 
+    // ------------------------------------------------------------ density
+    // Shot WEIGHT is what the balance gives you; shot VOLUME is what the
+    // pump is specified in. The only thing joining them is the density of
+    // this particular sol, so it is measured here, on the day, and kept
+    // with the run it was used for. Without it a shot weight cannot
+    // honestly be reported in microlitres at all.
+    { id: 'densityRaw', label: 'Weighing a measured volume: cumulative mass', type: 'series', xLabel: 'Cumulative volume', xUnit: 'mL', unit: 'g', help: 'Deliver 1 mL at a time onto the balance and record the running total. This is the raw measurement; everything else is worked out from it.' },
+    { id: 'density', label: 'Apparent density', type: 'replicates', unit: 'g/mL', help: 'One value per addition, from the weights above. The app gives you the mean, the spread and the relative standard deviation.' },
+    {
+      id: 'densityUse',
+      label: 'Is this density good enough to use?',
+      type: 'select',
+      options: ['Adopted as the working density', 'Repeat before using', 'Rejected — not used'],
+      dashboard: true,
+      help: 'A density with a wide spread cannot turn weights into volumes. If you reject it, say so here and leave the volume fields empty rather than quoting a number you do not trust.',
+    },
+    { id: 'pipetteCheck', label: 'The pipette was checked against water', type: 'checkbox', help: 'Repeatable is not the same as correct. Without this check, a tight set of weighings only shows the pipette does the same thing every time, not that it delivers 1 mL.' },
+
     // --------------------------------------------- the pump, and priming
     { id: 'pump', label: 'Pump and bottle', type: 'text', help: 'Make, nominal volume per actuation, and the lot if it has one' },
+    { id: 'fillVolume', label: 'Volume put in the bottle', type: 'number', unit: 'mL', help: 'What you filled it with before priming. Everything about tail-off is read against this number, so a run without it cannot be compared with another.' },
+    { id: 'firstLiquid', label: 'Actuation that first produced liquid', type: 'number', help: 'The first time anything came out at all — earlier than the priming endpoint, and a separate observation from it.' },
     { id: 'primeCurve', label: 'Shot weight while priming', type: 'series', xLabel: 'Actuation number', unit: 'mg', help: 'Weigh every shot from the very first. The curve levels off — that is where priming ends.' },
     { id: 'primeCount', label: 'Actuations to prime', type: 'number', help: 'Your own number, from the curve above. The guidance requires you to establish it and sets no value; do not copy one.' },
+    {
+      id: 'primeAppearance',
+      label: 'What the spray looked like',
+      type: 'select',
+      options: ['Fine mist', 'Coarse spray', 'Jet or stream', 'Dribble', 'Nothing'],
+      help: 'Judged by eye while priming. A sol that leaves the pump as a stream rather than a mist is already telling you something about the concentration.',
+    },
+    { id: 'dripping', label: 'Dripped from the nozzle', type: 'checkbox' },
     { id: 'repriming', label: 'Interval before repriming is needed', type: 'text', help: 'Leave a primed bottle to rest a day, then a week, and weigh the first shot after each' },
 
     // ----------------------------------- how much comes out, and how evenly
     { id: 'shotTarget', label: 'Target shot weight', type: 'number', unit: 'mg' },
+    { id: 'shotBottle', label: 'Bottle weight after each actuation', type: 'series', xLabel: 'Actuation number', unit: 'g', help: 'Weighing the whole bottle between shots is easier and kinder to the balance than catching each spray. Record the running weights here and the weight of each shot is the difference between them — which also means the raw measurement survives, not just the subtraction.' },
+    { id: 'workingDensity', label: 'Density used to turn weight into volume', type: 'number', unit: 'g/mL', help: 'Normally the density measured above. Write it down here too, because a volume quoted without the density behind it cannot be checked.' },
+    { id: 'shotVolume', label: 'Mean delivered volume', type: 'number', unit: 'µL', help: 'Shot weight divided by density. Leave it empty if the density was rejected: a volume computed from an untrustworthy density is not a measurement.' },
     { id: 'shotWeight', label: 'Weight per actuation', type: 'replicates', unit: 'mg', help: 'At least ten, weighed one at a time on a four-decimal balance, after priming' },
     { id: 'shotEnd', label: 'Weight per actuation near the end of the bottle', type: 'replicates', unit: 'mg', help: 'The guidance asks for beginning and end of unit life, not just the start' },
     { id: 'shotRsd', label: 'Relative standard deviation', type: 'number', unit: '%' },
@@ -226,6 +274,10 @@ export const SPRAY_SECTION: SectionSchema = {
     // ------------------------------------------- where it goes, and as what
     { id: 'patternDye', label: 'Dye used for the spray pattern', type: 'text', help: 'Keep it low and identical across rungs, and say in the methods that it was present — it changes what you are testing' },
     { id: 'patternDistance', label: 'Collection distance', type: 'number', unit: 'cm', help: 'The guidance names no distance; it requires data showing yours gives the best discrimination, so run more than one' },
+    { id: 'patternShape', label: 'Shape seen in each replicate', type: 'text', help: 'Before any scanning: what each stain looked like, in order, e.g. "circular, circular, circular". A qualitative record is still a record; say it is qualitative.' },
+    { id: 'largeDroplets', label: 'Large droplets landed in the stain', type: 'checkbox', help: 'Visible drops rather than an even deposit. They point to a pump that is not atomising this sol properly.' },
+    { id: 'stainVisibility', label: 'How clearly the stain showed', type: 'select', options: ['Dark and clearly visible', 'Faint but readable', 'Too faint to read', 'Not assessed'], help: 'If the stain cannot be seen, no coverage area can be measured from it, however good the spray was.' },
+    { id: 'dryingTime', label: 'Time for the stain to dry', type: 'number', unit: 'min', help: 'Needed before scanning, and worth knowing in itself.' },
     { id: 'patternMax', label: 'Longest axis of the stain', type: 'number', unit: 'mm' },
     { id: 'patternMin', label: 'Shortest axis of the stain', type: 'number', unit: 'mm' },
     { id: 'ovality', label: 'Ovality ratio', type: 'number', help: 'Longest divided by shortest. The guidance gives 1.00–1.30 as an example of a specified range.' },
@@ -235,6 +287,13 @@ export const SPRAY_SECTION: SectionSchema = {
 
     // --------------------------------------------- to the end of the bottle
     { id: 'tailOff', label: 'Shot weight to container exhaustion', type: 'series', xLabel: 'Actuation number', unit: 'mg', help: 'Keep going past the labelled number of sprays until no more are possible. This is what justifies the fill weight.' },
+    { id: 'startVolume', label: 'Volume in the bottle at the start of this run', type: 'number', unit: 'mL', help: 'The tail-off run often starts from a different volume than priming did. Record it separately or the residual fraction will be wrong.' },
+    { id: 'firstIncomplete', label: 'First incomplete spray', type: 'number', help: 'The actuation where the spray first faltered — weaker, uneven, or not a full plume. This, divided by the starting volume, is the honest count of usable doses.' },
+    { id: 'firstEmpty', label: 'First actuation with no visible liquid', type: 'number' },
+    { id: 'cessation', label: 'Confirmed cessation', type: 'number', help: 'The third actuation in a row with nothing coming out. One empty shot is not the end; three is.' },
+    { id: 'totalActuations', label: 'Actuations in the whole run', type: 'number' },
+    { id: 'residual', label: 'Formulation left in the bottle', type: 'number', unit: 'mL', help: 'What you cannot get out. On a small nasal fill this is often a fifth of what you put in, and it is the number that decides the fill weight.' },
+    { id: 'residualHow', label: 'Was the residual measured or estimated?', type: 'select', options: ['Measured', 'Estimated by eye', 'Not recorded'], help: 'An estimated residual carries an estimated material balance with it. Saying which keeps the two apart when you write this up.' },
     { id: 'actuations', label: 'Actuations meeting the criterion', type: 'number', help: 'How many full doses one bottle really gives' },
     { id: 'weightLoss', label: 'Weight loss from the capped bottle', type: 'series', xLabel: 'Time', xUnit: 'd', unit: '% lost', help: 'A sol that loses water becomes a more concentrated sol, which moves every result above' },
 
