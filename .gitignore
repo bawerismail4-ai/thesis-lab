@@ -36,3 +36,6 @@ room-out
 
 # the audit report, kept off the public repository
 Thesis-Lab-audit.pdf
+
+# Your own experimental data. Never committed: this repository is public.
+my-lab-data/
