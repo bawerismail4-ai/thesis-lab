@@ -341,7 +341,12 @@ export const STABILITY_POINT = cap('This time point', 'eval-stability', [
   txt('appearance', 'Appearance'),
   reps('ph', 'pH'),
   reps('content', 'Drug content', '% of initial'),
-  reps('gelTemp', 'Gelation temperature', '°C'),
+  // Gelation temperature was removed from this notebook on purpose: this
+  // formulation gels on calcium, not on warming, so the figure meant nothing.
+  // What the stability acceptance does ask for is that it still gels, and how
+  // strongly, and that the pump still delivers its shot.
+  reps('gelStrength', 'Gel strength, after storage'),
+  reps('shotWeight', 'Shot weight, after storage', 'mg'),
 ]);
 
 export const GEL_GRADE = cap(
@@ -406,10 +411,13 @@ export const OSMOLALITY = cap(
 
 export const DOSE_CHECK = cap(
   'The loading this dose needs',
-  undefined,
+  // This named no section at all, so the four numbers that decide the whole
+  // loading were written on the step and nowhere else. They belong in the
+  // section built to hold them.
+  'pre-drug',
   [
     num('dose', 'Dose to deliver', 'mg'),
-    num('volume', 'Volume per actuation', '\u00b5L'),
+    num('perActuation', 'Volume one actuation delivers', 'mL'),
     num('actuations', 'Actuations per dose'),
     num('needed', 'Concentration this needs', 'mg/mL'),
     note('notes', 'How the figure was worked out, salt or base'),

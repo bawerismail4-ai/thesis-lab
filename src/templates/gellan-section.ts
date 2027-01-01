@@ -60,6 +60,20 @@ export const GELLAN_SECTION: SectionSchema = {
     { id: 'osmolality', label: 'Osmolality', type: 'replicates', unit: 'mOsm/kg', help: 'The baseline the polymer alone contributes, before any mannitol' },
     { id: 'solViscosity', label: 'Viscosity of the sol', type: 'replicates', unit: 'mPa s', help: 'This is what the pump has to move' },
     { id: 'viscConditions', label: 'Viscometer conditions', type: 'text', help: 'Instrument, spindle or geometry, shear rate and temperature. A viscosity without these is not a measurement, and gellan is shear-thinning.' },
+    {
+      id: 'viscosity24',
+      label: 'Viscosity at 24 h',
+      type: 'replicates',
+      unit: 'mPa s',
+      help: 'The hydration grid asks for this within 5 % of the viscosity when made. A sol still building structure overnight is not ready to formulate with.',
+    },
+    {
+      id: 'visSurrogate',
+      label: 'Flow time, if no viscometer',
+      type: 'replicates',
+      unit: 's',
+      help: 'Seconds for a fixed volume to run out of a fixed pipette, same pipette every time. A comparison, not a viscosity \u2014 say so wherever you report it.',
+    },
 
     // The one gelation number that belongs to the GUM rather than to a
     // nasal-fluid experiment: titrating calcium in until it gels
@@ -124,6 +138,13 @@ export const SNF_SECTION: SectionSchema = {
     // ----------------------------------------- the fluid, and the contact
     { id: 'snf', label: 'Simulated nasal fluid recipe and date made', type: 'text', help: 'The common recipe is 8.77 mg/mL NaCl, 2.98 mg/mL KCl, 0.59 mg/mL CaCl₂. Everything below depends on it.' },
     { id: 'snfTemp', label: 'Temperature', type: 'number', unit: '°C', help: '34 °C is the nasal cavity; Galgatte used 34 °C at pH 6.4' },
+    {
+      id: 'snfCalcium',
+      label: 'Calcium in the fluid',
+      type: 'number',
+      unit: 'mmol/L',
+      help: 'About 2.2 mmol/L in the standard recipe. This is the ion that crosslinks the gellan, so it is the one figure that explains a run that gelled when another did not.',
+    },
     { id: 'ratio', label: 'Sol to nasal fluid ratio', type: 'text', help: 'e.g. 1:1. The nose holds very little fluid, so a formulation that only gels at 1:1 is a laboratory artefact.' },
     { id: 'snfPh', label: 'Measured pH of the nasal fluid', type: 'number', help: 'The pH you actually read that day, not the recipe value. Gellan is ion-triggered, and a fluid that has sat about drifts.' },
     { id: 'stockAge', label: 'Age of the sol when tested', type: 'number', unit: 'h', help: 'Hours between making the sol and testing it. Gellan keeps hydrating, so a run at 24 h and a run at 48 h are not the same experiment — record it or you cannot explain a difference later.' },
@@ -258,6 +279,18 @@ export const SPRAY_SECTION: SectionSchema = {
     },
     { id: 'dripping', label: 'Dripped from the nozzle', type: 'checkbox' },
     { id: 'repriming', label: 'Interval before repriming is needed', type: 'text', help: 'Leave a primed bottle to rest a day, then a week, and weigh the first shot after each' },
+    {
+      id: 'ladder',
+      label: 'What the pump did, at each concentration',
+      type: 'screening',
+      help: 'Sprayed, streamed, dripped or blocked, one row per concentration. This is the upper limit the design is built on.',
+    },
+    {
+      id: 'overnight',
+      label: 'Recovered after standing overnight',
+      type: 'checkbox',
+      help: 'A pump that works on the day and not the next morning fails in a patient\u2019s pocket, and nothing else in this record would catch it.',
+    },
 
     // ----------------------------------- how much comes out, and how evenly
     { id: 'shotTarget', label: 'Target shot weight', type: 'number', unit: 'mg' },

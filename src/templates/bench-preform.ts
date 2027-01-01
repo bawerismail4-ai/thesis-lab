@@ -1193,7 +1193,7 @@ export const HETCAM_STEPS: Step[] = [
     logs: cap(
       'Approval',
       'pre-irritation',
-      [txt('ethics', 'Ethics approval reference'), txt('model', 'Model'), note('notes', 'Scope and conditions of the approval')],
+      [txt('ethics', 'Ethics approval reference'), pick('model', 'Model', ["Hen's egg chorioallantoic membrane (HET-CAM)", 'Sheep nasal mucosa, ex vivo', 'Goat nasal mucosa, ex vivo', 'Cilia beat frequency', 'Other']), note('notes', 'Scope and conditions of the approval')],
       'A reference you can quote in the methods chapter',
     ),
   }),

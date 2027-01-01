@@ -17,6 +17,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.42.0',
+    date: '2027-01-01',
+    headline: 'Readings that had nowhere to go now have somewhere to go.',
+    items: [
+      'Every written procedure was checked, step by step, against the sections its results are meant to reach: 845 result boxes across 33 procedures. Sixteen of them named a field that did not exist. Nothing was being lost - the reading went into that section\u2019s notes as a line of writing - but a line of writing cannot be averaged, plotted, put in a column of the export or read by the thesis writer. Those sixteen now land as data. One of them, the four numbers that decide the drug loading, named no section at all and was only ever saved on the step itself.',
+      'Twenty-six fields were added across fifteen sections, each one for a figure that a procedure already tells you to measure or that its own acceptance criteria are written against. Among them: \u03bbmax and the recovery after filtration on a calibration record; the enthalpy of fusion and the largest band shift, so the compatibility study can be judged as numbers instead of sentences; the calcium of the nasal fluid, which is the ion that does the gelling; the mass balance for release and for permeation; the enhancement ratio the permeation chapter rests on; the probe contact area, without which a detachment force cannot be compared with anybody else\u2019s; the quantitation limit and the extrapolated part of AUC; and gel strength and shot weight after storage.',
+      'A reading can no longer change magnitude on its way into a section. One box asked for a volume in microlitres and filled a field measured in millilitres, which would have written the number through unchanged - a thousandfold error with nothing on screen to show for it. All 809 places where a result box meets a field now agree on the unit, and a test keeps them agreeing.',
+      'The check itself is now part of the test suite, so a box can never again be added without somewhere to land. It names the field, the section and the exact step, and it failed correctly when a field was removed on purpose to try it.',
+      'If your notebook already exists, open Settings and press \u201cBring my notebook up to date\u201d: it offers all twenty-six and removes nothing.',
+    ],
+  },
+  {
     version: '1.41.0',
     date: '2026-12-31',
     headline: 'Work you did before the app existed can come in as one file.',
