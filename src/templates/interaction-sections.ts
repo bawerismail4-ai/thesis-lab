@@ -155,6 +155,14 @@ export const PH_SECTION: SectionSchema = {
     { id: 'ionicStrength', label: 'Ionic strength held constant at', type: 'number', unit: 'M', help: 'Hold it constant or the curve confounds pH with salt \u2014 and with an ion-triggered polymer, salt is never neutral.' },
     { id: 'temperature', label: 'Temperature', type: 'number', unit: '°C' },
     {
+      id: 'equilibriumPh',
+      label: 'pH actually reached, against the pH aimed at',
+      type: 'series',
+      xLabel: 'pH aimed at',
+      unit: 'pH measured',
+      help: 'Dissolving a lot of the salt of a base shifts a weak buffer. The acceptance is within 0.3 units of nominal, and a curve plotted against the pH you intended rather than the pH you got is wrong at exactly the points where most drug dissolved.',
+    },
+    {
       id: 'solubilityCurve',
       label: 'Solubility against pH',
       type: 'series',

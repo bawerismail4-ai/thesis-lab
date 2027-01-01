@@ -97,8 +97,26 @@ describe('every result box has somewhere to land', () => {
 describe('the quantities the acceptance criteria name have a field', () => {
   // One case per gap found in the audit, so that removing the field brings the
   // reason back with the failure rather than only the name of an id.
+  // A field existing in the section is not enough, and assuming it was is how
+  // fourteen of these were shipped half-done. If no step offers a box for it,
+  // the number is only reachable by leaving the bench, opening the section and
+  // hunting for the field by hand — which, with gloves on and a timer running,
+  // means it does not get written down. So this asks for both: the section can
+  // hold it, AND some step puts it in front of you at the moment you measure it.
+  const offered = new Set<string>();
+  for (const p of allProcedures()) {
+    for (const st of p.steps) {
+      const c = st.capture;
+      if (!c) continue;
+      const sec = byId.get(c.into ?? '');
+      if (!sec) continue;
+      for (const pair of mapCapture(c, sec).matched) offered.add(`${sec.id}.${pair.to.id}`);
+    }
+  }
+
   const has = (sectionId: string, fieldId: string) =>
-    (byId.get(sectionId)?.fields ?? []).some((f) => f.id === fieldId);
+    (byId.get(sectionId)?.fields ?? []).some((f) => f.id === fieldId) &&
+    offered.has(`${sectionId}.${fieldId}`);
 
   const cases: [string, string, string][] = [
     ['uv', 'lambdaMax', 'the UV method is accepted on λmax being within 2 nm of the published value'],
@@ -117,6 +135,20 @@ describe('the quantities the acceptance criteria name have a field', () => {
     ['eval-invivo', 'aucExtrap', 'above about 20 % extrapolated, the sampling did not run long enough'],
     ['eval-stability', 'shotWeight', 'stability is accepted on shot weight within 10 % of time zero'],
     ['eval-stability', 'gelStrength', 'the acceptance asks for strength inside the agreed band'],
+
+    // Found by reading what each step tells you to do, rather than by matching
+    // box names against field names. Each of these was an instruction to measure
+    // something with only a free-text box under it.
+    ['pre-materials', 'meltFrom', 'a melting range is checked against 165\u2013170 \u00b0C, which needs two numbers'],
+    ['pre-materials', 'meltTo', 'the end of melting is the half of the range that shows decomposition'],
+    ['pre-ph', 'equilibriumPh', 'dissolving the salt of a base moves the buffer, and the curve belongs to the pH reached'],
+    ['pre-irritation', 'tissueThickness', 'the step will not release a result until thickness is recorded'],
+    ['eval-cast', 'insertionDepth', 'the acceptance asks for the difference between two geometries, as a number'],
+    ['eval-cast', 'deviceAngle', 'deposition moves further on a few degrees than on most formulation changes'],
+    ['eval-permeation', 'dose', 'the mass balance is a percentage of the dose, so without it it cannot be checked'],
+    ['uv', 'robustWorst', 'robustness is judged on the condition that moved the result most'],
+    ['pre-gellan', 'solViscosity', 'the lot-to-lot repeat is only a comparison if it records the same numbers'],
+    ['pre-gellan', 'ph', 'the repeat measures pH as well, and had nowhere to put it'],
   ];
 
   for (const [section, field, why] of cases) {

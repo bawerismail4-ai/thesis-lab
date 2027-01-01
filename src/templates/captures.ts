@@ -236,6 +236,7 @@ export const CATION_THRESHOLD = cap(
     pick('cation', 'Cation used', ['Calcium chloride', 'Simulated nasal fluid', 'Sodium chloride', 'Other']),
     num('temperature', 'Test temperature', '°C'),
     reps('strength', 'Gel strength after the trigger', 'Pa'),
+    reps('ph', 'pH through the titration', undefined, 'Start and end. A titration that moves the pH is testing two things at once'),
   ],
   'It should set below the calcium the nose actually supplies, and not in the bottle',
 );
@@ -272,6 +273,7 @@ export const MUCOADHESION = cap(
     reps('work', 'Work of adhesion', 'mJ'),
     txt('membrane', 'Mucosa / mucin used'),
     num('contact', 'Contact time', 's'),
+    num('contactArea', 'Contact area of the probe', 'cm\u00b2', 'Without it this force cannot be compared with anybody else\u2019s'),
   ],
   'Report it against the plain polymer solution, not on its own',
 );
@@ -521,6 +523,7 @@ export const SNF_MADE = cap(
   [
     txt('snf', 'Recipe and the date it was made', 'The common recipe is 8.77 mg/mL NaCl, 2.98 mg/mL KCl, 0.59 mg/mL CaCl₂'),
     num('snfTemp', 'Temperature it will be used at', '°C', '34 °C is the nasal cavity'),
+    num('snfCalcium', 'Calcium in the fluid', 'mmol/L', 'About 2.2 from the standard recipe. This is the ion that crosslinks the gellan'),
   ],
   'Everything downstream depends on this fluid. A gelation result is only as good as the calcium in it.',
 );
@@ -545,6 +548,7 @@ export const IDENTITY_SPECTRA = cap(
   [
     num('dscOnset', 'DSC onset', '°C'),
     num('dscPeak', 'DSC peak', '°C'),
+    num('dscEnthalpy', 'DSC: enthalpy of fusion', 'J/g', 'The compatibility study later compares a 1:1 mixture against half this figure'),
     pick('ftirMatch', 'Infrared against the reference', ['Matches', 'Matches with minor differences', 'Does not match', 'No reference available']),
     pick('xrdForm', 'Solid form', ['Crystalline, sharp peaks', 'Partly crystalline', 'Amorphous, broad halo', 'Not run']),
   ],
@@ -626,6 +630,8 @@ export const COMPAT_SPECTRA = cap(
   [
     note('ftirChange', 'What changed in the infrared', 'Compare the mixture against the physical sum of the two, not against the drug alone'),
     note('dscChange', 'What changed in the thermogram', 'A shifted or lost melting endotherm is the signal; a broadened one may only be dilution'),
+    num('dscEnthalpy', 'Enthalpy of fusion in the mixture', 'J/g', 'Against half the pure-drug figure for a 1:1 mixture, not against the whole of it'),
+    num('bandShift', 'Largest band shift', 'cm\u207b\u00b9', 'Mixture minus pure drug. About 10 is the usual limit'),
   ],
 );
 
@@ -720,7 +726,10 @@ export const RELEASE_SETUP = cap(
 export const RELEASE_PROFILE = cap(
   'The release profile',
   'eval-release',
-  [series('profile', 'Cumulative release', 'Time', 'h', '% released')],
+  [
+    series('profile', 'Cumulative release', 'Time', 'h', '% released'),
+    num('massBalance', 'Mass balance', '%', 'Released, plus donor residue, plus what the membrane held, against the dose applied. 95-105 % is the acceptance'),
+  ],
   'Correct for what each sample removed before plotting, or the later points are all too low.',
 );
 
@@ -763,6 +772,7 @@ export const PERM_RESULT = cap(
     num('flux', 'Steady-state flux', 'µg/cm²/h'),
     num('kp', 'Permeability coefficient', 'cm/h'),
     num('lag', 'Lag time', 'h'),
+    num('enhancement', 'Enhancement ratio', undefined, 'Flux with the enhancer divided by flux without it. The comparison this chapter rests on'),
     pick('status', 'Status', ['Planned', 'In progress', 'Done']),
   ],
 );
@@ -790,6 +800,7 @@ export const INVIVO_SAMPLES = cap(
     series('plasma', 'Plasma concentration', 'Time', 'h', 'ng/mL'),
     series('brain', 'Brain concentration', 'Time', 'h', 'ng/g'),
     reps('mucosa', 'Nasal mucosa', 'µg/g'),
+    num('lloq', 'Lower limit of quantification', 'ng/mL', 'Every reading below this is reported as below the limit, not as a number'),
   ],
 );
 
@@ -800,6 +811,7 @@ export const INVIVO_PK = cap(
     num('cmax', 'Cmax', 'ng/mL'),
     num('tmax', 'Tmax', 'h'),
     num('auc', 'AUC', 'ng·h/mL'),
+    num('aucExtrap', 'Of that AUC, the part extrapolated', '%', 'Above about 20 % the sampling did not run long enough to support the figure'),
     num('halfLife', 'Half-life', 'h'),
     num('bioavailability', 'Absolute bioavailability', '%'),
     num('dte', 'Drug targeting efficiency', '%'),
@@ -1016,7 +1028,9 @@ export const CAST_GEOMETRY = cap(
   'How the device was held',
   'eval-cast',
   [
-    txt('geometry', 'Administration geometry: depth, angle from vertical, angle from the septum'),
+    num('insertionDepth', 'Insertion depth into the nostril', 'mm'),
+    num('deviceAngle', 'Angle of the device from vertical', '°'),
+    txt('geometry', 'Anything else about how it was held: angle from the septum, head position'),
   ],
   'Write the angles down now. Deposition changes more with the angle of the nozzle than with most things you are formulating.',
 );
@@ -1677,6 +1691,7 @@ export const PERM_ARMS = cap(
   'eval-permeation',
   [
     txt('batchLabel', 'Which sample is this?'),
+    num('dose', 'Dose applied to each cell', 'mg'),
     note('notes', 'The arms run, and which animal each piece came from'),
   ],
   'Run the arms on pieces from the same animal, side by side. Between animals the barrier differs more than your formulations do.',
@@ -1704,7 +1719,10 @@ export const PERM_AFTER = cap(
 export const PERM_BALANCE = cap(
   'Where all the drug ended up',
   'eval-permeation',
-  [note('notes', 'Receptor, donor, in the tissue and on the membrane: the totals')],
+  [
+    num('massBalance', 'Mass balance', '%', 'Permeated, plus donor residue, plus tissue, plus the surface rinse, against the dose. 85-115 % is the acceptance'),
+    note('notes', 'Receptor, donor, in the tissue and on the membrane: the totals'),
+  ],
   'Drug held in the tissue is a finding for a nasal product, not a loss. Count it.',
 );
 
@@ -1902,7 +1920,11 @@ export const ID_LOOK = cap(
 export const ID_MELT = cap(
   'The melting point',
   'pre-materials',
-  [note('notes', 'The melting range, the heating rate, and the method used')],
+  [
+    num('meltFrom', 'First liquid seen', '°C'),
+    num('meltTo', 'Last solid gone', '°C'),
+    note('notes', 'The heating rate and the method used'),
+  ],
   'A range, not a point, and the heating rate beside it: the same solid melts higher when heated faster',
 );
 
@@ -1923,6 +1945,7 @@ export const ID_UV_SCAN = cap(
   [
     txt('instrument', 'Instrument and cuvette'),
     docs('scan', 'The scan it came from'),
+    num('lambdaMax', 'λmax found on the scan', 'nm'),
     pick('status', 'Status', ['Planned', 'Scanned', 'Curve built', 'Accepted', 'Rejected']),
   ],
   'Fix the wavelength here, from your own scan in your own medium. Every assay in the thesis then refers back to this one record.',
@@ -1961,6 +1984,7 @@ export const UV_LAMBDA = cap(
   [
     txt('instrument', 'Instrument and cuvette'),
     note('notes', 'The wavelength of maximum absorbance, confirmed on a fresh dilution'),
+    num('lambdaMax', 'λmax, confirmed on the fresh dilution', 'nm'),
   ],
 );
 
@@ -1988,7 +2012,10 @@ export const UV_SPECIFICITY = cap(
 export const UV_FILTER = cap(
   'Does the filter take the drug?',
   'uv',
-  [note('notes', 'Concentration before and after filtering, and which filter was used')],
+  [
+    reps('filterRecovery', 'Recovery after filtration', '%', 'Filtered divided by unfiltered, times 100, with the enhancer present'),
+    note('notes', 'Concentration before and after filtering, and which filter was used'),
+  ],
   'A filter that adsorbs 3 % of the drug moves every result by 3 %, silently, in the same direction',
 );
 
@@ -2001,7 +2028,10 @@ export const UV_LIMITS = cap(
 export const UV_ROBUST = cap(
   'Robustness, and how long a solution lasts',
   'uv',
-  [note('notes', 'What was varied, by how much, and how long a prepared solution stayed within tolerance')],
+  [
+    num('robustWorst', 'Largest change across the conditions', '%', 'The worst case is what the method is judged on'),
+    note('notes', 'What was varied, by how much, and how long a prepared solution stayed within tolerance'),
+  ],
   'Solution stability decides how long a working day can be before the standards have to be remade',
 );
 
@@ -2034,7 +2064,10 @@ export const PHSOL_SEPARATE = cap(
 export const PHSOL_PH = cap(
   'The pH of the supernatant',
   'pre-ph',
-  [note('notes', 'The pH of each supernatant, which is the pH the curve is plotted against')],
+  [
+    series('equilibriumPh', 'pH actually reached', 'pH aimed at', '', 'pH measured'),
+    note('notes', 'The pH of each supernatant, which is the pH the curve is plotted against'),
+  ],
   'Dissolving the drug moves the pH. The buffer you made is not the pH you measured at.',
 );
 
@@ -2400,6 +2433,8 @@ export const LADDER_REPEAT = cap(
   'pre-gellan',
   [
     txt('gumLot', 'Gellan grade and lot'),
+    reps('solViscosity', 'Viscosity on the repeat', 'mPa s'),
+    reps('ph', 'pH on the repeat'),
     note('notes', 'Which rungs were repeated, and how closely they agreed'),
   ],
   'Natural polymers vary between lots. A ladder measured once is one lot on one day.',
@@ -2459,7 +2494,15 @@ export const DDM_CMC_VEHICLE = cap(
 export const DDM_ASSAY = cap(
   'Does it interfere with the assay?',
   'pre-components',
-  [note('notes', 'What DDM absorbed at your wavelength, and whether it shifted the reading')],
+  [
+    pick('assayInterference', 'Interference with the assay', [
+      'None at the working level',
+      'Some, and corrected for',
+      'Some, not yet corrected for',
+      'Not tested',
+    ]),
+    note('notes', 'What DDM absorbed at your wavelength, and whether it shifted the reading'),
+  ],
   'Find out before it is in every sample you measure for the next year',
 );
 

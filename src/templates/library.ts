@@ -436,6 +436,13 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       { id: 'tissue', label: 'Tissue / membrane', type: 'text', help: 'e.g. sheep nasal mucosa' },
       { id: 'area', label: 'Diffusion area', type: 'number', unit: 'cm²' },
       { id: 'receptor', label: 'Receptor medium', type: 'text' },
+      {
+        id: 'dose',
+        label: 'Dose applied',
+        type: 'number',
+        unit: 'mg',
+        help: 'Mass balance is a percentage of this. Without it the balance cannot be worked out or checked.',
+      },
       temp,
       { id: 'flux', label: 'Steady-state flux', type: 'number', unit: 'µg/cm²/h' },
       { id: 'kp', label: 'Permeability coefficient', type: 'number', unit: 'cm/h' },
@@ -637,6 +644,20 @@ export const EVALUATION_SECTIONS: SectionSchema[] = [
       date,
       { id: 'cast', label: 'Cast', type: 'text', help: 'Where the anatomy came from, how it was printed, which sections it separates into' },
       { id: 'geometry', label: 'Administration geometry', type: 'text', help: 'Head angle, insertion depth, device angle' },
+      {
+        id: 'insertionDepth',
+        label: 'Insertion depth into the nostril',
+        type: 'number',
+        unit: 'mm',
+        help: 'Usually 5 to 10 mm, and measured, not judged. The acceptance asks for the difference between two geometries to be quantified, which needs each one as a number.',
+      },
+      {
+        id: 'deviceAngle',
+        label: 'Angle of the device from vertical',
+        type: 'number',
+        unit: '\u00b0',
+        help: 'Measured with a protractor against the nostril. Deposition moves a long way on a few degrees.',
+      },
       { id: 'flow', label: 'Inspiratory flow', type: 'number', unit: 'L/min' },
       { id: 'actuations', label: 'Actuations delivered', type: 'number' },
       { id: 'vestibule', label: 'Nostril and vestibule', type: 'replicates', unit: '% of recovered' },
@@ -1025,6 +1046,13 @@ export const UV_SECTION: SectionSchema = {
       label: 'How the stock was made',
       type: 'longtext',
       help: 'What you weighed, into what volume, as salt or as base, and the lot number of the drug',
+    },
+    {
+      id: 'robustWorst',
+      label: 'Largest change across the robustness conditions',
+      type: 'number',
+      unit: '%',
+      help: 'Whichever deliberate small change moved the result most. That worst case is what the method is judged on, and it is easy to lose in a paragraph',
     },
     {
       // The ICH Q2 validation engine existed, was tested, and had nowhere to

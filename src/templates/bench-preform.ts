@@ -1358,7 +1358,11 @@ export const HETCAM_STEPS: Step[] = [
     logs: cap(
       'On tissue',
       'pre-irritation',
-      [txt('integrity', 'Tissue integrity marker'), note('notes', 'Thickness, source and what the histology showed')],
+      [
+        txt('integrity', 'Tissue integrity marker'),
+        reps('tissueThickness', 'Thickness of every piece mounted', 'mm'),
+        note('notes', 'Source and what the histology showed'),
+      ],
       'Intact tissue, and histology no different from the saline control',
     ),
   }),

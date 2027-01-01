@@ -115,6 +115,14 @@ const PREFORM_SECTIONS_UNSORTED: SectionSchema[] = [
         type: 'replicates',
         help: 'A reported sumatriptan succinate powder gives 4.77. Yours is the number to compare later drift against.',
       },
+      {
+        id: 'meltFrom',
+        label: 'Melting range: first liquid',
+        type: 'number',
+        unit: '°C',
+        help: 'Reported around 165-170 °C, usually with decomposition. An identity check you can only judge against the literature if it is a number.',
+      },
+      { id: 'meltTo', label: 'Melting range: last solid gone', type: 'number', unit: '°C' },
       { id: 'dsc', label: 'DSC trace', type: 'files' },
       {
         id: 'dscOnset',
@@ -532,6 +540,13 @@ const PREFORM_SECTIONS_UNSORTED: SectionSchema[] = [
         label: 'Tissue integrity marker',
         type: 'text',
         help: 'A 2025 methods paper criticises ex vivo nasal work for variability and proposes thickness correction and fluorescein as an integrity marker. Citing that strengthens the methods chapter.',
+      },
+      {
+        id: 'tissueThickness',
+        label: 'Thickness of every piece mounted',
+        type: 'replicates',
+        unit: 'mm',
+        help: 'The same paper asks for this beside the integrity marker: a thin piece lets more through, so an untracked thickness looks like an effect of the formulation.',
       },
       { id: 'histologyScore', label: 'Histology score, 0 normal to 3 severe', type: 'replicates' },
       { id: 'histologyNotes', label: 'What the sections showed', type: 'longtext', help: 'Cilia, epithelium, infiltrate, oedema. Scored blind if you can \u2014 and say in the thesis whether it was.' },

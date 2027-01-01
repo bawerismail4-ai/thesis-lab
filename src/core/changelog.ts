@@ -17,6 +17,22 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.43.0',
+    date: '2027-01-01',
+    headline: 'Every measurement a step asks you to take now has a box waiting under it.',
+    items: [
+      'The twenty-six boxes added last time existed in their sections but only twelve were actually offered by a step, so the other fourteen could only be reached by leaving the bench and hunting for the field by hand. All twenty-six are now on the step that takes the measurement.',
+      'The melting point now has two numbers, first liquid and last solid gone, instead of a paragraph. A melting range is judged against 165 to 170 \u00b0C, and that comparison needs numbers.',
+      'The pH-solubility profile now records the pH you actually reached beside the pH you aimed at. Dissolving the salt of a base moves a weak buffer, so the curve belongs to the measured pH, not the intended one.',
+      'Ex vivo permeation now has a box for the dose applied. The mass balance is a percentage of that dose, so without it the balance could not be worked out or checked.',
+      'Nasal cast deposition now records insertion depth in millimetres and device angle in degrees as numbers. The acceptance asks for the difference between two geometries, which a sentence cannot give.',
+      'The irritation step that will not release a result until tissue thickness is recorded now has somewhere to record it.',
+      'UV robustness now records the largest change across the conditions, which is the figure the method is judged on and the one easiest to lose inside a paragraph.',
+      'The gellan lot-to-lot repeat now offers viscosity and pH, which the section already held but the step never put in front of you.',
+      'The test that guards all of this was strengthened: it used to check only that a section could hold a figure, which is how fourteen of them were shipped half-done. It now also requires that some step offers the box at the moment you measure.',
+    ],
+  },
+  {
     version: '1.42.0',
     date: '2027-01-01',
     headline: 'Readings that had nowhere to go now have somewhere to go.',
